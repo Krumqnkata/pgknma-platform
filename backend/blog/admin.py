@@ -16,7 +16,7 @@ from django.utils import timezone
 import re
 from datetime import datetime, time, timedelta
 from unfold_markdown.widgets import MarkdownWidget
-from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget, UnfoldBooleanSwitchWidget
+from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget, UnfoldAdminTextareaWidget, UnfoldBooleanSwitchWidget
 from .forms import (
     MemeSelectionForm,
     BadgeAdminForm,
@@ -155,6 +155,21 @@ class PostStatusFilter(admin.SimpleListFilter):
         return queryset
 
 
+class AltTextFilter(admin.SimpleListFilter):
+    title = 'Описание'
+    parameter_name = 'alt'
+
+    def lookups(self, request, model_admin):
+        return (('missing', 'Без описание'), ('written', 'С описание'))
+
+    def queryset(self, request, queryset):
+        if self.value() == 'missing':
+            return queryset.filter(alt_text='')
+        if self.value() == 'written':
+            return queryset.exclude(alt_text='')
+        return queryset
+
+
 MODERATION_STATUS_TONES = {'pending': 'warn', 'approved': 'ok', 'rejected': 'muted'}
 
 
@@ -239,6 +254,25 @@ class QuickStatusMixin:
             ),
         )
         return format_html('<span class="ux-quick">{}</span>', buttons)
+
+
+class CardsListMixin:
+    """The list opens as cards with pictures; two buttons switch between cards and a table."""
+
+    change_list_template = 'admin/cards_change_list.html'
+
+    def cards_links(self, request):
+        """Links next to the buttons: {'url', 'icon', 'label', 'count'}."""
+        return []
+
+    def changelist_view(self, request, extra_context=None):
+        cookie = f'{self.opts.model_name}_view'
+        return super().changelist_view(request, {
+            'as_cards': request.COOKIES.get(cookie) != 'table' and '_popup' not in request.GET,
+            'cards_cookie': cookie,
+            'cards_links': self.cards_links(request),
+            **(extra_context or {}),
+        })
 
 
 class DateSelectionForm(forms.Form):
@@ -1028,7 +1062,7 @@ class PostImageInline(StackedInline):
         )
 
 @admin.register(Posts)
-class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
+class PostsAdmin(CardsListMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     form = PostAdminForm
     # Tabs instead of one long page. The gallery list shows only with
     # „Снимки и файлове“ (admin_ux.js, see `classes` on PostImageInline).
@@ -1059,7 +1093,6 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     )
     inlines = (PostImageInline,)
     readonly_fields_base = ('author', 'created_at', 'ai_summary_info')
-    # Shown as cards or as a table: templates/admin/blog/posts/change_list.html.
     list_display = ('cover', 'title', 'author', 'categories_display', 'publication_status', 'views_30_days', 'publish_date')
     list_display_links = ('title',)
     list_filter = (PostStatusFilter, 'published', 'allowed', 'categories', 'published_at', 'created_at')
@@ -2266,17 +2299,15 @@ class ChangelogAdmin(ModelAdmin):
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 @admin.register(PostImage)
-class PostImageAdmin(ModelAdmin):
-    list_display = (
-        'image_preview',
-        'title',
-        'post',
-        'position',
-        'is_featured',
-    )
-    list_filter = ('is_featured', 'post')
+class PostImageAdmin(CardsListMixin, ModelAdmin):
+    # The description is written right under the picture, for many pictures at once.
+    list_display = ('cover', 'alt_text', 'post', 'title', 'is_featured')
+    list_display_links = ('cover',)
+    list_editable = ('alt_text',)
+    list_filter = (AltTextFilter, 'is_featured', 'post')
+    list_per_page = 48
     search_fields = ('title', 'alt_text', 'post__title')
-    ordering = ('post', 'position', 'pk')
+    ordering = ('-post__created_at', '-post', 'position', 'pk')
     readonly_fields = ('post', 'image_preview', 'file_hash')
     fields = (
         'post',
@@ -2290,6 +2321,26 @@ class PostImageAdmin(ModelAdmin):
         'position',
         'file_hash',
     )
+
+    def cards_links(self, request):
+        missing = self.get_queryset(request).filter(alt_text='').count()
+        return [{'url': '?alt=missing', 'icon': 'edit_note', 'label': 'Без описание', 'count': missing}] if missing else []
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == 'alt_text':
+            kwargs['widget'] = UnfoldAdminTextareaWidget(attrs={
+                'rows': 2, 'placeholder': 'Какво се вижда на снимката?', 'aria-label': 'Описание на снимката',
+            })
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    @admin.display(description='Снимка')
+    def cover(self, obj):
+        if not obj.image:
+            return format_html('<span class="pl-no-cover">{}</span>', 'Няма файл')
+        return format_html(
+            '<img src="{}" alt="{}" loading="lazy" decoding="async" style="object-position:{}% {}%">',
+            (obj.thumbnail_image or obj.image).url, f'Отвори снимка {obj.pk}', obj.focus_x, obj.focus_y,
+        )
 
     @admin.display(description='Преглед')
     def image_preview(self, obj):
@@ -2317,7 +2368,7 @@ class PostImageAdmin(ModelAdmin):
     def get_list_filter(self, request):
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return super().get_list_filter(request)
-        return ('is_featured',)
+        return (AltTextFilter, 'is_featured')
 
 @admin.register(PostDocument)
 class PostDocumentAdmin(ModelAdmin):

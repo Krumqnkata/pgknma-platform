@@ -32,9 +32,49 @@
     outline-offset: 2px;
 }
 
-/* The table stays as it was; hidden pictures are not loaded. */
-body:not(.pl-cards) :is(.field-cover, .column-cover) {
+.pl-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.45rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 10px;
+    color: var(--ux-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.pl-link:hover {
+    background: var(--ux-hover);
+}
+
+.pl-link:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.pl-link .material-symbols-outlined {
+    font-size: 1.2rem;
+    color: var(--ux-muted);
+}
+
+.pl-link b {
+    color: var(--ux-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The table of the posts stays as it was; hidden pictures are not loaded. */
+body.model-posts:not(.pl-cards) :is(.field-cover, .column-cover) {
     display: none !important;
+}
+
+body:not(.pl-cards) .field-cover img {
+    width: 6rem;
+    height: 4.5rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
 }
 
 /* ---------- Cards ---------- */
@@ -200,6 +240,38 @@ body:not(.pl-cards) :is(.field-cover, .column-cover) {
     grid-row: 5;
 }
 
+/* ---------- Pictures of the posts: the description is a field ---------- */
+
+.pl-cards #result_list th.field-cover a {
+    display: block;
+    height: 100%;
+}
+
+.pl-cards #result_list tbody td.field-alt_text {
+    grid-row: 2;
+}
+
+.pl-cards #result_list .field-alt_text textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 3.6rem;
+    font-size: 0.92rem;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    resize: vertical;
+}
+
+.pl-cards #result_list tbody .field-post {
+    grid-row: 3;
+    margin-top: 0.5rem;
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+}
+
+.pl-cards.model-postimage #result_list :is(tbody, thead) :is(.field-title, .field-is_featured, .column-is_featured) {
+    display: none;
+}
+
 .pl-cards .pl-no-date {
     visibility: hidden;
 }
@@ -302,7 +374,7 @@ body:not(.pl-cards) :is(.field-cover, .column-cover) {
     content: "Избери всички";
 }
 
-.pl-cards #result_list thead :is(.column-cover, .column-categories_display, .column-views_30_days:not(.sortable)) {
+.pl-cards #result_list thead :is(.column-cover, .column-categories_display, .column-alt_text, .column-views_30_days:not(.sortable)) {
     display: none;
 }
 
