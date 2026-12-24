@@ -45,7 +45,8 @@ const RETRY_DELAYS = [0, 50, 200, 500, 1000];
 const MAX_TRIES = 8;
 // No new data for so long means that nothing more will come; longer with each try.
 const SILENCE = 3000;
-const SILENCE_WHEN_DROPPING = 1200;
+const SILENCE_WHEN_DROPPING = 900;
+const LONGER_WITH_EACH_TRY = 300;
 const LONGEST_TURN = 2500;
 const CHECK_EVERY = 20_000;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -76,7 +77,7 @@ const inTurn = (task) => {
 /** The answers that Django prepares can be slow; we doubt them only on a connection that drops. */
 const longestSilence = (request, tries) => {
   if (/^\/(api|admin)\//.test(new URL(request.url).pathname)) return connectionDrops ? SILENCE * tries : 0;
-  return (connectionDrops ? SILENCE_WHEN_DROPPING : SILENCE) * tries;
+  return connectionDrops ? SILENCE_WHEN_DROPPING + LONGER_WITH_EACH_TRY * (tries - 1) : SILENCE;
 };
 
 /** When one request fails, its connection is closed: what else was coming through it will not arrive. */
