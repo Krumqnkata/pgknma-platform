@@ -117,7 +117,7 @@ jobs:
       - name: Pack
         run: |
           mkdir -p release/backend
-          git archive HEAD:backend blog cms valentine locale static templates \
+          git archive HEAD:backend blog cms valentine legal locale static templates \
             manage.py requirements.txt schema.yml .env.production.example | tar -x -C release/backend
           echo "$GITHUB_SHA" > release/commit
           tar -czf release.tar.gz -C release .

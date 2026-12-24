@@ -19,8 +19,11 @@ def fingerprint(text):
 def publish(apps, schema_editor):
     PrivacyPolicy = apps.get_model('blog', 'PrivacyPolicy')
     latest = PrivacyPolicy.objects.order_by('-date').first()
-    if latest is None or fingerprint(latest.content) != PREVIOUS or not FILE.exists():
+    if latest is None or fingerprint(latest.content) != PREVIOUS:
         return
+    if not FILE.exists():
+        # The first upload came without the folder and skipped the policy in silence.
+        raise FileNotFoundError(f'{FILE} is missing: the new privacy policy cannot be published.')
     PrivacyPolicy.objects.create(user=latest.user, content=FILE.read_text(encoding='utf-8'))
 
 
