@@ -45,6 +45,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from io import StringIO
 import csv
 from .session_auth import revoke_login_session
+from .admin_people import PersonColumnMixin, ago, avatar, date_tile, full_name, person, tile, user_avatar
 from .avatars import reset_profile_avatar
 from .gamification.services import award_badge, change_points, evaluate_badge_for_all_users
 from .games import admin as games_admin  # noqa: F401
@@ -94,6 +95,12 @@ class GroupedFieldsetsMixin:
 def status_badge(text, tone):
     """Coloured label for change lists. tone: ok, warn, info, muted, danger."""
     return format_html('<span class="ux-badge ux-badge-{}">{}</span>', tone, text)
+
+
+def votes_count(votes):
+    return format_html(
+        '<span class="ux-stat"><span class="material-symbols-outlined" aria-hidden="true">favorite</span>{}</span>', votes,
+    )
 
 
 class PollStatusFilter(admin.SimpleListFilter):
@@ -362,9 +369,10 @@ class BlogSessionStatusFilter(admin.SimpleListFilter):
 
 
 @admin.register(BlogLoginSession)
-class BlogLoginSessionAdmin(ModelAdmin):
+class BlogLoginSessionAdmin(PersonColumnMixin, ModelAdmin):
+    list_select_related = ('user__userprofile',)
     list_display = (
-        'user',
+        'person',
         'auth_method',
         'session_status',
         'ip_address',
@@ -730,17 +738,8 @@ admin.site.unregister(User)
 
 
 @admin.register(UserProfile)
-class UserProfileAdmin(ModelAdmin):
-    list_display = (
-        'user',
-        'gamification_points',
-        'public_profile_enabled',
-        'email_verified',
-        'avatar_preview',
-        'avatar_source',
-        'avatar_preset',
-        'avatar_updated_at',
-    )
+class UserProfileAdmin(PersonColumnMixin, ModelAdmin):
+    list_display = ('person', 'points', 'public_profile_enabled', 'email_verified', 'avatar_source')
     list_filter = (
         'public_profile_enabled', 'show_email_on_profile',
         'show_comments_on_profile', 'leaderboard_opt_in', 'email_verified', 'avatar_source',
@@ -859,18 +858,13 @@ class UserProfileAdmin(ModelAdmin):
 
     @admin.display(description='Преглед')
     def avatar_preview(self, obj):
-        if obj.avatar_url:
-            return format_html(
-                '<img src="{}" alt="" width="56" height="56" '
-                'style="border-radius:50%;object-fit:cover;" />',
-                obj.avatar_url,
-            )
-        initial = (obj.user.username or '?')[:1].upper()
+        return user_avatar(obj.user, 'is-huge')
+
+    @admin.display(description='Точки', ordering='gamification_points')
+    def points(self, obj):
         return format_html(
-            '<span style="display:inline-flex;width:56px;height:56px;'
-            'align-items:center;justify-content:center;border-radius:50%;'
-            'background:#e2e8f0;color:#334155;font-weight:700;">{}</span>',
-            initial,
+            '<span class="ux-stat"><span class="material-symbols-outlined" aria-hidden="true">star</span>{}</span>',
+            obj.gamification_points,
         )
 
     @admin.action(
@@ -910,23 +904,30 @@ class UserProfileAdmin(ModelAdmin):
 class UserAdmin(BaseUserAdmin, ModelAdmin):
     form = UserChangeForm
     add_form = UserCreationForm
-    list_display = (
-        'username', 'email', 'first_name', 'last_name', 'assigned_roles',
-        'is_staff', 'last_login', 'date_joined',
-    )
+    list_display = ('person', 'email', 'assigned_roles', 'is_staff', 'last_seen', 'joined')
     ordering = ('-last_login',)  # По подразбиране — последно логвалите се първи
     list_filter = ('is_staff', 'is_superuser', 'is_active', 'groups', 'last_login')
     search_fields = ('username', 'first_name', 'last_name', 'email', 'groups__name')
 
     def get_queryset(self, request):
-        return super().get_queryset(request).prefetch_related('groups')
+        return super().get_queryset(request).select_related('userprofile').prefetch_related('groups')
 
     def get_list_display(self, request):
         if not request.user.is_superuser:
-            return (
-                'username', 'first_name', 'last_name', 'is_active', 'last_login',
-            )
+            return ('person', 'is_active', 'last_seen')
         return super().get_list_display(request)
+
+    @admin.display(description='Потребител', ordering='username')
+    def person(self, obj):
+        return person(obj)
+
+    @admin.display(description='Последен вход', ordering='last_login')
+    def last_seen(self, obj):
+        return ago(obj.last_login)
+
+    @admin.display(description='Регистриран', ordering='date_joined')
+    def joined(self, obj):
+        return ago(obj.date_joined)
 
     def get_list_filter(self, request):
         if not request.user.is_superuser:
@@ -942,9 +943,9 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     def assigned_roles(self, obj):
         names = [group.name for group in obj.groups.all()]
         if names:
-            return ', '.join(names)
+            return format_html_join(' ', '{}', ((status_badge(name, 'info'),) for name in names))
         # A superuser needs no role: it can do everything anyway.
-        return 'Пълен достъп' if obj.is_superuser else 'Без роля'
+        return status_badge('Пълен достъп', 'ok') if obj.is_superuser else status_badge('Без роля', 'muted')
 
     # Editing an existing user (superusers only). Roles come from „Групи“;
     # the 295 single permissions are rarely needed, so they are folded away.
@@ -1125,7 +1126,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
     )
     inlines = (PostImageInline,)
     readonly_fields_base = ('author', 'created_at', 'ai_summary_info')
-    list_display = ('cover', 'title', 'author', 'categories_display', 'publication_status', 'views_30_days', 'publish_date')
+    list_display = ('cover', 'title', 'writer', 'categories_display', 'publication_status', 'views_30_days', 'publish_date')
     list_display_links = ('title',)
     list_filter = (PostStatusFilter, 'published', 'allowed', 'categories', 'published_at', 'created_at')
     search_fields = ('title', 'content')
@@ -1275,6 +1276,12 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
                 self.message_user(request, f'„{post.title}“: {exc}', messages.ERROR)
         if done:
             self.message_user(request, f'Готови резюмета: {done}.', messages.SUCCESS)
+
+    @admin.display(description='Автор', ordering='author__username')
+    def writer(self, obj):
+        if obj.author is None:
+            return '—'
+        return format_html('<span class="ux-byline">{}{}</span>', user_avatar(obj.author), full_name(obj.author))
 
     @admin.display(description='Корица')
     def cover(self, obj):
@@ -1438,7 +1445,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
 
     # V V V КОРЕКЦИЯ НА GET_QUERYSET V V V
     def get_queryset(self, request):
-        qs = super().get_queryset(request).prefetch_related('categories').annotate(
+        qs = super().get_queryset(request).select_related('author__userprofile').prefetch_related('categories').annotate(
             views_30=models.Count(
                 'page_views',
                 filter=models.Q(page_views__created_at__gte=timezone.now() - timedelta(days=30)),
@@ -1522,7 +1529,8 @@ class CategoryAdmin(ModelAdmin):
 @admin.register(Comments)
 class CommentsAdmin(AICheckAdminMixin, ModelAdmin):
     readonly_fields = ('user', 'content', 'created_at', 'post', 'parent')
-    list_display = ('content_preview', 'review_button', 'user', 'post', 'created_display', 'ai_check_display')
+    list_display = ('comment', 'review_button', 'ai_check_display')
+    list_select_related = ('user__userprofile', 'post')
     list_filter = (AICheckListFilter, 'created_at')
     search_fields = ('user__username', 'content')
     actions = ('mark_reviewed',)
@@ -1587,13 +1595,16 @@ class CommentsAdmin(AICheckAdminMixin, ModelAdmin):
         )
         return (models.Exists(flagged).desc(), '-created_at')
 
-    @admin.display(description='Коментар')
-    def content_preview(self, obj):
-        return Truncator(obj.content).chars(90)
-
-    @admin.display(description='Написан на', ordering='created_at')
-    def created_display(self, obj):
-        return timezone.localtime(obj.created_at).strftime('%d.%m.%Y %H:%M')
+    @admin.display(description='Коментар', ordering='created_at')
+    def comment(self, obj):
+        # As under a post: who, when, the text, and which post it is about.
+        picture = user_avatar(obj.user, 'is-medium') if obj.user else avatar('Гост', size='is-medium')
+        return format_html(
+            '<span class="ux-comment">{}<span><span class="ux-comment-head"><b>{}</b> {}</span>'
+            '<span class="ux-comment-text">{}</span><small>{}{}</small></span></span>',
+            picture, full_name(obj.user) if obj.user else 'Гост', ago(obj.created_at), Truncator(obj.content).chars(280),
+            'Отговор под ' if obj.parent_id else 'Под ', f'„{obj.post}“',
+        )
 
     def has_add_permission(self, request):
         return False
@@ -1668,7 +1679,7 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
             'fields': ('start_date', 'end_date'),
         }),
     )
-    list_display = ('title', 'state_display', 'start_date', 'end_date', 'answers_count', 'correct_rate')
+    list_display = ('poll', 'state_display', 'answers_count', 'correct_rate')
     list_filter = (PollStatusFilter, 'start_date', 'end_date')
     search_fields = ('title', 'subtitle', 'task_description')
     inlines = [PollOptionInline]
@@ -1681,6 +1692,13 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
                 filter=models.Q(pollanswer__selected_option__is_correct=True),
                 distinct=True,
             ),
+        )
+
+    @admin.display(description='Анкета', ordering='start_date')
+    def poll(self, obj):
+        return format_html(
+            '<span class="ux-person">{}<span><b>{}</b><small>{} – {}</small></span></span>', tile('ballot', 2), obj.title,
+            f'{timezone.localtime(obj.start_date):%d.%m}', f'{timezone.localtime(obj.end_date):%d.%m.%Y}',
         )
 
     @admin.display(description='Състояние')
@@ -1700,7 +1718,8 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
     def correct_rate(self, obj):
         if not obj.answer_total:
             return '—'
-        return f'{round(100 * obj.answer_correct / obj.answer_total)}%'
+        rate = round(100 * obj.answer_correct / obj.answer_total)
+        return format_html('<span class="ux-rate"><span><i style="width:{}%"></i></span>{}%</span>', rate, rate)
 
     fields = ('title', 'subtitle', 'task_description', 'image', 'image_preview', 'start_date', 'end_date')
     readonly_fields = ('image_preview',)
@@ -1914,8 +1933,9 @@ class PollDraftAdmin(ModelAdmin):
 
 
 @admin.register(PollAnswer)
-class PollAnswerAdmin(ModelAdmin):
-    list_display = ('user', 'question', 'selected_option', 'created_at')
+class PollAnswerAdmin(PersonColumnMixin, ModelAdmin):
+    list_select_related = ('user__userprofile', 'question', 'selected_option')
+    list_display = ('person', 'question', 'selected_option', 'created_at')
     list_filter = ('created_at', 'question')
     search_fields = ('user__username', 'question__title')
     readonly_fields = ('user', 'question', 'selected_option', 'created_at')
@@ -1927,13 +1947,12 @@ class PollAnswerAdmin(ModelAdmin):
         return False
 
 @admin.register(BellSongSuggestion)
-class BellSongSuggestionAdmin(QuickStatusMixin, PendingFirstMixin, AICheckAdminMixin, ModelAdmin):
+class BellSongSuggestionAdmin(PersonColumnMixin, QuickStatusMixin, PendingFirstMixin, AICheckAdminMixin, ModelAdmin):
     # Status can be changed straight from the list (quick buttons, or select + „Запис“); pending first.
     pending_date_field = 'submitted_at'
-    list_display = (
-        'title', 'quick_status_buttons', 'status', 'slot', 'votes', 'user', 'submitted_at', 'ai_check_display',
-    )
-    list_display_links = ('title',)
+    list_display = ('song', 'quick_status_buttons', 'status', 'votes_count', 'person', 'ai_check_display')
+    list_display_links = ('song',)
+    list_select_related = ('user__userprofile',)
     list_editable = ('status',)
     list_filter = ('status', 'slot', AICheckListFilter)
     search_fields = ('title', 'link', 'user__username')
@@ -2034,11 +2053,31 @@ class BellSongSuggestionAdmin(QuickStatusMixin, PendingFirstMixin, AICheckAdminM
         }),
     )
 
+    YOUTUBE_LINK = re.compile(
+        r'(?:https?://)?(?:www\.)?(?:m\.)?(?:youtube\.com|youtu\.be)/(?:watch\?v=|embed/|v/|)([a-zA-Z0-9_-]{11})(?:\S+)?'
+    )
+
+    @admin.display(description='Песен', ordering='submitted_at')
+    def song(self, obj):
+        video = self.YOUTUBE_LINK.search(obj.link or '')
+        cover = format_html(
+            '<img class="ux-song-cover" src="https://i.ytimg.com/vi/{}/mqdefault.jpg" alt="" loading="lazy" decoding="async">',
+            video.group(1),
+        ) if video else tile('music_note', 3)
+        return format_html(
+            '<span class="ux-person">{}<span><b>{}</b><small>{} · {}</small></span></span>',
+            cover, obj.title, obj.get_slot_display(), ago(obj.submitted_at),
+        )
+
+    @admin.display(description='Гласове', ordering='votes')
+    def votes_count(self, obj):
+        return votes_count(obj.votes)
+
     def embedded_media_display(self, obj):
         if not obj.link:
             return "Няма линк"
 
-        youtube_match = re.search(r'(?:https?://)?(?:www\.)?(?:m\.)?(?:youtube\.com|youtu\.be)/(?:watch\?v=|embed/|v/|)([a-zA-Z0-9_-]{11})(?:\S+)?', obj.link)
+        youtube_match = self.YOUTUBE_LINK.search(obj.link)
         spotify_match = re.search(r'(?:https?://)?(?:www\.)?(?:open\.spotify\.com)/(?:track|episode)/([a-zA-Z0-9]{22})(?:\S+)?', obj.link)
 
         if youtube_match:
@@ -2303,16 +2342,26 @@ class PageViewAdmin(ModelAdmin):
 
 @admin.register(ContactSubmission)
 class ContactSubmissionAdmin(ModelAdmin):
-    list_display = ('name', 'reason_display', 'message_preview', 'email', 'submitted_at')
+    list_display = ('letter', 'reason_display', 'received')
+    list_select_related = ('user__userprofile',)
     list_filter = ('reason', 'submitted_at')
 
     @admin.display(description='Причина', ordering='reason')
     def reason_display(self, obj):
         return status_badge(obj.get_reason_display(), 'info')
 
-    @admin.display(description='Съобщение')
-    def message_preview(self, obj):
-        return Truncator(obj.message).chars(80)
+    @admin.display(description='Съобщение', ordering='name')
+    def letter(self, obj):
+        picture = user_avatar(obj.user, 'is-medium') if obj.user else avatar(obj.name, tone=sum(map(ord, obj.name)), size='is-medium')
+        return format_html(
+            '<span class="ux-comment">{}<span><span class="ux-comment-head"><b>{}</b> {}</span>'
+            '<span class="ux-comment-text">{}</span></span></span>',
+            picture, obj.name, obj.email, Truncator(obj.message).chars(180),
+        )
+
+    @admin.display(description='Получено', ordering='submitted_at')
+    def received(self, obj):
+        return ago(obj.submitted_at)
     search_fields = ('name', 'email', 'message')
     readonly_fields = ('name', 'email', 'message', 'submitted_at', 'user')
 
@@ -2374,7 +2423,7 @@ class PrivacyPolicyAdmin(ModelAdmin):
 
 @admin.register(Event)
 class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
-    list_display = ('title', 'time_display', 'location', 'category', 'published')
+    list_display = ('event', 'time_display', 'category_display', 'published')
     list_filter = (EventTimeFilter, 'published', 'category', 'start_datetime')
     search_fields = ('title', 'description', 'location', 'attendees_text')
     readonly_fields = ('created_at',)
@@ -2432,6 +2481,20 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
         }),
     )
 
+    @admin.display(description='Събитие', ordering='title')
+    def event(self, obj):
+        start = timezone.localtime(obj.start_datetime)
+        # The holidays start at 00:00: the hour says nothing there.
+        when = f'{start:%d.%m.%Y}' + (f', {start:%H:%M}' if (start.hour, start.minute) != (0, 0) else '')
+        return format_html(
+            '<span class="ux-person">{}<span><b>{}</b><small>{} · {}</small></span></span>',
+            date_tile(start), obj.title, when, obj.location,
+        )
+
+    @admin.display(description='Категория', ordering='category')
+    def category_display(self, obj):
+        return status_badge(obj.get_category_display(), 'muted')
+
     @admin.display(description='Кога', ordering='start_datetime')
     def time_display(self, obj):
         # Date and „след 2 дни“ in one column.
@@ -2445,8 +2508,7 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
             badge = status_badge('Тече сега', 'ok')
         else:
             badge = status_badge('Мина', 'muted')
-        when = date_format(timezone.localtime(obj.start_datetime), 'DATETIME_FORMAT')
-        return format_html('<span class="ux-when"><span>{}</span>{}</span>', when, badge)
+        return badge
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "description":
@@ -2566,12 +2628,14 @@ class PostDocumentAdmin(ModelAdmin):
         return ()
 
 @admin.register(MemeOfWeek)
-class MemeOfWeekAdmin(QuickStatusMixin, PendingFirstMixin, AICheckAdminMixin, ModelAdmin):
+class MemeOfWeekAdmin(CardsListMixin, PersonColumnMixin, QuickStatusMixin, PendingFirstMixin, AICheckAdminMixin, ModelAdmin):
     # Status can be changed straight from the list (quick buttons, or select + „Запис“); pending first.
     list_display = (
-        'title', 'image_preview', 'quick_status_buttons', 'status', 'votes', 'week_start', 'user', 'ai_check_display',
+        'cover', 'title', 'state', 'person', 'votes_count', 'quick_status_buttons', 'status', 'week_start', 'ai_check_display',
     )
     list_display_links = ('title',)
+    list_select_related = ('user__userprofile',)
+    STATE_LOOK = {'pending': 'warn', 'approved': 'ok', 'rejected': 'danger'}
     list_editable = ('status',)
     list_filter = ('status', 'week_start', 'created_at', AICheckListFilter)
     search_fields = ('title', 'user__username')
@@ -2579,6 +2643,22 @@ class MemeOfWeekAdmin(QuickStatusMixin, PendingFirstMixin, AICheckAdminMixin, Mo
         'user', 'created_at', 'image', 'image_preview', 'votes', 'title', 'week_start',
     )
     exclude = ('voted_by',)
+
+    @admin.display(description='Меме')
+    def cover(self, obj):
+        if not obj.image:
+            return format_html('<span class="pl-no-cover">{}</span>', 'Без снимка')
+        return format_html(
+            '<img src="{}" alt="" loading="lazy" decoding="async">', reverse('meme-image', kwargs={'pk': obj.pk}),
+        )
+
+    @admin.display(description='Състояние', ordering='status')
+    def state(self, obj):
+        return status_badge(obj.get_status_display(), self.STATE_LOOK.get(obj.status, 'muted'))
+
+    @admin.display(description='Гласове', ordering='votes')
+    def votes_count(self, obj):
+        return votes_count(obj.votes)
 
     def image_preview(self, obj):
         if obj.pk and obj.image:
@@ -2966,9 +3046,7 @@ class GamificationLevelAdmin(ModelAdmin):
 @admin.register(Badge)
 class BadgeAdmin(ModelAdmin):
     form = BadgeAdminForm
-    list_display = (
-        'title', 'rarity', 'active', 'hidden', 'repeatable', 'points_reward',
-    )
+    list_display = ('badge', 'rarity_display', 'active', 'hidden', 'repeatable', 'points_reward')
     list_filter = ('active', 'hidden', 'repeatable', 'rarity')
     search_fields = ('title', 'slug', 'description')
     filter_horizontal = ('digital_rewards',)
@@ -2978,6 +3056,19 @@ class BadgeAdmin(ModelAdmin):
         ('Награди', {'fields': ('points_reward', 'digital_rewards')}),
         ('Достъпност и период', {'fields': ('active', 'hidden', 'repeatable', 'starts_at', 'ends_at')}),
     )
+
+    RARITY_LOOK = {'common': ('muted', 0), 'rare': ('info', 1), 'epic': ('ok', 2), 'seasonal': ('warn', 4)}
+
+    @admin.display(description='Значка', ordering='title')
+    def badge(self, obj):
+        return format_html(
+            '<span class="ux-person">{}<span><b>{}</b><small>{}</small></span></span>',
+            tile('award_star', self.RARITY_LOOK.get(obj.rarity, ('', 0))[1]), obj.title, Truncator(obj.description).chars(90),
+        )
+
+    @admin.display(description='Рядкост', ordering='rarity')
+    def rarity_display(self, obj):
+        return status_badge(obj.get_rarity_display(), self.RARITY_LOOK.get(obj.rarity, ('muted', 0))[0])
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
@@ -2994,8 +3085,9 @@ class BadgeAdmin(ModelAdmin):
 
 
 @admin.register(UserBadge)
-class UserBadgeAdmin(ModelAdmin):
-    list_display = ('user', 'badge', 'awarded_at', 'awarded_by', 'reason')
+class UserBadgeAdmin(PersonColumnMixin, ModelAdmin):
+    list_select_related = ('user__userprofile', 'badge', 'awarded_by')
+    list_display = ('person', 'badge', 'awarded_at', 'awarded_by', 'reason')
     list_filter = ('badge', 'awarded_at')
     search_fields = ('user__username', 'badge__title', 'reason')
     readonly_fields = (
@@ -3013,9 +3105,10 @@ class UserBadgeAdmin(ModelAdmin):
 
 
 @admin.register(PointTransaction)
-class PointTransactionAdmin(ModelAdmin):
+class PointTransactionAdmin(PersonColumnMixin, ModelAdmin):
+    list_select_related = ('user__userprofile',)
     list_display = (
-        'user', 'points', 'balance_after', 'action', 'source', 'created_at',
+        'person', 'points', 'balance_after', 'action', 'source', 'created_at',
     )
     list_filter = ('source', 'action', 'created_at')
     search_fields = ('user__username', 'description', 'idempotency_key')
@@ -3060,9 +3153,10 @@ class MissionAdmin(ModelAdmin):
 
 
 @admin.register(UserMissionProgress)
-class UserMissionProgressAdmin(ModelAdmin):
+class UserMissionProgressAdmin(PersonColumnMixin, ModelAdmin):
+    list_select_related = ('user__userprofile', 'mission')
     list_display = (
-        'user', 'mission', 'completed_at', 'rewarded_at', 'updated_at',
+        'person', 'mission', 'completed_at', 'rewarded_at', 'updated_at',
     )
     list_filter = ('mission', 'completed_at', 'rewarded_at')
     search_fields = ('user__username', 'mission__title')
@@ -3082,8 +3176,9 @@ class UserMissionProgressAdmin(ModelAdmin):
 
 
 @admin.register(MissionActivity)
-class MissionActivityAdmin(ModelAdmin):
-    list_display = ('user', 'mission', 'action', 'reference_id', 'created_at')
+class MissionActivityAdmin(PersonColumnMixin, ModelAdmin):
+    list_select_related = ('user__userprofile', 'mission')
+    list_display = ('person', 'mission', 'action', 'reference_id', 'created_at')
     list_filter = ('mission', 'action', 'created_at')
     search_fields = ('user__username', 'reference_id')
     readonly_fields = ('user', 'mission', 'action', 'reference_id', 'created_at')
@@ -3114,9 +3209,10 @@ class DigitalRewardAdmin(ModelAdmin):
 
 
 @admin.register(UserDigitalReward)
-class UserDigitalRewardAdmin(ModelAdmin):
+class UserDigitalRewardAdmin(PersonColumnMixin, ModelAdmin):
     form = UserDigitalRewardAdminForm
-    list_display = ('user', 'reward', 'unlocked_at', 'source_badge', 'selected')
+    list_select_related = ('user__userprofile', 'reward', 'source_badge')
+    list_display = ('person', 'reward', 'unlocked_at', 'source_badge', 'selected')
     list_filter = ('reward__kind', 'selected', 'unlocked_at')
     search_fields = ('user__username', 'reward__title')
     readonly_fields = ('unlocked_at',)
@@ -3269,6 +3365,24 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
             ),
         }),
     )
+
+    # The menu of the sections: icon, colour, and what is inside. In the order of the fieldsets.
+    SECTIONS = (
+        ('toggle_on', 0, 'Какво работи в сайта: песни, анкета, мемета, регистрации'),
+        ('auto_awesome', 2, 'Общото копче и моделите'),
+        ('forum', 1, 'Как отговаря чатът на сайта'),
+        ('movie', 3, 'Колко големи и колко дълги може да са'),
+        ('ballot', 4, 'Викторините, които ИИ подготвя всяка седмица'),
+        ('calendar_month', 5, 'Празници, отбелязвани дни и ваканции от МОН'),
+        ('schedule_send', 2, 'Кое се пуска само, без преглед'),
+        ('campaign', 1, 'За какво сайтът пише на екипа'),
+    )
+
+    def sections_menu(self):
+        return [
+            {'name': name, 'icon': icon, 'tone': tone, 'about': about}
+            for (name, _), (icon, tone, about) in zip(self.fieldsets, self.SECTIONS, strict=True)
+        ]
 
     @admin.display(description='Последна проверка на МОН')
     def school_calendar_status(self, obj):
@@ -3472,6 +3586,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         # The irreversible deletion lists live on their own page („Почистване“);
         # the settings page only links to it for people who may use it.
         context['can_cleanup'] = self._can_cleanup(request)
+        context['settings_sections'] = self.sections_menu()
         return super().render_change_form(
             request,
             context,
@@ -3527,7 +3642,8 @@ if admin.site.is_registered(LogEntry):
 
 @admin.register(LogEntry)
 class LogEntryAdmin(_BaseLogEntryAdmin, ModelAdmin):
-    list_display = ('action_time_display', 'user_link', 'action_message', 'content_type_display', 'object_link')
+    list_select_related = ('user__userprofile', 'content_type')
+    list_display = ('action_time_display', 'who', 'action_message', 'content_type_display', 'object_link')
     # The detail page: readable names and the change as text, not Django's
     # raw fields („Repr на обекта“ and the escaped JSON in „Промени съобщение“).
     fields = (
@@ -3552,6 +3668,10 @@ class LogEntryAdmin(_BaseLogEntryAdmin, ModelAdmin):
         if obj is not None:
             extra_context = {**(extra_context or {}), 'subtitle': Truncator(obj.object_repr).chars(60)}
         return super().change_view(request, object_id, form_url, extra_context)
+
+    @admin.display(description='Потребител', ordering='user__username')
+    def who(self, obj):
+        return person(obj.user)
 
     @admin.display(description='Кога', ordering='action_time')
     def action_time_display(self, obj):

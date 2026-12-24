@@ -1,31 +1,28 @@
-/* The sections and the search of the site settings (settings_sections.js). */
-
-.ss {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: grid;
-    gap: 0.7rem;
-    margin-bottom: 1rem;
-    padding: 0.7rem 0;
-    background: var(--ux-surface);
-}
+/* The menu of sections and the search of the site settings (settings_sections.js). */
 
 .ss[hidden],
-.model-sitesettings :is(fieldset, .form-row)[hidden],
-.ss-empty[hidden] {
+.ss-back[hidden],
+.ss-empty[hidden],
+.model-sitesettings :is(fieldset, .form-row)[hidden] {
     display: none !important;
+}
+
+.ss {
+    display: grid;
+    align-content: start;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
 }
 
 .ss-search {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    max-width: 32rem;
-    min-height: 2.8rem;
-    padding: 0 0.9rem;
+    min-height: 2.9rem;
+    padding: 0 1rem;
     border: 1px solid var(--ux-border);
-    border-radius: 0.9rem;
+    border-radius: 1rem;
+    background: var(--ux-surface);
     color: var(--ux-muted);
 }
 
@@ -43,46 +40,75 @@
     font-size: 1rem;
 }
 
-.ss-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+.ss-menu {
+    overflow: clip;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
 }
 
-.ss-tabs button {
-    min-height: 2.4rem;
-    padding: 0 1rem;
-    border: 1px solid var(--ux-border);
-    border-radius: 999px;
+.ss-menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    padding: 0.75rem 0.9rem;
     color: var(--ux-text);
-    font-size: 0.9rem;
-    font-weight: 500;
-    white-space: nowrap;
+    text-align: left;
     cursor: pointer;
 }
 
-.ss-tabs button:hover {
+.ss-menu button + button {
+    border-top: 1px solid color-mix(in oklab, var(--ux-border) 65%, transparent);
+}
+
+.ss-menu button:hover {
     background: var(--ux-hover);
 }
 
-.ss-tabs button:focus-visible {
+.ss-menu button:focus-visible,
+.ss-back:focus-visible {
     outline: 3px solid var(--ux-accent);
-    outline-offset: 2px;
+    outline-offset: -3px;
 }
 
-.ss-tabs button[aria-pressed="true"] {
-    border-color: transparent;
-    background: var(--color-primary-600);
-    color: #fff;
+.ss-name {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.3;
 }
 
-.ss-tabs button.has-errors::before {
+.ss-name b {
+    font-size: 0.95rem;
+    font-weight: 650;
+}
+
+.ss-name small {
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+}
+
+.ss-go {
+    color: var(--ux-muted);
+    font-size: 1.2rem;
+}
+
+.ss-menu button.has-errors b::after {
     color: #dc2626;
-    content: "● ";
+    content: " ●";
 }
 
-.ss-tabs button.has-errors[aria-pressed="true"]::before {
-    color: #fff;
+.ss-back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 0.4rem;
+    min-height: 2.6rem;
+    color: var(--ux-accent);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 .ss-empty {
@@ -90,16 +116,62 @@
     color: var(--ux-muted);
 }
 
-@media (max-width: 767px) {
-    .ss-tabs {
-        flex-wrap: nowrap;
-        margin-inline: -1rem;
-        padding: 0.2rem 1rem;
-        overflow-x: auto;
-        scrollbar-width: none;
+/* A field with a value: the name and the explanation on the left, the field on the right. */
+.model-sitesettings .field-line > .grow {
+    max-width: 46rem;
+}
+
+/* ---------- Computer: the menu stays on the left ---------- */
+
+@media (min-width: 1024px) {
+    #sitesettings_form {
+        display: grid;
+        grid-template-columns: 21rem minmax(0, 1fr);
+        align-items: start;
+        gap: 1.4rem;
     }
 
-    .ss-tabs button {
-        flex: none;
+    .ss {
+        position: sticky;
+        top: 1rem;
+        margin: 0;
+    }
+
+    .ss-back {
+        display: none;
+    }
+
+    .ss-go {
+        display: none;
+    }
+
+    .ss-menu button {
+        padding-block: 0.55rem;
+    }
+
+    /* One line each, so that the whole menu is seen at once. */
+    .ss-name > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .ss-menu button[aria-current] {
+        background: var(--ux-accent-soft);
+    }
+}
+
+/* ---------- Phone: first the menu, then one section ---------- */
+
+@media (max-width: 1023px) {
+    form[data-settings="menu"] fieldset.module,
+    form[data-settings="menu"] .ux-notice,
+    form[data-settings="section"] :is(.ss-menu, .ss-search),
+    form[data-settings="search"] .ss-menu {
+        display: none;
+    }
+
+    .ss {
+        margin-bottom: 0.6rem;
     }
 }

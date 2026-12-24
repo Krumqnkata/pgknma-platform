@@ -4,12 +4,12 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/settings_sections.css' %}?v=20261225a">
+    <link rel="stylesheet" href="{% static 'admin/css/settings_sections.css' %}?v=20261225b">
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="{% static 'admin/js/settings_sections.js' %}?v=20261225a" defer></script>
+    <script src="{% static 'admin/js/settings_sections.js' %}?v=20261225b" defer></script>
 {% endblock %}
 
 {% block form_top %}
@@ -21,7 +21,16 @@
             <span class="sr-only">Търсене в настройките</span>
             <input type="search" placeholder="Търси настройка, например „видео“" autocomplete="off">
         </label>
-        <div class="ss-tabs" role="group" aria-label="Раздели"></div>
+        <nav class="ss-menu" aria-label="Раздели">
+            {% for section in settings_sections %}
+                <button type="button" data-section="{{ section.name }}">
+                    <span class="ux-tile tone-{{ section.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{{ section.icon }}</span></span>
+                    <span class="ss-name"><b>{{ section.name }}</b><small>{{ section.about }}</small></span>
+                    <span class="material-symbols-outlined ss-go" aria-hidden="true">chevron_right</span>
+                </button>
+            {% endfor %}
+        </nav>
+        <button type="button" class="ss-back" hidden><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Всички настройки</button>
         <p class="ss-empty" role="status" hidden></p>
     </div>
 {% endblock %}

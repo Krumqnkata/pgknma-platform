@@ -882,15 +882,6 @@ mark.ux-hit {
     line-height: 1.25;
 }
 
-/* Events list: date and „след 2 дни“ in one column. */
-.ux-when {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.6rem;
-    white-space: nowrap;
-}
-
 /* The gallery under the „Снимки и файлове“ tab of the post form. */
 .ux-inline-in-tab[hidden] {
     display: none !important;
@@ -906,10 +897,6 @@ mark.ux-hit {
 
     .ux-add-button-text {
         display: none;
-    }
-
-    #result_list.ux-labelled .ux-when {
-        justify-content: flex-end;
     }
 
     /* Form tabs on a phone: whole names, on a second row if needed. */

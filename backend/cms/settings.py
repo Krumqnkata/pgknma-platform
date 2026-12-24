@@ -714,5 +714,6 @@ UNFOLD = {
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
         lambda request: static("admin/css/admin_ux.css") + "?v=20261225a",
         lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
+        lambda request: static("admin/css/admin_look.css") + "?v=20261225a",
 ],
 }
