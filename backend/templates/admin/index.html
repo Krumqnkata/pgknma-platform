@@ -1,0 +1,131 @@
+{% extends "unfold/layouts/base.html" %}
+{% load static i18n admin_dashboard %}
+
+{% block title %}{% trans "Начално табло" %} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+
+{% block content %}
+<div class="ux-page">
+    <header class="ux-hello">
+        <img src="{% static 'images/logo-sm.png' %}" width="250" height="150" alt="Лого на ПГКНМА">
+        <div class="ux-hello-text">
+            <h1>{% trans "Добре дошли, " %}{{ request.user.username }}!</h1>
+            <p class="ux-quote"><span id="quote-text"></span> <span id="quote-author"></span></p>
+        </div>
+        <a class="ux-guide-link" href="{% url 'admin-help' %}">
+            <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>{% trans "Ръководство" %}
+        </a>
+    </header>
+
+    {% if perms.blog.add_posts or perms.blog.change_bellsongsuggestion or perms.blog.view_comments or perms.blog.add_event or perms.blog.add_pollquestion or perms.blog.change_sitesettings or perms.blog.change_scheduleentry or perms.blog.change_memeofweek or perms.valentine.view_profile or perms.valentine.view_valenitines %}
+    <nav class="ux-actions" aria-labelledby="quick-actions-heading">
+        <h2 id="quick-actions-heading" class="ux-subtitle">{% trans "Бързи действия" %}</h2>
+        <div class="ux-chips">
+            {% if perms.blog.add_posts %}
+            <a href="{% url 'admin:blog_posts_add' %}" class="ux-chip" title="{% trans 'Създайте нова статия.' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span>{% trans "Добави публикация" %}</a>
+            {% endif %}
+            {% if perms.blog.add_event %}
+            <a href="{% url 'admin:blog_event_add' %}" class="ux-chip" title="{% trans 'Ново събитие в календара.' %}"><span class="material-symbols-outlined" aria-hidden="true">event</span>{% trans "Добави събитие" %}</a>
+            {% endif %}
+            {% if perms.blog.add_pollquestion %}
+            <a href="{% url 'admin:blog_pollquestion_add' %}" class="ux-chip" title="{% trans 'Създайте нова анкета.' %}"><span class="material-symbols-outlined" aria-hidden="true">poll</span>{% trans "Добави анкета" %}</a>
+            {% endif %}
+            {% if perms.blog.change_bellsongsuggestion %}
+            <a href="{% url 'admin:blog_bellsongsuggestion_changelist' %}?status__exact=pending" class="ux-chip" title="{% trans 'Прегледайте предложенията.' %}"><span class="material-symbols-outlined" aria-hidden="true">music_note</span>{% trans "Одобри песни" %}</a>
+            {% endif %}
+            {% if perms.blog.change_memeofweek %}
+            <a href="{% url 'admin:blog_memeofweek_changelist' %}?status__exact=pending" class="ux-chip" title="{% trans 'Модерирай чакащите предложения.' %}"><span class="material-symbols-outlined" aria-hidden="true">sentiment_very_satisfied</span>{% trans "Прегледай мемета" %}</a>
+            {% endif %}
+            {% if perms.blog.view_comments %}
+            <a href="{% url 'admin:blog_comments_changelist' %}" class="ux-chip" title="{% trans 'Управлявайте отзивите.' %}"><span class="material-symbols-outlined" aria-hidden="true">comment</span>{% trans "Коментари" %}</a>
+            {% endif %}
+            {% if perms.blog.change_scheduleentry %}
+            <a href="{% url 'admin:blog_scheduleentry_import_csv' %}" class="ux-chip" title="{% trans 'Качи новия CSV файл.' %}"><span class="material-symbols-outlined" aria-hidden="true">upload_file</span>{% trans "Импортирай програма" %}</a>
+            {% endif %}
+            {% if perms.valentine.view_profile %}
+            <a href="{% url 'admin:valentine_profile_changelist' %}" class="ux-chip" title="{% trans 'Кодове, PIN, CSV и класове.' %}"><span class="material-symbols-outlined" aria-hidden="true">person</span>{% trans "Профили (валентинки)" %}</a>
+            {% endif %}
+            {% if perms.valentine.view_valenitines %}
+            <a href="{% url 'admin:valentine_valenitines_changelist' %}" class="ux-chip" title="{% trans 'Прегледай текущата модерация.' %}"><span class="material-symbols-outlined" aria-hidden="true">report</span>{% trans "Сигнали (валентинки)" %}</a>
+            {% endif %}
+            {% if perms.blog.change_sitesettings %}
+            <a href="{% url 'admin:blog_sitesettings_changelist' %}" class="ux-chip" title="{% trans 'Управление на сайта.' %}"><span class="material-symbols-outlined" aria-hidden="true">settings</span>{% trans "Настройки" %}</a>
+            {% endif %}
+        </div>
+    </nav>
+    {% endif %}
+
+    {% admin_attention_dashboard %}
+
+    {% admin_statistics_dashboard %}
+
+    <div class="ux-notice" role="note">
+        <h2>⚠️ {% trans "Преди да направите промяна" %}</h2>
+        <p>{% trans "Проверете избраните записи, филтрите и датите преди масово действие. При изтриване, миграция или deploy първо осигурете проверен backup." %}</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const quotes = [
+            { text: "Всеки глупак може да напише код, който компютърът разбира. Добрите програмисти пишат код, който хората разбират.", author: "Мартин Фаулър" },
+            { text: "Първо, решете проблема. След това, напишете кода.", author: "Джон Джонсън" },
+            { text: "Опитът е името, което всеки дава на грешките си.", author: "Оскар Уайлд" },
+            { text: "Ако дебъгването е процес на премахване на бъгове, то програмирането трябва да е процес на тяхното поставяне.", author: "Едсгер Дейкстра" },
+            { text: "Винаги кодирайте така, сякаш човекът, който ще поддържа вашия код, е жесток психопат, който знае къде живеете.", author: "Джон Уудс" },
+            { text: "Има само два вида езици за програмиране: тези, от които хората се оплакват, и тези, които никой не използва.", author: "Бьорн Страуструп" },
+            { text: "Програмирането днес е надпревара между софтуерните инженери и Вселената, която произвежда по-големи идиоти. Засега Вселената печели.", author: "Рик Кук" },
+            { text: "Кодът е като хумора. Когато трябва да го обясняваш, е лош.", author: "Кори Хаус" },
+            { text: "Измерването на напредъка по редове код е като измерване на напредъка в строежа на самолети по тегло.", author: "Бил Гейтс" },
+            { text: "За да разбереш рекурсията, първо трябва да разбереш рекурсията.", author: "Неизвестен" },
+            { text: "Софтуерът и катедралите са почти едно и също – първо ги строим, после се молим.", author: "Неизвестен" },
+            { text: "Дебъгването е два пъти по-трудно от писането. Ако пишете кода възможно най-умно, няма да сте достатъчно умни да го дебъгвате.", author: "Брайън Кърниган" },
+            { text: "Има само две трудни неща: невалидиране на кеша и именуване на нещата.", author: "Фил Карлтън" },
+            { text: "Най-евтините, бързи и надеждни компоненти са тези, които не съществуват.", author: "Гордън Бел" },
+            { text: "Не съм се провалил. Просто открих 10 000 начина, които не работят.", author: "Томас Едисън" },
+            { text: "Разговорите са евтини. Покажи ми кода.", author: "Линус Торвалдс" },
+            { text: "Добрият код е най-добрата си документация.", author: "Стив Макконъл" },
+            { text: "Единственият начин да научиш да програмираш е да програмираш.", author: "Неизвестен" },
+            { text: "Програмирането не е за това какво знаеш, а за това какво можеш да разбереш.", author: "Неизвестен" },
+            { text: "Програмирането е изкуството да казваш на друг човек какво искаш компютърът да направи.", author: "Доналд Кнут" },
+            { text: "Лошият код работи. Добрият код остава.", author: "Неизвестен" },
+            { text: "Програмистът е човек, който решава проблеми, за които не е знаел, че съществуват.", author: "Неизвестен" },
+            { text: "Първо направи да работи. После го направи красиво.", author: "Кент Бек" },
+            { text: "Най-опасната фраза в програмирането е: „Това няма как да се случи.“", author: "Неизвестен" },
+            { text: "Добрият програмист гледа кода си така, както ковачът гледа меча – здрав, прост и верен.", author: "Неизвестен" },
+            { text: "Кодът, който не си написал, е кодът без бъгове.", author: "Неизвестен" },
+            { text: "Програмирането е мислене, не писане.", author: "Рич Хики" },
+            { text: "Всеки може да напише код, който работи. Малцина могат да напишат код, който живее.", author: "Неизвестен" },
+            { text: "Оптимизацията е коренът на много злини – особено преждевременната.", author: "Доналд Кнут" },
+            { text: "Ако кодът ти е труден за писане, ще е труден и за четене.", author: "Робърт Мартин" },
+            { text: "Програмистът не се бори с компютъра, а със собствените си мисли.", author: "Неизвестен" },
+            { text: "Кодът е обещание към бъдещето.", author: "Неизвестен" },
+            { text: "Един ред код може да спаси часове мислене – или да ги унищожи.", author: "Неизвестен" },
+            { text: "Истинският майстор пише по-малко код, но по-добър.", author: "Неизвестен" },
+            { text: "Всеки бъг е урок, който отказахме да научим навреме.", author: "Неизвестен" },
+            { text: "Програмирането е търпение, превърнато в логика.", author: "Неизвестен" },
+            { text: "Кодът не лъже. Коментарите – понякога.", author: "Рон Джефрис" },
+            { text: "Добрият дизайн прави грешките очевидни.", author: "Неизвестен" },
+            { text: "Програмистът пише код за хора, не за машини.", author: "Харолд Абелсън" },
+            { text: "Ако трябва да питаш дали кодът е лош – значи е.", author: "Неизвестен" },
+            { text: "Най-добрият дебъгер е ясното мислене.", author: "Неизвестен" },
+            { text: "Кодът остарява. Принципите остават.", author: "Неизвестен" },
+            { text: "Програмирането е дисциплина, не вдъхновение.", author: "Неизвестен" },
+            { text: "Всеки проект започва с ентусиазъм и свършва с рефакторинг.", author: "Неизвестен" },
+            { text: "Кодът е история, която разказваш на следващия програмист.", author: "Неизвестен" },
+            { text: "Колкото по-тихо работи кодът, толкова по-добре е написан.", author: "Неизвестен" },
+            { text: "Истинската сложност не е в алгоритмите, а в хората.", author: "Неизвестен" },
+            { text: "Програмирането е занаят – учи се цял живот.", author: "Неизвестен" },
+            { text: "Добрият код не впечатлява. Той служи.", author: "Неизвестен" }
+        ];
+
+        const randomIndex = Math.floor(Math.random() * quotes.length);
+        const randomQuote = quotes[randomIndex];
+
+        document.getElementById('quote-text').innerText = `„${randomQuote.text}“`;
+        document.getElementById('quote-author').innerText = `— ${randomQuote.author}`;
+    });
+</script>
+{% endblock %}

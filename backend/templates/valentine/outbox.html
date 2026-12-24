@@ -1,0 +1,56 @@
+{% extends "valentine/base.html" %}
+
+{% block title %}Изпратени · Valentine ПГКНМА{% endblock %}
+
+{% block content %}
+<section class="page-hero compact wrap">
+    <span class="eyebrow">Твоите добри думи</span>
+    <h1>Изпратени валентинки</h1>
+    {% if can_edit %}
+    <p>Можеш да редактираш недокладваните послания до {{ reveal_at|date:"d.m.Y · H:i" }}. Изтриване не е позволено.</p>
+    {% else %}
+    <p>Посланията са разкрити и вече не могат да бъдат редактирани.</p>
+    {% endif %}
+</section>
+
+<section class="mail-grid outbox-card-grid wrap">
+    {% for dispatch in dispatches %}
+    <article class="received-card theme-{{ dispatch.theme }}" data-download-card>
+        <div class="card-stamp">♥</div>
+        <span class="card-kicker">
+            {{ dispatch.sent_at|date:"d.m.Y · H:i" }}
+            {% if dispatch.edited_at %}· редактирано{% endif %}
+        </span>
+        <p class="received-message">{{ dispatch.content }}</p>
+        <div class="received-from">
+            До {{ dispatch.audience_label }}
+            {% if dispatch.recipient_count > 1 %}
+                · {{ dispatch.recipient_count }} получатели
+            {% endif %}
+            · {% if dispatch.is_anonymous %}анонимно{% else %}с твоето име{% endif %}
+        </div>
+        <div class="sent-card-actions" data-download-exclude>
+            <button class="button button-secondary button-small"
+                    type="button"
+                    data-download-image
+                    data-filename="valentine-{{ dispatch.dispatch_id }}">
+                Изтегли като снимка
+            </button>
+            {% if can_edit and dispatch.moderated_count == 0 %}
+            <a class="button button-secondary button-small"
+               href="{% url 'valentine:edit' dispatch.dispatch_id %}">
+                Редактирай
+            </a>
+            {% endif %}
+        </div>
+    </article>
+    {% empty %}
+    <div class="empty-state">
+        <span aria-hidden="true">✉</span>
+        <h2>Още не си изпратил валентинка</h2>
+        <p>Едно кратко мило послание може да промени нечий ден.</p>
+        <a class="button button-primary" href="{% url 'valentine:home' %}#composer">Създай послание</a>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}
