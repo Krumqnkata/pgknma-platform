@@ -3,6 +3,7 @@
 
     const root = document.getElementById("team-chat-app");
     if (!root) return;
+    const look = window.teamChatLook; // team_chat_badge.js
 
     const elements = {
         messages: document.getElementById("team-chat-messages"),
@@ -35,6 +36,9 @@
         lightboxClose: document.getElementById("team-chat-lightbox-close"),
         resolve: document.getElementById("team-chat-resolve"),
         headerStatus: document.getElementById("team-chat-header-status"),
+        pinnedLatest: document.getElementById("team-chat-pinned-latest"),
+        menu: document.getElementById("team-chat-menu"),
+        inbox: document.getElementById("team-chat-inbox"),
     };
 
     const endpoints = {
@@ -46,7 +50,6 @@
         pinTemplate: root.dataset.pinUrlTemplate,
         reactionTemplate: root.dataset.reactionUrlTemplate,
         discussions: root.dataset.discussionsUrl,
-        discussionsApi: root.dataset.discussionsApiUrl,
         resolve: root.dataset.resolveUrl,
     };
     const scope = root.dataset.scope || "general";
@@ -54,6 +57,7 @@
     const soundStorageKey = "pgknma-team-chat-sound";
     const state = {
         messages: new Map(),
+        nodes: new Map(),
         pinnedMessages: new Map(),
         initialized: false,
         hasMore: false,
@@ -62,6 +66,8 @@
         editing: null,
         pollTimer: null,
         readTimer: null,
+        inboxTimer: null,
+        atBottom: true,
         mentionTimer: null,
         mentionRange: null,
         mentionResults: [],
@@ -74,6 +80,8 @@
         const element = document.createElement(tag);
         if (className) element.className = className;
         if (text !== undefined) element.textContent = text;
+        // An icon is a word in an icon font: screen readers must not read it out.
+        if (className?.includes("material-symbols-outlined")) element.setAttribute("aria-hidden", "true");
         return element;
     };
 
@@ -140,13 +148,6 @@
         }
     };
 
-    const initials = (name) => name
-        .split(/\s+/u)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("") || "?";
-
     const appendHighlightedText = (container, text, mentions) => {
         const mentioned = new Set(mentions.map((username) => username.toLocaleLowerCase("bg-BG")));
         const pattern = /@[\p{L}\p{N}_.+\-]+/gu;
@@ -172,9 +173,23 @@
         }
     };
 
+    const jumpTo = (id) => {
+        const target = elements.messages.querySelector(`[data-message-id="${id}"]`);
+        if (!target) return;
+        target.scrollIntoView({ block: "center" });
+        target.classList.remove("is-found");
+        void target.offsetWidth; // restarts the highlight
+        target.classList.add("is-found");
+    };
+
     const buildReplyQuote = (reply) => {
-        const quote = createElement("div", "team-chat-reply-quote");
-        quote.append(createElement("strong", "", reply.author_name));
+        const loaded = state.messages.has(reply.id);
+        const quote = createElement(loaded ? "button" : "div", "team-chat-reply-quote");
+        if (loaded) {
+            quote.type = "button";
+            quote.addEventListener("click", () => jumpTo(reply.id));
+        }
+        quote.append(createElement("small", "", `Отговор до ${reply.author_name}`));
         quote.append(createElement("span", "", reply.preview));
         return quote;
     };
@@ -184,24 +199,86 @@
             shared.available ? "a" : "div",
             `team-chat-share-card${shared.available ? "" : " is-restricted"}`,
         );
+        card.append(createElement("span", "material-symbols-outlined", shared.available ? "article" : "lock"));
+        const text = createElement("span");
         if (shared.available) {
             card.href = shared.url;
-            card.append(createElement("small", "", shared.label));
-            card.append(createElement("strong", "", shared.title));
+            text.append(createElement("small", "", shared.label));
+            text.append(createElement("strong", "", shared.title));
         } else {
-            card.append(createElement("strong", "", shared.label));
+            text.append(createElement("strong", "", shared.label));
         }
+        card.append(text);
         return card;
     };
 
-    const actionButton = (icon, label, handler) => {
-        const button = createElement("button", "team-chat-action-button");
+    const iconButton = (icon, label, className, handler) => {
+        const button = createElement("button", `team-chat-tool ${className}`);
         button.type = "button";
+        button.title = label;
         button.setAttribute("aria-label", label);
         button.append(createElement("span", "material-symbols-outlined", icon));
-        button.append(document.createTextNode(label));
-        button.addEventListener("click", handler);
+        button.addEventListener("click", () => handler(button));
         return button;
+    };
+
+    const menuItem = (icon, label, handler, className = "") => {
+        const button = createElement("button", className);
+        button.type = "button";
+        button.append(createElement("span", "material-symbols-outlined", icon));
+        button.append(document.createTextNode(label));
+        button.addEventListener("click", () => {
+            elements.menu.hidePopover();
+            handler();
+        });
+        return button;
+    };
+
+    /* The reactions and, from the „more“ button, everything else that can be done with a message. */
+    const openMenu = (opener, message, withActions) => {
+        const reactions = createElement("div", "team-chat-menu-reactions");
+        (message.reactions || []).forEach(({ emoji, reacted_by_me: mine }) => {
+            const button = createElement("button", mine ? "is-active" : "", emoji);
+            button.type = "button";
+            button.setAttribute("aria-label", `Реакция ${emoji}`);
+            button.setAttribute("aria-pressed", String(mine));
+            button.addEventListener("click", () => {
+                elements.menu.hidePopover();
+                void toggleReaction(message, emoji);
+            });
+            reactions.append(button);
+        });
+        const items = [reactions];
+        if (withActions) {
+            items.push(menuItem("reply", "Отговори", () => setMode({ reply: message })));
+            if (scope === "general") {
+                items.push(menuItem(
+                    message.origin_discussion ? "forum" : "add_comment",
+                    message.origin_discussion ? "Отвори дискусията" : "Започни дискусия",
+                    () => startDiscussion(message),
+                ));
+            }
+            if (message.can_pin) {
+                items.push(menuItem(
+                    message.is_pinned ? "keep_off" : "keep",
+                    message.is_pinned ? "Откачи" : "Закачи",
+                    () => void togglePin(message),
+                ));
+            }
+            if (message.can_edit) items.push(menuItem("edit", "Редактирай", () => setMode({ edit: message })));
+            if (message.can_delete) {
+                items.push(menuItem("delete", "Изтрий", () => void deleteChatMessage(message), "is-danger"));
+            }
+        }
+        elements.menu.replaceChildren(...items);
+        elements.menu.showPopover();
+        const from = opener.getBoundingClientRect();
+        const size = elements.menu.getBoundingClientRect();
+        const left = message.is_own ? from.right - size.width : from.left;
+        const below = from.bottom + 6;
+        elements.menu.style.left = `${Math.max(8, Math.min(left, window.innerWidth - size.width - 8))}px`;
+        elements.menu.style.top = `${below + size.height > window.innerHeight - 8 ? Math.max(8, from.top - size.height - 6) : below}px`;
+        elements.menu.querySelector("button")?.focus();
     };
 
     const setMode = ({ reply = null, edit = null } = {}) => {
@@ -220,11 +297,12 @@
             elements.modeTitle.textContent = "Редактиране на съобщението";
             elements.modePreview.textContent = "Промените ще останат в административната история.";
             elements.text.value = edit.text;
+            look.grow(elements.text);
             elements.submitLabel.textContent = "Запази";
             updateCharacterCount();
         } else {
             elements.modeTitle.textContent = `Отговор до ${reply.author_name}`;
-            elements.modePreview.textContent = reply.text || "Споделен административен запис";
+            elements.modePreview.textContent = reply.text || (reply.attachments?.length ? "Снимка" : "Споделен запис");
             elements.submitLabel.textContent = "Изпрати";
         }
         elements.text.focus();
@@ -275,30 +353,6 @@
         }
     };
 
-    const buildReactions = (message) => {
-        const row = createElement("div", "team-chat-reactions");
-        (message.reactions || []).forEach((reaction) => {
-            const label = `${reaction.emoji} — ${reaction.count} реакции`;
-            const button = createElement(
-                "button",
-                `team-chat-reaction${reaction.reacted_by_me ? " is-active" : ""}`,
-            );
-            button.type = "button";
-            button.setAttribute("aria-label", label);
-            button.setAttribute("aria-pressed", String(reaction.reacted_by_me));
-            button.append(document.createTextNode(reaction.emoji));
-            if (reaction.count > 0) {
-                button.append(createElement("span", "", String(reaction.count)));
-            }
-            button.addEventListener(
-                "click",
-                () => void toggleReaction(message, reaction.emoji),
-            );
-            row.append(button);
-        });
-        return row;
-    };
-
     const openAttachment = (attachment) => {
         elements.lightboxImage.src = attachment.url;
         elements.lightboxImage.alt = attachment.alt_text || "Прикачено изображение";
@@ -340,71 +394,57 @@
         window.location.assign(`${endpoints.discussions}?${query}`);
     };
 
-    const buildMessage = (message) => {
-        const article = createElement("article", `team-chat-message${message.is_own ? " is-own" : ""}`);
+    const buildMessage = ({ message, first, last }) => {
+        const own = message.is_own;
+        const article = createElement("article", [
+            "team-chat-message",
+            own && "is-own",
+            first && "is-first",
+            last && "is-last",
+        ].filter(Boolean).join(" "));
         article.dataset.messageId = String(message.id);
-        article.append(createElement("div", "team-chat-avatar", initials(message.author_name)));
+        article.setAttribute("aria-label", `${message.author_name}, ${formatDate(message.created_at)}`);
+        if (first && !own) article.append(createElement("strong", "team-chat-name", message.author_name));
 
-        const content = createElement("div", "team-chat-message-content");
-        const meta = createElement("div", "team-chat-message-meta");
-        meta.append(createElement("strong", "", message.author_name));
-        meta.append(createElement("time", "", formatDate(message.created_at)));
-        if (message.edited_at) meta.append(createElement("span", "", "редактирано"));
-        if (message.is_pinned) {
-            const pinned = createElement("span", "team-chat-pinned-label", "закачено");
-            pinned.prepend(createElement("span", "material-symbols-outlined", "keep"));
-            meta.append(pinned);
-        }
-        content.append(meta);
-
-        const bubble = createElement("div", "team-chat-bubble");
-        if (message.reply_to) bubble.append(buildReplyQuote(message.reply_to));
+        const line = createElement("div", "team-chat-line");
+        if (!own) line.append(last ? look.avatar(message) : createElement("span", "team-chat-avatar is-empty"));
+        const stack = createElement("div", "team-chat-stack");
+        if (message.reply_to) stack.append(buildReplyQuote(message.reply_to));
         if (message.deleted) {
-            bubble.append(createElement("div", "team-chat-deleted", "Съобщението е изтрито"));
+            stack.append(createElement("div", "team-chat-bubble is-deleted", "Съобщението е изтрито"));
         } else {
             if (message.text) {
-                const text = createElement("div", "team-chat-text");
+                const text = createElement("div", look.onlyEmoji(message.text) ? "team-chat-emoji" : "team-chat-bubble");
                 appendHighlightedText(text, message.text, message.mentions || []);
-                bubble.append(text);
+                stack.append(text);
             }
-            if (message.shared_objects?.length) {
-                const shares = createElement("div", "team-chat-shares");
-                message.shared_objects.forEach((shared) => shares.append(buildSharedObject(shared)));
-                bubble.append(shares);
-            }
-            if (message.attachments?.length) {
-                bubble.append(buildAttachments(message.attachments));
-            }
+            (message.shared_objects || []).forEach((shared) => stack.append(buildSharedObject(shared)));
+            if (message.attachments?.length) stack.append(buildAttachments(message.attachments));
         }
-        content.append(bubble);
-
+        line.append(stack);
         if (!message.deleted) {
-            const actions = createElement("div", "team-chat-message-actions");
-            actions.append(actionButton("reply", "Отговори", () => setMode({ reply: message })));
-            if (scope === "general") {
-                actions.append(actionButton(
-                    message.origin_discussion ? "forum" : "add_comment",
-                    message.origin_discussion ? "Отвори дискусията" : "Започни дискусия",
-                    () => void startDiscussion(message),
-                ));
-            }
-            if (message.can_edit) {
-                actions.append(actionButton("edit", "Редактирай", () => setMode({ edit: message })));
-            }
-            if (message.can_delete) {
-                actions.append(actionButton("delete", "Изтрий", () => void deleteChatMessage(message)));
-            }
-            if (message.can_pin) {
-                actions.append(actionButton(
-                    message.is_pinned ? "keep_off" : "keep",
-                    message.is_pinned ? "Откачи" : "Закачи",
-                    () => void togglePin(message),
-                ));
-            }
-            content.append(actions);
-            content.append(buildReactions(message));
+            const tools = createElement("div", "team-chat-tools");
+            tools.append(
+                iconButton("add_reaction", "Реакция", "is-quick", (button) => openMenu(button, message, false)),
+                iconButton("reply", "Отговори", "is-quick", () => setMode({ reply: message })),
+                iconButton("more_vert", "Още за съобщението", "", (button) => openMenu(button, message, true)),
+            );
+            line.append(tools);
         }
-        article.append(content);
+        article.append(line);
+
+        const reactions = message.deleted ? [] : look.reactions(message, (emoji) => void toggleReaction(message, emoji));
+        if (reactions.length) {
+            const list = createElement("div", "team-chat-reactions");
+            list.append(...reactions);
+            article.append(list);
+        }
+        const notes = [
+            last && look.time(message.created_at),
+            message.edited_at && "редактирано",
+            message.is_pinned && "закачено",
+        ].filter(Boolean);
+        if (notes.length) article.append(createElement("small", "team-chat-meta", notes.join(" · ")));
         return article;
     };
 
@@ -422,9 +462,19 @@
         const previousHeight = elements.messages.scrollHeight;
         const previousTop = elements.messages.scrollTop;
         const rows = [...state.messages.values()].sort((a, b) => a.id - b.id);
-        const fragment = document.createDocumentFragment();
-        rows.forEach((message) => fragment.append(buildMessage(message)));
-        elements.messages.replaceChildren(fragment);
+        const list = [];
+        const nodes = new Map();
+        look.grouped(rows).forEach((entry) => {
+            if (entry.newDay) list.push(createElement("p", "team-chat-day", look.dayLabel(entry.message.created_at)));
+            // An unchanged message keeps its element, so its pictures do not load again.
+            const key = JSON.stringify(entry);
+            const kept = state.nodes.get(entry.message.id);
+            const node = kept?.key === key ? kept.node : buildMessage(entry);
+            nodes.set(entry.message.id, { key, node });
+            list.push(node);
+        });
+        state.nodes = nodes;
+        elements.messages.replaceChildren(...list);
         elements.empty.hidden = rows.length > 0;
         elements.messages.setAttribute("aria-busy", "false");
         if (preserveScroll) {
@@ -450,7 +500,8 @@
             new Date(right.pinned_at) - new Date(left.pinned_at)
         ));
         elements.pinned.hidden = rows.length === 0;
-        elements.pinnedCount.textContent = rows.length ? String(rows.length) : "";
+        elements.pinnedCount.textContent = rows.length > 1 ? String(rows.length) : "";
+        elements.pinnedLatest.textContent = rows.length ? (rows[0].text || "Споделен запис") : "";
         const fragment = document.createDocumentFragment();
         rows.forEach((message) => {
             const card = createElement("article", "team-chat-pinned-card");
@@ -461,7 +512,7 @@
             card.append(createElement(
                 "p",
                 "",
-                message.text || "Споделен административен запис",
+                message.text || "Споделен запис",
             ));
             if (message.can_pin) {
                 const unpin = createElement("button", "team-chat-pinned-unpin");
@@ -479,6 +530,25 @@
     const maxMessageId = () => Math.max(0, ...state.messages.keys());
     const minMessageId = () => Math.min(...state.messages.keys());
 
+    /* The list of conversations comes ready from the server. */
+    const refreshInbox = async () => {
+        window.clearTimeout(state.inboxTimer);
+        try {
+            if (document.visibilityState === "visible" && !elements.inbox.contains(document.activeElement)) {
+                const response = await fetch(
+                    `${elements.inbox.dataset.url}?active=${encodeURIComponent(root.dataset.inboxActive)}`,
+                    { credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } },
+                );
+                if (response.ok && !response.redirected) elements.inbox.innerHTML = await response.text();
+            }
+        } catch {
+            // The old list stays until the next try.
+        } finally {
+            window.clearTimeout(state.inboxTimer);
+            state.inboxTimer = window.setTimeout(() => void refreshInbox(), 20000);
+        }
+    };
+
     const markRead = async () => {
         if (
             document.visibilityState !== "visible"
@@ -491,6 +561,7 @@
                 window.dispatchEvent(new CustomEvent("team-chat:unread", { detail: { count: 0 } }));
             }
             window.dispatchEvent(new CustomEvent("team-chat:refresh-unread"));
+            void refreshInbox();
         } catch {
             // A later poll will retry; reading the chat must never block the UI.
         }
@@ -508,7 +579,9 @@
         const muted = soundIsMuted();
         elements.soundToggle.setAttribute("aria-pressed", String(muted));
         elements.soundToggle.querySelector(".material-symbols-outlined").textContent = muted ? "volume_off" : "volume_up";
-        elements.soundToggle.lastElementChild.textContent = muted ? "Звукът е изключен" : "Звукът е включен";
+        const label = muted ? "Звукът е изключен" : "Звукът е включен";
+        elements.soundToggle.lastElementChild.textContent = label;
+        elements.soundToggle.title = label;
     };
 
     const playSound = () => {
@@ -542,10 +615,11 @@
             state.hasMore = payload.has_more;
             state.serverTime = payload.server_time;
             elements.loadOlder.hidden = !state.hasMore;
-            renderMessages({ forceBottom: true });
             renderPinnedMessages();
+            renderMessages({ forceBottom: true });
             state.initialized = true;
             setStatus("");
+            jumpTo(Number.parseInt(new URLSearchParams(window.location.search).get("message"), 10));
             await markRead();
         } catch (error) {
             elements.messages.setAttribute("aria-busy", "false");
@@ -608,7 +682,11 @@
     };
 
     const updateCharacterCount = () => {
-        elements.characterCount.textContent = `${elements.text.value.length} / 4000`;
+        const length = elements.text.value.length;
+        elements.characterCount.hidden = length < 3500; // only when the limit is close
+        elements.characterCount.textContent = `${length} / 4000`;
+        elements.form.classList.toggle("has-content", Boolean(elements.text.value.trim() || state.attachments.length));
+        look.grow(elements.text);
     };
 
     const clearAttachmentPreviews = () => {
@@ -647,6 +725,7 @@
         });
         elements.attachmentPreview.replaceChildren(fragment);
         elements.attachmentPreview.hidden = state.attachments.length === 0;
+        updateCharacterCount();
     };
 
     const addAttachments = (incoming) => {
@@ -725,6 +804,7 @@
     };
 
     const hideMentionSuggestions = () => {
+        window.clearTimeout(state.mentionTimer);
         elements.mentions.hidden = true;
         elements.mentions.replaceChildren();
         state.mentionRange = null;
@@ -777,6 +857,8 @@
                 const target = new URL(endpoints.staff, window.location.href);
                 target.searchParams.set("q", context.query);
                 const payload = await getJson(target.toString());
+                // Sent, closed or typed further while the names were on their way.
+                if (state.mentionRange !== context) return;
                 state.mentionResults = payload.results;
                 state.mentionIndex = 0;
                 renderMentionSuggestions();
@@ -833,11 +915,17 @@
         void markRead();
     });
     elements.messages.addEventListener("scroll", () => {
+        if (elements.menu.matches(":popover-open")) elements.menu.hidePopover();
+        state.atBottom = isNearBottom();
         window.clearTimeout(state.readTimer);
         if (!isNearBottom()) return;
         elements.newMessages.hidden = true;
         state.readTimer = window.setTimeout(() => void markRead(), 150);
     });
+    // A longer text in the field or the pinned bar takes from the height: stay at the last message.
+    new ResizeObserver(() => {
+        if (state.atBottom) scrollToBottom();
+    }).observe(elements.messages);
     elements.soundToggle.addEventListener("click", () => {
         try {
             localStorage.setItem(soundStorageKey, soundIsMuted() ? "enabled" : "muted");

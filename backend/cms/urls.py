@@ -35,6 +35,7 @@ from blog.admin_chat import (
     team_chat_discussions_api,
     team_chat_discussions_page,
     team_chat_edit,
+    team_chat_inbox,
     team_chat_mark_read,
     team_chat_messages,
     team_chat_page,
@@ -76,6 +77,11 @@ urlpatterns = [
         'admin/team-chat/',
         admin.site.admin_view(team_chat_page),
         name='team-chat-index',
+    ),
+    path(
+        'admin/team-chat/inbox/',
+        admin.site.admin_view(team_chat_inbox),
+        name='team-chat-inbox',
     ),
     path(
         'admin/team-chat/messages/',

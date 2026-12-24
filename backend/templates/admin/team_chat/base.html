@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/team_chat.css' %}?v=20261224a">
+{% endblock %}
+
+{# One card, like the messages in Instagram: the conversations on the left, the open one on the right. #}
+{% block content %}
+    <div class="team-chat-frame">
+        <div class="team-chat-shell{% block chat_modifier %}{% endblock %}">
+            <aside class="team-chat-side" aria-label="Разговори">
+                <div class="team-chat-side-top">
+                    <h2>Разговори</h2>
+                    <a href="{% url 'team-chat-discussions' %}#discussion-title" class="team-chat-icon-button" title="Нова дискусия" aria-label="Нова дискусия">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit_square</span>
+                    </a>
+                </div>
+                <div id="team-chat-inbox" class="team-chat-inbox" data-url="{% url 'team-chat-inbox' %}">
+                    {% include "admin/team_chat/_inbox.html" %}
+                </div>
+            </aside>
+            <div class="team-chat-main">{% block chat_main %}{% endblock %}</div>
+        </div>
+    </div>
+{% endblock %}

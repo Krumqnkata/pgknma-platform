@@ -700,7 +700,7 @@ UNFOLD = {
         "navigation": "blog.admin_navigation.build_admin_navigation",
     },
     "SCRIPTS": [
-        lambda request: static("admin/js/team_chat_badge.js"),
+        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261224a",
         # Lists as cards on a phone (column names for each cell).
         lambda request: static("admin/js/admin_ux.js") + "?v=20261224a",
     ],
@@ -710,9 +710,9 @@ UNFOLD = {
             "https://fonts.googleapis.com/css2?family=Commissioner:wght@600..900"
             "&family=Sofia+Sans:wght@400;500;600;700;800&display=swap"
         ),
-        lambda request: static("admin/css/team_chat_floating.css"),
+        lambda request: static("admin/css/team_chat_floating.css") + "?v=20261224a",
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
         lambda request: static("admin/css/admin_ux.css") + "?v=20261224b",
-        lambda request: static("admin/css/admin_brand.css") + "?v=20261224a",
+        lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
 ],
 }
