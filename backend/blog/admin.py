@@ -46,6 +46,7 @@ from io import StringIO
 import csv
 from .session_auth import revoke_login_session
 from .admin_people import PersonColumnMixin, ago, avatar, date_tile, full_name, person, tile, user_avatar
+from .admin_statistics import StatisticsAdminMixin
 from .avatars import reset_profile_avatar
 from .gamification.services import award_badge, change_points, evaluate_badge_for_all_users
 from .games import admin as games_admin  # noqa: F401
@@ -495,6 +496,8 @@ class PersonalDataCleanupRunAdmin(ModelAdmin):
         'valentine_login_attempts': 'Опити за вход във валентинките',
         'expired_django_sessions': 'Изтекли Django сесии',
         'expired_jwt_tokens': 'Изтекли JWT токени',
+        'page_views': 'Посещения (сборовете остават)',
+        'site_actions': 'Действия в сайта (сборовете остават)',
     }
 
     @admin.display(description='Общо записи')
@@ -1132,6 +1135,15 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
     search_fields = ('title', 'content')
     exclude = ('author',)
     actions = ('regenerate_ai_summary',)
+
+    actions_detail = ('make_copy', 'open_statistics')
+
+    @unfold_action(description='Анализ', icon='monitoring', permissions=['open_statistics'])
+    def open_statistics(self, request, object_id):
+        return redirect('admin:blog_pageview_post', object_id)
+
+    def has_open_statistics_permission(self, request, object_id=None):
+        return request.user.has_perm('blog.view_pageview')
 
     copy_note = 'Текстът и категориите са пренесени. Корицата, снимките и видеата се добавят наново.'
 
@@ -2323,21 +2335,8 @@ class PushDeliveryAdmin(ModelAdmin):
         return False
 
 @admin.register(PageView)
-class PageViewAdmin(ModelAdmin):
-    list_display = ('path', 'post', 'user', 'created_at')
-    list_filter = ('created_at',)
-    search_fields = ('path', 'post__title', 'user__username')
-    readonly_fields = ('path', 'post', 'user', 'created_at')
-    date_hierarchy = 'created_at'
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
+class PageViewAdmin(StatisticsAdminMixin, ModelAdmin):
+    pass
 
 
 @admin.register(ContactSubmission)
@@ -3359,6 +3358,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
             'fields': (
                 'team_chat_notify_polls',
                 'team_chat_notify_pending_digest',
+                'team_chat_notify_weekly_stats',
                 'team_chat_notify_ai_flags',
                 'team_chat_notify_contact',
                 'team_chat_notify_ai_drafts',

@@ -13,7 +13,6 @@ from .models import (
     MemeOfWeek,
     NotificationPreference,
     NotificationReadState,
-    PageView,
     PollAnswer,
     Posts,
     PushSubscription,
@@ -285,17 +284,6 @@ def build_personal_data_export(user):
             'pk',
         )
     ]
-    page_views = [
-        {
-            'path': page_view.path,
-            'post_id': page_view.post_id,
-            'created_at': _iso(page_view.created_at),
-        }
-        for page_view in PageView.objects.filter(user=user).order_by(
-            'created_at',
-            'pk',
-        )
-    ]
     lifetime_profile_activity = [
         {
             'activity': item.activity,
@@ -360,7 +348,6 @@ def build_personal_data_export(user):
             'poll_answers': poll_answers,
             'song_votes': song_votes,
             'meme_votes': meme_votes,
-            'page_views': page_views,
             'lifetime_profile_activity': lifetime_profile_activity,
             'assistant_conversations': [
                 {

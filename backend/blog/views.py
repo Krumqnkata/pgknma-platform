@@ -41,7 +41,8 @@ from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PageView, PushSubscription, MemeWeekResult, meme_week_start
+from .visit_stats import is_robot, record_progress, record_view
+from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
 from .network_operator import lookup_network_operator
@@ -49,7 +50,7 @@ from .serializer import (
     PostCardSerializer, PostSerializer, RegisterSerializer, CommentSerializer,
     PollQuestionSerializer, UserPollStatusSerializer, PollAnswerSerializer,
     PollStatisticsSerializer, ContactSubmissionSerializer, NotificationSerializer,
-    NotificationPreferenceSerializer, PushSubscriptionSerializer, PageViewCreateSerializer,
+    NotificationPreferenceSerializer, PushSubscriptionSerializer, PageProgressSerializer, PageViewCreateSerializer, SiteActionSerializer,
     EventSerializer, TermsOfServiceSerializer, BellSongSuggestionSerializer,
     PrivacyPolicySerializer, MemeOfWeekSerializer, ConsentRecordSerializer, SiteSettingsSerializer,
     ChangelogSerializer, PasswordChangeSerializer, UsernameChangeSerializer, ScheduleEntrySerializer, BlogLoginSessionSerializer,
@@ -2658,21 +2659,56 @@ class GlobalSearchView(APIView):
         return Response({'query': query, 'results': results})
 
 
-class PageViewCreateView(generics.CreateAPIView):
-    serializer_class = PageViewCreateSerializer
+class PageViewCreateView(APIView):
+    """Counts an opened page. Nothing about the person is stored: see blog/visit_stats.py."""
+
+    authentication_classes = ()  # the server is not told who it is
     permission_classes = [SiteIsAvailable, AllowAny]
     throttle_scope = 'analytics'
 
-    def perform_create(self, serializer):
-        path = serializer.validated_data['path']
-        post = None
-        match = re.fullmatch(r'/post/(\d+)/?', path)
-        if match:
-            post = _public_posts_queryset().filter(pk=int(match.group(1))).first()
-        serializer.save(
-            user=self.request.user if self.request.user.is_authenticated else None,
-            post=post,
-        )
+    def post(self, request):
+        serializer = PageViewCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        match = re.fullmatch(r'/post/(\d+)/?', data['path'])
+        post = _public_posts_queryset().filter(pk=int(match.group(1))).first() if match else None
+        token = record_view(request, post=post, **data)
+        return Response({'token': token}, status=status.HTTP_201_CREATED)
+
+
+class PageProgressView(APIView):
+    """How long the page was open and how far it was read, sent when the visitor leaves it."""
+
+    authentication_classes = ()  # the server is not told who it is
+    permission_classes = [SiteIsAvailable, AllowAny]
+    throttle_scope = 'analytics'
+
+    def post(self, request):
+        serializer = PageProgressSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        record_progress(data['token'], seconds=data['seconds'], read_percent=data.get('read_percent'))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SiteActionView(APIView):
+    """A share, a started video, an opened gallery or a search. Also without a person."""
+
+    authentication_classes = ()  # the server is not told who it is
+    permission_classes = [SiteIsAvailable, AllowAny]
+    throttle_scope = 'analytics'
+
+    def post(self, request):
+        serializer = SiteActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if not is_robot(request.META.get('HTTP_USER_AGENT', '')):
+            SiteAction.objects.create(
+                kind=data['kind'], detail=data['detail'], value=data.get('value'),
+                post=_public_posts_queryset().filter(pk=data['post']).first() if data.get('post') else None,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class EventListView(generics.ListAPIView):
     queryset = Event.objects.filter(published=True).order_by('-start_datetime')

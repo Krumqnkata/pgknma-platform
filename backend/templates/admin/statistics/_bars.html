@@ -1,0 +1,15 @@
+{# A ranked list: rows, empty (text when there is nothing yet). #}
+{% if rows %}
+    <ol class="st-bars">
+        {% for row in rows %}
+            <li>
+                {% if row.icon %}<span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{% endif %}
+                <span class="st-bar-name">{{ row.name }}</span>
+                <span class="st-bar-value"><b>{{ row.value }}</b> <small>{{ row.share }}%</small></span>
+                <span class="st-bar" aria-hidden="true"><i style="width: {{ row.width }}%"></i></span>
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    <p class="st-empty">{{ empty|default:"Още няма данни." }}</p>
+{% endif %}

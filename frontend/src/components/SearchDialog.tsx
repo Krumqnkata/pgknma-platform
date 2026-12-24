@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
@@ -28,6 +28,7 @@ import {
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { FittedImage } from "@/components/FittedImage";
 import { globalSearch, type GlobalSearchResultKind } from "@/lib/api";
+import { recordAction } from "@/lib/visit-stats";
 
 interface SearchDialogProps {
   open: boolean;
@@ -72,12 +73,27 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
     || page.keywords.includes(normalizedSearch)
   ));
 
+  // A word counts when the typing has stopped, not every letter on the way to it.
+  const counted = useRef("");
+  const found = (searchQuery.data?.results.length ?? 0) + filteredPages.length;
+  const isSettled = open && searchQuery.isSuccess && search.trim() === debouncedSearch;
+  const countSearch = useCallback(() => {
+    if (!isSettled || counted.current === debouncedSearch) return;
+    counted.current = debouncedSearch;
+    recordAction({ kind: found ? "search" : "search_empty", detail: debouncedSearch });
+  }, [isSettled, debouncedSearch, found]);
+  useEffect(() => {
+    const timer = window.setTimeout(countSearch, 1500);
+    return () => window.clearTimeout(timer);
+  }, [countSearch]);
+
   const handleOpenChange = (nextOpen: boolean) => {
     onOpenChange(nextOpen);
     if (!nextOpen) setSearch("");
   };
 
   const handleSelect = (path: string) => {
+    countSearch(); // chosen before the pause was over
     const [base, hash] = path.split("#");
     navigate(base || "/");
     if (hash) requestAnimationFrame(() => { window.location.hash = `#${hash}`; });

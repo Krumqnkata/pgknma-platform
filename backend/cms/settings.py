@@ -472,7 +472,8 @@ REST_FRAMEWORK = {
             "THROTTLE_GAMIFICATION_ACTIVITY",
             "120/hour",
         ),
-        'analytics': os.getenv("THROTTLE_ANALYTICS", "240/hour"),
+        # The whole school shares one address, and every page sends two or three small requests.
+        'analytics': os.getenv("THROTTLE_ANALYTICS", "6000/hour"),
         'ai_assistant_user': os.getenv(
             "THROTTLE_AI_ASSISTANT_USER",
             "60/day",

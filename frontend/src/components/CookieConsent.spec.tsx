@@ -38,7 +38,7 @@ describe("CookieConsent", () => {
 
     expect(screen.getByRole("heading", { name: "Какво ползваме" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Какво не ползваме" })).toBeInTheDocument();
-    expect(screen.getByText(/Броим прегледите на страниците/)).toBeInTheDocument();
+    expect(screen.getByText(/Броим на нашия сървър кои страници се отварят/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Политика за поверителност" })).toHaveAttribute("href", "/privacy-policy");
 
     await user.click(screen.getByRole("button", { name: "За какво са бисквитките?" }));

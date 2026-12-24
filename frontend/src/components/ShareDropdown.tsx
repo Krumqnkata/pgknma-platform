@@ -9,17 +9,21 @@ import {
   DropdownMenuLabel
 } from "@/components/ui/dropdown-menu";
 import { Link2, Check, Share2 } from "lucide-react";
+import { recordAction } from "@/lib/visit-stats";
 
 interface ShareDropdownProps {
   url?: string;
   title: string;
+  /** The shared post, for the statistics. */
+  postId?: number;
   children: React.ReactNode;
 }
 
-export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, children }) => {
+export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, postId, children }) => {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
   const shareUrl = url || window.location.href;
+  const count = (detail: string) => recordAction({ kind: "share", post: postId, detail });
 
   useEffect(() => {
     if (!open) return;
@@ -41,6 +45,7 @@ export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, childr
     try {
       navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      count("copy");
       toast.success("Връзката е копирана успешно!");
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
@@ -59,6 +64,7 @@ export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, childr
       await navigator.share({
         url: shareUrl,
       });
+      count("other");
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
         console.error("Грешка при споделяне:", err);
@@ -152,7 +158,7 @@ export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, childr
             asChild
             className={`flex items-center px-2.5 py-2.5 rounded-lg cursor-pointer text-sm transition-colors text-muted-foreground ${option.focusClass}`}
           >
-            <a href={option.url} target="_blank" rel="noopener noreferrer">
+            <a href={option.url} target="_blank" rel="noopener noreferrer" onClick={() => count(option.name.toLowerCase())}>
               {option.icon}
               <span>{option.name}</span>
             </a>

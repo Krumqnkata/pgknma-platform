@@ -28,6 +28,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDate } from '@/lib/date-time';
 import { formatMonthlyViews } from '@/lib/post-analytics';
+import { recordAction } from '@/lib/visit-stats';
 import { usePosts } from '@/hooks/use-posts';
 import { PostPager, RelatedPosts } from '@/components/news/PostNavigation';
 import { PostPrintView } from '@/components/news/PostPrintView';
@@ -58,6 +59,12 @@ const Post = () => {
     const post: PostType | null = postData ?? null;
     const { data: allPosts = [] } = usePosts();
     const error = !id ? 'Липсва идентификатор на публикацията.' : postError instanceof Error ? postError.message : null;
+    const countedGallery = useRef<number | null>(null);
+    const countGallery = (postId: number) => {
+        if (countedGallery.current === postId) return; // once per visit, not once per picture
+        countedGallery.current = postId;
+        recordAction({ kind: 'gallery', post: postId });
+    };
     const galleryImages = useMemo(() => post?.gallery ?? [], [post?.gallery]);
     const lightboxSlides = useMemo(() => galleryImages.map((image, index) => ({
         src: image.display_url || image.image_url,
@@ -228,7 +235,7 @@ const Post = () => {
                                         <span>{formatMonthlyViews(post.views_this_month)}</span>
                                     </div>
                                     <div className="mt-2 flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-2 sm:mt-0 sm:w-auto sm:border-t-0 sm:pt-0">
-                                        <ShareDropdown url={getPostShareUrl(post.id)} title={post.title}>
+                                        <ShareDropdown url={getPostShareUrl(post.id)} title={post.title} postId={post.id}>
                                             <button
                                                 className="flex items-center justify-start gap-1.5 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
                                                 title="Сподели тази статия"
@@ -268,7 +275,8 @@ const Post = () => {
                                 )}
 
                                 {/* ~70 characters per line keeps long articles comfortable to read on wide screens. */}
-                                <div className="max-w-[70ch] font-reading">
+                                {/* data-reading: PageViewTracker measures how far this text was read. */}
+                                <div className="max-w-[70ch] font-reading" data-reading>
                                     <MarkdownRenderer
                                         content={post.content}
                                         onPdfClick={(url) => {
@@ -278,7 +286,7 @@ const Post = () => {
                                     />
                                 </div>
 
-                                <PostVideos videos={post.videos} postTitle={post.title} />
+                                <PostVideos videos={post.videos} postTitle={post.title} postId={post.id} />
 
                                 {/* Image Gallery Section */}
                                 {galleryImages.length > 0 && (
@@ -296,6 +304,7 @@ const Post = () => {
                                                         onClick={() => {
                                                             setLightboxIndex(index);
                                                             setLightboxOpen(true);
+                                                            countGallery(post.id);
                                                         }}
                                                         aria-label={`Отвори снимка ${index + 1} от галерията`}
                                                     >

@@ -1,0 +1,28 @@
+{% load l10n %}
+{% comment %}
+    A line over time. The lines are drawn in a 100×100 box that stretches with the page; dots and
+    texts are ordinary HTML on top, so they are not stretched. statistics.js adds the crosshair;
+    the same numbers are in the table below for everyone who does not point with a mouse.
+{% endcomment %}
+<div class="st-chart" data-chart>
+    <div class="st-plot">
+        {% for row in chart.grid %}<span class="st-grid" style="top: {{ row.y }}%"><i>{{ row.text }}</i></span>{% endfor %}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon class="st-area" points="0,100 {{ chart.now }} 100,100"/>
+            {% if chart.before %}<polyline class="st-line is-before" points="{{ chart.before }}"/>{% endif %}
+            <polyline class="st-line" points="{{ chart.now }}"/>
+        </svg>
+        {% for point in chart.points %}{% if point.posts %}<span class="st-post-dot" style="left: {{ point.x|unlocalize }}%; top: {{ point.y|unlocalize }}%"></span>{% endif %}{% endfor %}
+        <span class="st-cross" hidden></span>
+        <div class="st-tip" role="status" hidden></div>
+    </div>
+    <div class="st-ticks" aria-hidden="true">{% for point in chart.ticks %}<span style="left: {{ point.x|unlocalize }}%">{{ point.short }}</span>{% endfor %}</div>
+    {{ chart.points|json_script:"st-points" }}
+</div>
+<details class="st-table">
+    <summary>Покажи като таблица</summary>
+    <div><table>
+        <thead><tr><th>{% if chart.weekly %}Седмица{% else %}Ден{% endif %}</th><th>Отваряния</th>{% if chart.before %}<th>Предишен период</th>{% endif %}<th>Излезли публикации</th></tr></thead>
+        <tbody>{% for point in chart.points %}<tr><th>{{ point.label }}</th><td>{{ point.value }}</td>{% if chart.before %}<td>{{ point.before }}</td>{% endif %}<td>{{ point.posts|join:", " }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+</details>

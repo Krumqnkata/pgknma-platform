@@ -3115,6 +3115,12 @@ class ScheduleImport(models.Model):
 
 
 class PageView(models.Model):
+    """One opened page. It says nothing about who opened it: no account, no IP address.
+
+    `visitor` is a one-way code that changes every day (visit_stats.visitor_code), so it can
+    count different people within one day and cannot follow anyone longer.
+    """
+
     path = models.CharField(
         max_length=255,
         db_index=True,
@@ -3128,19 +3134,18 @@ class PageView(models.Model):
         related_name='page_views',
         verbose_name='Публикация',
     )
-    user = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='page_views',
-        verbose_name='Потребител',
-    )
+    visitor = models.CharField(max_length=16, blank=True, default='', db_default='', verbose_name='Дневен код')
+    entry = models.BooleanField(default=False, db_default=False, verbose_name='Начало на посещение')
+    source = models.CharField(max_length=80, blank=True, default='', db_default='', verbose_name='Откъде')
+    device = models.CharField(max_length=10, blank=True, default='', db_default='', verbose_name='Устройство')
+    browser = models.CharField(max_length=12, blank=True, default='', db_default='', verbose_name='Браузър')
+    seconds = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Секунди на страницата')
+    read_percent = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Докъде е прочетена (%)')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Видяна на")
 
     class Meta:
         verbose_name = 'Преглед на страница'
-        verbose_name_plural = 'Прегледи на страници'
+        verbose_name_plural = 'Статистика'
         ordering = ('-created_at',)
         indexes = [
             models.Index(
@@ -3151,6 +3156,56 @@ class PageView(models.Model):
 
     def __str__(self):
         return self.path
+
+
+class VisitorSalt(models.Model):
+    """The secret of the day for `PageView.visitor`. Deleted when the day ends, and with it
+    the only way to connect a code with a device."""
+
+    day = models.DateField(unique=True)
+    value = models.CharField(max_length=64)
+
+
+class SiteAction(models.Model):
+    """Something done on a page: a share, a started video, a search. Also without a person."""
+
+    class Kind(models.TextChoices):
+        SHARE = 'share', 'Споделяне'
+        VIDEO = 'video', 'Пуснато видео'
+        VIDEO_END = 'video_end', 'Докъде е гледано видео'
+        GALLERY = 'gallery', 'Отворена галерия'
+        SEARCH = 'search', 'Търсене'
+        SEARCH_EMPTY = 'search_empty', 'Търсене без резултат'
+
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    post = models.ForeignKey(Posts, on_delete=models.SET_NULL, null=True, blank=True, related_name='site_actions')
+    detail = models.CharField(max_length=60, blank=True, default='')
+    value = models.PositiveSmallIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'Действие в сайта'
+        verbose_name_plural = 'Действия в сайта'
+
+
+class DailyTotal(models.Model):
+    """A sum for one finished day, kept forever: the visits themselves are deleted after 90 days.
+
+    `object_id` is the id of a post, or 0. Not a foreign key: the sums stay when a post is
+    deleted, and MySQL would allow duplicates with an empty key.
+    """
+
+    day = models.DateField()
+    metric = models.CharField(max_length=20)
+    key = models.CharField(max_length=100, blank=True, default='')
+    object_id = models.PositiveIntegerField(default=0)
+    value = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('day', 'metric', 'key', 'object_id'), name='daily_total_once'),
+        ]
+        indexes = [models.Index(fields=('metric', 'object_id', 'day'), name='daily_total_metric_idx')]
 
 
 class Changelog(models.Model):
@@ -3370,6 +3425,12 @@ class SiteSettings(models.Model):
         default=True,
         verbose_name="Екипен чат: дневно обобщение на чакащото",
         help_text="Веднъж дневно след 8:00: колко статии, песни, мемета и др. чакат преглед. Нищо, ако всичко е прегледано.",
+    )
+    team_chat_notify_weekly_stats = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Екипен чат: седмичен разказ за сайта",
+        help_text="Всеки понеделник след 8:00: какво се е чело, откъде са идвали хората и какво си струва да опитате. Само общи числа, без имена. ИИ пише съветите, ако е включен.",
     )
     team_chat_notify_ai_flags = models.BooleanField(
         default=True,

@@ -220,6 +220,8 @@ urlpatterns = [
         blog_views.PageViewCreateView.as_view(),
         name='analytics-page-view',
     ),
+    path('analytics/progress/', blog_views.PageProgressView.as_view(), name='analytics-progress'),
+    path('analytics/action/', blog_views.SiteActionView.as_view(), name='analytics-action'),
 
     # Път за събития
     path('events/', blog_views.EventListView.as_view(), name='event-list'),

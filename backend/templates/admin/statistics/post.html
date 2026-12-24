@@ -1,0 +1,38 @@
+{% extends "admin/statistics/base.html" %}
+
+{% block content %}
+<div class="st">
+    <p class="st-back"><a href="{% url 'admin:blog_pageview_changelist' %}"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Цялата статистика</a></p>
+    <header class="st-hero">
+        <span class="st-cover">{% if post.banner %}<img src="{{ post.banner.url }}" alt="">{% endif %}</span>
+        <div>
+            <h2>{{ post.title }}</h2>
+            <p>Излязла на {{ out|date:"d.m.Y" }} г.</p>
+            {% if times %}<p class="st-times {% if times_up %}is-up{% endif %}"><b>{{ times }}×</b> обичайното за първите 7 дни</p>{% endif %}
+            {% if perms.blog.change_posts %}<a class="st-edit" href="{% url 'admin:blog_posts_change' post.pk %}">Отвори публикацията</a>{% endif %}
+        </div>
+    </header>
+
+    {% include "admin/statistics/_tiles.html" %}
+
+    <section class="st-card" aria-labelledby="st-line">
+        <header><h2 id="st-line">Отваряния{% if chart.weekly %} по седмици{% else %} по дни{% endif %}</h2><p>От {{ first|date:"d.m.Y" }} г.</p></header>
+        {% include "admin/statistics/_chart.html" %}
+    </section>
+
+    <div class="st-columns">
+        <section class="st-card" aria-labelledby="st-depth">
+            <header><h2 id="st-depth">Докъде четат</h2></header>
+            {% if depth %}
+                <ol class="st-depth">{% for step in depth %}<li style="--part: {{ step.value }}%"><span>{{ step.name }}</span><b>{{ step.value }}%</b></li>{% endfor %}</ol>
+            {% else %}<p class="st-empty">Мери се от скоро. Ще се появи след първите читатели.</p>{% endif %}
+        </section>
+        <section class="st-card" aria-labelledby="st-sources">
+            <header><h2 id="st-sources">Откъде дойдоха</h2></header>
+            {% include "admin/statistics/_bars.html" with rows=sources empty="Мери се от скоро. Тук влизат хората, които започват посещението си от тази публикация." %}
+        </section>
+    </div>
+
+    <section class="st-card" aria-labelledby="st-done"><header><h2 id="st-done">Какво правят</h2></header>{% include "admin/statistics/_done.html" %}</section>
+</div>
+{% endblock %}
