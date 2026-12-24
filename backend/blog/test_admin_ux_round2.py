@@ -229,5 +229,5 @@ class StartPageTests(TestCase):
 
     def test_login_page_is_in_bulgarian(self):
         response = self.client.get(reverse('admin:login'))
-        self.assertContains(response, 'Добре дошли отново в')
+        self.assertContains(response, 'Вход в админ панела')
         self.assertNotContains(response, 'Welcome back to')

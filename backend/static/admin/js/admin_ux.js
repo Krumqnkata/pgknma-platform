@@ -153,3 +153,40 @@
         init();
     }
 }());
+
+/*
+ * Unfold draws its charts with bars of 4 pixels and in Inter, which this admin no
+ * longer loads. Here the bars fill the room they have and the font is ours.
+ */
+window.addEventListener("load", function () {
+    "use strict";
+
+    if (!window.Chart || !document.querySelector("canvas.chart")) {
+        return;
+    }
+
+    function redraw() {
+        Object.keys(window.Chart.instances).forEach(function (id) {
+            var chart = window.Chart.instances[id];
+            if (chart.config.type === "bar") {
+                var room = chart.chartArea.width / chart.data.labels.length;
+                chart.data.datasets.forEach(function (dataset) {
+                    dataset.maxBarThickness = Math.max(3, Math.floor(room * 0.7));
+                });
+            }
+            chart.update("none");
+        });
+    }
+
+    // After Unfold's own code for the same event, which creates the charts.
+    var drawn = new Promise(function (resolve) { setTimeout(resolve, 0); });
+    Promise.all([drawn, document.fonts.load('12px "Sofia Sans"').catch(function () {})]).then(function () {
+        window.Chart.defaults.font.family = '"Sofia Sans", sans-serif';
+        redraw();
+        var timer;
+        window.addEventListener("resize", function () {
+            clearTimeout(timer);
+            timer = setTimeout(redraw, 200);
+        });
+    });
+});

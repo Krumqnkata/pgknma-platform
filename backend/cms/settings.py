@@ -661,18 +661,58 @@ UNFOLD = {
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "SHOW_BACK_BUTTON": False,
-    "BORDER_RADIUS": "6px",
+    "BORDER_RADIUS": "10px",
+    # The colours of the site: its teal, and greys with a touch of it.
+    "COLORS": {
+        "primary": {
+            "50": "#effcfa",
+            "100": "#ccf7f1",
+            "200": "#9beee4",
+            "300": "#60ddd2",
+            "400": "#2cc3b8",
+            "500": "#14a69c",
+            "600": "#0b7f78",
+            "700": "#0e6662",
+            "800": "#11514f",
+            "900": "#134342",
+            "950": "#032827",
+        },
+        "base": {
+            "50": "#f5faf9",
+            "100": "#eaf2f1",
+            "200": "#d8e5e4",
+            "300": "#bacdcb",
+            "400": "#8aa3a1",
+            "500": "#5f7a78",
+            "600": "#48605f",
+            "700": "#364b4a",
+            "800": "#1d3231",
+            "900": "#0f2221",
+            "950": "#081716",
+        },
+    },
+    "COMMAND": {
+        "search_callback": "blog.admin_search.search",
+        "show_history": True,
+    },
     "SIDEBAR": {
+        "show_search": True,
         "navigation": "blog.admin_navigation.build_admin_navigation",
     },
     "SCRIPTS": [
         lambda request: static("admin/js/team_chat_badge.js"),
         # Lists as cards on a phone (column names for each cell).
-        lambda request: static("admin/js/admin_ux.js") + "?v=20261115l",
+        lambda request: static("admin/js/admin_ux.js") + "?v=20261224a",
     ],
     "STYLES": [
+        # The site's fonts: Commissioner for headings, Sofia Sans for everything else.
+        lambda request: (
+            "https://fonts.googleapis.com/css2?family=Commissioner:wght@600..900"
+            "&family=Sofia+Sans:wght@400;500;600;700;800&display=swap"
+        ),
         lambda request: static("admin/css/team_chat_floating.css"),
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
-        lambda request: static("admin/css/admin_ux.css") + "?v=20261224a",
+        lambda request: static("admin/css/admin_ux.css") + "?v=20261224b",
+        lambda request: static("admin/css/admin_brand.css") + "?v=20261224a",
 ],
 }

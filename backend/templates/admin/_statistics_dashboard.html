@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n unfold %}
 {% if show_statistics %}
 <section id="site-statistics" class="mb-10" aria-labelledby="statistics-heading">
     <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -10,6 +10,16 @@
             {% trans "Всички посещения" %}
         </a>
     </div>
+
+    <figure class="ux-chart">
+        <figcaption>
+            <strong>{{ visits_last_30_days }}</strong> {% trans "посещения" %}
+            {% if visits_change is not None %}
+            <span class="ux-badge {% if visits_change >= 0 %}ux-badge-ok{% else %}ux-badge-warn{% endif %}">{% if visits_change > 0 %}+{% endif %}{{ visits_change }}% {% trans "спрямо предишните 30 дни" %}</span>
+            {% endif %}
+        </figcaption>
+        {% component "unfold/components/chart/bar.html" with data=visits_chart height=260 %}{% endcomponent %}
+    </figure>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article class="rounded-lg border border-border-subtle bg-card-background p-5 shadow-sm">
@@ -47,7 +57,7 @@
         {% if top_posts %}
         <ol class="divide-y divide-border-subtle">
             {% for post in top_posts %}
-            <li class="flex items-center justify-between gap-4 px-5 py-3">
+            <li class="ux-bar-row flex items-center justify-between gap-4 px-5 py-3" style="--part: {% widthratio post.views_last_30_days most_views 100 %}%">
                 <a href="{% url 'admin:blog_posts_change' post.pk %}" class="min-w-0 truncate font-medium text-primary-600 hover:underline dark:text-primary-400">
                     {{ forloop.counter }}. {{ post.title }}
                 </a>

@@ -1,0 +1,22 @@
+{% comment %} One post, event or poll. shape: cover, chip, story, feed or row. The dialog reads the data- attributes. {% endcomment %}
+<button type="button" class="cc-item cc-{{ shape }} is-{{ item.status }}{% if not item.cover %} no-cover{% endif %}"
+    data-kind="{{ item.kind }}" data-id="{{ item.id }}" data-title="{{ item.title }}" data-status="{{ item.status }}" data-status-label="{{ item.status_label }}"
+    data-day="{{ item.when|date:'Y-m-d' }}" data-time="{{ item.when|date:'H:i' }}"
+    data-when="{% if item.has_date %}{{ item.when|date:'j E Y, H:i'|lower }}{% if item.until %} до {{ item.until|date:'j E Y, H:i'|lower }}{% endif %}{% else %}Без дата{% endif %}"
+    data-cover="{{ item.cover|default:'' }}" data-edit="{{ item.edit_url }}" data-site="{{ item.site_url }}"
+    {% if item.movable %}data-movable draggable="true"{% endif %} title="{{ item.title }}">
+    {% if shape == "story" %}
+        <span class="cc-ring">{% if item.cover %}<img src="{{ item.cover }}" alt="" loading="lazy" draggable="false">{% else %}<span class="material-symbols-outlined" aria-hidden="true">draft</span>{% endif %}</span>
+        <span class="cc-story-name">{{ item.title }}</span>
+    {% elif shape == "chip" %}
+        <span class="material-symbols-outlined" aria-hidden="true">{% if item.kind == "poll" %}poll{% else %}event{% endif %}</span><span class="cc-chip-text">{{ item.title }}</span>
+    {% elif shape == "row" %}
+        <span class="cc-row-picture">{% if item.cover %}<img src="{{ item.cover }}" alt="" loading="lazy">{% else %}<span class="material-symbols-outlined" aria-hidden="true">{% if item.kind == "poll" %}poll{% elif item.kind == "event" %}event{% else %}article{% endif %}</span>{% endif %}</span>
+        <span class="cc-row-text"><strong>{{ item.title }}</strong><small>{{ item.when|date:"H:i" }} · {{ item.status_label }}</small></span>
+    {% else %}
+        {% if item.cover %}<img src="{{ item.cover }}" alt="" loading="lazy" draggable="false">{% endif %}
+        <span class="cc-cover-title">{{ item.title }}</span>
+        {% if item.status != "published" %}<span class="cc-badge">{% if item.status == "planned" %}<span class="material-symbols-outlined" aria-hidden="true">schedule</span>{% if shape == "feed" %}{{ item.when|date:"j E, H:i"|lower }}{% else %}{{ item.when|date:"H:i" }}{% endif %}{% else %}{{ item.status_label }}{% endif %}</span>{% endif %}
+        {% if shape == "feed" and item.status == "published" %}<span class="cc-numbers" aria-hidden="true"><span><span class="material-symbols-outlined">visibility</span>{{ item.views }}</span><span><span class="material-symbols-outlined">mode_comment</span>{{ item.comments }}</span></span>{% endif %}
+    {% endif %}
+</button>

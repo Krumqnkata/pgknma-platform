@@ -1,0 +1,128 @@
+{% extends "unfold/layouts/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/content_calendar.css' %}?v=20261224a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/content_calendar.js' %}?v=20261224a" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="cc" id="content-calendar" data-move-url="{% url 'admin-content-calendar-move' %}" data-today="{% now 'Y-m-d' %}">
+    {% csrf_token %}
+
+    <header class="cc-profile">
+        <span class="cc-ring cc-avatar"><img src="{% static 'images/logo.png' %}" alt="" width="96" height="96"></span>
+        <div class="cc-profile-text">
+            <h1>Съдържание на блога</h1>
+            <ul class="cc-counts">
+                <li><strong>{{ counts.published }}</strong> публикации</li>
+                <li><strong>{{ counts.planned }}</strong> планирани</li>
+                <li><strong>{{ counts.drafts }}</strong> чернови</li>
+            </ul>
+        </div>
+    </header>
+
+    {% if drafts or can_add_post or can_add_event %}
+    <section class="cc-stories" aria-label="Нови записи и чернови">
+        <ul>
+            {% if can_add_post %}
+            <li><a class="cc-story" href="{% url 'admin:blog_posts_add' %}">
+                <span class="cc-story-add"><span class="material-symbols-outlined" aria-hidden="true">add</span></span>
+                <span class="cc-story-name">Публикация</span>
+            </a></li>
+            {% endif %}
+            {% if can_add_event %}
+            <li><a class="cc-story" href="{% url 'admin:blog_event_add' %}">
+                <span class="cc-story-add"><span class="material-symbols-outlined" aria-hidden="true">event</span></span>
+                <span class="cc-story-name">Събитие</span>
+            </a></li>
+            {% endif %}
+            {% for item in drafts %}
+            <li>{% include "admin/_content_calendar_item.html" with shape="story" %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <nav class="cc-tabs" aria-label="Изглед">
+        <a href="?month={{ month }}"{% if view == "month" %} aria-current="page"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">calendar_view_month</span>Месец</a>
+        <a href="?view=feed"{% if view == "feed" %} aria-current="page"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">grid_on</span>Лента</a>
+    </nav>
+
+    {% if view == "feed" %}
+        {% if feed %}
+        <ul class="cc-feed">
+            {% for item in feed %}<li>{% include "admin/_content_calendar_item.html" with shape="feed" %}</li>{% endfor %}
+        </ul>
+        {% else %}
+        <p class="cc-empty">Още няма публикации.</p>
+        {% endif %}
+    {% else %}
+    <div class="cc-month-bar">
+        <a class="cc-arrow" href="?month={{ previous_month }}" aria-label="Предишен месец"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></a>
+        <h2>{{ month_title }}</h2>
+        <a class="cc-arrow" href="?month={{ next_month }}" aria-label="Следващ месец"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a>
+        <a class="cc-today" href="{% url 'admin-content-calendar' %}">Днес</a>
+    </div>
+
+    <div class="cc-grid">
+        {% for name in weekdays %}<div class="cc-weekday">{{ name }}</div>{% endfor %}
+        {% for day in days %}
+        <div class="cc-day{% if day.outside %} is-outside{% endif %}{% if day.today %} is-today{% endif %}{% if day.past %} is-past{% endif %}" data-day="{{ day.date|date:'Y-m-d' }}">
+            <span class="cc-day-number">{{ day.date.day }}</span>
+            <div class="cc-covers">
+                {% for item in day.posts %}{% include "admin/_content_calendar_item.html" with shape="cover" %}{% endfor %}
+            </div>
+            <div class="cc-chips">
+                {% for item in day.other %}{% include "admin/_content_calendar_item.html" with shape="chip" %}{% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="cc-hint">Хванете чернова, планирана публикация или предстоящо събитие и го пуснете на друг ден. Или го отворете и изберете дата.</p>
+
+    <section class="cc-agenda" aria-label="Списък за месеца">
+        {% for day in agenda %}
+        <h3>{{ day.date|date:"l, j E"|lower }}</h3>
+        <ul>
+            {% for item in day.posts %}<li>{% include "admin/_content_calendar_item.html" with shape="row" %}</li>{% endfor %}
+            {% for item in day.other %}<li>{% include "admin/_content_calendar_item.html" with shape="row" %}</li>{% endfor %}
+        </ul>
+        {% empty %}
+        <p class="cc-empty">Нищо за този месец.</p>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <dialog class="cc-dialog" id="cc-dialog" aria-labelledby="cc-dialog-title">
+        <form method="dialog">
+            <button class="cc-close" value="close" aria-label="Затвори"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </form>
+        <img class="cc-dialog-cover" alt="" hidden>
+        <div class="cc-dialog-body">
+            <p class="cc-dialog-status"></p>
+            <h2 id="cc-dialog-title" tabindex="-1" autofocus></h2>
+            <p class="cc-dialog-when"></p>
+            <form class="cc-move" hidden>
+                <label>Ден<input type="date" name="day" required></label>
+                <label>Час<input type="time" name="time" required></label>
+                <label class="cc-publish"><input type="checkbox" name="publish" checked><span>Да излезе сама тогава<small>Без отметка остава чернова с тази дата.</small></span></label>
+                <button type="submit">Запази датата</button>
+            </form>
+            <p class="cc-error" role="alert" hidden></p>
+            <div class="cc-dialog-links">
+                <a class="cc-edit" href="#"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Редактирай</a>
+                <a class="cc-site" href="#" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Виж на сайта</a>
+            </div>
+        </div>
+    </dialog>
+    <p class="cc-toast" id="cc-toast" role="status" hidden></p>
+</div>
+{% endblock %}

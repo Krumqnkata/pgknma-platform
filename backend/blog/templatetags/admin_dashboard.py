@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, time, timedelta
 
 from django import template
@@ -18,6 +19,39 @@ from blog.models import (
 
 
 register = template.Library()
+
+
+def _visits_by_day(today_start):
+    """[(date, visits)] for the last 30 days, today last.
+
+    One query with a range for each day: grouping by date in the database needs
+    MySQL's time zone tables, which may be missing.
+    """
+    first = timezone.localtime(today_start).date() - timedelta(days=29)
+    starts = [
+        timezone.make_aware(datetime.combine(first + timedelta(days=day), time.min))
+        for day in range(31)
+    ]
+    counts = PageView.objects.filter(created_at__gte=starts[0]).aggregate(**{
+        f'day_{index}': Count('pk', filter=Q(created_at__gte=start, created_at__lt=end))
+        for index, (start, end) in enumerate(zip(starts, starts[1:]))
+    })
+    return [(first + timedelta(days=index), counts[f'day_{index}']) for index in range(30)]
+
+
+def _visits_chart(visits):
+    """Data for Unfold's chart component (Chart.js)."""
+    return json.dumps({
+        'labels': [day.strftime('%d.%m') for day, _ in visits],
+        'datasets': [{
+            'label': 'Посещения',
+            'data': [count for _, count in visits],
+            'backgroundColor': ['var(--color-primary-400)'] * 29 + ['var(--color-primary-600)'],
+            'displayYAxis': True,
+            'maxTicksXLimit': 10,
+            'borderRadius': 4,
+        }],
+    }, ensure_ascii=False)
 
 
 @register.inclusion_tag('admin/_statistics_dashboard.html', takes_context=True)
@@ -53,14 +87,22 @@ def admin_statistics_dashboard(context):
         is_active=True,
     ).distinct().count()
 
+    visits = _visits_by_day(today_start)
+    visits_last_30_days = sum(count for _, count in visits)
+    previous = PageView.objects.filter(
+        created_at__gte=today_start - timedelta(days=59),
+        created_at__lt=today_start - timedelta(days=29),
+    ).count()
+
     return {
         'show_statistics': True,
         'new_users': User.objects.filter(date_joined__gte=month_start).count(),
         'active_users': active_users,
-        'visits_today': PageView.objects.filter(created_at__gte=today_start).count(),
-        'visits_last_30_days': PageView.objects.filter(
-            created_at__gte=month_start,
-        ).count(),
+        'visits_today': visits[-1][1],
+        'visits_last_30_days': visits_last_30_days,
+        'visits_change': round(100 * (visits_last_30_days - previous) / previous) if previous else None,
+        'visits_chart': _visits_chart(visits),
+        'most_views': max((post.views_last_30_days for post in top_posts), default=0),
         'completed_missions': UserMissionProgress.objects.filter(
             completed_at__gte=month_start,
         ).count(),

@@ -1108,3 +1108,38 @@ html.dark .ux-videos-message {
         justify-content: flex-start;
     }
 }
+
+/* ---------- Statistics: visits by day and the most read posts ---------- */
+
+.ux-chart {
+    margin: 0 0 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 10px;
+    background: var(--ux-surface);
+}
+
+.ux-chart figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    color: var(--ux-muted);
+}
+
+.ux-chart figcaption strong {
+    color: var(--ux-text);
+    font-size: 1.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ux-chart figcaption .ux-badge {
+    margin-left: auto;
+}
+
+/* The bar behind each title shows its share of the first one. */
+.ux-bar-row {
+    background: linear-gradient(var(--ux-accent-soft), var(--ux-accent-soft)) no-repeat 0 0 / var(--part) 100%;
+}
