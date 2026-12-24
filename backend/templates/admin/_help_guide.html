@@ -3,7 +3,7 @@
         <div class="flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-3xl">
                 <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-font-subtle">
-                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v1.6</span>
+                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v1.7</span>
                     <span>Актуализиран на 24.12.2026 г.</span>
                     <span aria-hidden="true">•</span>
                     <span>Търсете с полето най-горе; бутонът „?“ на всеки екран отваря неговия раздел</span>
@@ -885,6 +885,7 @@ python manage.py showmigrations</code></pre>
                             </tr>
                         </thead>
                         <tbody>
+                            <tr class="border-b border-border-subtle"><td class="p-3">Страница без цветове и подредба, празна или с „Зареждане…“</td><td class="p-3">Връзката с Cloudflare се прекъсва. Страницата сама иска липсващите файлове и се отваря пак до няколко секунди. Ако не стане, натисни Ctrl+F5. Ако се повтаря, провери интернета и друг браузър.</td></tr>
                             <tr class="border-b border-border-subtle"><td class="p-3">Django вижда 127.0.0.1</td><td class="p-3">Apache forwarded headers, Cloudflare header и Waitress trusted proxy настройките.</td></tr>
                             <tr class="border-b border-border-subtle"><td class="p-3">Операторът/ASN е празен</td><td class="p-3">Реален публичен IP, <code>MAXMIND_ASN_DATABASE</code>, наличен MMDB файл и рестарт на Waitress.</td></tr>
                             <tr class="border-b border-border-subtle"><td class="p-3">Static файл връща 404</td><td class="p-3"><code>collectstatic</code>, Apache Alias, права за четене и точния URL.</td></tr>

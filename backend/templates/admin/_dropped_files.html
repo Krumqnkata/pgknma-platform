@@ -1,0 +1,104 @@
+<script>
+/*
+ * Cloudflare can drop the connection of Chrome and Edge after the first file, and an admin page would
+ * stay blank or without its colours. The site's worker (frontend/public/sw.js) asks again for every
+ * dropped file. Here every admin page starts it or brings it up to date, and if files of this page are
+ * missing already, opens the page once more. This is the first script of the page, put in by
+ * cms/middleware.py, because a script in a file of its own could be dropped too.
+ */
+(() => {
+    const workers = navigator.serviceWorker;
+    if (!workers) return;
+    const canReload = {{ can_reload|yesno:"true,false" }}; // opening the answer to a sent form again would send it twice
+    const RELOADS_KEY = "pgknma-admin-reloads";
+    const MAX_RELOADS = 4;
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // Reloads in this tab during the last minute. Without storage we cannot count, so we do not reload at all.
+    const reloads = () => {
+        try {
+            const { count, at } = JSON.parse(sessionStorage.getItem(RELOADS_KEY)) || { count: 0, at: 0 };
+            return Date.now() - at < 60000 ? count : 0;
+        } catch {
+            return MAX_RELOADS;
+        }
+    };
+
+    let started;
+    const startWorker = () => {
+        started = started || (async () => {
+            for (let attempt = 1; ; attempt += 1) {
+                try {
+                    const known = await workers.getRegistration("/");
+                    if (!known) return await workers.register("/sw.js", { updateViaCache: "none" });
+                    known.update().catch(() => undefined); // the next page tries again
+                    return known;
+                } catch (error) {
+                    if (attempt === 8) throw error;
+                    await pause(attempt * 100);
+                }
+            }
+        })();
+        return started;
+    };
+
+    let typed = false;
+    window.addEventListener("input", () => { typed = true; }, { capture: true, once: true });
+
+    let isDrawn = false;
+    document.addEventListener("DOMContentLoaded", () => { isDrawn = true; });
+
+    const failed = new Set();
+    let recovering = false;
+    const recover = async () => {
+        const count = reloads();
+        if (recovering || typed || !canReload || count >= MAX_RELOADS || !navigator.onLine) return;
+        recovering = true;
+        const message = document.createElement("div");
+        message.id = "pgknma-loading";
+        message.setAttribute("role", "status");
+        message.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-content:center;color-scheme:light dark;"
+            + "background:Canvas;color:CanvasText;font:1rem/1.6 system-ui,sans-serif";
+        message.textContent = "Зареждане…";
+        document.documentElement.append(message);
+
+        const takesOver = new Promise((resolve) => workers.addEventListener("controllerchange", resolve, { once: true }));
+        const ready = startWorker().then(({ installing, waiting }) => (workers.controller || !(installing || waiting) ? undefined : takesOver));
+        await Promise.race([ready.catch(() => undefined), pause(8000)]);
+        // A file that is really missing on the server will not appear after a reload.
+        const missing = await Promise.all([...failed].map((file) => fetch(file).then((answer) => answer.status === 404, () => false)));
+        if (typed || (missing.length && !missing.includes(false))) {
+            message.remove();
+            recovering = false;
+            return;
+        }
+        sessionStorage.setItem(RELOADS_KEY, JSON.stringify({ count: count + 1, at: Date.now() }));
+        await pause(count * 500);
+        window.location.reload();
+    };
+
+    window.addEventListener("error", ({ target }) => {
+        const file = target instanceof HTMLScriptElement ? target.src
+            : target instanceof HTMLLinkElement && target.rel === "stylesheet" ? target.href : "";
+        if (file.startsWith(`${window.location.origin}/static/`)) {
+            failed.add(file);
+            recover();
+        } else if (target instanceof HTMLElement && !workers.controller) {
+            // Something else failed: the connection may be closed, and then the rest never comes.
+            setTimeout(() => { if (!isDrawn) recover(); }, 600);
+        }
+    }, true);
+
+    // Sometimes nothing fails, the files just never come. The running worker notices that by itself.
+    if (!workers.controller) {
+        const [page] = performance.getEntriesByType("navigation");
+        const silence = page && page.nextHopProtocol === "h2" ? 2000 : 10000; // only HTTP/2 has the fault
+        const watch = setInterval(() => {
+            const lastFile = Math.max(0, ...performance.getEntriesByType("resource").map((file) => file.responseEnd));
+            if (!isDrawn && performance.now() - lastFile > silence) recover();
+            if (isDrawn || recovering || performance.now() > 60000) clearInterval(watch);
+        }, 300);
+    }
+    window.addEventListener("load", () => startWorker().catch((error) => console.error("[Service Worker]", error)));
+})();
+</script>
