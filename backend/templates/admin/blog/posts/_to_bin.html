@@ -1,0 +1,18 @@
+{% load l10n static %}
+<link rel="stylesheet" href="{% static 'admin/css/post_bin.css' %}?v=20261225a">
+<section class="bin-ask">
+    <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+    <h2>{% if names|length == 1 %}Да преместя ли публикацията в кошчето?{% else %}Да преместя ли {{ names|length }} публикации в кошчето?{% endif %}</h2>
+    <ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul>
+    <p>Ще изчезне от сайта веднага. От „Кошче“ може да се върне до 30 дни заедно със снимките, видеата и коментарите. След това се изтрива завинаги.</p>
+    <form method="post">
+        {% csrf_token %}
+        {% if selected %}
+            {% for post in selected %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ post.pk|unlocalize }}">{% endfor %}
+            <input type="hidden" name="action" value="delete_selected">
+        {% endif %}
+        <input type="hidden" name="post" value="yes">
+        <a href="{% if selected or not object %}{% url 'admin:blog_posts_changelist' %}{% else %}{% url 'admin:blog_posts_change' object.pk|unlocalize %}{% endif %}" class="bin-button">Отказ</a>
+        <button type="submit" class="bin-button is-main">Премести в кошчето</button>
+    </form>
+</section>

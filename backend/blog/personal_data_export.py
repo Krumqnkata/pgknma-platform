@@ -77,7 +77,7 @@ def build_personal_data_export(user):
             'allowed': post.allowed,
         }
         for post in (
-            Posts.objects.filter(author=user)
+            Posts.with_deleted.filter(author=user)
             .prefetch_related('categories')
             .order_by('created_at', 'pk')
         )

@@ -449,6 +449,7 @@ class PersonalDataCleanupRunAdmin(ModelAdmin):
     fields = readonly_fields
 
     RESULT_LABELS = {
+        'deleted_posts': 'Публикации от кошчето',
         'consent_records': 'Съгласия за бисквитки',
         'blog_login_sessions': 'Сесии в блога',
         'valentine_sessions': 'Сесии във валентинките',
@@ -1099,6 +1100,90 @@ class PostsAdmin(CardsListMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, Mo
     search_fields = ('title', 'content')
     exclude = ('author',)
     actions = ('regenerate_ai_summary',)
+
+    # ---------- The bin: „Изтрий“ only moves a post there ----------
+
+    delete_confirmation_template = 'admin/blog/posts/delete_confirmation.html'
+    delete_selected_confirmation_template = 'admin/blog/posts/delete_selected_confirmation.html'
+
+    def get_urls(self):
+        view = self.admin_site.admin_view
+        return [
+            path('bin/', view(self.bin_view), name='blog_posts_bin'),
+            path('bin/<int:pk>/restore/', view(require_POST(self.bin_restore)), name='blog_posts_bin_restore'),
+            path('bin/<int:pk>/delete/', view(require_POST(self.bin_delete)), name='blog_posts_bin_delete'),
+        ] + super().get_urls()
+
+    def cards_links(self, request):
+        if not self.has_delete_permission(request):
+            return []
+        return [{
+            'url': reverse('admin:blog_posts_bin'), 'icon': 'delete', 'label': 'Кошче', 'count': len(self._bin(request)) or None,
+        }]
+
+    def _bin(self, request):
+        """The deleted posts that this person may put back, the newest first."""
+        posts = Posts.with_deleted.filter(deleted_at__isnull=False).select_related('author', 'deleted_by').order_by('-deleted_at')
+        return [post for post in posts if self.has_delete_permission(request, post)]
+
+    def _from_bin(self, request, pk):
+        for post in self._bin(request):
+            if post.pk == pk:
+                return post
+        raise Http404
+
+    def get_deleted_objects(self, objs, request):
+        # Nothing is deleted yet, so there is no list of comments and pictures to warn about.
+        return [str(obj) for obj in objs], {}, set(), []
+
+    def delete_model(self, request, obj):
+        obj.move_to_bin(request.user)
+
+    def delete_queryset(self, request, queryset):
+        for post in queryset:
+            post.move_to_bin(request.user)
+        self.message_user(request, f'Публикациите са в „Кошче“ и могат да се върнат до {Posts.BIN_DAYS} дни.', messages.INFO)
+
+    def response_delete(self, request, obj_display, obj_id):
+        if '_popup' in request.POST:
+            return super().response_delete(request, obj_display, obj_id)
+        self.message_user(request, format_html(
+            '„{}“ е в <a href="{}">кошчето</a> и може да се върне до {} дни.',
+            obj_display, reverse('admin:blog_posts_bin'), Posts.BIN_DAYS,
+        ), messages.SUCCESS)
+        return redirect('admin:blog_posts_changelist')
+
+    def bin_view(self, request):
+        if not self.has_delete_permission(request):
+            raise PermissionDenied
+        posts = self._bin(request)
+        now = timezone.now()
+        for post in posts:
+            post.days_left = max(0, Posts.BIN_DAYS - (now - post.deleted_at).days)
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, 'admin/blog/posts/bin.html', {
+            **self.admin_site.each_context(request),
+            'opts': self.opts, 'title': 'Кошче', 'posts': posts, 'days': Posts.BIN_DAYS,
+        })
+
+    def bin_restore(self, request, pk):
+        post = self._from_bin(request, pk)
+        post.restore_from_bin()
+        self.log_change(request, post, 'Върната от кошчето.')
+        state = 'отново е на сайта' if post.published and post.allowed else 'отново е в списъка'
+        self.message_user(request, format_html(
+            '„{}“ {}. <a href="{}">Отвори я</a>', post.title, state, reverse('admin:blog_posts_change', args=(post.pk,)),
+        ), messages.SUCCESS)
+        return redirect('admin:blog_posts_bin')
+
+    def bin_delete(self, request, pk):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        post = self._from_bin(request, pk)
+        title = post.title
+        post.delete()
+        self.message_user(request, f'„{title}“ е изтрита завинаги.', messages.SUCCESS)
+        return redirect('admin:blog_posts_bin')
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         # A short list of checkboxes (at most 3 can be chosen) instead of the
@@ -2360,7 +2445,7 @@ class PostImageAdmin(CardsListMixin, ModelAdmin):
         return False  # Images are created from the parent post form.
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request).select_related('post', 'post__author')
+        queryset = super().get_queryset(request).filter(post__deleted_at__isnull=True).select_related('post', 'post__author')
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return queryset
         return queryset.filter(post__author=request.user)
@@ -2388,7 +2473,7 @@ class PostDocumentAdmin(ModelAdmin):
         return False
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request).select_related('post', 'post__author')
+        queryset = super().get_queryset(request).filter(post__deleted_at__isnull=True).select_related('post', 'post__author')
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return queryset
         return queryset.filter(post__author=request.user)
