@@ -1,4 +1,5 @@
 # blog/forms.py
+import hashlib
 import json
 import re
 
@@ -9,6 +10,7 @@ from django.core.validators import FileExtensionValidator
 import csv
 from io import StringIO
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from .models import (
@@ -27,6 +29,7 @@ from .models import (
 )
 from .admin_videos import PostVideosField, setup_field as setup_video_field, validate_field as validate_video_field
 from .gamification.services import MAX_SELECTED_USER_TITLES
+from .post_images import MAX_SOURCE_PIXELS, check_picture_size
 
 
 MAX_GALLERY_IMAGES = 20
@@ -506,6 +509,17 @@ class ScheduleCsvImportForm(forms.Form):
 allowed_document_extensions = ['pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt', 'zip', 'rar', '7z', 'csv', 'txt', 'json', 'rtf']
 
 
+def post_version(post_id):
+    """Changes with every saved change of what people edit in a post."""
+    from blog.models import Posts
+
+    row = Posts.objects.filter(pk=post_id).values_list(
+        'title', 'hook', 'content', 'banner', 'published', 'allowed', 'published_at',
+    ).first()
+    categories = sorted(Posts.categories.through.objects.filter(posts_id=post_id).values_list('category_id', flat=True))
+    return hashlib.sha256(repr((row, categories)).encode()).hexdigest()[:32]
+
+
 class GalleryDetailsField(forms.CharField):
     """Place, descriptions and focus of the new pictures, in the order of the files.
 
@@ -586,9 +600,41 @@ class PostAdminForm(forms.ModelForm):
                 )
             general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).first()
             if general and general not in categories:
+                if len(categories) == MAX_POST_CATEGORIES:
+                    raise ValidationError({'categories': (
+                        f'Всяка публикация е и в „{general.full_name}“, затова изберете най-много '
+                        f'{MAX_POST_CATEGORIES - 1} други категории.'
+                    )})
                 cleaned['categories'] = list(categories) + [general]
 
+        if 'ai_summary' in cleaned and 'ai_summary' not in self.changed_data:
+            # The AI may have written a newer summary while the form was open.
+            cleaned['ai_summary'] = self.instance.ai_summary
+        self._check_nobody_else_saved()
         return cleaned
+
+    def _check_nobody_else_saved(self):
+        """The second of two people must not wipe out what the first one saved, without knowing."""
+        opened = self.data.get('post_version')
+        if not self.instance.pk or not opened or opened == post_version(self.instance.pk):
+            return
+        from django.contrib.admin.models import LogEntry
+        from django.contrib.admin.options import get_content_type_for_model
+
+        last = LogEntry.objects.filter(
+            content_type=get_content_type_for_model(self.instance), object_id=self.instance.pk,
+        ).select_related('user').order_by('-action_time').first()
+        if last:
+            name = last.user.get_full_name() or last.user.get_username()
+            who = f'{name} ({timezone.localtime(last.action_time):%d.%m.%Y %H:%M})'
+        else:
+            who = 'Някой друг'
+        # The page now gets the new version, so pressing „Запис“ again is a choice.
+        self.add_error(None, (
+            f'{who} записа промени в тази публикация, докато я редактирахте. Вашият текст е тук и още НЕ е записан. '
+            'Отворете публикацията в нов раздел, за да видите новите промени, и ги пренесете. '
+            'Ако натиснете „Запис“ още веднъж, вашият текст ще замени техния.'
+        ))
 
     def clean_post_videos(self):
         return validate_video_field(
@@ -617,6 +663,7 @@ class PostAdminForm(forms.ModelForm):
                     known_hashes[digest] = existing.image.name.rsplit('/', 1)[-1]
 
         for uploaded_file in images:
+            check_picture_size(uploaded_file)
             digest = calculate_file_sha256(uploaded_file)
             duplicate_name = known_hashes.get(digest)
             if duplicate_name:
@@ -661,6 +708,13 @@ class PostAdminForm(forms.ModelForm):
         self.fields['gallery_images'].widget.attrs['data-max-file-size'] = str(
             image_limit
         )
+        self.fields['gallery_images'].widget.attrs['data-max-pixels'] = str(MAX_SOURCE_PIXELS)
+        if 'ai_summary' in self.fields:
+            # The form remembers the summary it was opened with, so only a summary changed
+            # by the person counts as changed. Forms sent without it work as before.
+            self.fields['ai_summary'].show_hidden_initial = (
+                not self.is_bound or self.add_initial_prefix('ai_summary') in self.data
+            )
         if 'post_videos' in self.fields:
             setup_video_field(self, self.request_user)
         if self.instance and self.instance.pk:

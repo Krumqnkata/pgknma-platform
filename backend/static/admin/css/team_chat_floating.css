@@ -294,6 +294,41 @@
     font-weight: 700;
 }
 
+/* In the top bar on a narrow screen */
+.team-chat-floating-button.is-in-bar,
+.team-chat-floating-button.is-in-bar:hover {
+    position: relative;
+    top: auto;
+    flex: none;
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: none;
+    transform: none;
+}
+
+.team-chat-floating-button.is-in-bar .team-chat-floating-label {
+    display: none;
+}
+
+.team-chat-floating-button.is-in-bar .team-chat-floating-count {
+    top: -0.45rem;
+    left: auto;
+    right: -0.45rem;
+}
+
+.team-chat-floating-button[hidden] {
+    display: none;
+}
+
+/* On a wide screen the page leaves room for the tab, so it covers nothing. */
+@media (min-width: 1024px) {
+    body:has(.team-chat-floating-root) #main > .px-4.pb-4 {
+        padding-right: 3.4rem;
+    }
+}
+
 /* ---------- The small panel ---------- */
 
 .team-chat-floating-panel {
@@ -787,11 +822,6 @@ a.team-chat-floating-share:hover {
 }
 
 @media (max-width: 640px) {
-    .team-chat-floating-button {
-        width: 2.5rem;
-        min-height: 7rem;
-    }
-
     .team-chat-floating-panel {
         inset: 0.5rem;
         width: auto;

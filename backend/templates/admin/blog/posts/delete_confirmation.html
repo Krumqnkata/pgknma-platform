@@ -1,0 +1,6 @@
+{% extends "admin/delete_confirmation.html" %}
+{% comment %} „Изтрий“ moves a post to the bin, so the page says that and not „all related items will be deleted“. {% endcomment %}
+
+{% block content %}
+    {% include "admin/blog/posts/_to_bin.html" with names=deleted_objects %}
+{% endblock %}

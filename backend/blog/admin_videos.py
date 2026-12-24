@@ -339,7 +339,7 @@ class PostVideoAdmin(ModelAdmin):
         return False
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request)
+        queryset = super().get_queryset(request).filter(post__deleted_at__isnull=True)
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return queryset
         return queryset.filter(post__author=request.user) | queryset.filter(post__isnull=True, uploaded_by=request.user)

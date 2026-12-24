@@ -27,7 +27,10 @@
                 });
             });
         });
-        table.classList.add("ux-labelled");
+        // The posts can be cards of their own (post_list.js).
+        if (!document.body.classList.contains("pl-cards")) {
+            table.classList.add("ux-labelled");
+        }
     }
 
     /*
@@ -154,7 +157,32 @@
         }
     }
 
+    /* The buttons of the text editor have English names only. */
+    function bulgarianEditor() {
+        var names = {
+            bold: "Удебелен", italic: "Наклонен", strikethrough: "Зачеркнат",
+            "heading-1": "Голямо заглавие", "heading-2": "Средно заглавие", "heading-3": "Малко заглавие",
+            quote: "Цитат", code: "Код", "unordered-list": "Списък", "ordered-list": "Номериран списък",
+            link: "Връзка", image: "Снимка", table: "Таблица", "horizontal-rule": "Разделителна линия",
+            preview: "Преглед", "side-by-side": "Текст и преглед", fullscreen: "Цял екран", guide: "Помощ за форматирането",
+        };
+        Object.keys(names).forEach(function (name) {
+            document.querySelectorAll(".editor-toolbar button." + name).forEach(function (button) {
+                button.title = names[name];
+                button.setAttribute("aria-label", names[name]);
+            });
+        });
+        document.querySelectorAll("textarea[id^='markdown-']").forEach(function (textarea) {
+            var field = textarea.easymde && textarea.easymde.codemirror.getInputField();
+            var label = document.querySelector("label[for='id_" + textarea.name + "']");
+            if (field) {
+                field.setAttribute("aria-label", label ? label.textContent.replace(/\*/g, "").trim() : "Текст");
+            }
+        });
+    }
+
     function init() {
+        window.addEventListener("load", bulgarianEditor);
         forgetSavedDraft();
         labelListCells();
         bindInlinesToTabs();

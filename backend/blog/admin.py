@@ -16,7 +16,7 @@ from django.utils import timezone
 import re
 from datetime import datetime, time, timedelta
 from unfold_markdown.widgets import MarkdownWidget
-from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget, UnfoldBooleanSwitchWidget
+from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget, UnfoldAdminTextareaWidget, UnfoldBooleanSwitchWidget
 from .forms import (
     MemeSelectionForm,
     BadgeAdminForm,
@@ -27,6 +27,7 @@ from .forms import (
     SongSuggestionSelectionForm,
     ScheduleCsvImportForm,
     UserDigitalRewardAdminForm,
+    post_version,
 )
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.decorators import action as unfold_action
@@ -36,7 +37,8 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from unfold.forms import UserChangeForm, UserCreationForm
 from django.contrib import messages
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
 from django.template.response import TemplateResponse
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -153,6 +155,21 @@ class PostStatusFilter(admin.SimpleListFilter):
         return queryset
 
 
+class AltTextFilter(admin.SimpleListFilter):
+    title = 'Описание'
+    parameter_name = 'alt'
+
+    def lookups(self, request, model_admin):
+        return (('missing', 'Без описание'), ('written', 'С описание'))
+
+    def queryset(self, request, queryset):
+        if self.value() == 'missing':
+            return queryset.filter(alt_text='')
+        if self.value() == 'written':
+            return queryset.exclude(alt_text='')
+        return queryset
+
+
 MODERATION_STATUS_TONES = {'pending': 'warn', 'approved': 'ok', 'rejected': 'muted'}
 
 
@@ -237,6 +254,56 @@ class QuickStatusMixin:
             ),
         )
         return format_html('<span class="ux-quick">{}</span>', buttons)
+
+
+class CardsListMixin:
+    """The list opens as cards with pictures; two buttons switch between cards and a table."""
+
+    change_list_template = 'admin/cards_change_list.html'
+
+    def cards_links(self, request):
+        """Links next to the buttons: {'url', 'icon', 'label', 'count'}."""
+        return []
+
+    def changelist_view(self, request, extra_context=None):
+        cookie = f'{self.opts.model_name}_view'
+        return super().changelist_view(request, {
+            'as_cards': request.COOKIES.get(cookie) != 'table' and '_popup' not in request.GET,
+            'cards_cookie': cookie,
+            'cards_links': self.cards_links(request),
+            **(extra_context or {}),
+        })
+
+
+class CopyMixin:
+    """„Направи копие“: opens the add form filled from this record. Nothing is saved before „Запис“."""
+
+    actions_detail = ('make_copy',)
+    copy_note = ''
+
+    def copied_values(self, source):
+        raise NotImplementedError
+
+    @unfold_action(description='Направи копие', icon='content_copy', permissions=['make_copy'])
+    def make_copy(self, request, object_id):
+        return redirect(f'{reverse(f"admin:{self.opts.app_label}_{self.opts.model_name}_add")}?copy={object_id}')
+
+    def has_make_copy_permission(self, request, object_id=None):
+        return self.has_add_permission(request)
+
+    def copy_source(self, request):
+        """The record named in the address, if this person may see it. Only for an empty form."""
+        pk = request.GET.get('copy', '')
+        return self.get_queryset(request).filter(pk=pk).first() if request.method == 'GET' and pk.isdigit() else None
+
+    def get_changeform_initial_data(self, request):
+        source = self.copy_source(request)
+        return {**super().get_changeform_initial_data(request), **(self.copied_values(source) if source else {})}
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        if object_id is None and self.copy_source(request):
+            self.message_user(request, f'Това е копие и още не е записано. {self.copy_note}'.strip(), messages.INFO)
+        return super().changeform_view(request, object_id, form_url, extra_context)
 
 
 class DateSelectionForm(forms.Form):
@@ -413,6 +480,7 @@ class PersonalDataCleanupRunAdmin(ModelAdmin):
     fields = readonly_fields
 
     RESULT_LABELS = {
+        'deleted_posts': 'Публикации от кошчето',
         'consent_records': 'Съгласия за бисквитки',
         'blog_login_sessions': 'Сесии в блога',
         'valentine_sessions': 'Сесии във валентинките',
@@ -1026,7 +1094,7 @@ class PostImageInline(StackedInline):
         )
 
 @admin.register(Posts)
-class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
+class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     form = PostAdminForm
     # Tabs instead of one long page. The gallery list shows only with
     # „Снимки и файлове“ (admin_ux.js, see `classes` on PostImageInline).
@@ -1057,11 +1125,107 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     )
     inlines = (PostImageInline,)
     readonly_fields_base = ('author', 'created_at', 'ai_summary_info')
-    list_display = ('title', 'author', 'categories_display', 'publication_status', 'views_30_days', 'published_at')
+    list_display = ('cover', 'title', 'author', 'categories_display', 'publication_status', 'views_30_days', 'publish_date')
+    list_display_links = ('title',)
     list_filter = (PostStatusFilter, 'published', 'allowed', 'categories', 'published_at', 'created_at')
     search_fields = ('title', 'content')
     exclude = ('author',)
     actions = ('regenerate_ai_summary',)
+
+    copy_note = 'Текстът и категориите са пренесени. Корицата, снимките и видеата се добавят наново.'
+
+    def copied_values(self, source):
+        ending = ' (копие)'
+        return {
+            'title': source.title[:Posts._meta.get_field('title').max_length - len(ending)] + ending,
+            'hook': source.hook, 'content': source.content,
+            'categories': list(source.categories.values_list('pk', flat=True)),
+            'published': False,
+        }
+
+    # ---------- The bin: „Изтрий“ only moves a post there ----------
+
+    delete_confirmation_template = 'admin/blog/posts/delete_confirmation.html'
+    delete_selected_confirmation_template = 'admin/blog/posts/delete_selected_confirmation.html'
+
+    def get_urls(self):
+        view = self.admin_site.admin_view
+        return [
+            path('bin/', view(self.bin_view), name='blog_posts_bin'),
+            path('bin/<int:pk>/restore/', view(require_POST(self.bin_restore)), name='blog_posts_bin_restore'),
+            path('bin/<int:pk>/delete/', view(require_POST(self.bin_delete)), name='blog_posts_bin_delete'),
+        ] + super().get_urls()
+
+    def cards_links(self, request):
+        if not self.has_delete_permission(request):
+            return []
+        return [{
+            'url': reverse('admin:blog_posts_bin'), 'icon': 'delete', 'label': 'Кошче', 'count': len(self._bin(request)) or None,
+        }]
+
+    def _bin(self, request):
+        """The deleted posts that this person may put back, the newest first."""
+        posts = Posts.with_deleted.filter(deleted_at__isnull=False).select_related('author', 'deleted_by').order_by('-deleted_at')
+        return [post for post in posts if self.has_delete_permission(request, post)]
+
+    def _from_bin(self, request, pk):
+        for post in self._bin(request):
+            if post.pk == pk:
+                return post
+        raise Http404
+
+    def get_deleted_objects(self, objs, request):
+        # Nothing is deleted yet, so there is no list of comments and pictures to warn about.
+        return [str(obj) for obj in objs], {}, set(), []
+
+    def delete_model(self, request, obj):
+        obj.move_to_bin(request.user)
+
+    def delete_queryset(self, request, queryset):
+        for post in queryset:
+            post.move_to_bin(request.user)
+        self.message_user(request, f'Публикациите са в „Кошче“ и могат да се върнат до {Posts.BIN_DAYS} дни.', messages.INFO)
+
+    def response_delete(self, request, obj_display, obj_id):
+        if '_popup' in request.POST:
+            return super().response_delete(request, obj_display, obj_id)
+        self.message_user(request, format_html(
+            '„{}“ е в <a href="{}">кошчето</a> и може да се върне до {} дни.',
+            obj_display, reverse('admin:blog_posts_bin'), Posts.BIN_DAYS,
+        ), messages.SUCCESS)
+        return redirect('admin:blog_posts_changelist')
+
+    def bin_view(self, request):
+        if not self.has_delete_permission(request):
+            raise PermissionDenied
+        posts = self._bin(request)
+        now = timezone.now()
+        for post in posts:
+            post.days_left = max(0, Posts.BIN_DAYS - (now - post.deleted_at).days)
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, 'admin/blog/posts/bin.html', {
+            **self.admin_site.each_context(request),
+            'title': 'Кошче', 'content_title': 'Кошче', 'posts': posts, 'days': Posts.BIN_DAYS,
+        })
+
+    def bin_restore(self, request, pk):
+        post = self._from_bin(request, pk)
+        post.restore_from_bin()
+        self.log_change(request, post, 'Върната от кошчето.')
+        state = 'отново е на сайта' if post.published and post.allowed else 'отново е в списъка'
+        self.message_user(request, format_html(
+            '„{}“ {}. <a href="{}">Отвори я</a>', post.title, state, reverse('admin:blog_posts_change', args=(post.pk,)),
+        ), messages.SUCCESS)
+        return redirect('admin:blog_posts_bin')
+
+    def bin_delete(self, request, pk):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        post = self._from_bin(request, pk)
+        title = post.title
+        post.delete()
+        self.message_user(request, f'„{title}“ е изтрита завинаги.', messages.SUCCESS)
+        return redirect('admin:blog_posts_bin')
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         # A short list of checkboxes (at most 3 can be chosen) instead of the
@@ -1112,6 +1276,19 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
         if done:
             self.message_user(request, f'Готови резюмета: {done}.', messages.SUCCESS)
 
+    @admin.display(description='Корица')
+    def cover(self, obj):
+        if not obj.banner:
+            return format_html('<span class="pl-no-cover">{}</span>', 'Без корица')
+        # Some covers are several MB, so only those on the screen are loaded.
+        return format_html('<img src="{}" alt="" loading="lazy" decoding="async">', obj.banner.url)
+
+    @admin.display(description='Дата', ordering='published_at')
+    def publish_date(self, obj):
+        if obj.published_at is None:
+            return format_html('<span class="pl-no-date">{}</span>', '—')
+        return f'{timezone.localtime(obj.published_at):%d.%m.%Y %H:%M}'
+
     @admin.display(description='Статус', ordering='published_at')
     def publication_status(self, obj):
         if not obj.published:
@@ -1120,7 +1297,8 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
             return status_badge('Чака одобрение', 'warn')
         if obj.published_at and obj.published_at > timezone.now():
             local = timezone.localtime(obj.published_at)
-            return status_badge(f'Планирана за {local:%d.%m.%Y %H:%M}', 'info')
+            when = format_html(' <span class="pl-when">за {}</span>', f'{local:%d.%m.%Y %H:%M}')
+            return status_badge(format_html('Планирана{}', when), 'info')
         return status_badge('Публикувана', 'ok')
 
     @admin.display(description='Прегледи (30 дни)', ordering='views_30')
@@ -1239,6 +1417,7 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
         return super().changeform_view(request, object_id, form_url, {
             'ai_writes_summary': config.ai_feature_enabled(config.SUMMARIES),
             'general_category': general or '',
+            'post_version': post_version(object_id) if str(object_id).isdigit() else '',
             **(extra_context or {}),
         })
 
@@ -1331,7 +1510,7 @@ class AICheckAdminMixin:
                 check.get_category_display() or 'Възможно неподходящо',
             )
         if check.verdict == AIContentCheck.VERDICT_OK:
-            return format_html('<span title="{}">✓</span>', 'Изглежда наред')
+            return format_html('<span title="{}">✓</span>', check.reason or 'Изглежда наред')
         return format_html('<span title="{}">—</span>', 'Проверката не успя')
 
 
@@ -1343,9 +1522,60 @@ class CategoryAdmin(ModelAdmin):
 @admin.register(Comments)
 class CommentsAdmin(AICheckAdminMixin, ModelAdmin):
     readonly_fields = ('user', 'content', 'created_at', 'post', 'parent')
-    list_display = ('content_preview', 'user', 'post', 'created_display', 'ai_check_display')
+    list_display = ('content_preview', 'review_button', 'user', 'post', 'created_display', 'ai_check_display')
     list_filter = (AICheckListFilter, 'created_at')
     search_fields = ('user__username', 'content')
+    actions = ('mark_reviewed',)
+
+    def get_urls(self):
+        return [path(
+            '<int:pk>/reviewed/', self.admin_site.admin_view(require_POST(self.mark_one_reviewed)),
+            name='blog_comments_reviewed',
+        )] + super().get_urls()
+
+    @admin.display(description='Бързо решение')
+    def review_button(self, obj):
+        check = next(iter(obj.ai_checks.all()), None)
+        if check is None or check.verdict != AIContentCheck.VERDICT_FLAGGED:
+            return ''
+        # Posts the list's own form, like the quick buttons of the songs.
+        return format_html(
+            '<span class="ux-quick"><button type="submit" class="ux-quick-btn ux-quick-ok" formaction="{}" '
+            'formmethod="post" formnovalidate>✓ Наред е</button></span>',
+            reverse('admin:blog_comments_reviewed', args=(obj.pk,)),
+        )
+
+    def _mark_reviewed(self, request, comments):
+        """A person has read them and they are fine: the AI mark and the reminders go away."""
+        checks = AIContentCheck.objects.filter(
+            content_type=ContentType.objects.get_for_model(Comments),
+            object_id__in=[comment.pk for comment in comments],
+            verdict=AIContentCheck.VERDICT_FLAGGED,
+        )
+        marked = set(checks.values_list('object_id', flat=True))
+        name = request.user.get_full_name() or request.user.get_username()
+        checks.update(verdict=AIContentCheck.VERDICT_OK, category='', reason=f'Прегледан от {name}'[:300])
+        for comment in comments:
+            if comment.pk in marked:
+                self.log_change(request, comment, 'Отбелязан като наред след маркиране от ИИ.')
+        if marked:
+            count = len(marked)
+            self.message_user(
+                request, 'Коментарът е отбелязан като наред.' if count == 1 else f'Отбелязани като наред: {count} коментара.',
+                messages.SUCCESS,
+            )
+        else:
+            self.message_user(request, 'ИИ не е маркирал тези коментари, затова няма какво да се отбележи.', messages.INFO)
+
+    @admin.action(description='Отбележи като наред (махни знака от ИИ)', permissions=['change'])
+    def mark_reviewed(self, request, queryset):
+        self._mark_reviewed(request, list(queryset))
+
+    def mark_one_reviewed(self, request, pk):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        self._mark_reviewed(request, [get_object_or_404(self.get_queryset(request), pk=pk)])
+        return redirect('admin:blog_comments_changelist')
 
     def get_ordering(self, request):
         # Comments marked by the AI first, then the newest. An expression, not an
@@ -1368,14 +1598,52 @@ class CommentsAdmin(AICheckAdminMixin, ModelAdmin):
     def has_add_permission(self, request):
         return False
 
-class PollOptionInline(admin.TabularInline):
+class PollOptionFormSet(BaseInlineFormSet):
+    """A poll is a quiz: without answers, or without a right one, nobody can take it."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        answers = [
+            form.cleaned_data for form in self.forms
+            if form.cleaned_data.get('text') and not form.cleaned_data.get('DELETE')
+        ]
+        if len(answers) < 2:
+            raise ValidationError('Въведете поне два отговора. Анкета без отговори не може да се реши.')
+        if not any(answer.get('is_correct') for answer in answers):
+            raise ValidationError('Отбележете кой отговор е верният.')
+
+
+class PollOptionInline(TabularInline):
     model = PollOption
+    formset = PollOptionFormSet
     extra = 4
     max_num = 4
-    verbose_name = "Опция"
-    verbose_name_plural = "Опции (Системата автоматично ще запази само един маркиран като 'верен' отговор и максимум до 4 отговора на анкета!)"
+    verbose_name = "Отговор"
+    verbose_name_plural = "Отговори (от 2 до 4, един от тях е верният)"
     fields = ('key', 'text', 'image', 'image_preview', 'is_correct')
     readonly_fields = ('key', 'image_preview')
+
+    # The answers are a part of the question: who may edit it may edit them. With separate
+    # rights a moderator saved a poll without seeing that it has no answers.
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm('blog.view_pollquestion') or self.has_change_permission(request, obj)
+
+    def has_add_permission(self, request, obj=None):
+        return request.user.has_perm('blog.add_pollquestion') or self.has_change_permission(request, obj)
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.has_perm('blog.change_pollquestion')
+
+    has_delete_permission = has_change_permission
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        names = {'text': 'Отговор', 'is_correct': 'Това е верният отговор'}
+        if db_field.name in names:  # the head of the table is not a name for the field
+            field.widget.attrs['aria-label'] = names[db_field.name]
+        return field
 
     def image_preview(self, obj):
         if obj.image:
@@ -1387,7 +1655,7 @@ class PollOptionInline(admin.TabularInline):
     image_preview.short_description = "Преглед"
 
 @admin.register(PollQuestion)
-class PollQuestionAdmin(GroupedFieldsetsMixin, ModelAdmin):
+class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
     fieldset_groups = (
         ('Въпрос', {
             'fields': ('title', 'subtitle', 'task_description', 'image', 'image_preview'),
@@ -1501,6 +1769,47 @@ class PollQuestionAdmin(GroupedFieldsetsMixin, ModelAdmin):
                 form.instance.options.exclude(pk=correct_option.pk).update(
                     is_correct=False
                 )
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        self._warn_about_other_polls(request, form.instance)
+
+    copy_note = 'Датите са за първата седмица без анкета. Изображенията се добавят наново.'
+
+    def copied_values(self, source):
+        from .ai.polls import next_week_start, week_bounds, week_has_poll
+
+        monday = next_week_start()
+        while week_has_poll(monday):
+            monday += timedelta(days=7)
+        start, end = week_bounds(monday)
+        return {
+            'title': source.title, 'subtitle': source.subtitle, 'task_description': source.task_description,
+            'start_date': start, 'end_date': end,
+        }
+
+    def get_formset_kwargs(self, request, obj, inline, prefix):
+        kwargs = super().get_formset_kwargs(request, obj, inline, prefix)
+        source = self.copy_source(request) if obj.pk is None else None
+        if source:
+            kwargs['initial'] = list(source.options.order_by('key').values('text', 'is_correct'))
+        return kwargs
+
+    def _warn_about_other_polls(self, request, poll):
+        """The site shows one poll at a time: the one that started last."""
+        now = timezone.now()
+        if poll.end_date < now:
+            return
+        for other in PollQuestion.objects.filter(
+            start_date__lt=poll.end_date, end_date__gt=max(poll.start_date, now),
+        ).exclude(pk=poll.pk).order_by('start_date')[:3]:
+            shown = poll if poll.start_date >= other.start_date else other
+            self.message_user(request, (
+                f'По същото време върви и анкетата „{other.title}“ '
+                f'({timezone.localtime(other.start_date):%d.%m} – {timezone.localtime(other.end_date):%d.%m}). '
+                f'Сайтът показва само по-късно започналата: „{shown.title}“. '
+                'Ако не искате това, сменете датите.'
+            ), messages.WARNING)
 
 @admin.register(PollDraft)
 class PollDraftAdmin(ModelAdmin):
@@ -2064,11 +2373,30 @@ class PrivacyPolicyAdmin(ModelAdmin):
         return False
 
 @admin.register(Event)
-class EventAdmin(GroupedFieldsetsMixin, ModelAdmin):
+class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
     list_display = ('title', 'time_display', 'location', 'category', 'published')
     list_filter = (EventTimeFilter, 'published', 'category', 'start_datetime')
     search_fields = ('title', 'description', 'location', 'attendees_text')
     readonly_fields = ('created_at',)
+    copy_note = 'Датата е същата, но за следващата година. Проверете я и отбележете „Публикувано“.'
+
+    def copied_values(self, source):
+        def later(moment, years):
+            moment = timezone.localtime(moment)
+            try:
+                return moment.replace(year=moment.year + years)
+            except ValueError:  # 29 February
+                return moment.replace(year=moment.year + years, day=28)
+
+        years = 1
+        while later(source.start_datetime, years) < timezone.now():
+            years += 1
+        return {
+            **{name: getattr(source, name) for name in ('title', 'category', 'description', 'location', 'attendees_text')},
+            'start_datetime': later(source.start_datetime, years),
+            'end_datetime': later(source.end_datetime, years) if source.end_datetime else None,
+            'published': False,
+        }
 
     def get_ordering(self, request):
         # Upcoming events first (nearest at the top), then past ones (newest
@@ -2138,17 +2466,15 @@ class ChangelogAdmin(ModelAdmin):
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 @admin.register(PostImage)
-class PostImageAdmin(ModelAdmin):
-    list_display = (
-        'image_preview',
-        'title',
-        'post',
-        'position',
-        'is_featured',
-    )
-    list_filter = ('is_featured', 'post')
+class PostImageAdmin(CardsListMixin, ModelAdmin):
+    # The description is written right under the picture, for many pictures at once.
+    list_display = ('cover', 'alt_text', 'post', 'title', 'is_featured')
+    list_display_links = ('cover',)
+    list_editable = ('alt_text',)
+    list_filter = (AltTextFilter, 'is_featured', 'post')
+    list_per_page = 48
     search_fields = ('title', 'alt_text', 'post__title')
-    ordering = ('post', 'position', 'pk')
+    ordering = ('-post__created_at', '-post', 'position', 'pk')
     readonly_fields = ('post', 'image_preview', 'file_hash')
     fields = (
         'post',
@@ -2162,6 +2488,26 @@ class PostImageAdmin(ModelAdmin):
         'position',
         'file_hash',
     )
+
+    def cards_links(self, request):
+        missing = self.get_queryset(request).filter(alt_text='').count()
+        return [{'url': '?alt=missing', 'icon': 'edit_note', 'label': 'Без описание', 'count': missing}] if missing else []
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == 'alt_text':
+            kwargs['widget'] = UnfoldAdminTextareaWidget(attrs={
+                'rows': 2, 'placeholder': 'Какво се вижда на снимката?', 'aria-label': 'Описание на снимката',
+            })
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
+    @admin.display(description='Снимка')
+    def cover(self, obj):
+        if not obj.image:
+            return format_html('<span class="pl-no-cover">{}</span>', 'Няма файл')
+        return format_html(
+            '<img src="{}" alt="{}" loading="lazy" decoding="async" style="object-position:{}% {}%">',
+            (obj.thumbnail_image or obj.image).url, f'Отвори снимка {obj.pk}', obj.focus_x, obj.focus_y,
+        )
 
     @admin.display(description='Преглед')
     def image_preview(self, obj):
@@ -2181,7 +2527,7 @@ class PostImageAdmin(ModelAdmin):
         return False  # Images are created from the parent post form.
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request).select_related('post', 'post__author')
+        queryset = super().get_queryset(request).filter(post__deleted_at__isnull=True).select_related('post', 'post__author')
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return queryset
         return queryset.filter(post__author=request.user)
@@ -2189,7 +2535,7 @@ class PostImageAdmin(ModelAdmin):
     def get_list_filter(self, request):
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return super().get_list_filter(request)
-        return ('is_featured',)
+        return (AltTextFilter, 'is_featured')
 
 @admin.register(PostDocument)
 class PostDocumentAdmin(ModelAdmin):
@@ -2209,7 +2555,7 @@ class PostDocumentAdmin(ModelAdmin):
         return False
 
     def get_queryset(self, request):
-        queryset = super().get_queryset(request).select_related('post', 'post__author')
+        queryset = super().get_queryset(request).filter(post__deleted_at__isnull=True).select_related('post', 'post__author')
         if request.user.is_superuser or request.user.has_perm('blog.can_view_all_pnp_posts'):
             return queryset
         return queryset.filter(post__author=request.user)
@@ -2822,8 +3168,9 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
     change_form_template = 'admin/site_settings_change_form.html'
     list_display = ('__str__', 'maintenance_mode', 'enable_bell_suggestions', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_user_registration', 'auto_verify_on_email_failure', 'enable_program_page', 'enable_ai')
     readonly_fields = ('ai_connection_status', 'ai_knowledge_status', 'school_calendar_status')
+    # settings_sections.js shows one section at a time and searches in all of them.
     fieldsets = (
-        (None, {
+        ('Сайт', {
             'fields': (
                 'maintenance_mode',
                 'enable_bell_suggestions',

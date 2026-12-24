@@ -573,7 +573,8 @@
 
     const markWidgetRead = async () => {
         const lastMessageId = maxWidgetMessageId();
-        if (!state.widgetOpen || lastMessageId <= 0) return;
+        // Nobody has seen them in a tab that is in the background.
+        if (!state.widgetOpen || lastMessageId <= 0 || document.visibilityState !== "visible") return;
         try {
             await postJson(readUrl, {
                 last_message_id: lastMessageId,
@@ -643,6 +644,7 @@
     };
 
     const sendWidgetMessage = async () => {
+        if (state.submit.disabled) return; // the last one is still being sent
         const text = state.textarea.value.trim();
         if (!text && !state.widgetAttachments.length) {
             setWidgetStatus("Напишете съобщение или добавете снимка.", true);
@@ -658,7 +660,7 @@
             });
             const payload = await postForm(messagesUrl, formData);
             mergeWidgetMessages([payload.message]);
-            state.textarea.value = "";
+            if (state.textarea.value.trim() === text) state.textarea.value = "";
             look.grow(state.textarea);
             state.widgetAttachments = [];
             state.fileInput.value = "";
@@ -879,6 +881,18 @@
         });
         state.root.append(state.panel, state.button);
         document.body.append(state.root);
+
+        // On a narrow screen a tab at the side covers the text, so there the button is next to „?“.
+        const help = document.querySelector(".ux-help-link");
+        const narrow = window.matchMedia("(max-width: 1023px)");
+        const place = () => {
+            const inBar = Boolean(help) && narrow.matches;
+            state.button.classList.toggle("is-in-bar", inBar);
+            if (inBar) help.after(state.button);
+            else state.root.append(state.button);
+        };
+        narrow.addEventListener("change", place);
+        place();
     };
 
     const poll = async () => {

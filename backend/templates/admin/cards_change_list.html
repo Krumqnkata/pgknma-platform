@@ -1,0 +1,32 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+{% comment %}
+    The usual list, shown as cards with pictures or as a table (CardsListMixin in blog/admin.py).
+    The choice is in a cookie, so the page comes in the right view at once. post_list.css turns
+    the rows into cards; search, filters, sorting, the checkboxes and the actions stay the same.
+{% endcomment %}
+
+{% block bodyclass %}{{ block.super }}{% if as_cards %} pl-cards{% endif %}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/post_list.css' %}?v=20261225a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/post_list.js' %}?v=20261225a" defer></script>
+{% endblock %}
+
+{% block filters %}
+    {% if not is_popup %}
+        <div class="pl-view" role="group" aria-label="Изглед на списъка" data-cookie="{{ cards_cookie }}">
+            <button type="button" data-view="cards" title="Картички" aria-label="Картички" aria-pressed="{{ as_cards|yesno:'true,false' }}"><span class="material-symbols-outlined" aria-hidden="true">grid_view</span></button>
+            <button type="button" data-view="table" title="Таблица" aria-label="Таблица" aria-pressed="{{ as_cards|yesno:'false,true' }}"><span class="material-symbols-outlined" aria-hidden="true">table_rows</span></button>
+        </div>
+        {% for link in cards_links %}
+            <a href="{{ link.url }}" class="pl-link"><span class="material-symbols-outlined" aria-hidden="true">{{ link.icon }}</span>{{ link.label }}{% if link.count is not None %} <b>{{ link.count }}</b>{% endif %}</a>
+        {% endfor %}
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

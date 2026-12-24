@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const maxFiles = Number(input.dataset.maxFiles || 20);
     const maxFileSize = Number(input.dataset.maxFileSize || 0);
+    const maxPixels = Number(input.dataset.maxPixels || Infinity);
     const maxTotal = 95 * 1024 * 1024; // Cloudflare refuses forms over 100 MB
     const megabytes = (bytes) => `${Math.ceil(bytes / 1024 / 1024)} MB`;
 
@@ -123,6 +124,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const open = make("button", "gg-open");
         open.type = "button";
         const image = make("img");
+        if (picture.file) {
+            image.addEventListener("load", () => {
+                if (image.naturalWidth * image.naturalHeight <= maxPixels) return;
+                tile.querySelector(".gg-remove").click();
+                say(`„${picture.name}“ е ${image.naturalWidth}×${image.naturalHeight} точки, а сайтът приема до ${maxPixels / 1e6} мегапиксела. Намали я и я добави пак.`, true);
+            }, { once: true });
+        }
         image.src = picture.url;
         image.alt = "";
         image.draggable = false;

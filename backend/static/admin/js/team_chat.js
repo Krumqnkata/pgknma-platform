@@ -758,6 +758,7 @@
     };
 
     const submitMessage = async () => {
+        if (elements.submit.disabled) return; // the last one is still being sent
         const text = elements.text.value.trim();
         if (!text && !state.attachments.length && !state.editing) {
             setStatus("Напишете съобщение или добавете изображение.", true);
@@ -780,7 +781,10 @@
                 payload = await postForm(endpoints.messages, formData);
             }
             state.messages.set(payload.message.id, payload.message);
+            const writtenMeanwhile = elements.text.value.trim() === text ? "" : elements.text.value;
             resetComposer();
+            elements.text.value = writtenMeanwhile;
+            updateCharacterCount();
             renderMessages({ forceBottom: true });
             setStatus("");
             await markRead();

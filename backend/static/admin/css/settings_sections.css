@@ -1,0 +1,105 @@
+/* The sections and the search of the site settings (settings_sections.js). */
+
+.ss {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: grid;
+    gap: 0.7rem;
+    margin-bottom: 1rem;
+    padding: 0.7rem 0;
+    background: var(--ux-surface);
+}
+
+.ss[hidden],
+.model-sitesettings :is(fieldset, .form-row)[hidden],
+.ss-empty[hidden] {
+    display: none !important;
+}
+
+.ss-search {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 32rem;
+    min-height: 2.8rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-muted);
+}
+
+.ss-search:focus-within {
+    border-color: var(--ux-accent);
+}
+
+.ss-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ux-text);
+    font-size: 1rem;
+}
+
+.ss-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.ss-tabs button {
+    min-height: 2.4rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    color: var(--ux-text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ss-tabs button:hover {
+    background: var(--ux-hover);
+}
+
+.ss-tabs button:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.ss-tabs button[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.ss-tabs button.has-errors::before {
+    color: #dc2626;
+    content: "● ";
+}
+
+.ss-tabs button.has-errors[aria-pressed="true"]::before {
+    color: #fff;
+}
+
+.ss-empty {
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+@media (max-width: 767px) {
+    .ss-tabs {
+        flex-wrap: nowrap;
+        margin-inline: -1rem;
+        padding: 0.2rem 1rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .ss-tabs button {
+        flex: none;
+    }
+}

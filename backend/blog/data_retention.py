@@ -16,6 +16,7 @@ from .models import (
     EmailVerificationToken,
     Notification,
     PageView,
+    Posts,
     TeamChatDiscussion,
     TeamChatMessage,
 )
@@ -56,7 +57,10 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         last_asked_at__lt=now - timedelta(days=days * 2),
     )
 
+    old_deleted_posts = Posts.with_deleted.filter(deleted_at__lt=now - timedelta(days=Posts.BIN_DAYS))
+
     counts = {
+        'deleted_posts': old_deleted_posts.count(),
         'consent_records': old_consents.count(),
         'blog_login_sessions': old_blog_sessions.count(),
         'valentine_sessions': old_valentine_sessions.count(),
@@ -96,5 +100,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         old_team_chat_discussions.delete()
         old_assistant_conversations.delete()
         old_unanswered_questions.delete()
+        # Everything in a post goes with it; django-cleanup removes the files.
+        old_deleted_posts.delete()
 
     return counts

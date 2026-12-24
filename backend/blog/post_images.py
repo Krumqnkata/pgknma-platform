@@ -12,6 +12,20 @@ DISPLAY_EDGE = 2048
 THUMBNAIL_EDGE = 480
 
 
+def check_picture_size(image):
+    """Refuse a picture with too many pixels while the form can still say which one it is."""
+    try:
+        width, height = image.image.size if hasattr(image, 'image') else (image.width, image.height)
+    except (AttributeError, OSError, TypeError, ValueError):
+        return  # not a readable picture: other checks say so
+    if width * height > MAX_SOURCE_PIXELS:
+        name = image.name.rsplit('/', 1)[-1]
+        raise ValidationError(
+            f'Снимката „{name}“ е {width}×{height} точки, а най-много може {MAX_SOURCE_PIXELS // 1_000_000} мегапиксела. '
+            'Намалете я и я изберете пак.'
+        )
+
+
 def make_post_image_variants(source, file_hash):
     """Decode once; retain the source and return two aspect-preserving WebPs."""
     try:

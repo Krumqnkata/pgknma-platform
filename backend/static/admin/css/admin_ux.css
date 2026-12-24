@@ -1143,3 +1143,132 @@ html.dark .ux-videos-message {
 .ux-bar-row {
     background: linear-gradient(var(--ux-accent-soft), var(--ux-accent-soft)) no-repeat 0 0 / var(--part) 100%;
 }
+
+/* Buttons of a list next to „+ Нов …“, for example „Импортиране на CSV“. On a phone only the icon. */
+.ux-tool-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    height: 38px;
+    padding: 0 0.8rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 10px;
+    color: var(--ux-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.ux-tool-link:hover {
+    background: var(--ux-hover);
+}
+
+.ux-tool-link:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+    .ux-tool-link {
+        justify-content: center;
+        width: 38px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .ux-tool-text {
+        display: none;
+    }
+}
+
+/* The counters under the text editor, in Bulgarian */
+.editor-statusbar span.lines::before {
+    content: "редове: ";
+}
+
+.editor-statusbar span.words::before {
+    content: "думи: ";
+}
+
+.editor-statusbar span.cursor::before {
+    content: "ред и колона: ";
+}
+
+@media (max-width: 640px) {
+    #header-inner .ml-auto {
+        gap: 0.5rem;
+    }
+
+    /* Only the last part of the path fits; the arrow before it goes back. */
+    #header-inner h1 > a:not(:last-of-type),
+    #header-inner h1 > .material-symbols-outlined {
+        display: none;
+    }
+}
+
+/* The answers of a poll on a phone: every answer is a card with whole fields. */
+@media (max-width: 767px) {
+    #options-group :where(table, tbody:not(.empty-form), tbody:not(.empty-form) :is(tr, td)) {
+        display: block;
+        width: 100%;
+    }
+
+    #options-group thead {
+        display: none;
+    }
+
+    #options-group tr.form-row {
+        position: relative;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--ux-border);
+    }
+
+    #options-group td {
+        padding: 0.3rem 0 !important;
+        border: 0 !important;
+    }
+
+    #options-group td.delete {
+        position: absolute;
+        top: 0.4rem;
+        right: 0.4rem;
+        width: auto;
+    }
+
+    #options-group :is(td.field-key, td.field-image_preview) {
+        display: none;
+    }
+
+    #options-group td.field-text::before {
+        display: block;
+        margin-bottom: 0.3rem;
+        font-weight: 600;
+        content: "Отговор";
+    }
+
+    #options-group td.field-is_correct {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+    }
+
+    #options-group td.field-is_correct::before {
+        content: "Това е верният отговор";
+    }
+}
+
+/* A long name goes on a second line instead of pushing the other columns off the screen. */
+@media (min-width: 768px) {
+    body:not(.pl-cards) #result_list tbody th {
+        min-width: 9rem;
+        white-space: normal;
+    }
+}
+
+@media (min-width: 768px) {
+    .model-scheduleentry #result_list tbody td:not(.action-checkbox),
+    #result_list tbody :is(.field-categories_display, .field-post) {
+        white-space: normal;
+    }
+}

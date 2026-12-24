@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% load l10n static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/post_bin.css' %}?v=20261225a">
+{% endblock %}
+
+{% block content %}
+    <div class="bin">
+        <p class="bin-lead">
+            <a href="{% url 'admin:blog_posts_changelist' %}"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Всички публикации</a>
+            Публикациите стоят тук {{ days }} дни и после се изтриват завинаги, заедно със снимките и коментарите.
+        </p>
+        {% if posts %}
+            <ul class="bin-grid">
+                {% for post in posts %}
+                    <li>
+                        <div class="bin-cover">{% if post.banner %}<img src="{{ post.banner.url }}" alt="" loading="lazy" decoding="async">{% else %}Без корица{% endif %}</div>
+                        <h2>{{ post.title }}</h2>
+                        <p>
+                            {% if post.published_before_bin %}Беше публикувана{% else %}Беше чернова{% endif %}.
+                            Изтрита на {{ post.deleted_at|date:"d.m.Y H:i" }}{% if post.deleted_by %} от {{ post.deleted_by.get_full_name|default:post.deleted_by.username }}{% endif %}.
+                        </p>
+                        <p class="{% if post.days_left < 4 %}is-soon{% endif %}">{% if post.days_left == 1 %}Остава 1 ден{% elif post.days_left %}Остават {{ post.days_left }} дни{% else %}Изтрива се тази нощ{% endif %}</p>
+                        <div class="bin-actions">
+                            <form method="post" action="{% url 'admin:blog_posts_bin_restore' post.pk|unlocalize %}">
+                                {% csrf_token %}
+                                <button type="submit" class="bin-button is-main"><span class="material-symbols-outlined" aria-hidden="true">undo</span>Върни я</button>
+                            </form>
+                            {% if request.user.is_superuser %}
+                                <details>
+                                    <summary class="bin-button">Изтрий завинаги</summary>
+                                    <form method="post" action="{% url 'admin:blog_posts_bin_delete' post.pk|unlocalize %}">
+                                        {% csrf_token %}
+                                        <p>Няма връщане назад.</p>
+                                        <button type="submit" class="bin-button is-danger">Да, изтрий завинаги</button>
+                                    </form>
+                                </details>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="bin-empty"><span class="material-symbols-outlined" aria-hidden="true">delete</span><strong>Кошчето е празно</strong></div>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -24,7 +24,7 @@ from .avatars import (
     validate_avatar_upload_size,
 )
 from .team_chat_storage import team_chat_protected_storage
-from .post_images import make_post_image_variants
+from .post_images import check_picture_size, make_post_image_variants
 from .video_storage import protected_video_storage
 
 
@@ -188,6 +188,13 @@ class Category(models.Model):
         verbose_name = "Категория"
         verbose_name_plural = "Категории"
 
+class LivePostsManager(models.Manager):
+    """All posts except those in the bin. The site, the admin and the search use this one."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
 class Posts(models.Model):
     title = models.CharField(max_length=100, blank=False, verbose_name="Заглавие", help_text="Заглавието на публикацията до 100 символа.")
     categories = models.ManyToManyField(
@@ -260,6 +267,23 @@ class Posts(models.Model):
         verbose_name="Резюмето е редактирано ръчно",
     )
 
+    # The bin: a deleted post waits BIN_DAYS and can be put back. It is also marked as not
+    # published, so nothing that reads posts through another table can show it.
+    BIN_DAYS = 30
+    deleted_at = models.DateTimeField(
+        null=True, blank=True, editable=False, db_index=True, verbose_name='В кошчето от',
+    )
+    deleted_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, editable=False,
+        related_name='+', verbose_name='Преместена в кошчето от',
+    )
+    published_before_bin = models.BooleanField(
+        default=False, db_default=False, editable=False, verbose_name='Беше публикувана преди кошчето',
+    )
+
+    objects = LivePostsManager()
+    with_deleted = models.Manager()
+
     class Meta:
         permissions = [
             ('view_only_posts', 'Може да вижда собствените си публикации'),
@@ -283,6 +307,19 @@ class Posts(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
+
+    def move_to_bin(self, user=None):
+        if self.deleted_at is None:
+            self.published_before_bin, self.published = self.published, False
+            self.deleted_at, self.deleted_by = timezone.now(), user
+            self.save(update_fields=('published_before_bin', 'published', 'deleted_at', 'deleted_by'))
+
+    def restore_from_bin(self):
+        """Back exactly as it was: a published post is on the site again."""
+        if self.deleted_at is not None:
+            self.published, self.published_before_bin = self.published_before_bin, False
+            self.deleted_at = self.deleted_by = None
+            self.save(update_fields=('published_before_bin', 'published', 'deleted_at', 'deleted_by'))
 
     def ai_summary_source_digest(self):
         """Hash of the text the summary is based on; a change means a new summary."""
@@ -2600,6 +2637,20 @@ class PostImage(models.Model):
     def __str__(self):
         name = self.title or (self.image.name.rsplit('/', 1)[-1] if self.image else '')
         return f"Снимка: {name}" if name else "Снимка"
+
+    def clean(self):
+        """What save() refuses is refused in the form first, next to the field."""
+        super().clean()
+        if not self.image or getattr(self.image, '_committed', True):
+            return
+        try:
+            check_picture_size(self.image)
+        except ValidationError as exc:
+            raise ValidationError({'image': exc.messages}) from exc
+        if self.post_id and type(self).objects.filter(
+            post_id=self.post_id, file_hash=calculate_file_sha256(self.image),
+        ).exclude(pk=self.pk).exists():
+            raise ValidationError({'image': 'Тази снимка вече присъства в галерията.'})
 
     class Meta:
         verbose_name = "Снимка към публикация"

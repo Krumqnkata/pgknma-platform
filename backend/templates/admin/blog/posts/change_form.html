@@ -4,17 +4,23 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261224b">
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225a">
     <link rel="stylesheet" href="{% static 'admin/css/post_form.css' %}?v=20261224a">
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
     {# The gallery first: the others ask it about the pictures. #}
-    <script src="{% static 'blog/admin/post_gallery_upload.js' %}?v=20261224a" defer></script>
+    <script src="{% static 'blog/admin/post_gallery_upload.js' %}?v=20261225a" defer></script>
     <script src="{% static 'admin/js/post_preview.js' %}?v=20261224b" defer></script>
     <script src="{% static 'admin/js/post_drafts.js' %}?v=20261224a" defer></script>
     <script src="{% static 'admin/js/post_check.js' %}?v=20261224a" defer></script>
+{% endblock %}
+
+{% block form_top %}
+    {{ block.super }}
+    {# Always the saved version, also after a refused save: see PostAdminForm._check_nobody_else_saved. #}
+    <input type="hidden" name="post_version" value="{{ post_version }}">
 {% endblock %}
 
 {% block form_after %}
