@@ -4,12 +4,17 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261224a">
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261224b">
+    <link rel="stylesheet" href="{% static 'admin/css/post_form.css' %}?v=20261224a">
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="{% static 'admin/js/post_preview.js' %}?v=20261224a" defer></script>
+    {# The gallery first: the others ask it about the pictures. #}
+    <script src="{% static 'blog/admin/post_gallery_upload.js' %}?v=20261224a" defer></script>
+    <script src="{% static 'admin/js/post_preview.js' %}?v=20261224b" defer></script>
+    <script src="{% static 'admin/js/post_drafts.js' %}?v=20261224a" defer></script>
+    <script src="{% static 'admin/js/post_check.js' %}?v=20261224a" defer></script>
 {% endblock %}
 
 {% block form_after %}
@@ -21,7 +26,10 @@
         data-frame-css="{% static 'admin/css/post_preview_frame.css' %}?v=20261224a"
         data-logo="{% static 'images/logo.png' %}"
         data-author="{% if original.author %}{{ original.author.username }}{% else %}{{ request.user.username }}{% endif %}"
-        data-banner="{% if original.banner %}{{ original.banner.url }}{% endif %}">
+        data-banner="{% if original.banner %}{{ original.banner.url }}{% endif %}"
+        data-user="{{ request.user.pk }}" data-post="{{ original.pk|default:'' }}" data-refused="{% if errors %}1{% endif %}"
+        data-published="{% if original.published %}1{% endif %}" data-allowed="{% if original.allowed %}1{% endif %}"
+        data-ai-summary="{% if ai_writes_summary %}1{% endif %}" data-general-category="{{ general_category }}">
         <div class="pp-bar">
             <h2>На сайта</h2>
             <div class="pp-views" role="group" aria-label="Изглед">
@@ -35,7 +43,20 @@
             {# Without allow-scripts nothing written in the text can run here. #}
             <iframe id="pp-frame" title="Как ще изглежда публикацията" sandbox="allow-same-origin" srcdoc="<!doctype html><html lang='bg'><head></head><body></body></html>"></iframe>
         </div>
-        <p class="pp-note">Обновява се, докато пишете. Нищо не се записва.</p>
+        <details class="pc" id="post-check">
+            <summary><span class="pc-summary"></span><span class="material-symbols-outlined pc-arrow" aria-hidden="true">expand_less</span></summary>
+            <ul></ul>
+        </details>
+        <p class="pp-note"><span id="pc-outcome"></span> <span id="pp-kept" role="status"></span></p>
         {% for image in original.images.all|slice:":6" %}<template class="pp-image" data-url="{% if image.thumbnail_image %}{{ image.thumbnail_image.url }}{% else %}{{ image.image.url }}{% endif %}"></template>{% endfor %}
     </aside>
+    <dialog class="pc-dialog" id="post-check-dialog" aria-labelledby="post-check-title">
+        <h2 id="post-check-title">Преди да излезе</h2>
+        <p>Публикацията може да излезе и така, но липсва:</p>
+        <ul></ul>
+        <div class="pc-buttons">
+            <button type="button" class="pc-send">Публикувай така</button>
+            <button type="button" class="pc-fix">Ще го допълня</button>
+        </div>
+    </dialog>
 {% endblock %}

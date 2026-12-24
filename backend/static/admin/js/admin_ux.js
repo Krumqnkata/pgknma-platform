@@ -136,7 +136,26 @@
         });
     }
 
+    /* The server has just saved a post: the copy of its text kept in this browser is not needed. */
+    function forgetSavedDraft() {
+        var saved = /(?:^|; )saved_draft=([\w-]+)/.exec(document.cookie);
+        if (!saved) {
+            return;
+        }
+        try {
+            Object.keys(localStorage).forEach(function (key) {
+                if (key.indexOf("pgknma-draft:") === 0 && key.split(":").pop() === saved[1]) {
+                    localStorage.removeItem(key);
+                }
+            });
+            document.cookie = "saved_draft=; path=/admin/; max-age=0; SameSite=Lax";
+        } catch (error) {
+            // No storage, so nothing was kept.
+        }
+    }
+
     function init() {
+        forgetSavedDraft();
         labelListCells();
         bindInlinesToTabs();
         bulgarianFilePickers();

@@ -1,4 +1,4 @@
-from blog.models import AIContentCheck, AssistantRule, AssistantUnansweredQuestion, KnowledgeChunk, MemeWeekResult, SchoolCalendarImport, CalendarObservance, Posts, Category, UserProfile, Comments, PollQuestion, PollOption, PollAnswer, PollDraft, ContactSubmission, Notification, GamificationNotification, NotificationPreference, NotificationReadState, PushSubscription, PushDelivery, PageView, TermsOfService, Event, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, Cookie, SiteSettings, PostDocument, Changelog, ScheduleEntry, ScheduleImport, BlogLoginSession, PersonalDataCleanupRun, Badge, DigitalReward, GamificationLevel, GamificationPointRule, Mission, MissionActivity, PointTransaction, UserBadge, UserDigitalReward, UserMissionProgress, calculate_file_sha256
+from blog.models import AIContentCheck, AssistantRule, AssistantUnansweredQuestion, KnowledgeChunk, MemeWeekResult, SchoolCalendarImport, CalendarObservance, Posts, Category, UserProfile, Comments, PollQuestion, PollOption, PollAnswer, PollDraft, ContactSubmission, Notification, GamificationNotification, NotificationPreference, NotificationReadState, PushSubscription, PushDelivery, PageView, TermsOfService, Event, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, Cookie, SiteSettings, PostDocument, Changelog, ScheduleEntry, ScheduleImport, GENERAL_CATEGORY_SLUG, BlogLoginSession, PersonalDataCleanupRun, Badge, DigitalReward, GamificationLevel, GamificationPointRule, Mission, MissionActivity, PointTransaction, UserBadge, UserDigitalReward, UserMissionProgress, calculate_file_sha256
 from django.contrib import admin
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -1039,7 +1039,7 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
         ('Снимки и файлове', {
             'classes': ('tab',),
             'description': 'Банерът се показва най-горе. Снимките от галерията, видеата и документите са по избор.',
-            'fields': ('banner', 'gallery_images', 'post_videos', 'gallery_documents', 'delete_documents'),
+            'fields': ('banner', 'gallery_images', 'gallery_details', 'post_videos', 'gallery_documents', 'delete_documents'),
         }),
         ('Публикуване', {
             'classes': ('tab',),
@@ -1194,16 +1194,21 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
         )['max_position']
         next_position = 0 if last_position is None else last_position + 1
         has_featured_image = obj.images.filter(is_featured=True).exists()
+        details = form.cleaned_data.get('gallery_details') or []
         created_images = []
         try:
             with transaction.atomic():
                 for offset, image in enumerate(images):
+                    chosen = dict(details[offset]) if offset < len(details) else {
+                        'is_featured': not has_featured_image and offset == 0,
+                    }
+                    if chosen.get('position') is None:
+                        chosen['position'] = next_position + offset
                     created_images.append(PostImage.objects.create(
                         post=obj,
                         image=image,
-                        position=next_position + offset,
-                        is_featured=not has_featured_image and offset == 0,
                         file_hash=getattr(image, '_post_image_sha256', None),
+                        **chosen,
                     ))
         except Exception:
             # The admin wraps DB work in a transaction, but a rolled-back
@@ -1226,6 +1231,30 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
             PostDocument.objects.filter(pk__in=documents_to_delete, post=obj).delete()
 
         save_video_field(form.cleaned_data.get('post_videos'), post=obj, user=request.user)
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        from .ai import config
+
+        general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).values_list('pk', flat=True).first()
+        return super().changeform_view(request, object_id, form_url, {
+            'ai_writes_summary': config.ai_feature_enabled(config.SUMMARIES),
+            'general_category': general or '',
+            **(extra_context or {}),
+        })
+
+    @staticmethod
+    def _saved(request, response):
+        """Tell the browser which kept text (post_drafts.js) is saved now and can be forgotten."""
+        token = request.POST.get('draft_token', '')
+        if re.fullmatch(r'[\w-]{1,64}', token, re.ASCII):
+            response.set_cookie('saved_draft', token, max_age=86400, path=reverse('admin:index'), samesite='Lax')
+        return response
+
+    def response_add(self, request, obj, post_url_continue=None):
+        return self._saved(request, super().response_add(request, obj, post_url_continue))
+
+    def response_change(self, request, obj):
+        return self._saved(request, super().response_change(request, obj))
 
 
     # V V V КОРЕКЦИЯ НА GET_QUERYSET V V V
