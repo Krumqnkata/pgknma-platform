@@ -1,5 +1,30 @@
 <!-- templates/admin/site_settings_change_form.html -->
 {% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/settings_sections.css' %}?v=20261225a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/settings_sections.js' %}?v=20261225a" defer></script>
+{% endblock %}
+
+{% block form_top %}
+    {{ block.super }}
+    {# Filled by settings_sections.js. Without it all sections are one below the other. #}
+    <div class="ss" id="settings-sections" hidden>
+        <label class="ss-search">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <span class="sr-only">Търсене в настройките</span>
+            <input type="search" placeholder="Търси настройка, например „видео“" autocomplete="off">
+        </label>
+        <div class="ss-tabs" role="group" aria-label="Раздели"></div>
+        <p class="ss-empty" role="status" hidden></p>
+    </div>
+{% endblock %}
 
 {% block field_sets %}
     {{ block.super }}

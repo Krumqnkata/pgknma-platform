@@ -2950,8 +2950,9 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
     change_form_template = 'admin/site_settings_change_form.html'
     list_display = ('__str__', 'maintenance_mode', 'enable_bell_suggestions', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_user_registration', 'auto_verify_on_email_failure', 'enable_program_page', 'enable_ai')
     readonly_fields = ('ai_connection_status', 'ai_knowledge_status', 'school_calendar_status')
+    # settings_sections.js shows one section at a time and searches in all of them.
     fieldsets = (
-        (None, {
+        ('Сайт', {
             'fields': (
                 'maintenance_mode',
                 'enable_bell_suggestions',
