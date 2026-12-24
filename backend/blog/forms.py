@@ -29,7 +29,7 @@ from .admin_videos import PostVideosField, setup_field as setup_video_field, val
 from .gamification.services import MAX_SELECTED_USER_TITLES
 
 
-MAX_GALLERY_IMAGES = 10
+MAX_GALLERY_IMAGES = 20
 MAX_GALLERY_DOCUMENTS = 10
 ADMIN_SELECTION_LIMIT = 200
 
@@ -506,7 +506,46 @@ class ScheduleCsvImportForm(forms.Form):
 allowed_document_extensions = ['pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt', 'zip', 'rar', '7z', 'csv', 'txt', 'json', 'rtf']
 
 
+class GalleryDetailsField(forms.CharField):
+    """Place, descriptions and focus of the new pictures, in the order of the files.
+
+    The gallery in the form (post_gallery_upload.js) sends them as JSON. They only
+    describe files checked elsewhere, so broken data counts as no description.
+    """
+
+    widget = forms.HiddenInput
+
+    def has_changed(self, initial, data):
+        return False  # not a field of its own in the action log
+
+    def clean(self, value):
+        try:
+            rows = json.loads(value or '[]')
+        except ValueError:
+            return []
+        return [self._row(row if isinstance(row, dict) else {}) for row in rows] if isinstance(rows, list) else []
+
+    @staticmethod
+    def _row(row):
+        def number(name, default, top):
+            value = row.get(name)
+            return min(max(value, 0), top) if type(value) is int else default
+
+        def text(name, length):
+            return str(row.get(name) or '').strip()[:length]
+
+        return {
+            'position': number('position', None, 10_000),
+            'is_featured': row.get('is_featured') is True,
+            'title': text('title', 150),
+            'alt_text': text('alt_text', 255),
+            'focus_x': number('focus_x', 50, 100),
+            'focus_y': number('focus_y', 50, 100),
+        }
+
+
 class PostAdminForm(forms.ModelForm):
+    gallery_details = GalleryDetailsField(required=False)
     gallery_images = MultipleImageField(
         required=False,
         label="Качи нови изображения за галерията",
@@ -534,9 +573,6 @@ class PostAdminForm(forms.ModelForm):
     class Meta:
         model = Posts
         fields = '__all__'
-
-    class Media:
-        js = ('blog/admin/post_gallery_upload.js',)
 
     def clean(self):
         cleaned = super().clean()
@@ -610,8 +646,8 @@ class PostAdminForm(forms.ModelForm):
             25 * 1024 * 1024,
         )
         self.fields['gallery_images'].label = (
-            'Качи нови изображения за галерията '
-            f'(до {MAX_GALLERY_IMAGES} файла, по '
+            'Галерия '
+            f'(до {MAX_GALLERY_IMAGES} нови снимки наведнъж, по '
             f'{format_upload_limit(image_limit)})'
         )
         self.fields['gallery_documents'].label = (

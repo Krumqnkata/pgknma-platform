@@ -43,10 +43,10 @@ window.addEventListener("load", () => {
                 .map((box) => (box.closest("label") || form.querySelector(`label[for="${box.id}"]`))?.textContent.trim())
                 .filter(Boolean),
             date: day || new Date().toLocaleDateString("bg-BG", { day: "2-digit", month: "2-digit", year: "numeric" }),
-            images: [
+            images: (window.postGallery?.urls() || [
                 ...[...panel.querySelectorAll(".pp-image")].map((image) => image.dataset.url),
                 ...files("gallery_images").map(fileUrl),
-            ].slice(0, 9),
+            ]).slice(0, 9),
         };
     }
 

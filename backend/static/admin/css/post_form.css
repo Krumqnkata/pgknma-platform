@@ -1,0 +1,471 @@
+/* Around the post form: the gallery, the text kept in the browser and „Готова ли е?“. */
+
+/* A fieldset is never narrower than its content by default, so long names went off a phone's screen. */
+.model-posts fieldset {
+    min-width: 0;
+}
+
+/* The name of the cover shrinks, so the button for a new one stays visible. */
+.model-posts .field-banner label.grow {
+    min-width: 0;
+}
+
+/* ---------- Gallery (post_gallery_upload.js) ---------- */
+
+.gg-off,
+.gg-ready .ux-file,
+.gg-input {
+    display: none !important;
+}
+
+.gg {
+    width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.9rem;
+    border: 2px dashed var(--ux-border);
+    border-radius: 1rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.gg.is-over {
+    border-color: var(--ux-accent);
+    background: var(--ux-accent-soft);
+}
+
+:is(.gg, .gg-dialog, .pc, .pc-dialog, .pd) button {
+    cursor: pointer;
+}
+
+:is(.gg, .gg-dialog, .pc, .pc-dialog, .pd) :is(button, input, textarea, select, summary):focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+:is(.gg, .gg-dialog, .pc, .pd) [hidden] {
+    display: none !important;
+}
+
+.gg-hint {
+    margin: 0 0 0.8rem;
+    font-size: 0.88rem;
+    color: var(--ux-muted);
+}
+
+.gg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gg-tile,
+.gg-add-item {
+    position: relative;
+    aspect-ratio: 1;
+}
+
+.gg-open {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    background: var(--ux-hover);
+}
+
+.gg-tile:not(.is-removed) .gg-open {
+    cursor: grab;
+}
+
+.gg-open img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s ease;
+    -webkit-touch-callout: none;
+}
+
+.gg-open:hover img {
+    transform: scale(1.04);
+}
+
+.gg-tile.is-first .gg-open {
+    box-shadow: 0 0 0 3px var(--ux-surface), 0 0 0 6px var(--ux-accent);
+}
+
+.gg-label:not(:empty) {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 1.4rem 0.6rem 0.45rem;
+    border-radius: 0 0 0.9rem 0.9rem;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.gg-remove {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+}
+
+.gg-remove:hover {
+    background: #b91c1c;
+}
+
+.gg-remove .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+.gg-tile.is-removed img {
+    filter: grayscale(1);
+    opacity: 0.3;
+}
+
+.gg-tile.is-removed .gg-label {
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: none;
+    color: var(--ux-text);
+    font-size: 0.9rem;
+}
+
+.sortable-ghost {
+    opacity: 0.35;
+}
+
+.gg-add {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.3rem;
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-accent);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.gg-add:hover {
+    border-color: var(--ux-accent);
+    background: var(--ux-accent-soft);
+}
+
+.gg-add .material-symbols-outlined {
+    font-size: 1.9rem;
+}
+
+.gg-status:not(:empty) {
+    margin: 0.8rem 0 0;
+    font-size: 0.88rem;
+}
+
+.gg-status.is-error {
+    color: #b91c1c;
+}
+
+.dark .gg-status.is-error {
+    color: #fca5a5;
+}
+
+/* ---------- One picture ---------- */
+
+.gg-dialog,
+.pc-dialog {
+    width: min(30rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    padding: 1.1rem;
+    overflow-y: auto;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+:is(.gg-dialog, .pc-dialog)::backdrop {
+    background: rgb(3 18 22 / 0.65);
+}
+
+.gg-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+}
+
+.gg-close {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+}
+
+.gg-close:hover {
+    background: var(--ux-hover);
+}
+
+.gg-focus {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    cursor: crosshair;
+}
+
+.gg-focus img {
+    display: block;
+    max-width: 100%;
+    max-height: 38dvh;
+}
+
+.gg-dot {
+    position: absolute;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55), inset 0 0 0 2px rgb(0 0 0 / 0.35);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.gg-dialog label {
+    display: block;
+    margin: 0.9rem 0 0.3rem;
+    font-weight: 600;
+}
+
+.gg-help {
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ux-muted);
+}
+
+.gg-dialog :is(textarea, input, select) {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 1rem;
+}
+
+.gg-buttons,
+.pc-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.1rem;
+}
+
+.gg-prev {
+    margin-right: auto;
+}
+
+:is(.gg-buttons, .pc-buttons, .pd-row) button {
+    min-height: 2.6rem;
+    padding: 0 1.05rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+:is(.gg-buttons, .pc-buttons, .pd-row) button:hover {
+    background: var(--ux-hover);
+}
+
+:is(.gg-buttons, .pc-buttons) button:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+:is(.gg-done, .pc-fix, .pd-back):is(button) {
+    border-color: transparent;
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+:is(.gg-done, .pc-fix, .pd-back):is(button):hover {
+    background: var(--color-primary-700);
+}
+
+/* ---------- „Готова ли е?“ (post_check.js) ---------- */
+
+.pc {
+    position: relative;
+    max-width: 24.5rem;
+    margin: 0.75rem auto 0;
+}
+
+.pc summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.pc summary::-webkit-details-marker {
+    display: none;
+}
+
+.pc summary:hover {
+    background: var(--ux-hover);
+}
+
+.pc-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+:is(.pc-summary, .is-missing) > .material-symbols-outlined,
+.is-missing .material-symbols-outlined {
+    color: var(--ux-warn);
+}
+
+.pc.is-ready .pc-summary > .material-symbols-outlined,
+.is-ok .material-symbols-outlined {
+    color: var(--ux-ok);
+}
+
+.pc[open] .pc-arrow {
+    transform: rotate(180deg);
+}
+
+/* The list opens over the preview, so the page does not jump. */
+.pc > ul {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 3;
+    padding: 0.4rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.1rem;
+    background: var(--ux-surface);
+    box-shadow: 0 1rem 2.4rem rgb(8 47 73 / 0.25);
+}
+
+:is(.pc, .pc-dialog) ul {
+    margin: 0;
+    list-style: none;
+}
+
+:is(.pc, .pc-dialog) li button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.7rem;
+    font-size: 0.92rem;
+    line-height: 1.3;
+    text-align: left;
+}
+
+:is(.pc, .pc-dialog) li button:hover {
+    background: var(--ux-hover);
+}
+
+:is(.pc, .pc-dialog) li .material-symbols-outlined {
+    flex: none;
+    font-size: 1.25rem;
+}
+
+.pc .is-ok button {
+    color: var(--ux-muted);
+}
+
+.pc-dialog h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.pc-dialog p {
+    margin: 0.3rem 0 0.7rem;
+    color: var(--ux-muted);
+}
+
+.pc-dialog ul {
+    padding: 0;
+}
+
+/* ---------- Text kept in the browser (post_drafts.js) ---------- */
+
+.pd {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 1rem;
+    background: var(--ux-warn-soft);
+    color: var(--ux-text);
+}
+
+.pd-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.pd-row p {
+    flex: 1 1 16rem;
+    margin: 0;
+}
+
+.pd-row :is(strong, span) {
+    display: block;
+}
+
+.pd-row span {
+    font-size: 0.9rem;
+    color: color-mix(in oklab, var(--ux-text) 78%, transparent);
+}
+
+@media (max-width: 640px) {
+    .gg-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+    }
+
+    .gg-label:not(:empty) {
+        font-size: 0.7rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gg-open img {
+        transition: none;
+    }
+}
