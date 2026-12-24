@@ -275,6 +275,37 @@ class CardsListMixin:
         })
 
 
+class CopyMixin:
+    """„Направи копие“: opens the add form filled from this record. Nothing is saved before „Запис“."""
+
+    actions_detail = ('make_copy',)
+    copy_note = ''
+
+    def copied_values(self, source):
+        raise NotImplementedError
+
+    @unfold_action(description='Направи копие', icon='content_copy', permissions=['make_copy'])
+    def make_copy(self, request, object_id):
+        return redirect(f'{reverse(f"admin:{self.opts.app_label}_{self.opts.model_name}_add")}?copy={object_id}')
+
+    def has_make_copy_permission(self, request, object_id=None):
+        return self.has_add_permission(request)
+
+    def copy_source(self, request):
+        """The record named in the address, if this person may see it. Only for an empty form."""
+        pk = request.GET.get('copy', '')
+        return self.get_queryset(request).filter(pk=pk).first() if request.method == 'GET' and pk.isdigit() else None
+
+    def get_changeform_initial_data(self, request):
+        source = self.copy_source(request)
+        return {**super().get_changeform_initial_data(request), **(self.copied_values(source) if source else {})}
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        if object_id is None and self.copy_source(request):
+            self.message_user(request, f'Това е копие и още не е записано. {self.copy_note}'.strip(), messages.INFO)
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+
 class DateSelectionForm(forms.Form):
     delete_before_date = forms.DateField(
         label="Изтрий записите преди:",
@@ -1063,7 +1094,7 @@ class PostImageInline(StackedInline):
         )
 
 @admin.register(Posts)
-class PostsAdmin(CardsListMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
+class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     form = PostAdminForm
     # Tabs instead of one long page. The gallery list shows only with
     # „Снимки и файлове“ (admin_ux.js, see `classes` on PostImageInline).
@@ -1100,6 +1131,17 @@ class PostsAdmin(CardsListMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, Mo
     search_fields = ('title', 'content')
     exclude = ('author',)
     actions = ('regenerate_ai_summary',)
+
+    copy_note = 'Текстът и категориите са пренесени. Корицата, снимките и видеата се добавят наново.'
+
+    def copied_values(self, source):
+        ending = ' (копие)'
+        return {
+            'title': source.title[:Posts._meta.get_field('title').max_length - len(ending)] + ending,
+            'hook': source.hook, 'content': source.content,
+            'categories': list(source.categories.values_list('pk', flat=True)),
+            'published': False,
+        }
 
     # ---------- The bin: „Изтрий“ only moves a post there ----------
 
@@ -1613,7 +1655,7 @@ class PollOptionInline(TabularInline):
     image_preview.short_description = "Преглед"
 
 @admin.register(PollQuestion)
-class PollQuestionAdmin(GroupedFieldsetsMixin, ModelAdmin):
+class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
     fieldset_groups = (
         ('Въпрос', {
             'fields': ('title', 'subtitle', 'task_description', 'image', 'image_preview'),
@@ -1731,6 +1773,27 @@ class PollQuestionAdmin(GroupedFieldsetsMixin, ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         self._warn_about_other_polls(request, form.instance)
+
+    copy_note = 'Датите са за първата седмица без анкета. Изображенията се добавят наново.'
+
+    def copied_values(self, source):
+        from .ai.polls import next_week_start, week_bounds, week_has_poll
+
+        monday = next_week_start()
+        while week_has_poll(monday):
+            monday += timedelta(days=7)
+        start, end = week_bounds(monday)
+        return {
+            'title': source.title, 'subtitle': source.subtitle, 'task_description': source.task_description,
+            'start_date': start, 'end_date': end,
+        }
+
+    def get_formset_kwargs(self, request, obj, inline, prefix):
+        kwargs = super().get_formset_kwargs(request, obj, inline, prefix)
+        source = self.copy_source(request) if obj.pk is None else None
+        if source:
+            kwargs['initial'] = list(source.options.order_by('key').values('text', 'is_correct'))
+        return kwargs
 
     def _warn_about_other_polls(self, request, poll):
         """The site shows one poll at a time: the one that started last."""
@@ -2310,11 +2373,30 @@ class PrivacyPolicyAdmin(ModelAdmin):
         return False
 
 @admin.register(Event)
-class EventAdmin(GroupedFieldsetsMixin, ModelAdmin):
+class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
     list_display = ('title', 'time_display', 'location', 'category', 'published')
     list_filter = (EventTimeFilter, 'published', 'category', 'start_datetime')
     search_fields = ('title', 'description', 'location', 'attendees_text')
     readonly_fields = ('created_at',)
+    copy_note = 'Датата е същата, но за следващата година. Проверете я и отбележете „Публикувано“.'
+
+    def copied_values(self, source):
+        def later(moment, years):
+            moment = timezone.localtime(moment)
+            try:
+                return moment.replace(year=moment.year + years)
+            except ValueError:  # 29 February
+                return moment.replace(year=moment.year + years, day=28)
+
+        years = 1
+        while later(source.start_datetime, years) < timezone.now():
+            years += 1
+        return {
+            **{name: getattr(source, name) for name in ('title', 'category', 'description', 'location', 'attendees_text')},
+            'start_datetime': later(source.start_datetime, years),
+            'end_datetime': later(source.end_datetime, years) if source.end_datetime else None,
+            'published': False,
+        }
 
     def get_ordering(self, request):
         # Upcoming events first (nearest at the top), then past ones (newest
