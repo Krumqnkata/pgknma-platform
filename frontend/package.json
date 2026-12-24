@@ -90,7 +90,7 @@
     "use-debounce": "^10.0.6",
     "vaul": "^0.9.9",
     "yet-another-react-lightbox": "^3.27.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@csstools/postcss-cascade-layers": "6.0.2",
