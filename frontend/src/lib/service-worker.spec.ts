@@ -84,11 +84,16 @@ describe("service worker on a connection that drops", () => {
   });
 
   it("does not let Cloudflare's own scripts close the connection", async () => {
-    const { network, sent } = droppingNetwork();
-    const { ask } = startWorker(network);
-    await ask("/assets/a.js");
+    let asked = 0;
+    const { ask } = startWorker(async (request) => {
+      if (!request.url.includes("/cdn-cgi/")) return new Response("text");
+      asked += 1;
+      throw new TypeError("Failed to fetch");
+    });
+    // Even when it is asked for before we know that the connection drops.
     expect((await ask("/cdn-cgi/challenge-platform/scripts/main.js")).status).toBe(204);
-    expect(sent.some((request) => request.includes("cdn-cgi"))).toBe(false);
+    expect((await ask("/assets/a.js")).status).toBe(200);
+    expect(asked).toBe(1);
   });
 
   it("does not wait forever for an answer", async () => {

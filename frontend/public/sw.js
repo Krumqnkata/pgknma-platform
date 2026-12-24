@@ -233,8 +233,10 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Cloudflare's own scripts, which the site does not need, close the connection for everything else.
-  if (connectionDrops && url.pathname.startsWith("/cdn-cgi/")) {
-    event.respondWith(new Response(null, { status: 204 }));
+  // So they are asked for at most once and never together with our files again.
+  if (request.method === "GET" && url.pathname.startsWith("/cdn-cgi/")) {
+    const nothing = () => new Response(null, { status: 204 });
+    event.respondWith(connectionDrops ? nothing() : fetch(request).catch(nothing));
     return;
   }
 
