@@ -69,6 +69,33 @@ describe("service worker on a connection that drops", () => {
     expect(sent.filter((request) => request.startsWith("POST"))).toEqual(["POST /api/comments/"]);
   });
 
+  it("stops waiting for files whose connection has closed", async () => {
+    let asked = 0;
+    const { ask } = startWorker((request) => {
+      asked += 1;
+      if (asked > 3) return Promise.resolve(new Response("text"));
+      if (asked === 3) return Promise.reject(new TypeError("Failed to fetch"));
+      return new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(new TypeError("Aborted"))));
+    });
+    const started = Date.now();
+    const files = await Promise.all(["a", "b", "c"].map((name) => ask(`/assets/${name}.js`)));
+    expect(files.map((file) => file.status)).toEqual([200, 200, 200]);
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
+
+  it("does not let Cloudflare's own scripts close the connection", async () => {
+    let asked = 0;
+    const { ask } = startWorker(async (request) => {
+      if (!request.url.includes("/cdn-cgi/")) return new Response("text");
+      asked += 1;
+      throw new TypeError("Failed to fetch");
+    });
+    // Even when it is asked for before we know that the connection drops.
+    expect((await ask("/cdn-cgi/challenge-platform/scripts/main.js")).status).toBe(204);
+    expect((await ask("/assets/a.js")).status).toBe(200);
+    expect(asked).toBe(1);
+  });
+
   it("does not wait forever for an answer", async () => {
     vi.useFakeTimers();
     try {
