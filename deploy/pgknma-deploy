@@ -7,7 +7,11 @@
 #
 # Инсталира се ръчно (deploy/install.sh) и не се обновява от качванията. Краткият отчет се вижда
 # от всички в GitHub, затова подробностите остават само в $LOGS на сървъра.
+#
+# Кодът от новата версия и всичко в папката на бекенда се пипа само като $OWNER, никога като root:
+# иначе лоша версия би могла да стигне до целия сървър, а не само до сайта.
 set -euo pipefail
+umask 022
 
 ROOT=/var/www/blog
 OWNER=webmaster
@@ -31,8 +35,9 @@ receive() {
   find "$STATE" -maxdepth 1 -name 'in.*' -mmin +60 -exec rm -rf {} +
 
   local in commit; in=$(mktemp -d "$STATE/in.XXXXXX"); chmod 755 "$in"
-  mkdir "$in/new" "$in/work"; chown "$OWNER:" "$in/new" "$in/work"
-  head -c "$MAX_BYTES" | as tar -xz --no-same-owner --no-same-permissions -C "$in/new" 2>/dev/null || true
+  # new е на root, за да не може новата версия да смени файловете си, след като са проверени.
+  mkdir "$in/new" "$in/work"; chown "$OWNER:" "$in/work"
+  head -c "$MAX_BYTES" | tar -xz --no-same-owner --no-same-permissions -C "$in/new" 2>/dev/null || true
   commit=$(head -c 40 "$in/new/commit" 2>/dev/null || true)
   if ! [[ $commit =~ ^[0-9a-f]{40}$ && -s $in/new/backend/manage.py && -s $in/new/backend/requirements.txt && -s $in/new/dist/index.html ]] \
     || [ -n "$(find "$in/new" ! -type f ! -type d -print -quit)" ]; then
@@ -52,21 +57,22 @@ receive() {
 
 say() { echo "=== $*"; echo "$*" >> "$IN/report"; }
 manage() { (cd "$A" && as "$V/venv/bin/python" manage.py "$@"); }
-sql() { mysql --defaults-extra-file="$IN/login" --batch --skip-column-names "$(cat "$IN/database")" "$@"; }
+sql() { as mysql --defaults-extra-file="$IN/work/login" --batch --skip-column-names "$DATABASE" "$@"; }
 
-# Данните за вход в базата са в .env. Четат се само от root.
+# Данните за вход в базата са в .env.
 read_login() {
-  (umask 077; as "$V/venv/bin/python" - "$A/.env" > "$IN/login" <<'PY'
+  DATABASE=$(as "$V/venv/bin/python" - "$A/.env" "$IN/work/login" <<'PY'
 import os, sys
 from dotenv import dotenv_values
 v = {**dotenv_values(sys.argv[1]), **{k: x for k, x in os.environ.items() if k.startswith('DB_')}}
 quote = lambda x: '"' + x.replace('\\', '\\\\').replace('"', '\\"') + '"'
 host = v.get('DB_HOST') or 'localhost'
 where = f'socket={host}' if host.startswith('/') else f"host={host}\nport={v.get('DB_PORT') or 3306}"
-print(f"# {v['DB_NAME']}\n[client]\nuser={quote(v['DB_USER'])}\npassword={quote(v['DB_PASSWORD'])}\n{where}")
+with open(os.open(sys.argv[2], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as file:
+    file.write(f"[client]\nuser={quote(v['DB_USER'])}\npassword={quote(v['DB_PASSWORD'])}\n{where}\n")
+print(v['DB_NAME'])
 PY
   )
-  sed -n '1s/^# //p' "$IN/login" > "$IN/database"
 }
 
 undo() {
@@ -74,9 +80,9 @@ undo() {
   say "ГРЕШКА на стъпка „$STEP“. Връщам предишната версия."
   if [ -n "$code_changed" ]; then
     systemctl stop waitress.service
-    [ -s "$IN/added" ] && (cd "$A" && xargs -d '\n' rm -f < "$IN/added")
+    [ -s "$IN/added" ] && (cd "$A" && as xargs -d '\n' rm -f < "$IN/added")
     as tar xzf - -C "$A" < "$BACKUPS/$STAMP-code.tar.gz"
-    [ -n "$old_venv" ] && ln -sfn "$old_venv" "$V/venv" && chown -h "$OWNER:" "$V/venv"
+    [ -n "$old_venv" ] && as ln -sfn "$old_venv" "$V/venv"
   fi
   if [ -n "$database_changed" ]; then
     # Таблиците, които има само новата версия, ги няма в копието.
@@ -128,7 +134,7 @@ run() {
       venv=venv-$(sha256sum "$new/backend/requirements.txt" | head -c 12)
       if [ ! -e "$V/$venv/ready" ]; then
         say "Инсталирам новите библиотеки"
-        rm -rf "${V:?}/$venv"
+        as rm -rf "${V:?}/$venv"
         as python3 -m venv "$V/$venv"
         as "$V/$venv/bin/pip" install --quiet --disable-pip-version-check -r "$new/backend/requirements.txt"
         as touch "$V/$venv/ready"
@@ -145,8 +151,8 @@ run() {
     (cd "$IN/work/try" && as "$V/$venv/bin/python" manage.py migrate --check) || migrate=1
 
     STEP="резервно копие"
-    (cd "$A" && while IFS= read -r file; do [ -f "$file" ] && echo "$file"; done < <(sort -u "$IN/files" "$STATE/files")) > "$IN/existing" || true
-    tar czf "$BACKUPS/$STAMP-code.tar.gz" -C "$A" -T "$IN/existing"
+    (cd "$A" && while IFS= read -r file; do [ -f "$file" ] && [ ! -L "$file" ] && echo "$file"; done < <(sort -u "$IN/files" "$STATE/files")) > "$IN/existing" || true
+    as tar cz -C "$A" -T "$IN/existing" > "$BACKUPS/$STAMP-code.tar.gz"
 
     STEP="смяна на бекенда"
     say "Качвам бекенда: $(wc -l < "$IN/changed") сменени и $(wc -l < "$IN/removed") махнати файла"
@@ -160,15 +166,15 @@ run() {
       systemctl stop waitress.service
       read_login
       sql -e 'SHOW TABLES' | sort > "$IN/tables"
-      mysqldump --defaults-extra-file="$IN/login" --single-transaction --quick --no-tablespaces --set-gtid-purged=OFF \
-        "$(cat "$IN/database")" | gzip > "$BACKUPS/$STAMP-database.sql.gz"
+      as mysqldump --defaults-extra-file="$IN/work/login" --single-transaction --quick --no-tablespaces --set-gtid-purged=OFF \
+        "$DATABASE" | gzip > "$BACKUPS/$STAMP-database.sql.gz"
       zcat "$BACKUPS/$STAMP-database.sql.gz" | tail -1 | grep -q 'Dump completed'
     fi
     code_changed=1
     tar cf - -C "$new/backend" -T "$IN/changed" | as tar xf - --no-same-owner --no-same-permissions -C "$A"
-    (cd "$A" && xargs -r -d '\n' rm -f < "$IN/removed")
+    (cd "$A" && as xargs -r -d '\n' rm -f < "$IN/removed")
     if [ "$venv" != "$(readlink "$V/venv")" ]; then
-      old_venv=$(readlink "$V/venv"); ln -sfn "$venv" "$V/venv"; chown -h "$OWNER:" "$V/venv"
+      old_venv=$(readlink "$V/venv"); as ln -sfn "$venv" "$V/venv"
     fi
     if [ -n "$migrate" ]; then
       STEP="промяна на базата"; say "Променям базата"
@@ -184,7 +190,6 @@ run() {
   STEP="смяна на сайта"; say "Качвам сайта"
   tar czf "$BACKUPS/$STAMP-dist.tar.gz" -C "$ROOT" dist
   dist_changed=1
-  chown -R root:root "$new/dist"; chmod -R u=rwX,go=rX "$new/dist"
   # Старите файлове в assets остават за хората с отворена страница; index.html е последен.
   mkdir -p "$ROOT/dist/assets"; cp -r "$new/dist/assets/." "$ROOT/dist/assets/"
   (cd "$new/dist" && find . -mindepth 1 -maxdepth 1 ! -name assets ! -name index.html -exec cp -r {} "$ROOT/dist/" \;)
