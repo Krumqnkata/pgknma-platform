@@ -1010,18 +1010,6 @@ export async function askAssistant(body: AssistantQuestion): Promise<AssistantRe
     };
 }
 
-export async function recordPageView(path: string): Promise<void> {
-    const response = await apiRequest('/api/analytics/page-view/', {
-        method: 'POST',
-        body: JSON.stringify({ path }),
-        keepalive: true,
-    });
-    if (!response.ok) {
-        throw new Error('Page view could not be recorded.');
-    }
-}
-
-
 export interface Event {
     id: number;
     title: string;

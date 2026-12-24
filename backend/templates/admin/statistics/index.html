@@ -1,0 +1,103 @@
+{% extends "admin/statistics/base.html" %}
+{# „Статистика“ (blog/admin_statistics.py). Only sums: nobody can be found in them. #}
+
+{% block content %}
+<div class="st">
+    <div class="st-top">
+        <p class="st-now" data-now-url="{% url 'admin:blog_pageview_now' %}"><i aria-hidden="true"></i><b>{{ now }}</b> <span>в сайта сега</span></p>
+        <nav class="st-periods" aria-label="Период">
+            {% for value, name in periods %}<a href="?days={{ value }}"{% if value == days %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+        </nav>
+    </div>
+
+    {% include "admin/statistics/_tiles.html" %}
+
+    {% if words %}
+        <section aria-labelledby="st-words">
+            <h2 id="st-words">Какво казват числата</h2>
+            <ul class="st-words">
+                {% for item in words %}
+                    <li>
+                        <span class="ux-tile tone-{% cycle 0 2 1 4 3 5 %}" aria-hidden="true"><span class="material-symbols-outlined">{{ item.icon }}</span></span>
+                        <p>{{ item.text }}</p>
+                        {% if item.post %}<a href="{% url 'admin:blog_pageview_post' item.post.pk %}">Виж анализа</a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    <section class="st-card" aria-labelledby="st-line">
+        <header>
+            <h2 id="st-line">Отворени страници{% if chart.weekly %} по седмици{% endif %}</h2>
+            <p class="st-legend"><span class="is-now">Този период</span>{% if chart.before %}<span class="is-before">Предишният</span>{% endif %}<span class="is-post">Излязла публикация</span></p>
+        </header>
+        {% include "admin/statistics/_chart.html" %}
+    </section>
+
+    {% if since_matters or not since %}
+        <p class="st-note"><span class="material-symbols-outlined" aria-hidden="true">info</span>
+            {% if since %}Откъде идват хората, колко четат и какво правят се мери от {{ since|date:"d.m.Y" }} г. Преди това има само брой отваряния.{% else %}Откъде идват хората, колко четат и какво правят се мери от сега нататък. Първите числа ще се появят до часове.{% endif %}
+        </p>
+    {% endif %}
+
+    <div class="st-columns">
+        <section class="st-card" aria-labelledby="st-heat">
+            <header><h2 id="st-heat">Кога са в сайта</h2>{% if heat.best %}<p class="st-best"><span class="material-symbols-outlined" aria-hidden="true">star</span>Най-много {{ heat.best }}</p>{% endif %}</header>
+            {% if heat %}
+                <div class="st-heat-scroll"><table class="st-heat">
+                    <thead><tr><th></th>{% for name in heat.columns %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+                    <tbody>{% for row in heat.rows %}<tr><th scope="row" title="{{ row.name }}">{{ row.short }}</th>{% for cell in row.cells %}<td class="l{{ cell.level }}{% if cell.best %} is-best{% endif %}" data-tip="{{ cell.tip }}"><span class="sr-only">{{ cell.value }}</span></td>{% endfor %}</tr>{% endfor %}</tbody>
+                </table></div>
+                <p class="st-scale" aria-hidden="true">по-малко <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i> повече</p>
+            {% else %}<p class="st-empty">Още няма посещения за този период.</p>{% endif %}
+        </section>
+        <section class="st-card" aria-labelledby="st-sources">
+            <header><h2 id="st-sources">Откъде идват</h2></header>
+            {% include "admin/statistics/_bars.html" with rows=sources empty="Мери се от скоро. Първите числа ще се появят до часове." %}
+        </section>
+    </div>
+
+    <section class="st-card" aria-labelledby="st-posts">
+        <header><h2 id="st-posts">Публикациите, които четат</h2><p>Натисни някоя за пълния ѝ анализ.</p></header>
+        {% if posts %}
+            <ol class="st-posts">
+                {% for row in posts %}
+                    <li><a href="{% url 'admin:blog_pageview_post' row.post.pk %}">
+                        <span class="st-cover">{% if row.post.banner %}<img src="{{ row.post.banner.url }}" alt="" loading="lazy" decoding="async">{% endif %}</span>
+                        <span class="st-title">{{ row.post.title }}<span class="st-bar" aria-hidden="true"><i style="width: {{ row.width }}%"></i></span></span>
+                        <span class="st-figure"><b>{{ row.views }}</b><small>отваряния</small></span>
+                        <span class="st-figure"><b>{% if row.read is not None %}{{ row.read }}%{% else %}—{% endif %}</b><small>дочитат</small></span>
+                        <span class="st-figure"><b>{{ row.time }}</b><small>четат средно</small></span>
+                    </a></li>
+                {% endfor %}
+            </ol>
+        {% else %}<p class="st-empty">Още няма отворени публикации за този период.</p>{% endif %}
+    </section>
+
+    <section class="st-card" aria-labelledby="st-done">
+        <header><h2 id="st-done">Какво правят</h2></header>
+        {% include "admin/statistics/_done.html" %}
+        <div class="st-columns is-inside">
+            <div><h3>Как споделят</h3>{% include "admin/statistics/_bars.html" with rows=shares empty="Още никой не е споделял." %}</div>
+            <div>
+                <h3>Какво търсят</h3>
+                {% if searched %}<ul class="st-chips">{% for word, count in searched %}<li>{{ word }} <b>{{ count }}</b></li>{% endfor %}</ul>{% else %}<p class="st-empty">Още няма търсения.</p>{% endif %}
+                {% if missing %}<h3>Търсят, но го няма</h3><ul class="st-chips is-missing">{% for word, count in missing %}<li>{{ word }} <b>{{ count }}</b></li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <div class="st-columns is-three">
+        <section class="st-card" aria-labelledby="st-pages"><header><h2 id="st-pages">Други страници</h2></header>{% include "admin/statistics/_bars.html" with rows=pages %}</section>
+        <section class="st-card" aria-labelledby="st-devices"><header><h2 id="st-devices">С какво влизат</h2></header>{% include "admin/statistics/_bars.html" with rows=devices %}<h3>Браузър</h3>{% include "admin/statistics/_bars.html" with rows=browsers %}</section>
+        <section class="st-card" aria-labelledby="st-records">
+            <header><h2 id="st-records">Рекорди</h2></header>
+            {% if records %}<ul class="st-records">{% for item in records %}<li><span class="ux-tile tone-{% cycle 4 1 2 %}" aria-hidden="true"><span class="material-symbols-outlined">{{ item.icon }}</span></span><span><small>{{ item.label }}</small><b>{{ item.value }}</b><small>{{ item.hint }}</small></span></li>{% endfor %}</ul>
+            {% else %}<p class="st-empty">Рекордите се появяват след първия цял ден.</p>{% endif %}
+        </section>
+    </div>
+
+    <p class="st-note"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Тук има само общи числа. Сайтът не записва кой какво е отворил и не пази IP адреси.</p>
+</div>
+{% endblock %}

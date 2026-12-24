@@ -2,7 +2,7 @@ from rest_framework import serializers
 from .models import Posts, UserProfile, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, \
     Event, TermsOfService, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, PostDocument, Changelog, ScheduleEntry, \
     validate_meme_image_size, BlogLoginSession, Badge, DigitalReward, GamificationLevel, PointTransaction, UserBadge, UserDigitalReward, \
-    NotificationPreference, PageView, PushSubscription, Category, meme_week_start
+    NotificationPreference, PushSubscription, SiteAction, Category, meme_week_start
 from .avatars import AVATAR_PRESET_IDS, validate_avatar_upload_size
 from .header_logos import current_header_logo
 from django.conf import settings
@@ -862,10 +862,12 @@ class PushSubscriptionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(str(exc)) from exc
 
 
-class PageViewCreateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PageView
-        fields = ('path',)
+class PageViewCreateSerializer(serializers.Serializer):
+    path = serializers.CharField(max_length=255)
+    # Only for the first page of a visit: where the visitor came from.
+    entry = serializers.BooleanField(default=False)
+    referrer = serializers.CharField(max_length=2000, allow_blank=True, default='')
+    campaign = serializers.CharField(max_length=60, allow_blank=True, default='')
 
     def validate_path(self, value):
         path = value.strip()
@@ -874,6 +876,34 @@ class PageViewCreateSerializer(serializers.ModelSerializer):
         if '?' in path or '#' in path:
             raise serializers.ValidationError('Адресът на страницата трябва да е без „?“ и „#“.')
         return path
+
+
+class PageProgressSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=120)
+    seconds = serializers.IntegerField(min_value=0, max_value=86_400)
+    read_percent = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+
+
+class SiteActionSerializer(serializers.Serializer):
+    SHARES = ('copy', 'facebook', 'viber', 'telegram', 'whatsapp', 'other')
+
+    kind = serializers.ChoiceField(choices=SiteAction.Kind.choices)
+    post = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    detail = serializers.CharField(max_length=200, allow_blank=True, default='')
+    value = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+
+    def validate(self, data):
+        kind, detail = data['kind'], ' '.join(data['detail'].lower().split())
+        if kind == SiteAction.Kind.SHARE:
+            detail = detail if detail in self.SHARES else 'other'
+        elif kind in (SiteAction.Kind.SEARCH, SiteAction.Kind.SEARCH_EMPTY):
+            # An address or a phone number typed by mistake is counted, but not kept.
+            if '@' in detail or len(re.findall(r'\d', detail)) >= 6:
+                detail = ''
+            detail = detail[:60]
+        else:
+            detail = ''
+        return {**data, 'detail': detail}
 
 
 class GamificationLevelSerializer(serializers.ModelSerializer):

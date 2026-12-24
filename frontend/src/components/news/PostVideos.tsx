@@ -1,6 +1,7 @@
-import { Component, lazy, Suspense, type CSSProperties, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 import type { PostVideo } from "@/lib/api";
+import { recordAction } from "@/lib/visit-stats";
 
 const VideoPlayer = lazy(() => import("@/components/news/VideoPlayer"));
 
@@ -23,17 +24,56 @@ const frameStyle = ({ width, height }: PostVideo): CSSProperties => {
   return { aspectRatio: String(ratio), width: `min(100%, ${(ratio * 80).toFixed(2)}svh, ${(ratio * 46).toFixed(2)}rem)` };
 };
 
+/** Counts a started video and, when the visitor leaves, how much of it was watched. */
+const useVideoCounter = (postId: number, count: number) => {
+  const section = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const element = section.current;
+    if (!element) return;
+    const watched = new Map<HTMLVideoElement, number>();
+    // The events of a video do not bubble, but the section sees them on the way down.
+    const onPlay = ({ target }: Event) => {
+      if (!(target instanceof HTMLVideoElement) || watched.has(target)) return;
+      watched.set(target, 0);
+      recordAction({ kind: "video", post: postId });
+    };
+    const onTime = ({ target }: Event) => {
+      if (!(target instanceof HTMLVideoElement) || !target.duration || !watched.has(target)) return;
+      const percent = Math.min(100, Math.round((100 * target.currentTime) / target.duration));
+      watched.set(target, Math.max(watched.get(target) ?? 0, percent));
+    };
+    const finish = () => {
+      watched.forEach((value) => recordAction({ kind: "video_end", post: postId, value }));
+      watched.clear();
+    };
+    element.addEventListener("play", onPlay, true);
+    element.addEventListener("timeupdate", onTime, true);
+    window.addEventListener("pagehide", finish);
+    return () => {
+      element.removeEventListener("play", onPlay, true);
+      element.removeEventListener("timeupdate", onTime, true);
+      window.removeEventListener("pagehide", finish);
+      finish();
+    };
+  }, [postId, count]);
+
+  return section;
+};
+
 interface PostVideosProps {
   videos: PostVideo[];
   postTitle: string;
+  postId: number;
 }
 
 /** Videos of an article. Nothing but the poster is downloaded before the reader presses play. */
-export const PostVideos = ({ videos, postTitle }: PostVideosProps) => {
+export const PostVideos = ({ videos, postTitle, postId }: PostVideosProps) => {
+  const section = useVideoCounter(postId, videos.length);
   if (videos.length === 0) return null;
 
   return (
-    <section aria-labelledby="post-videos-title" className="mt-12 print:hidden">
+    <section ref={section} aria-labelledby="post-videos-title" className="mt-12 print:hidden">
       <h2 id="post-videos-title" className="mb-5 text-2xl font-black tracking-tight sm:text-3xl">
         {videos.length === 1 ? "Видео" : "Видеа"}
       </h2>

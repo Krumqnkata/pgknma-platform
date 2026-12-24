@@ -19,9 +19,6 @@ def _item(title, link, icon, *permissions, **extra):
     return item
 
 
-def _never_active(request):
-    return False
-
 
 def _can_cleanup(request):
     """„Почистване на записи“ needs settings access plus a delete permission."""
@@ -61,11 +58,9 @@ ADMIN_NAVIGATION = (
             ),
             _item(
                 "Статистика",
-                "/admin/#site-statistics",
+                "/admin/blog/pageview/",
                 "monitoring",
                 *_permissions("blog", "pageview"),
-                # A section of the start page: only „Начало“ is highlighted there.
-                active=_never_active,
             ),
             _item(
                 "Контактни съобщения",
@@ -183,7 +178,6 @@ ADMIN_NAVIGATION = (
             _item("Празнични логота", "/admin/blog/headerlogo/", "celebration", *_permissions("blog", "headerlogo")),
             _item("Регистър с промени", "/admin/blog/changelog/", "update", *_permissions("blog", "changelog")),
             _item("Push абонаменти", "/admin/blog/pushsubscription/", "notifications_active", *_permissions("blog", "pushsubscription")),
-            _item("Прегледи на страници", "/admin/blog/pageview/", "visibility", *_permissions("blog", "pageview")),
             _item("Журнал на действията", "/admin/admin/logentry/", "history", *_permissions("admin", "logentry", ("view",))),
         ),
     },

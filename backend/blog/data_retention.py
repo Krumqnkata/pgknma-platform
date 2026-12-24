@@ -17,9 +17,12 @@ from .models import (
     Notification,
     PageView,
     Posts,
+    SiteAction,
     TeamChatDiscussion,
     TeamChatMessage,
+    VisitorSalt,
 )
+from .visit_stats import keep_totals
 
 
 def cleanup_personal_data(*, days, now=None, dry_run=False):
@@ -28,6 +31,10 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         raise ValueError('Retention days must be a positive integer.')
 
     now = now or timezone.now()
+    if not dry_run:
+        # Before the old visits go: their sums stay for comparing with other years.
+        keep_totals(now)
+        VisitorSalt.objects.filter(day__lt=timezone.localdate(now)).delete()
     cutoff = now - timedelta(days=days)
 
     old_consents = ConsentRecord.objects.filter(timestamp__lt=cutoff)
@@ -42,6 +49,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         Q(expires_at__lt=cutoff) | Q(used_at__lt=cutoff)
     )
     old_page_views = PageView.objects.filter(created_at__lt=cutoff)
+    old_site_actions = SiteAction.objects.filter(created_at__lt=cutoff)
     old_expired_notifications = Notification.objects.filter(
         important=False,
         expires_at__lt=cutoff,
@@ -69,6 +77,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         'expired_jwt_tokens': expired_jwt_tokens.count(),
         'email_verification_tokens': old_email_verification_tokens.count(),
         'page_views': old_page_views.count(),
+        'site_actions': old_site_actions.count(),
         'expired_notifications': old_expired_notifications.count(),
         'team_chat_messages': old_team_chat_messages.count(),
         'team_chat_discussions': old_team_chat_discussions.count(),
@@ -89,6 +98,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         expired_jwt_tokens.delete()
         old_email_verification_tokens.delete()
         old_page_views.delete()
+        old_site_actions.delete()
         # Notification read states and queued push deliveries follow through
         # their foreign keys, after the expired row has remained archived for
         # the configured retention window.

@@ -82,8 +82,7 @@ def admin_statistics_dashboard(context):
     )
 
     active_users = User.objects.filter(
-        Q(page_views__created_at__gte=month_start)
-        | Q(blog_login_sessions__last_seen_at__gte=month_start),
+        blog_login_sessions__last_seen_at__gte=month_start,
         is_active=True,
     ).distinct().count()
 

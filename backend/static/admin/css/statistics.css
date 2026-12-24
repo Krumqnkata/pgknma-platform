@@ -1,0 +1,947 @@
+/* „Статистика“ and the analysis of one post (templates/admin/statistics/). One hue for all
+   numbers, grey for the period before: no legend of colours to learn. */
+
+.st {
+    --st-line: #0d8f85;
+    --st-before: #9db0b3;
+    --st-wash: rgb(13 143 133 / 0.1);
+    --st-track: color-mix(in oklab, var(--st-line) 14%, transparent);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    max-width: 88rem;
+    margin-inline: auto;
+    padding-block: 1rem 2rem;
+}
+
+html.dark .st {
+    --st-line: #2fb8ab;
+    --st-before: #6b8084;
+    --st-wash: rgb(47 184 171 / 0.12);
+}
+
+.st h2 {
+    color: var(--ux-text);
+    font-size: 1.1rem;
+}
+
+.st h3 {
+    margin: 1rem 0 0.5rem;
+    color: var(--ux-text);
+    font-size: 0.92rem;
+    font-weight: 650;
+}
+
+.st > section > h2 {
+    margin-bottom: 0.7rem;
+}
+
+.st-card {
+    min-width: 0;
+    padding: 1.1rem 1.25rem 1.25rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+}
+
+.st-card > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 1rem;
+    margin-bottom: 0.9rem;
+}
+
+.st-card > header p {
+    margin: 0;
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+}
+
+.st-empty,
+.st-note {
+    margin: 0;
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+}
+
+.st-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.st-note .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+.st-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.25rem;
+}
+
+.st-columns.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.st-columns.is-inside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 2rem;
+    margin-top: 0.5rem;
+}
+
+/* ---------- Now and the period ---------- */
+
+.st-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.st-now {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+.st-now b {
+    color: var(--ux-text);
+    font-family: var(--brand-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.st-now i {
+    align-self: center;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: #22c55e;
+    animation: st-pulse 2s infinite;
+}
+
+@keyframes st-pulse {
+    0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0.5); }
+    70%, 100% { box-shadow: 0 0 0 0.6rem rgb(34 197 94 / 0); }
+}
+
+.st-periods {
+    display: inline-flex;
+    padding: 0.25rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+}
+
+.st-periods a {
+    display: grid;
+    place-items: center;
+    min-height: 2.2rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.st-periods a[aria-current] {
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.st a:focus-visible,
+.st summary:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+/* ---------- Tiles ---------- */
+
+.st-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.st-tile {
+    display: grid;
+    align-content: start;
+    gap: 0.2rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+}
+
+.st-tile-label {
+    color: var(--ux-muted);
+    font-size: 0.88rem;
+}
+
+.st-tile strong {
+    color: var(--ux-text);
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.st-hint,
+.st-tile .st-step small {
+    color: var(--ux-muted);
+    font-size: 0.78rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.st-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.st-step .material-symbols-outlined {
+    font-size: 1.05rem;
+}
+
+.st-step.is-up { color: var(--ux-ok); }
+.st-step.is-down { color: var(--ux-warn); }
+
+/* ---------- In words ---------- */
+
+.st-words {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1rem;
+}
+
+.st-words li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    gap: 0.35rem 0.85rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+}
+
+.st-words p {
+    margin: 0;
+    color: var(--ux-text);
+    font-size: 0.95rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.st-words a {
+    grid-column: 2;
+    color: var(--ux-accent);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+/* ---------- The line ---------- */
+
+.st-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+}
+
+.st-legend span::before {
+    display: inline-block;
+    width: 1rem;
+    height: 2px;
+    margin-right: 0.4rem;
+    background: var(--st-line);
+    vertical-align: middle;
+    content: "";
+}
+
+.st-legend .is-before::before {
+    background: var(--st-before);
+}
+
+.st-legend .is-post::before {
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 2px solid var(--st-line);
+    border-radius: 50%;
+    background: var(--ux-surface);
+}
+
+.st-chart {
+    padding: 0.5rem 0.4rem 0 3rem;
+}
+
+.st-plot {
+    position: relative;
+    height: 15rem;
+    touch-action: pan-y;
+}
+
+.st-plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.st-area {
+    fill: var(--st-wash);
+}
+
+.st-line {
+    fill: none;
+    stroke: var(--st-line);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.st-line.is-before {
+    stroke: var(--st-before);
+}
+
+.st-grid {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: color-mix(in oklab, var(--ux-border) 70%, transparent);
+}
+
+.st-grid i {
+    position: absolute;
+    right: calc(100% + 0.6rem);
+    color: var(--ux-muted);
+    font-size: 0.75rem;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+}
+
+.st-post-dot {
+    position: absolute;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 2px solid var(--st-line);
+    border-radius: 50%;
+    background: var(--ux-surface);
+    box-shadow: 0 0 0 2px var(--ux-surface);
+    transform: translate(-50%, -50%);
+}
+
+.st-ticks {
+    position: relative;
+    height: 1.6rem;
+}
+
+.st-ticks span {
+    position: absolute;
+    top: 0.5rem;
+    color: var(--ux-muted);
+    font-size: 0.75rem;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.st-cross {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--ux-muted);
+    pointer-events: none;
+}
+
+.st-tip {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    width: max-content;
+    max-width: 16rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-surface);
+    box-shadow: 0 0.5rem 1.5rem rgb(8 47 73 / 0.18);
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+.st-tip[hidden],
+.st-cross[hidden] {
+    display: none;
+}
+
+.st-tip b {
+    color: var(--ux-text);
+    font-size: 1rem;
+}
+
+.st-tip span {
+    display: block;
+}
+
+.st-tip.is-cell {
+    position: fixed;
+    top: auto;
+}
+
+/* ---------- Table ---------- */
+
+.st-table {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+}
+
+.st-table summary {
+    width: max-content;
+    color: var(--ux-accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.st-table > div {
+    max-height: 20rem;
+    margin-top: 0.6rem;
+    overflow: auto;
+}
+
+.st-table table {
+    width: 100%;
+}
+
+.st-table :is(td, th) {
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid var(--ux-border);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+.st-table thead th {
+    color: var(--ux-muted);
+    font-weight: 600;
+}
+
+/* ---------- Weekday × hour ---------- */
+
+.st-heat-scroll {
+    overflow-x: auto;
+}
+
+.st-heat {
+    width: 100%;
+    min-width: 21rem;
+    border-spacing: 2px;
+    border-collapse: separate;
+    table-layout: fixed;
+}
+
+.st-heat th {
+    color: var(--ux-muted);
+    font-size: 0.68rem;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.st-heat :is(th:first-child, thead th:first-child) {
+    width: 1.7rem;
+    text-align: left;
+}
+
+.st-heat thead th:nth-child(odd) {
+    visibility: hidden; /* every second hour is enough */
+}
+
+.st-heat td {
+    height: 2.3rem;
+    border-radius: 4px;
+    background: color-mix(in oklab, var(--ux-border) 45%, transparent);
+}
+
+.st-heat td:hover {
+    outline: 2px solid var(--ux-text);
+}
+
+.st-heat td.is-best {
+    box-shadow: inset 0 0 0 2px var(--ux-text);
+}
+
+.l1 { background: color-mix(in oklab, var(--st-line) 22%, var(--ux-surface)) !important; }
+.l2 { background: color-mix(in oklab, var(--st-line) 40%, var(--ux-surface)) !important; }
+.l3 { background: color-mix(in oklab, var(--st-line) 60%, var(--ux-surface)) !important; }
+.l4 { background: color-mix(in oklab, var(--st-line) 80%, var(--ux-surface)) !important; }
+.l5 { background: var(--st-line) !important; }
+
+.st-scale {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 0.7rem 0 0;
+    color: var(--ux-muted);
+    font-size: 0.75rem;
+}
+
+.st-scale i {
+    width: 1rem;
+    height: 0.7rem;
+    border-radius: 3px;
+}
+
+.st-scale i:first-of-type { margin-left: 0.3rem; }
+.st-scale i:last-of-type { margin-right: 0.3rem; }
+
+.st-best {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.st-best .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 1.1rem;
+}
+
+/* ---------- Ranked bars ---------- */
+
+.st-bars {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.st-bars li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.3rem 0.55rem;
+}
+
+.st-bars .material-symbols-outlined {
+    color: var(--ux-muted);
+    font-size: 1.15rem;
+}
+
+.st-bar-name {
+    grid-column: 2;
+    color: var(--ux-text);
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.st-bars li > .st-bar-name:first-child {
+    grid-column: 1 / 3;
+}
+
+.st-bar-value {
+    font-variant-numeric: tabular-nums;
+}
+
+.st-bar-value b {
+    color: var(--ux-text);
+    font-weight: 650;
+}
+
+.st-bar-value small {
+    display: inline-block;
+    min-width: 2.4rem;
+    color: var(--ux-muted);
+    text-align: right;
+}
+
+.st-bar {
+    display: block;
+    grid-column: 1 / -1;
+    height: 0.5rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--st-track);
+}
+
+.st-bar i {
+    display: block;
+    height: 100%;
+    min-width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--st-line);
+}
+
+/* ---------- Posts ---------- */
+
+.st-posts li + li {
+    border-top: 1px solid color-mix(in oklab, var(--ux-border) 65%, transparent);
+}
+
+.st-posts a {
+    display: grid;
+    grid-template-columns: 4.2rem minmax(0, 1fr) repeat(3, 6.2rem);
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.7rem 0.4rem;
+    border-radius: 0.8rem;
+}
+
+.st-posts a:hover {
+    background: var(--ux-hover);
+}
+
+.st-cover {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.7rem;
+    background: var(--ux-hover);
+}
+
+.st-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.st-title {
+    display: grid;
+    gap: 0.4rem;
+    color: var(--ux-text);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.st-figure {
+    display: grid;
+    text-align: right;
+}
+
+.st-figure b {
+    color: var(--ux-text);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.st-figure small {
+    color: var(--ux-muted);
+    font-size: 0.75rem;
+}
+
+/* ---------- What they do, searches, records ---------- */
+
+.st-done {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.8rem;
+}
+
+.st-done li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-content: center;
+    align-items: center;
+    gap: 0 0.7rem;
+    padding: 0.8rem 0.9rem;
+    border-radius: 1rem;
+    background: var(--ux-page);
+}
+
+.st-done .material-symbols-outlined {
+    grid-row: 1 / 3;
+    color: var(--ux-accent);
+    font-size: 1.6rem;
+}
+
+.st-done b {
+    color: var(--ux-text);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.st-done li > span:last-of-type,
+.st-done small {
+    grid-column: 2;
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+}
+
+.st-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.st-chips li {
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: var(--ux-accent-soft);
+    color: var(--ux-text);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+}
+
+.st-chips.is-missing li {
+    background: var(--ux-warn-soft);
+}
+
+.st-chips b {
+    color: var(--ux-muted);
+    font-weight: 600;
+}
+
+.st-records {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.st-records li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.st-records li > :last-child {
+    display: grid;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.st-records small {
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.st-records b {
+    color: var(--ux-text);
+}
+
+/* ---------- One post ---------- */
+
+.st-back {
+    margin: 0;
+}
+
+.st-back a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.st-hero {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1.4rem;
+}
+
+.st-hero h2 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.st-hero p {
+    margin: 0.4rem 0 0;
+    color: var(--ux-muted);
+}
+
+.st-times {
+    width: max-content;
+    max-width: 100%;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: var(--ux-warn-soft);
+}
+
+.st-times.is-up {
+    background: var(--ux-accent-soft);
+}
+
+.st-times b {
+    color: var(--ux-text);
+}
+
+.st-edit {
+    display: inline-block;
+    margin-top: 0.7rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+/* How many are still reading: every row is narrower than the one above it. */
+.st-depth {
+    display: grid;
+    gap: 2px;
+}
+
+.st-depth li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.7rem;
+    padding: 0 0.9rem;
+    color: var(--ux-text);
+    font-size: 0.92rem;
+}
+
+.st-depth li::before {
+    position: absolute;
+    inset: 0;
+    width: max(var(--part), 3px);
+    border-radius: 0 4px 4px 0;
+    background: color-mix(in oklab, var(--st-line) 30%, var(--ux-surface));
+    content: "";
+}
+
+.st-depth li > * {
+    position: relative;
+}
+
+.st-depth b {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1100px) {
+    .st-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-columns,
+    .st-columns.is-three {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .st {
+        gap: 1rem;
+        padding-top: 0.5rem;
+    }
+
+    .st-periods {
+        width: 100%;
+    }
+
+    .st-periods a {
+        flex: 1;
+        min-height: 2.6rem;
+        padding: 0 0.3rem;
+    }
+
+    .st-tiles {
+        gap: 0.7rem;
+    }
+
+    .st-tile {
+        padding: 0.85rem 0.9rem;
+    }
+
+    .st-tile strong {
+        font-size: 1.4rem;
+    }
+
+    .st-card {
+        padding: 1rem;
+    }
+
+    /* The conclusions are swiped, like stories. */
+    .st-words {
+        grid-auto-columns: 82%;
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        margin-inline: -1rem;
+        padding-inline: 1rem;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 1rem;
+        scrollbar-width: none;
+    }
+
+    .st-words li {
+        scroll-snap-align: start;
+    }
+
+    .st-chart {
+        padding-left: 2.3rem;
+    }
+
+    .st-plot {
+        height: 12rem;
+    }
+
+    .st-heat {
+        min-width: 0;
+    }
+
+    .st-heat td {
+        height: 1.75rem;
+    }
+
+    .st-ticks span:nth-child(even) {
+        display: none;
+    }
+
+    .st-columns.is-inside {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .st-posts a {
+        grid-template-columns: 3.6rem repeat(3, minmax(0, 1fr));
+        gap: 0.5rem 0.7rem;
+    }
+
+    .st-title {
+        grid-column: 2 / -1;
+        font-size: 0.92rem;
+    }
+
+    .st-figure {
+        text-align: left;
+    }
+
+    .st-posts .st-figure:nth-of-type(3) {
+        grid-column: 2;
+    }
+
+    .st-done {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.9rem;
+    }
+
+    .st-hero .st-cover {
+        aspect-ratio: 16 / 9;
+    }
+
+    .st-hero h2 {
+        font-size: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .st-now i {
+        animation: none;
+    }
+}

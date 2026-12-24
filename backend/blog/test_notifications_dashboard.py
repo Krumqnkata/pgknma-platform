@@ -8,6 +8,7 @@ from rest_framework.test import APIClient, APITestCase
 
 from blog.models import (
     Badge,
+    BlogLoginSession,
     Category,
     Mission,
     Notification,
@@ -312,11 +313,12 @@ class PageViewAndAdminDashboardTests(TestCase):
             reverse('analytics-page-view'),
             {'path': f'/post/{self.post.pk}'},
             format='json',
+            HTTP_USER_AGENT='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/145.0',
         )
         self.assertEqual(response.status_code, 201)
         page_view = PageView.objects.get()
         self.assertEqual(page_view.post, self.post)
-        self.assertIsNone(page_view.user)
+        self.assertFalse(hasattr(page_view, 'user'))
         self.assertFalse(hasattr(page_view, 'ip_address'))
 
     def test_dashboard_contains_all_requested_metrics(self):
@@ -324,7 +326,9 @@ class PageViewAndAdminDashboardTests(TestCase):
         PageView.objects.create(
             path=f'/post/{self.post.pk}',
             post=self.post,
-            user=self.admin_user,
+        )
+        BlogLoginSession.objects.create(
+            user=self.admin_user, auth_method='password', expires_at=now + timedelta(days=1), last_seen_at=now,
         )
         profile, _ = UserProfile.objects.get_or_create(user=self.admin_user)
         profile.gamification_points = 25

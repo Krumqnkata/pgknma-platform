@@ -1,0 +1,12 @@
+<div class="st-tiles">
+    {% for tile in tiles %}
+        <div class="st-tile">
+            <span class="st-tile-label">{{ tile.label }}</span>
+            <strong>{{ tile.value }}</strong>
+            {% if tile.step is not None %}
+                <span class="st-step {% if tile.step >= 0 %}is-up{% else %}is-down{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">{% if tile.step >= 0 %}arrow_upward{% else %}arrow_downward{% endif %}</span>{{ tile.step|cut:"-" }}% <small>{% if tile.step >= 0 %}повече{% else %}по-малко{% endif %} от преди</small></span>
+            {% endif %}
+            {% if tile.hint %}<small class="st-hint">{{ tile.hint }}</small>{% endif %}
+        </div>
+    {% endfor %}
+</div>

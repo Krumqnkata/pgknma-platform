@@ -1,0 +1,5 @@
+<ul class="st-done">
+    {% for item in done %}
+        <li><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><b>{{ item.value }}</b><span>{{ item.label }}</span>{% if item.hint %}<small>{{ item.hint }}</small>{% endif %}</li>
+    {% endfor %}
+</ul>

@@ -96,8 +96,11 @@ view policy. Legacy unsafe endpoint се деактивира вместо да 
 - `cleanup_personal_data` следва `PERSONAL_DATA_RETENTION_DAYS`; notifications
   използват category/source expiry и архивиране преди final cleanup.
 - `BlogLoginSession` има отделен retention период.
-- `PageView` е предназначен за минимална/anonymized analytics; не добавяй IP
-  или fingerprinting без privacy review.
+- `PageView` и `SiteAction` са анонимни: без профил, IP адрес и текст на браузъра. `PageView.visitor`
+  е дневен HMAC код (IP + браузър) с таен ключ от `VisitorSalt`, който се изтрива на следващия ден; служи
+  само за броене на различните посетители за деня. Не го удължавай и не добавяй друг идентификатор
+  без privacy review и промяна на раздел 4.7.2 от политиката.
+- `DailyTotal` пази дневните сборове безсрочно. В него не влизат търсени думи и имена от адреси.
 
 При промяна на лични данни, purpose или външен processor обнови
 `legal/PRIVACY_POLICY.md`, `legal/TERMS_OF_USE.md` при нужда, export и cleanup behavior.

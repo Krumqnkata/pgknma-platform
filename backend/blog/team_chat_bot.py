@@ -20,6 +20,7 @@ DIGEST_HOUR = 8  # local time; the daily summary is posted after this hour
 
 POLLS = 'team_chat_notify_polls'
 PENDING_DIGEST = 'team_chat_notify_pending_digest'
+WEEKLY_STATS = 'team_chat_notify_weekly_stats'
 AI_FLAGS = 'team_chat_notify_ai_flags'
 CONTACT = 'team_chat_notify_contact'
 AI_DRAFTS = 'team_chat_notify_ai_drafts'

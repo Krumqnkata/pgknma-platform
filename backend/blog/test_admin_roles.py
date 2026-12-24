@@ -207,7 +207,7 @@ class AdminNavigationPermissionTests(TestCase):
         navigation = self._navigation_for_role("Управление на сайта")
         titles = _visible_titles(navigation)
 
-        self.assertIn("Прегледи на страници", titles)
+        self.assertIn("Статистика", titles)
         self.assertNotIn("История на почистването", titles)
 
     def test_raw_permission_does_not_expose_model_blocked_by_model_admin(self):
