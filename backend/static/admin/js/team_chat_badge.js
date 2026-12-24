@@ -573,7 +573,8 @@
 
     const markWidgetRead = async () => {
         const lastMessageId = maxWidgetMessageId();
-        if (!state.widgetOpen || lastMessageId <= 0) return;
+        // Nobody has seen them in a tab that is in the background.
+        if (!state.widgetOpen || lastMessageId <= 0 || document.visibilityState !== "visible") return;
         try {
             await postJson(readUrl, {
                 last_message_id: lastMessageId,
@@ -643,6 +644,7 @@
     };
 
     const sendWidgetMessage = async () => {
+        if (state.submit.disabled) return; // the last one is still being sent
         const text = state.textarea.value.trim();
         if (!text && !state.widgetAttachments.length) {
             setWidgetStatus("Напишете съобщение или добавете снимка.", true);
@@ -658,7 +660,7 @@
             });
             const payload = await postForm(messagesUrl, formData);
             mergeWidgetMessages([payload.message]);
-            state.textarea.value = "";
+            if (state.textarea.value.trim() === text) state.textarea.value = "";
             look.grow(state.textarea);
             state.widgetAttachments = [];
             state.fileInput.value = "";

@@ -24,7 +24,7 @@ from .avatars import (
     validate_avatar_upload_size,
 )
 from .team_chat_storage import team_chat_protected_storage
-from .post_images import make_post_image_variants
+from .post_images import check_picture_size, make_post_image_variants
 from .video_storage import protected_video_storage
 
 
@@ -2600,6 +2600,20 @@ class PostImage(models.Model):
     def __str__(self):
         name = self.title or (self.image.name.rsplit('/', 1)[-1] if self.image else '')
         return f"Снимка: {name}" if name else "Снимка"
+
+    def clean(self):
+        """What save() refuses is refused in the form first, next to the field."""
+        super().clean()
+        if not self.image or getattr(self.image, '_committed', True):
+            return
+        try:
+            check_picture_size(self.image)
+        except ValidationError as exc:
+            raise ValidationError({'image': exc.messages}) from exc
+        if self.post_id and type(self).objects.filter(
+            post_id=self.post_id, file_hash=calculate_file_sha256(self.image),
+        ).exclude(pk=self.pk).exists():
+            raise ValidationError({'image': 'Тази снимка вече присъства в галерията.'})
 
     class Meta:
         verbose_name = "Снимка към публикация"

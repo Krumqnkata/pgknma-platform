@@ -17,6 +17,12 @@
     <script src="{% static 'admin/js/post_check.js' %}?v=20261224a" defer></script>
 {% endblock %}
 
+{% block form_top %}
+    {{ block.super }}
+    {# Always the saved version, also after a refused save: see PostAdminForm._check_nobody_else_saved. #}
+    <input type="hidden" name="post_version" value="{{ post_version }}">
+{% endblock %}
+
 {% block form_after %}
     {{ block.super }}
     <button type="button" class="pp-open" id="pp-open" aria-controls="post-preview" aria-expanded="false">

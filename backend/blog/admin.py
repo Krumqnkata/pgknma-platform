@@ -27,6 +27,7 @@ from .forms import (
     SongSuggestionSelectionForm,
     ScheduleCsvImportForm,
     UserDigitalRewardAdminForm,
+    post_version,
 )
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.decorators import action as unfold_action
@@ -36,7 +37,8 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from unfold.forms import UserChangeForm, UserCreationForm
 from django.contrib import messages
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
 from django.template.response import TemplateResponse
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -1255,6 +1257,7 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
         return super().changeform_view(request, object_id, form_url, {
             'ai_writes_summary': config.ai_feature_enabled(config.SUMMARIES),
             'general_category': general or '',
+            'post_version': post_version(object_id) if str(object_id).isdigit() else '',
             **(extra_context or {}),
         })
 
@@ -1347,7 +1350,7 @@ class AICheckAdminMixin:
                 check.get_category_display() or 'Възможно неподходящо',
             )
         if check.verdict == AIContentCheck.VERDICT_OK:
-            return format_html('<span title="{}">✓</span>', 'Изглежда наред')
+            return format_html('<span title="{}">✓</span>', check.reason or 'Изглежда наред')
         return format_html('<span title="{}">—</span>', 'Проверката не успя')
 
 
@@ -1359,9 +1362,60 @@ class CategoryAdmin(ModelAdmin):
 @admin.register(Comments)
 class CommentsAdmin(AICheckAdminMixin, ModelAdmin):
     readonly_fields = ('user', 'content', 'created_at', 'post', 'parent')
-    list_display = ('content_preview', 'user', 'post', 'created_display', 'ai_check_display')
+    list_display = ('content_preview', 'review_button', 'user', 'post', 'created_display', 'ai_check_display')
     list_filter = (AICheckListFilter, 'created_at')
     search_fields = ('user__username', 'content')
+    actions = ('mark_reviewed',)
+
+    def get_urls(self):
+        return [path(
+            '<int:pk>/reviewed/', self.admin_site.admin_view(require_POST(self.mark_one_reviewed)),
+            name='blog_comments_reviewed',
+        )] + super().get_urls()
+
+    @admin.display(description='Бързо решение')
+    def review_button(self, obj):
+        check = next(iter(obj.ai_checks.all()), None)
+        if check is None or check.verdict != AIContentCheck.VERDICT_FLAGGED:
+            return ''
+        # Posts the list's own form, like the quick buttons of the songs.
+        return format_html(
+            '<span class="ux-quick"><button type="submit" class="ux-quick-btn ux-quick-ok" formaction="{}" '
+            'formmethod="post" formnovalidate>✓ Наред е</button></span>',
+            reverse('admin:blog_comments_reviewed', args=(obj.pk,)),
+        )
+
+    def _mark_reviewed(self, request, comments):
+        """A person has read them and they are fine: the AI mark and the reminders go away."""
+        checks = AIContentCheck.objects.filter(
+            content_type=ContentType.objects.get_for_model(Comments),
+            object_id__in=[comment.pk for comment in comments],
+            verdict=AIContentCheck.VERDICT_FLAGGED,
+        )
+        marked = set(checks.values_list('object_id', flat=True))
+        name = request.user.get_full_name() or request.user.get_username()
+        checks.update(verdict=AIContentCheck.VERDICT_OK, category='', reason=f'Прегледан от {name}'[:300])
+        for comment in comments:
+            if comment.pk in marked:
+                self.log_change(request, comment, 'Отбелязан като наред след маркиране от ИИ.')
+        if marked:
+            count = len(marked)
+            self.message_user(
+                request, 'Коментарът е отбелязан като наред.' if count == 1 else f'Отбелязани като наред: {count} коментара.',
+                messages.SUCCESS,
+            )
+        else:
+            self.message_user(request, 'ИИ не е маркирал тези коментари, затова няма какво да се отбележи.', messages.INFO)
+
+    @admin.action(description='Отбележи като наред (махни знака от ИИ)', permissions=['change'])
+    def mark_reviewed(self, request, queryset):
+        self._mark_reviewed(request, list(queryset))
+
+    def mark_one_reviewed(self, request, pk):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        self._mark_reviewed(request, [get_object_or_404(self.get_queryset(request), pk=pk)])
+        return redirect('admin:blog_comments_changelist')
 
     def get_ordering(self, request):
         # Comments marked by the AI first, then the newest. An expression, not an
@@ -1384,14 +1438,45 @@ class CommentsAdmin(AICheckAdminMixin, ModelAdmin):
     def has_add_permission(self, request):
         return False
 
-class PollOptionInline(admin.TabularInline):
+class PollOptionFormSet(BaseInlineFormSet):
+    """A poll is a quiz: without answers, or without a right one, nobody can take it."""
+
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        answers = [
+            form.cleaned_data for form in self.forms
+            if form.cleaned_data.get('text') and not form.cleaned_data.get('DELETE')
+        ]
+        if len(answers) < 2:
+            raise ValidationError('Въведете поне два отговора. Анкета без отговори не може да се реши.')
+        if not any(answer.get('is_correct') for answer in answers):
+            raise ValidationError('Отбележете кой отговор е верният.')
+
+
+class PollOptionInline(TabularInline):
     model = PollOption
+    formset = PollOptionFormSet
     extra = 4
     max_num = 4
-    verbose_name = "Опция"
-    verbose_name_plural = "Опции (Системата автоматично ще запази само един маркиран като 'верен' отговор и максимум до 4 отговора на анкета!)"
+    verbose_name = "Отговор"
+    verbose_name_plural = "Отговори (от 2 до 4, един от тях е верният)"
     fields = ('key', 'text', 'image', 'image_preview', 'is_correct')
     readonly_fields = ('key', 'image_preview')
+
+    # The answers are a part of the question: who may edit it may edit them. With separate
+    # rights a moderator saved a poll without seeing that it has no answers.
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm('blog.view_pollquestion') or self.has_change_permission(request, obj)
+
+    def has_add_permission(self, request, obj=None):
+        return request.user.has_perm('blog.add_pollquestion') or self.has_change_permission(request, obj)
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.has_perm('blog.change_pollquestion')
+
+    has_delete_permission = has_change_permission
 
     def image_preview(self, obj):
         if obj.image:
@@ -1517,6 +1602,26 @@ class PollQuestionAdmin(GroupedFieldsetsMixin, ModelAdmin):
                 form.instance.options.exclude(pk=correct_option.pk).update(
                     is_correct=False
                 )
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        self._warn_about_other_polls(request, form.instance)
+
+    def _warn_about_other_polls(self, request, poll):
+        """The site shows one poll at a time: the one that started last."""
+        now = timezone.now()
+        if poll.end_date < now:
+            return
+        for other in PollQuestion.objects.filter(
+            start_date__lt=poll.end_date, end_date__gt=max(poll.start_date, now),
+        ).exclude(pk=poll.pk).order_by('start_date')[:3]:
+            shown = poll if poll.start_date >= other.start_date else other
+            self.message_user(request, (
+                f'По същото време върви и анкетата „{other.title}“ '
+                f'({timezone.localtime(other.start_date):%d.%m} – {timezone.localtime(other.end_date):%d.%m}). '
+                f'Сайтът показва само по-късно започналата: „{shown.title}“. '
+                'Ако не искате това, сменете датите.'
+            ), messages.WARNING)
 
 @admin.register(PollDraft)
 class PollDraftAdmin(ModelAdmin):
