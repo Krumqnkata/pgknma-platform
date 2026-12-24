@@ -1,0 +1,29 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+{% comment %}
+    The usual list, shown as cards with covers or as a table. The choice is in a cookie, so
+    the page comes in the right view at once. post_list.css turns the rows into cards;
+    search, filters, sorting, the checkboxes and the actions stay the same.
+{% endcomment %}
+
+{% block bodyclass %}{{ block.super }}{% if request.COOKIES.posts_view != 'table' and not is_popup %} pl-cards{% endif %}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/post_list.css' %}?v=20261224a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/post_list.js' %}?v=20261224a" defer></script>
+{% endblock %}
+
+{% block filters %}
+    {% if not is_popup %}
+        <div class="pl-view" role="group" aria-label="Изглед на списъка">
+            <button type="button" data-view="cards" title="Картички с корици" aria-label="Картички с корици" aria-pressed="{% if request.COOKIES.posts_view != 'table' %}true{% else %}false{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">grid_view</span></button>
+            <button type="button" data-view="table" title="Таблица" aria-label="Таблица" aria-pressed="{% if request.COOKIES.posts_view == 'table' %}true{% else %}false{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">table_rows</span></button>
+        </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

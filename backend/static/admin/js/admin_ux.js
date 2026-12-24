@@ -27,7 +27,10 @@
                 });
             });
         });
-        table.classList.add("ux-labelled");
+        // The posts can be cards of their own (post_list.js).
+        if (!document.body.classList.contains("pl-cards")) {
+            table.classList.add("ux-labelled");
+        }
     }
 
     /*

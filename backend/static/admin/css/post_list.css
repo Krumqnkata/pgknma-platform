@@ -1,0 +1,371 @@
+/* The list of posts as cards: every <tbody> of the table is one post and becomes one card. */
+
+/* ---------- Which view ---------- */
+
+.pl-view {
+    display: inline-flex;
+    flex: none;
+    align-self: flex-start;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--ux-hover);
+}
+
+.pl-view button {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.05rem;
+    border-radius: 8px;
+    color: var(--ux-muted);
+    cursor: pointer;
+}
+
+.pl-view button[aria-pressed="true"] {
+    background: var(--ux-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+    color: var(--ux-accent);
+}
+
+.pl-view button:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+/* The table stays as it was; hidden pictures are not loaded. */
+body:not(.pl-cards) :is(.field-cover, .column-cover) {
+    display: none !important;
+}
+
+/* ---------- Cards ---------- */
+
+.pl-cards div:has(> #result_list) {
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.pl-cards #result_list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1.1rem;
+    white-space: normal;
+}
+
+.pl-cards #result_list tbody {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--ux-border);
+    border-radius: 1rem;
+    background: var(--ux-surface);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pl-cards #result_list tbody:hover {
+    box-shadow: 0 0.7rem 1.8rem rgb(8 47 73 / 0.16);
+    transform: translateY(-2px);
+}
+
+.pl-cards #result_list tbody:has(.action-select:checked) {
+    border-color: var(--ux-accent);
+    box-shadow: 0 0 0 2px var(--ux-accent);
+}
+
+.pl-cards #result_list tbody:has(th a:focus-visible) {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.pl-cards #result_list tbody tr {
+    display: grid;
+    grid-template: auto auto 1fr auto auto / minmax(0, 1fr) auto;
+    height: 100%;
+    padding-bottom: 0.8rem;
+}
+
+.pl-cards #result_list tbody :is(td, th) {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 0 0.9rem;
+    border: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.pl-cards #result_list tbody .field-cover {
+    grid-row: 1;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 0.7rem;
+    padding: 0;
+    overflow: hidden;
+    background: var(--ux-hover);
+}
+
+/* Unfold's empty cell for actions of the row */
+.pl-cards #result_list tbody td:not([class*="field-"], .action-checkbox) {
+    display: none;
+}
+
+.pl-cards .field-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+}
+
+.pl-cards #result_list tbody:hover .field-cover img {
+    transform: scale(1.03);
+}
+
+.pl-no-cover {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+}
+
+.pl-cards #result_list tbody .field-categories_display {
+    grid-row: 2;
+    overflow: hidden;
+    color: var(--ux-accent);
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pl-cards #result_list tbody th.field-title {
+    grid-row: 3;
+    margin: 0.15rem 0 0.6rem;
+    font-family: var(--brand-heading);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pl-cards #result_list th.field-title a {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--ux-text);
+    outline: 0;
+}
+
+/* The whole card opens the post. */
+.pl-cards #result_list th.field-title a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.pl-cards #result_list tbody :is(.field-author, .field-publish_date, .field-views_30_days) {
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+}
+
+.pl-cards #result_list tbody .field-publish_date {
+    grid-row: 4;
+    grid-column: 1;
+    align-self: center;
+    padding-right: 0;
+}
+
+.pl-cards #result_list tbody .field-views_30_days {
+    display: flex;
+    grid-row: 4;
+    grid-column: 2;
+    align-items: center;
+    gap: 0.3rem;
+    width: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.pl-cards .field-views_30_days::before {
+    font-family: "Material Symbols Outlined";
+    font-size: 1.05rem;
+    font-feature-settings: "liga";
+    line-height: 1;
+    content: "visibility";
+    content: "visibility" / "Прегледи за 30 дни:";
+}
+
+.pl-cards #result_list tbody .field-author {
+    grid-row: 5;
+}
+
+.pl-cards .pl-no-date {
+    visibility: hidden;
+}
+
+/* The card shows the date already. */
+.pl-cards .pl-when {
+    display: none;
+}
+
+/* Over the cover: the state on the right, the checkbox on the left. */
+.pl-cards #result_list tbody .field-publication_status {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    padding: 0;
+    pointer-events: none;
+}
+
+.pl-cards .field-publication_status .ux-badge {
+    background: var(--ux-surface);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.pl-cards #result_list tbody .action-checkbox {
+    position: absolute;
+    top: 0.35rem;
+    left: 0.35rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0;
+}
+
+.pl-cards #result_list .action-checkbox input {
+    width: 1.35rem;
+    height: 1.35rem;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- The table's head: choose all and sort ---------- */
+
+.pl-cards #changelist div:has(> .pl-view) {
+    margin-bottom: 0.9rem;
+    padding: 0;
+    border: 0;
+}
+
+.pl-cards #result_list thead,
+.pl-cards #result_list thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.pl-cards #result_list thead tr::after {
+    order: 1;
+    margin-left: 0.6rem;
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    white-space: nowrap;
+    content: "Подреди по:";
+}
+
+.pl-cards #result_list thead th {
+    display: flex;
+    order: 2;
+    align-items: center;
+    width: auto;
+    min-height: 2.1rem;
+    padding: 0 0.8rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    font-size: 0.85rem;
+}
+
+.pl-cards #result_list thead th:hover {
+    background: var(--ux-hover);
+}
+
+.pl-cards #result_list thead th.sorted {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.pl-cards #result_list thead .action-checkbox-column {
+    order: 0;
+    padding: 0 0 0 0.55rem;
+    border: 0;
+    background: none;
+}
+
+.pl-cards #result_list thead .action-checkbox-column label::after {
+    font-weight: 500;
+    content: "Избери всички";
+}
+
+.pl-cards #result_list thead :is(.column-cover, .column-categories_display, .column-views_30_days:not(.sortable)) {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    /* The switch and the filters share one row. */
+    #changelist div:has(> .pl-view) {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    #changelist div:has(> .pl-view) > :first-child {
+        flex: 1 0 100%;
+    }
+
+    #changelist div:has(> .pl-view) .filter-open-button {
+        flex: 1;
+    }
+
+    .pl-cards #result_list thead,
+    .pl-cards #result_list thead tr {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .pl-cards #result_list thead th {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .pl-cards #result_list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.7rem;
+    }
+
+    .pl-cards #result_list tbody :is(td, th) {
+        padding-inline: 0.65rem;
+    }
+
+    .pl-cards #result_list tbody th.field-title {
+        font-size: 0.9rem;
+    }
+
+    .pl-cards #result_list tbody .field-cover {
+        aspect-ratio: 4 / 3;
+        padding: 0;
+    }
+}
+
+@media (min-width: 1024px) {
+    .pl-cards #result_list {
+        padding-right: 2rem; /* room for the team chat tab */
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pl-cards #result_list tbody,
+    .pl-cards .field-cover img {
+        transition: none;
+    }
+
+    .pl-cards #result_list tbody:hover,
+    .pl-cards #result_list tbody:hover .field-cover img {
+        transform: none;
+    }
+}

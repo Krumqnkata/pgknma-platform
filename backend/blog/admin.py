@@ -1057,7 +1057,9 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     )
     inlines = (PostImageInline,)
     readonly_fields_base = ('author', 'created_at', 'ai_summary_info')
-    list_display = ('title', 'author', 'categories_display', 'publication_status', 'views_30_days', 'published_at')
+    # Shown as cards or as a table: templates/admin/blog/posts/change_list.html.
+    list_display = ('cover', 'title', 'author', 'categories_display', 'publication_status', 'views_30_days', 'publish_date')
+    list_display_links = ('title',)
     list_filter = (PostStatusFilter, 'published', 'allowed', 'categories', 'published_at', 'created_at')
     search_fields = ('title', 'content')
     exclude = ('author',)
@@ -1112,6 +1114,19 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
         if done:
             self.message_user(request, f'Готови резюмета: {done}.', messages.SUCCESS)
 
+    @admin.display(description='Корица')
+    def cover(self, obj):
+        if not obj.banner:
+            return format_html('<span class="pl-no-cover">{}</span>', 'Без корица')
+        # Some covers are several MB, so only those on the screen are loaded.
+        return format_html('<img src="{}" alt="" loading="lazy" decoding="async">', obj.banner.url)
+
+    @admin.display(description='Дата', ordering='published_at')
+    def publish_date(self, obj):
+        if obj.published_at is None:
+            return format_html('<span class="pl-no-date">{}</span>', '—')
+        return f'{timezone.localtime(obj.published_at):%d.%m.%Y %H:%M}'
+
     @admin.display(description='Статус', ordering='published_at')
     def publication_status(self, obj):
         if not obj.published:
@@ -1120,7 +1135,8 @@ class PostsAdmin(PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
             return status_badge('Чака одобрение', 'warn')
         if obj.published_at and obj.published_at > timezone.now():
             local = timezone.localtime(obj.published_at)
-            return status_badge(f'Планирана за {local:%d.%m.%Y %H:%M}', 'info')
+            when = format_html(' <span class="pl-when">за {}</span>', f'{local:%d.%m.%Y %H:%M}')
+            return status_badge(format_html('Планирана{}', when), 'info')
         return status_badge('Публикувана', 'ok')
 
     @admin.display(description='Прегледи (30 дни)', ordering='views_30')
