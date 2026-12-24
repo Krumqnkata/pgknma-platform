@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>ПГКНМА Блог</title>
     <script>
+      // Where a visit comes from, for the statistics (src/lib/visit-stats.ts). The browser forgets it when the page
+      // opens itself once more below, so it waits in the tab until the first page is counted.
+      try {
+        const [page] = performance.getEntriesByType('navigation');
+        if (page && page.type === 'navigate' && !document.referrer.startsWith(`${window.location.origin}/`)) {
+          sessionStorage.setItem('pgknma-visit', document.referrer);
+        }
+      } catch { /* without storage the page is counted, only not as the start of a visit */ }
+
       // Cloudflare can drop the connection after the first file, and the page would stay white. Then we start the
       // worker (public/sw.js), which asks again for every dropped file, and open the page once more.
       if ('%PROD%' === 'true') {

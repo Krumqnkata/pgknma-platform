@@ -31,10 +31,12 @@ describe("PageViewTracker", () => {
     vi.mocked(siteFetch).mockReset();
     vi.mocked(siteFetch).mockImplementation(async () => new Response(JSON.stringify({ token: "7:a:b" }), { status: 201 }));
     localStorage.setItem("accessToken", "secret-token");
+    sessionStorage.setItem("pgknma-visit", "https://l.instagram.com/"); // written by index.html
   });
   afterEach(() => {
     vi.useRealTimers();
     localStorage.clear();
+    sessionStorage.clear();
     document.body.innerHTML = "";
   });
 
@@ -42,7 +44,7 @@ describe("PageViewTracker", () => {
     open("/news");
     await pass(5_000);
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]).toMatchObject({ url: "page-view/", body: { path: "/news", entry: true, referrer: "", campaign: "" } });
+    expect(sent()[0]).toMatchObject({ url: "page-view/", body: { path: "/news", entry: true, referrer: "https://l.instagram.com/", campaign: "" } });
     expect(JSON.stringify(sent()[0].headers)).not.toContain("secret-token");
 
     act(() => navigate("/post/4"));
@@ -64,6 +66,13 @@ describe("PageViewTracker", () => {
     expect(Number(progress[0].body.seconds)).toBeLessThanOrEqual(61);
   });
 
+  it("does not start a new visit when the page is refreshed", async () => {
+    sessionStorage.clear(); // index.html writes nothing after a refresh
+    open("/news");
+    await pass(1_000);
+    expect(sent()[0].body).toEqual({ path: "/news", entry: false });
+  });
+
   it("stays quiet when the counting fails", async () => {
     vi.mocked(siteFetch).mockRejectedValue(new Error("offline"));
     const { container } = open("/news");
@@ -71,6 +80,8 @@ describe("PageViewTracker", () => {
     act(() => navigate("/"));
     await pass(1_000);
     expect(container).toBeEmptyDOMElement();
+    // The start of the visit is not lost with the connection.
+    expect(sent().slice(-1)[0].body).toMatchObject({ path: "/", entry: true, referrer: "https://l.instagram.com/" });
   });
 
   it("measures how far the text was read", () => {
