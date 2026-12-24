@@ -66,7 +66,7 @@
         const ready = startWorker().then(({ installing, waiting }) => (workers.controller || !(installing || waiting) ? undefined : takesOver));
         await Promise.race([ready.catch(() => undefined), pause(8000)]);
         // A file that is really missing on the server will not appear after a reload.
-        const missing = await Promise.all([...failed].map((file) => fetch(file).then((answer) => !answer.ok, () => false)));
+        const missing = await Promise.all([...failed].map((file) => fetch(file).then((answer) => answer.status === 404, () => false)));
         if (typed || (missing.length && !missing.includes(false))) {
             message.remove();
             recovering = false;
