@@ -176,7 +176,7 @@
             var field = textarea.easymde && textarea.easymde.codemirror.getInputField();
             var label = document.querySelector("label[for='id_" + textarea.name + "']");
             if (field) {
-                field.setAttribute("aria-label", label ? label.textContent.replace("*", "").trim() : "Текст");
+                field.setAttribute("aria-label", label ? label.textContent.replace(/\*/g, "").trim() : "Текст");
             }
         });
     }
