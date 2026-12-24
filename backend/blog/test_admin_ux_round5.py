@@ -112,7 +112,8 @@ class EventsAndFormsTests(SuperuserTestCase):
             start_datetime=timezone.now() + timedelta(days=2, hours=1),
         )
         content = self.client.get(reverse('admin:blog_event_changelist')).content.decode()
-        self.assertIn('ux-when', content)
+        self.assertIn('ux-date', content)
+        self.assertRegex(content, r'След [23] дни')  # 3 when it is almost midnight
         header = re.search(r'<thead.*?</thead>', content, re.S).group(0)
         self.assertNotIn('Начална дата и час', header)  # (the filter keeps it)
 

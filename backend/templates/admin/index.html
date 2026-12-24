@@ -1,14 +1,14 @@
 {% extends "unfold/layouts/base.html" %}
-{% load static i18n admin_dashboard %}
+{% load static i18n admin_dashboard admin_people %}
 
 {% block title %}{% trans "Начално табло" %} | {{ site_title|default:_("Django site admin") }}{% endblock %}
 
 {% block content %}
 <div class="ux-page">
     <header class="ux-hello">
-        <img src="{% static 'images/logo-sm.png' %}" width="250" height="150" alt="Лого на ПГКНМА">
+        <span class="team-chat-avatar is-huge is-ring">{% user_avatar request.user "is-huge" %}</span>
         <div class="ux-hello-text">
-            <h1>{% trans "Добре дошли, " %}{{ request.user.username }}!</h1>
+            <h1>{% trans "Добре дошли, " %}{{ request.user.first_name|default:request.user.username }}!</h1>
             <p class="ux-quote"><span id="quote-text"></span> <span id="quote-author"></span></p>
         </div>
         <a class="ux-guide-link" href="{% url 'admin-help' %}">

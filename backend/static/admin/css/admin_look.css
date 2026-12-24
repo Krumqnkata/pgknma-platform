@@ -1,0 +1,638 @@
+/*
+ * The look shared by all lists and forms of the admin: soft page, white cards, people with
+ * pictures, big switches. The colours are the --ux-* variables from admin_ux.css.
+ */
+
+:root {
+    --ux-page: #f4f8f8;
+    --ux-radius: 1rem;
+    --ux-shadow: 0 1px 2px rgb(8 47 73 / 0.05);
+}
+
+html.dark {
+    --ux-page: color-mix(in oklab, var(--color-base-900) 86%, #000);
+    --ux-shadow: none;
+}
+
+#main {
+    background: var(--ux-page);
+}
+
+/* ---------- People, tiles, counts ---------- */
+
+.ux-person,
+.ux-comment {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+    white-space: normal;
+}
+
+.ux-person > :last-child,
+.ux-comment > :last-child {
+    display: grid;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.ux-person b,
+.ux-comment b {
+    color: var(--ux-text);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.ux-person small,
+.ux-comment small {
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.ux-person time,
+.ux-comment time {
+    white-space: nowrap;
+}
+
+.ux-comment {
+    align-items: flex-start;
+}
+
+.ux-comment > :last-child {
+    gap: 0.15rem;
+    max-width: 46rem;
+}
+
+.ux-comment-head {
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.ux-comment-text {
+    color: var(--ux-text);
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.ux-byline {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.ux-tile {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.8rem;
+    background: var(--tone, linear-gradient(140deg, #14a69c, #0f766e));
+    color: #fff;
+}
+
+.ux-tile .material-symbols-outlined {
+    font-size: 1.35rem;
+}
+
+.ux-date {
+    display: grid;
+    flex: none;
+    width: 3rem;
+    overflow: hidden;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-surface);
+    text-align: center;
+}
+
+.ux-date b {
+    order: 2;
+    padding: 0.1rem 0 0.2rem;
+    font-family: var(--brand-heading);
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.ux-date span {
+    order: 1;
+    padding: 0.1rem 0;
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.ux-song-cover {
+    flex: none;
+    width: 5.2rem;
+    height: 2.95rem;
+    border-radius: 0.7rem;
+    background: var(--ux-hover);
+    object-fit: cover;
+}
+
+.ux-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.ux-stat .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 1.15rem;
+}
+
+.ux-rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ux-rate > span {
+    display: block;
+    width: 5rem;
+    height: 0.45rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ux-accent-soft);
+}
+
+.ux-rate i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ux-accent);
+}
+
+/* ---------- Lists: every row is a card ---------- */
+
+@media (min-width: 1024px) {
+    body:not(.pl-cards) #changelist div:has(> #toolbar) {
+        margin-bottom: 0.4rem;
+        padding: 0;
+        border: 0;
+    }
+}
+
+/* Many columns with text: they wrap instead of going off the screen. */
+@media (min-width: 768px) {
+    :is(.model-headerlogo, .model-logentry) #result_list tbody td {
+        white-space: normal;
+    }
+}
+
+@media (max-width: 767px) {
+    #changelist div:has(> #result_list.ux-labelled) {
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    #result_list.ux-labelled tbody tr {
+        margin-bottom: 0.7rem;
+        padding: 0.9rem 1rem !important;
+        border: 1px solid var(--ux-border) !important;
+        border-radius: var(--ux-radius);
+        background: var(--ux-surface) !important;
+    }
+
+    #result_list.ux-labelled tbody :is(td, th) {
+        height: auto;
+        background: none !important;
+    }
+
+    #result_list.ux-labelled tbody th {
+        margin-bottom: 0.35rem;
+        font-weight: 400;
+    }
+
+    #result_list.ux-labelled tbody th > a {
+        min-width: 0;
+        flex: 1;
+    }
+
+    #result_list.ux-labelled .ux-person {
+        text-align: left;
+    }
+
+    #result_list.ux-labelled .ux-badge {
+        white-space: normal;
+    }
+
+    /* A comment is all text: the marks only when there is something to decide. */
+    .model-comments #result_list.ux-labelled tbody .field-ai_check_display:not(:has([style])) {
+        display: none;
+    }
+
+    .model-comments #result_list.ux-labelled tbody .field-review_button::before {
+        display: none;
+    }
+}
+
+/* „No“ is not an error: grey instead of red. */
+:is(#result_list, .change-form fieldset) .bg-red-100 {
+    background: color-mix(in oklab, var(--color-base-500) 12%, transparent);
+    color: var(--ux-muted);
+}
+
+/* ---------- Memes: the picture first, what to decide at the bottom ---------- */
+
+body.model-memeofweek:not(.pl-cards) :is(.field-cover, .column-cover) img {
+    width: 6rem;
+}
+
+.pl-cards.model-memeofweek #result_list tbody .field-state {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    padding: 0;
+}
+
+.pl-cards.model-memeofweek .field-state .ux-badge {
+    background: var(--ux-surface);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.pl-cards.model-memeofweek #result_list tbody tr {
+    grid-template: auto auto 1fr auto auto / minmax(0, 1fr) auto;
+}
+
+.pl-cards.model-memeofweek #result_list tbody th.field-title {
+    grid-row: 2;
+}
+
+.pl-cards.model-memeofweek #result_list tbody .field-person {
+    grid-row: 3;
+    grid-column: 1;
+    align-self: end;
+    padding-right: 0;
+}
+
+.pl-cards.model-memeofweek #result_list tbody .field-votes_count {
+    grid-row: 3;
+    grid-column: 2;
+    align-self: center;
+    width: auto;
+}
+
+.pl-cards.model-memeofweek #result_list tbody .field-ai_check_display {
+    grid-row: 4;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.pl-cards.model-memeofweek #result_list tbody .field-ai_check_display:not(:has([style])) {
+    display: none; /* only what the AI has marked */
+}
+
+/* Above the link that covers the whole card. */
+.pl-cards.model-memeofweek #result_list tbody .field-quick_status_buttons {
+    grid-row: 5;
+    z-index: 1;
+    margin-top: 0.8rem;
+}
+
+.pl-cards.model-memeofweek .ux-quick {
+    display: flex;
+}
+
+.pl-cards.model-memeofweek .ux-quick-btn {
+    flex: 1;
+    min-height: 2.4rem;
+}
+
+@media (max-width: 640px) {
+    .pl-cards.model-memeofweek .field-person :is(small, .team-chat-avatar) {
+        display: none;
+    }
+
+    /* At the bottom of the cover (4:3): at the top it covers the checkbox. */
+    .pl-cards.model-memeofweek #result_list tbody .field-state {
+        top: 0;
+        right: 0.5rem;
+        margin-top: calc(75% - 2rem);
+    }
+
+    .pl-cards.model-memeofweek .ux-quick {
+        flex-direction: column;
+        width: 100%;
+    }
+}
+
+.pl-cards.model-memeofweek #result_list :is(.field-status, .field-week_start, .column-status, .column-quick_status_buttons, .column-ai_check_display) {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    body:not(.pl-cards) #changelist div:has(> #result_list) {
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    body:not(.pl-cards) #result_list {
+        border-spacing: 0 0.5rem;
+        border-collapse: separate;
+    }
+
+    body:not(.pl-cards) #result_list thead th {
+        border: 0;
+        background: none;
+        color: var(--ux-muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    body:not(.pl-cards) #result_list tbody :is(td, th) {
+        padding-block: 0.7rem;
+        border: solid var(--ux-border);
+        border-width: 1px 0;
+        background: var(--ux-surface);
+        transition: background-color 0.15s ease;
+    }
+
+    body:not(.pl-cards) #result_list tbody tr > :first-child {
+        padding-left: 0.9rem;
+        border-left-width: 1px;
+        border-radius: var(--ux-radius) 0 0 var(--ux-radius);
+    }
+
+    body:not(.pl-cards) #result_list tbody tr > :last-child {
+        padding-right: 0.9rem;
+        border-right-width: 1px;
+        border-radius: 0 var(--ux-radius) var(--ux-radius) 0;
+    }
+
+    body:not(.pl-cards) #result_list tbody tr:hover > * {
+        background: color-mix(in oklab, var(--ux-accent) 5%, var(--ux-surface));
+    }
+
+    body:not(.pl-cards) #result_list tbody tr:has(.action-select:checked) > * {
+        border-color: var(--ux-accent);
+        background: color-mix(in oklab, var(--ux-accent) 9%, var(--ux-surface));
+    }
+}
+
+/* ---------- Forms: every group of fields is a card ---------- */
+
+.change-form fieldset.module:not(.tab) {
+    min-width: 0;
+    overflow: clip;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+    box-shadow: var(--ux-shadow);
+}
+
+.change-form fieldset.module > h2,
+.change-form fieldset.module > details > summary > h2 {
+    height: auto;
+    margin: 0;
+    padding: 1.1rem 1.25rem 0.5rem;
+    border-radius: 0;
+    background: none;
+    font-size: 1.1rem;
+}
+
+.change-form fieldset.module > div:not(:has(.form-row)),
+.change-form fieldset.module > details > div:not(:has(.form-row)) {
+    margin: 0;
+    padding: 0 1.25rem 0.6rem;
+}
+
+.change-form fieldset.module div:has(> .form-row) {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.change-form fieldset.module .field-line {
+    padding-inline: 1.25rem;
+    border-style: solid;
+    border-color: color-mix(in oklab, var(--ux-border) 65%, transparent);
+}
+
+.change-form fieldset.module :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    border-radius: 0.75rem;
+}
+
+/* A description before the first field needs its own room above. */
+.change-form fieldset.module > div:first-child:not(:has(.form-row)) {
+    padding-top: 1.1rem;
+}
+
+/* Choosing rights or badges: the two lists share the row instead of going out of the card. */
+.change-form .field-line > .grow {
+    min-width: 0;
+}
+
+.change-form .field-line .selector {
+    max-width: 100%;
+}
+
+.change-form .field-line .selector > div:not(.selector-chooser) {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.change-form .field-line .selector select {
+    width: 100%;
+    max-width: 100%;
+}
+
+/* The tabs of a post are one card. */
+.change-form div:has(> fieldset.tab) {
+    background: var(--ux-surface);
+}
+
+/* A yes/no setting: the name and what it does on the left, the switch on the right. */
+.change-form .field-line:has(> div > .grow > div > input[type="checkbox"]) {
+    display: grid;
+    grid-template: "name switch" auto "help switch" auto "error error" auto / minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.25rem;
+    padding-block: 0.85rem;
+}
+
+.change-form .field-line:has(> div > .grow > div > input[type="checkbox"]) :is(:scope > div, .grow, .grow > div) {
+    display: contents;
+}
+
+.change-form .field-line > div:has(> .grow > div > input[type="checkbox"]),
+.change-form .field-line > div > .grow:has(> div > input[type="checkbox"]),
+.change-form .field-line > div > .grow > div:has(> input[type="checkbox"]) {
+    display: contents;
+}
+
+.change-form .field-line > div:has(+ .grow > div > input[type="checkbox"]) {
+    grid-area: name;
+    width: auto;
+    margin: 0;
+}
+
+.change-form .field-line .grow > div > input[type="checkbox"] {
+    grid-area: switch;
+}
+
+.change-form .field-line .grow > div > input[type="checkbox"] + div {
+    grid-area: help;
+    margin: 0;
+}
+
+.change-form .field-line .grow > div > input[type="checkbox"] + div > div {
+    max-width: 44rem;
+    margin: 0.1rem 0 0;
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+}
+
+.change-form .field-line > div > .grow:has(> div > input[type="checkbox"]) > :nth-child(2) {
+    grid-area: error;
+}
+
+.change-form .field-line > div:has(> .grow > div > input[type="checkbox"]) > :first-child {
+    grid-area: name;
+    width: auto;
+}
+
+/* Share the record with the team: quiet, the form itself is what matters. */
+.ux-share {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+}
+
+.ux-share a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.2rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ux-share a:hover {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.ux-share a:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.ux-share .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 1.1rem;
+}
+
+@media (max-width: 767px) {
+    .ux-share {
+        justify-content: stretch;
+        gap: 0.35rem;
+    }
+
+    .ux-share a {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 2.6rem;
+        padding: 0 0.4rem;
+        font-size: 0.8rem;
+    }
+
+    .ux-share a > :nth-child(2) {
+        display: none;
+    }
+}
+
+@media (min-width: 768px) {
+    .ux-share a > :nth-child(3) {
+        display: none;
+    }
+}
+
+/* The switches are as big as on a phone. */
+input[type="checkbox"].appearance-none.rounded-full {
+    flex: none;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 1.6rem;
+    transition: background-color 0.2s ease;
+}
+
+input[type="checkbox"].appearance-none.rounded-full::after {
+    top: 0.175rem;
+    left: 0.175rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+input[type="checkbox"].appearance-none.rounded-full:checked {
+    background: var(--ux-accent);
+}
+
+input[type="checkbox"].appearance-none.rounded-full:checked::after {
+    left: 1.325rem;
+}
+
+input[type="checkbox"].appearance-none.rounded-full:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    input[type="checkbox"].appearance-none.rounded-full,
+    #result_list tbody :is(td, th) {
+        transition: none;
+    }
+}
+
+/* ---------- Start page ---------- */
+
+.ux-hello .team-chat-avatar {
+    --size: 4.6rem;
+}
+
+.ux-hello .team-chat-avatar img {
+    width: 100%;
+    height: 100%;
+}
+
+/* ---------- The menu of the account ---------- */
+
+/* „Като системата“ is longer than the room for it: the icon above, the word below. */
+nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    gap: 0.2rem;
+    padding-inline: 0.2rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+}
