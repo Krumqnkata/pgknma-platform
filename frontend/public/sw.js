@@ -1,5 +1,5 @@
 // Change the number together with WORKER in index.html.
-const CACHE_NAME = "pgknma-cache-v5";
+const CACHE_NAME = "pgknma-cache-v6";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -43,8 +43,11 @@ const offlinePage = () => new Response(
  */
 const RETRY_DELAYS = [0, 50, 200, 500, 1000];
 const MAX_TRIES = 8;
-const SILENCE = 3000; // no new data for so long means that nothing more will come; longer with each try
-const LONGEST_TURN = 5000;
+// No new data for so long means that nothing more will come; longer with each try.
+const SILENCE = 3000;
+const SILENCE_WHEN_DROPPING = 900;
+const LONGER_WITH_EACH_TRY = 300;
+const LONGEST_TURN = 2500;
 const CHECK_EVERY = 20_000;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -73,8 +76,15 @@ const inTurn = (task) => {
 
 /** The answers that Django prepares can be slow; we doubt them only on a connection that drops. */
 const longestSilence = (request, tries) => {
-  if (/^\/(api|admin)\//.test(new URL(request.url).pathname)) return connectionDrops ? 4 * SILENCE * tries : 0;
-  return SILENCE * tries;
+  if (/^\/(api|admin)\//.test(new URL(request.url).pathname)) return connectionDrops ? SILENCE * tries : 0;
+  return connectionDrops ? SILENCE_WHEN_DROPPING + LONGER_WITH_EACH_TRY * (tries - 1) : SILENCE;
+};
+
+/** When one request fails, its connection is closed: what else was coming through it will not arrive. */
+const loading = new Set();
+const stopTheRest = () => {
+  const others = [...loading].map((file) => ({ file, pieces: file.pieces }));
+  setTimeout(() => others.forEach(({ file, pieces }) => { if (loading.has(file) && file.pieces === pieces) file.stop(); }), 200);
 };
 
 const loadOnce = async (request, tries = 1) => {
@@ -83,8 +93,11 @@ const loadOnce = async (request, tries = 1) => {
   const stop = () => controller.abort();
   request.signal.addEventListener("abort", stop);
 
+  const file = { stop, pieces: 0 };
+  loading.add(file);
   let timer;
   const waitForData = () => {
+    file.pieces += 1;
     clearTimeout(timer);
     if (silence) timer = setTimeout(stop, silence);
   };
@@ -103,7 +116,11 @@ const loadOnce = async (request, tries = 1) => {
       do waitForData(); while (!(await reader.read()).done);
     }
     return response;
+  } catch (error) {
+    if (!controller.signal.aborted) stopTheRest();
+    throw error;
   } finally {
+    loading.delete(file);
     clearTimeout(timer);
   }
 };
@@ -117,8 +134,10 @@ const planRound = async (delay = 0) => {
   roundPlanned = true;
   await pause(delay);
   await inTurn(async () => {
-    const round = waiting;
-    waiting = [];
+    // Pictures wait until the page itself is here.
+    const pictures = waiting.filter(({ request }) => request.destination === "image");
+    const round = pictures.length < waiting.length ? waiting.filter((file) => !pictures.includes(file)) : pictures;
+    waiting = waiting.filter((file) => !round.includes(file));
     roundPlanned = false;
     const arrived = await Promise.all(round.map(async (file) => {
       try {
@@ -158,12 +177,18 @@ const load = async (request) => {
 };
 
 /** Comments and votes must not be sent twice, and a video is too long for a round. */
-const sendOnce = (request) => inTurn(async () => {
+const sendOnce = async (request) => {
+  // Counting the visit is not urgent.
+  for (let wait = 0; wait < 20 && waiting.length && request.url.includes("/api/analytics/"); wait += 1) await pause(500);
+  return inTurn(() => sendNow(request));
+};
+
+const sendNow = async (request) => {
   if (connectionDrops !== false) await checkConnection();
   const response = await fetch(request);
   if (response.body && request.method !== "GET") await response.clone().arrayBuffer();
   return response;
-});
+};
 
 const isPage = (response) => (response.headers.get("Content-Type") || "").includes("text/html");
 
@@ -181,9 +206,8 @@ const cacheCompleteResponse = async (request, response) => {
 };
 
 self.addEventListener("install", (event) => {
-  // A file that does not arrive must not stop the worker: the site needs it most on a bad connection.
-  const saved = STATIC_ASSETS.map(async (path) => cacheCompleteResponse(path, await load(new Request(path))));
-  event.waitUntil(Promise.race([Promise.allSettled(saved), pause(1000)]).then(() => self.skipWaiting()));
+  // The files for offline use come later (SAVE_OFFLINE_FILES), so that the page does not wait for them.
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {
@@ -208,6 +232,14 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Cloudflare's own scripts, which the site does not need, close the connection for everything else.
+  // So they are asked for at most once and never together with our files again.
+  if (request.method === "GET" && url.pathname.startsWith("/cdn-cgi/")) {
+    const nothing = () => new Response(null, { status: 204 });
+    event.respondWith(connectionDrops ? nothing() : fetch(request).catch(nothing));
+    return;
+  }
 
   if (request.method !== "GET") {
     if (connectionDrops !== false) event.respondWith(sendOnce(request));
@@ -304,6 +336,14 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
+const saveOfflineFiles = async () => {
+  const cache = await caches.open(CACHE_NAME);
+  for (const path of STATIC_ASSETS) {
+    if (!(await cache.match(path))) await cacheCompleteResponse(path, await load(new Request(path)));
+  }
+};
+
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+  if (event.data?.type === "SAVE_OFFLINE_FILES") event.waitUntil(saveOfflineFiles().catch(() => undefined));
 });
