@@ -1,0 +1,822 @@
+/* The content calendar: square covers, rings for the drafts and a feed, like a profile in Instagram. */
+
+.cc {
+    --cc-ring: conic-gradient(from 210deg, #f59e0b, #14a69c 35%, #0ea5c9 65%, #f59e0b);
+    --cc-gap: 4px;
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    color: var(--ux-text);
+}
+
+.cc button {
+    cursor: pointer;
+    text-align: left;
+}
+
+.cc :is(a, button, input):focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+/* ---------- Top ---------- */
+
+.cc-profile {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.cc-ring {
+    display: inline-grid;
+    flex: none;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--cc-ring);
+}
+
+.cc-ring > * {
+    width: 100%;
+    height: 100%;
+    border: 3px solid var(--ux-surface);
+    border-radius: 50%;
+    background: var(--ux-hover);
+    object-fit: cover;
+}
+
+.cc-avatar {
+    width: 5.5rem;
+    height: 5.5rem;
+}
+
+.cc-avatar img {
+    padding: 0.6rem;
+    object-fit: contain;
+}
+
+.cc-profile h1 {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    line-height: 1.15;
+}
+
+.cc-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ux-muted);
+}
+
+.cc-counts strong {
+    color: var(--ux-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.cc-stories ul {
+    display: flex;
+    gap: 1rem;
+    margin: 1.5rem 0 0;
+    padding: 0.35rem 0.25rem 0.75rem;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: thin;
+}
+
+.cc-story {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    width: 5rem;
+    padding: 0;
+    background: none;
+    color: var(--ux-text);
+}
+
+.cc-story .cc-ring,
+.cc-story-add {
+    width: 4.5rem;
+    height: 4.5rem;
+    transition: transform 0.18s ease;
+}
+
+.cc-story:hover .cc-ring,
+.cc-story:hover .cc-story-add {
+    transform: scale(1.05);
+}
+
+.cc-story .cc-ring .material-symbols-outlined {
+    display: grid;
+    place-items: center;
+    color: var(--ux-muted);
+}
+
+.cc-story-add {
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--ux-border);
+    border-radius: 50%;
+    color: var(--ux-accent);
+}
+
+.cc-story-name {
+    width: 100%;
+    overflow: hidden;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cc-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 2.5rem;
+    margin-top: 0.75rem;
+    border-top: 1px solid var(--ux-border);
+}
+
+.cc-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 3rem;
+    margin-top: -1px;
+    border-top: 2px solid transparent;
+    color: var(--ux-muted);
+    font-weight: 600;
+}
+
+.cc-tabs a[aria-current] {
+    border-top-color: var(--ux-text);
+    color: var(--ux-text);
+}
+
+.cc-tabs .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+/* ---------- Month ---------- */
+
+.cc-month-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0.5rem 0;
+}
+
+.cc-month-bar h2 {
+    margin: 0;
+    min-width: 11rem;
+    font-size: 1.25rem;
+    text-align: center;
+}
+
+.cc-arrow,
+.cc-today {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 50%;
+    color: var(--ux-text);
+}
+
+.cc-today {
+    margin-left: auto;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.cc-arrow:hover,
+.cc-today:hover {
+    background: var(--ux-hover);
+}
+
+.cc-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--cc-gap);
+}
+
+.cc-weekday {
+    padding: 0.35rem 0;
+    color: var(--ux-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.cc-day {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--ux-hover);
+}
+
+.cc-day.is-outside {
+    opacity: 0.4;
+}
+
+.cc-day.is-today {
+    box-shadow: 0 0 0 3px var(--ux-surface), 0 0 0 5px var(--ux-accent);
+    z-index: 1;
+}
+
+.cc-day-number {
+    position: absolute;
+    top: 0.35rem;
+    left: 0.5rem;
+    z-index: 2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.cc-day.is-past .cc-day-number {
+    color: var(--ux-muted);
+}
+
+.cc-day:has(.cc-cover) .cc-day-number {
+    color: #fff;
+    text-shadow: 0 1px 4px rgb(0 0 0 / 0.75);
+}
+
+.cc-day.is-target {
+    outline: 3px dashed var(--ux-accent);
+    outline-offset: -3px;
+}
+
+.cc-day.is-target::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: var(--ux-accent-soft);
+    pointer-events: none;
+}
+
+.cc.is-dragging .cc-day.is-past {
+    opacity: 0.3;
+}
+
+.cc-covers {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 2px;
+}
+
+.cc-covers:has(> :nth-child(3)) {
+    grid-template-columns: 1fr 1fr;
+}
+
+.cc-cover,
+.cc-feed .cc-item {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--color-primary-700);
+    color: #fff;
+}
+
+.cc-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cc-cover img,
+.cc-feed img {
+    transition: transform 0.35s ease;
+}
+
+.cc-cover:hover img,
+.cc-feed .cc-item:hover img {
+    transform: scale(1.05);
+}
+
+.cc-cover::after,
+.cc-feed .cc-item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(0 0 0 / 0.3), transparent 35%, transparent 60%, rgb(0 0 0 / 0.45));
+    opacity: 1;
+    pointer-events: none;
+}
+
+/* Without a picture the title is the cover. */
+.cc-cover-title {
+    display: none;
+}
+
+.no-cover .cc-cover-title {
+    position: absolute;
+    inset: 1.75rem 0.5rem 0.5rem;
+    display: block;
+    overflow: hidden;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.cc-badge {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: #fff;
+    color: #0e6662;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.cc-badge .material-symbols-outlined {
+    font-size: 0.9rem;
+}
+
+.is-waiting .cc-badge {
+    background: #fde68a;
+    color: #78350f;
+}
+
+.is-draft.cc-cover {
+    opacity: 0.75;
+}
+
+.cc-chips {
+    position: absolute;
+    inset: auto 0.25rem 0.25rem;
+    z-index: 2;
+    display: grid;
+    gap: 2px;
+}
+
+.cc-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-height: 1.5rem;
+    padding: 0.1rem 0.4rem;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--ux-surface);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+    color: var(--ux-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cc-chip .material-symbols-outlined {
+    flex: none;
+    color: var(--ux-accent);
+    font-size: 1rem;
+}
+
+.cc-chip.is-poll .material-symbols-outlined {
+    color: var(--ux-warn);
+}
+
+.cc-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cc-chips > :nth-child(n + 4) {
+    display: none;
+}
+
+[data-movable] {
+    cursor: grab !important;
+}
+
+.cc-item.is-moving {
+    opacity: 0.35;
+}
+
+.cc-hint {
+    margin: 0.75rem 0 0;
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- Feed ---------- */
+
+.cc-feed {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--cc-gap);
+    max-width: 58rem;
+    margin: 0.75rem auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cc-feed li {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    aspect-ratio: 4 / 5;
+    margin: 0;
+}
+
+.cc-feed .is-planned img {
+    filter: saturate(0.6) brightness(0.8);
+}
+
+.cc-numbers {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    background: rgb(0 0 0 / 0.45);
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.cc-numbers > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.cc-feed .cc-item:is(:hover, :focus-visible) .cc-numbers {
+    opacity: 1;
+}
+
+/* ---------- List of the month (phones) ---------- */
+
+.cc-agenda {
+    display: none;
+}
+
+.cc-agenda h3 {
+    margin: 1.25rem 0 0.25rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.cc-agenda h3::first-letter {
+    text-transform: uppercase;
+}
+
+.cc-agenda ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cc-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.4rem 0;
+    background: none;
+    color: var(--ux-text);
+}
+
+.cc-row-picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+}
+
+.cc-row-text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.cc-row-text small {
+    color: var(--ux-muted);
+}
+
+.cc-empty {
+    padding: 2.5rem 1rem;
+    color: var(--ux-muted);
+    text-align: center;
+}
+
+/* ---------- Dialog ---------- */
+
+.cc-dialog {
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 16px;
+    background: var(--ux-surface);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+    color: var(--ux-text);
+}
+
+.cc-dialog::backdrop {
+    background: rgb(4 20 19 / 0.6);
+}
+
+.cc-close {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: rgb(4 20 19 / 0.55);
+    color: #fff;
+}
+
+.cc-dialog-cover {
+    display: block;
+    width: 100%;
+    max-height: 15rem;
+    object-fit: cover;
+}
+
+.cc-dialog-cover[hidden] {
+    display: none;
+}
+
+.cc-dialog-body {
+    padding: 1.25rem;
+}
+
+.cc-dialog-body h2:focus {
+    outline: none;
+}
+
+.cc-dialog-body h2 {
+    margin: 0.15rem 0 0.35rem;
+    padding-right: 2.5rem;
+    font-size: 1.2rem;
+    line-height: 1.25;
+}
+
+.cc-dialog-cover:not([hidden]) + .cc-dialog-body h2:focus {
+    outline: none;
+}
+
+.cc-dialog-body h2 {
+    padding-right: 0;
+}
+
+.cc-dialog-status {
+    margin: 0;
+    color: var(--ux-accent);
+    font-weight: 700;
+}
+
+.cc-dialog-when {
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+.cc-move {
+    display: grid;
+    grid-template-columns: 1fr 8rem;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ux-border);
+}
+
+.cc-move[hidden],
+.cc-publish[hidden] {
+    display: none;
+}
+
+.cc-move label {
+    display: grid;
+    gap: 0.25rem;
+    font-weight: 600;
+}
+
+.cc-move input:not([type="checkbox"]) {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    color-scheme: light;
+}
+
+html.dark .cc-move input {
+    color-scheme: dark;
+}
+
+.cc-move .cc-publish {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    gap: 0.6rem;
+}
+
+.cc-publish input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-primary-600);
+}
+
+.cc-publish small {
+    display: block;
+    color: var(--ux-muted);
+    font-weight: 400;
+}
+
+.cc-move button {
+    grid-column: 1 / -1;
+    min-height: 2.75rem;
+    border-radius: 10px;
+    background: var(--color-primary-600);
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+}
+
+.cc-move button:disabled {
+    opacity: 0.6;
+}
+
+.cc-error {
+    margin: 0.75rem 0 0;
+    color: #dc2626;
+    font-weight: 600;
+}
+
+html.dark .cc-error {
+    color: #f87171;
+}
+
+.cc-dialog-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.cc-dialog-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.cc-dialog-links a[hidden] {
+    display: none;
+}
+
+.cc-dialog-links a:hover {
+    background: var(--ux-hover);
+}
+
+.cc-dialog-links .material-symbols-outlined {
+    font-size: 1.1rem;
+}
+
+.cc-toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    z-index: 50;
+    max-width: calc(100vw - 2rem);
+    margin: 0;
+    padding: 0.75rem 1.25rem;
+    border-radius: 999px;
+    background: #0f2221;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+    color: #fff;
+    font-weight: 600;
+    transform: translateX(-50%);
+}
+
+.cc-toast[hidden] {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .cc {
+        --cc-gap: 2px;
+        padding-top: 1rem;
+    }
+
+    .cc-avatar {
+        width: 4.25rem;
+        height: 4.25rem;
+    }
+
+    .cc-profile {
+        gap: 1rem;
+    }
+
+    .cc-profile h1 {
+        font-size: 1.3rem;
+    }
+
+    .cc-counts {
+        gap: 0.1rem 0.9rem;
+        font-size: 0.9rem;
+    }
+
+    .cc-tabs a {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .cc-tabs {
+        gap: 0;
+    }
+
+    .cc-month-bar h2 {
+        min-width: 0;
+        flex: 1;
+        font-size: 1.1rem;
+    }
+
+    .cc-today {
+        margin-left: 0.25rem;
+    }
+
+    .cc-day {
+        border-radius: 3px;
+    }
+
+    .cc-day-number {
+        top: 0.1rem;
+        left: 0.25rem;
+        font-size: 0.8rem;
+    }
+
+    /* The squares are too small for words: the list under them says it all. */
+    .cc-grid .cc-badge,
+    .cc-grid .cc-cover-title,
+    .cc-chip-text,
+    .cc-hint {
+        display: none;
+    }
+
+    .cc-chips {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .cc-chip {
+        width: auto;
+        min-height: 0;
+        padding: 0.05rem;
+        border-radius: 50%;
+    }
+
+    .cc-chip .material-symbols-outlined {
+        font-size: 0.8rem;
+    }
+
+    .cc-agenda {
+        display: block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cc * {
+        transition: none !important;
+    }
+}

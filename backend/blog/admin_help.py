@@ -64,6 +64,8 @@ def help_url_for_path(path):
     rest = path[len(admin_root):].strip('/')
     if not rest:
         return f'{help_url}#guide-start'
+    if rest.startswith('content-calendar'):
+        return f'{help_url}#guide-posts'
     if rest.startswith('team-chat'):
         return f'{help_url}#guide-team-chat'
     parts = rest.split('/')

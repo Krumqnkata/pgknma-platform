@@ -31,6 +31,13 @@ def _can_cleanup(request):
     return model_admin is not None and model_admin._can_cleanup(request)
 
 
+def _can_open_calendar(request):
+    """Posts, events or polls: one of them is enough."""
+    from .admin_calendar import can_open
+
+    return can_open(request)
+
+
 def _model_items(app_label, rows):
     return tuple(
         _item(title, f"/admin/{app_label}/{model}/", icon, *_permissions(app_label, model))
@@ -74,6 +81,12 @@ ADMIN_NAVIGATION = (
         "separator": True,
         "title": "Съдържание",
         "items": (
+            _item(
+                "Календар на съдържанието",
+                "/admin/content-calendar/",
+                "calendar_view_month",
+                _visible=_can_open_calendar,
+            ),
             _item("Публикации", "/admin/blog/posts/", "article", *_permissions("blog", "posts"), badge="blog.admin_badges.posts_pending", badge_variant="warning"),
             _item("Събития", "/admin/blog/event/", "event", *_permissions("blog", "event")),
             _item("Ваканции от МОН", "/admin/blog/schoolcalendarimport/", "beach_access", *_permissions("blog", "schoolcalendarimport"), badge="blog.admin_badges.calendar_imports_pending", badge_variant="warning"),

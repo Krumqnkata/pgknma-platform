@@ -46,6 +46,7 @@ from blog.admin_chat import (
     team_chat_unread,
 )
 from django.contrib.sitemaps.views import sitemap
+from blog.admin_calendar import content_calendar, content_calendar_move
 from blog.admin_help import admin_help_page
 from blog.sitemaps import PostSitemap, StaticSitemap
 
@@ -60,6 +61,16 @@ urlpatterns = [
         'admin/help/',
         admin.site.admin_view(admin_help_page),
         name='admin-help',
+    ),
+    path(
+        'admin/content-calendar/',
+        admin.site.admin_view(content_calendar),
+        name='admin-content-calendar',
+    ),
+    path(
+        'admin/content-calendar/move/',
+        admin.site.admin_view(content_calendar_move),
+        name='admin-content-calendar-move',
     ),
     path(
         'admin/team-chat/',

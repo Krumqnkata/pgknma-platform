@@ -1,0 +1,41 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% comment %} The usual form with a live preview: how the post will look on the site while it is being written. {% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261224a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/post_preview.js' %}?v=20261224a" defer></script>
+{% endblock %}
+
+{% block form_after %}
+    {{ block.super }}
+    <button type="button" class="pp-open" id="pp-open" aria-controls="post-preview" aria-expanded="false">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>Преглед
+    </button>
+    <aside class="pp" id="post-preview" aria-label="Преглед на публикацията"
+        data-frame-css="{% static 'admin/css/post_preview_frame.css' %}?v=20261224a"
+        data-logo="{% static 'images/logo.png' %}"
+        data-author="{% if original.author %}{{ original.author.username }}{% else %}{{ request.user.username }}{% endif %}"
+        data-banner="{% if original.banner %}{{ original.banner.url }}{% endif %}">
+        <div class="pp-bar">
+            <h2>На сайта</h2>
+            <div class="pp-views" role="group" aria-label="Изглед">
+                <button type="button" data-view="phone" aria-pressed="true" title="Телефон" aria-label="Телефон"><span class="material-symbols-outlined" aria-hidden="true">smartphone</span></button>
+                <button type="button" data-view="computer" aria-pressed="false" title="Компютър" aria-label="Компютър"><span class="material-symbols-outlined" aria-hidden="true">computer</span></button>
+                <button type="button" data-view="card" aria-pressed="false" title="Картичка в новините" aria-label="Картичка в новините"><span class="material-symbols-outlined" aria-hidden="true">view_agenda</span></button>
+            </div>
+            <button type="button" class="pp-close" aria-label="Затвори прегледа"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
+        <div class="pp-stage" data-view="phone">
+            {# Without allow-scripts nothing written in the text can run here. #}
+            <iframe id="pp-frame" title="Как ще изглежда публикацията" sandbox="allow-same-origin" srcdoc="<!doctype html><html lang='bg'><head></head><body></body></html>"></iframe>
+        </div>
+        <p class="pp-note">Обновява се, докато пишете. Нищо не се записва.</p>
+        {% for image in original.images.all|slice:":6" %}<template class="pp-image" data-url="{% if image.thumbnail_image %}{{ image.thumbnail_image.url }}{% else %}{{ image.image.url }}{% endif %}"></template>{% endfor %}
+    </aside>
+{% endblock %}

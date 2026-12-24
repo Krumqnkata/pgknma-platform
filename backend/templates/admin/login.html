@@ -11,8 +11,21 @@
     {{ title }} | {{ site_title }}
 {% endblock %}
 
-{% block content %}
-    {% include "unfold/helpers/unauthenticated_title.html" with title=site_title|default:_('Django site admin') subtitle=_('Welcome back to') %}
+{% block base %}
+<div id="page" class="brand-login">
+    <aside class="brand-login-panel">
+        <svg class="brand-login-mark" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="round" aria-hidden="true">
+            <path d="M78 34 18 100l60 66M122 34l60 66-60 66"/>
+        </svg>
+        <img src="{% static 'images/logo-sm.png' %}" width="250" height="150" alt="Лого на ПГКНМА">
+        <p>Тук започва всяка новина на ПГКНМА.</p>
+        <small>Публикации, събития, програма и анкети на едно място.</small>
+    </aside>
+
+    <main class="brand-login-form">
+        {% block content %}
+    <h1>Вход в админ панела</h1>
+    <p class="brand-login-lead">С профила ви от сайта на ПГКНМА.</p>
 
     {% include "unfold/helpers/messages.html" %}
 
@@ -68,4 +81,11 @@
             </div>
         {% endif %}
     {% endblock %}
+        {% endblock %}
+
+        <a class="brand-login-back" href="/">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Към сайта
+        </a>
+    </main>
+</div>
 {% endblock %}
