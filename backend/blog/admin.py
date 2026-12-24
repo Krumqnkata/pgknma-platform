@@ -1478,6 +1478,13 @@ class PollOptionInline(TabularInline):
 
     has_delete_permission = has_change_permission
 
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        names = {'text': 'Отговор', 'is_correct': 'Това е верният отговор'}
+        if db_field.name in names:  # the head of the table is not a name for the field
+            field.widget.attrs['aria-label'] = names[db_field.name]
+        return field
+
     def image_preview(self, obj):
         if obj.image:
             return format_html(

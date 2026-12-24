@@ -1,8 +1,8 @@
 {% extends "admin/change_list.html" %}
 
 {% block object-tools-items %}
-  <li>
-    <a href="{% url 'admin:blog_headerlogo_preview' %}">Преглед по дата и график</a>
-  </li>
+    <a href="{% url 'admin:blog_headerlogo_preview' %}" class="ux-tool-link" title="Преглед по дата и график" aria-label="Преглед по дата и график">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility</span><span class="ux-tool-text">Преглед по дата и график</span>
+    </a>
   {{ block.super }}
 {% endblock %}

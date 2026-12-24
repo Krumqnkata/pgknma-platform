@@ -91,7 +91,6 @@ html.dark .pp-stage[data-view="phone"] {
         grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
         align-items: start;
         column-gap: 1.75rem;
-        padding-right: 2.75rem; /* room for the team chat tab */
     }
 
     .model-posts #content-main > * {

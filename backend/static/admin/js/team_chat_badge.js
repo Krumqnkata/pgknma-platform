@@ -881,6 +881,18 @@
         });
         state.root.append(state.panel, state.button);
         document.body.append(state.root);
+
+        // On a narrow screen a tab at the side covers the text, so there the button is next to „?“.
+        const help = document.querySelector(".ux-help-link");
+        const narrow = window.matchMedia("(max-width: 1023px)");
+        const place = () => {
+            const inBar = Boolean(help) && narrow.matches;
+            state.button.classList.toggle("is-in-bar", inBar);
+            if (inBar) help.after(state.button);
+            else state.root.append(state.button);
+        };
+        narrow.addEventListener("change", place);
+        place();
     };
 
     const poll = async () => {

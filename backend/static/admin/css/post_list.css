@@ -352,12 +352,6 @@ body:not(.pl-cards) :is(.field-cover, .column-cover) {
     }
 }
 
-@media (min-width: 1024px) {
-    .pl-cards #result_list {
-        padding-right: 2rem; /* room for the team chat tab */
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .pl-cards #result_list tbody,
     .pl-cards .field-cover img {
