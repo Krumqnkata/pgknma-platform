@@ -1,8 +1,11 @@
 """The statistics of the site: what is recorded, the daily sums and the pages in the admin."""
 
 from datetime import datetime, timedelta
+from importlib import import_module
+from pathlib import Path
 from unittest.mock import patch
 
+from django.apps import apps
 from django.contrib.auth.models import Permission, User
 from django.core.cache import cache
 from django.core.management import call_command
@@ -13,7 +16,7 @@ from django.utils import timezone
 from . import visit_stats, weekly_story
 from .admin_statistics import first_week, nice_top
 from .ai.client import AIResult
-from .models import DailyTotal, PageView, Posts, SiteAction, SiteSettings, TeamChatMessage, VisitorSalt
+from .models import DailyTotal, PageView, Posts, PrivacyPolicy, SiteAction, SiteSettings, TeamChatMessage, VisitorSalt
 from .stats_insights import insights
 from .visit_stats import Period, browser_of, device_of, keep_totals, source_of
 
@@ -180,6 +183,32 @@ class SumsTests(TestCase):
             for answer, expected in (('Имате 42 отваряния, браво.', 'Имате 42 отваряния, браво.'), ('Пуснете 5 видеа.', ''), ('а' * 900, '')):
                 run_chat.return_value = AIResult(text=answer, model='x')
                 self.assertEqual(weekly_story.advice(['42 отваряния на страници']), expected)
+
+
+class PolicyTests(TestCase):
+    """The policy that describes the statistics is published by a migration."""
+
+    migration = import_module('blog.migrations.0098_publish_privacy_policy')
+
+    def test_it_continues_only_the_text_it_was_written_for(self):
+        self.migration.publish(apps, None)
+        self.assertFalse(PrivacyPolicy.objects.exists())  # a new site has no policy yet
+        PrivacyPolicy.objects.create(content='Старият текст  \r\n')
+        self.migration.publish(apps, None)
+        self.assertEqual(PrivacyPolicy.objects.count(), 1)  # somebody has changed it in the admin
+
+        with patch.object(self.migration, 'PREVIOUS', self.migration.fingerprint('Старият текст')):
+            with patch.object(self.migration, 'FILE', Path('missing.md')), self.assertRaises(FileNotFoundError):
+                self.migration.publish(apps, None)
+            self.migration.publish(apps, None)
+            self.migration.publish(apps, None)
+        self.assertEqual(PrivacyPolicy.objects.count(), 2)
+        self.assertIn('Статистика на посещенията', PrivacyPolicy.objects.order_by('-date').first().content)
+
+    def test_the_text_goes_to_the_server_with_the_code(self):
+        workflow = Path(self.migration.FILE).parents[2] / '.github' / 'workflows' / 'ci.yml'
+        if workflow.exists():
+            self.assertRegex(workflow.read_text(encoding='utf-8'), r'git archive HEAD:backend [^\n]*\blegal\b')
 
 
 class StatisticsPageTests(TestCase):
