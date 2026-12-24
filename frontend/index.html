@@ -8,7 +8,7 @@
       // Cloudflare can drop the connection after the first file, and the page would stay white. Then we start the
       // worker (public/sw.js), which asks again for every dropped file, and open the page once more.
       if ('%PROD%' === 'true') {
-        const WORKER = '/sw.js?v=5';
+        const WORKER = '/sw.js?v=6';
         const RELOADS_KEY = 'pgknma-reloads';
         const MAX_RELOADS = 4;
         const workers = navigator.serviceWorker;
@@ -70,9 +70,16 @@
           window.location.reload();
         };
 
+        const isLoading = () => {
+          const root = document.getElementById('root');
+          return Boolean(root) && (!root.hasChildNodes() || Boolean(root.querySelector('[data-loading-screen]')));
+        };
+
         window.addEventListener('error', ({ target }) => {
           const file = target instanceof HTMLScriptElement ? target.src : target instanceof HTMLLinkElement && target.rel === 'stylesheet' ? target.href : '';
           if (file.startsWith(`${window.location.origin}/assets/`)) recover();
+          // Something else failed: the connection may be closed, and then the rest never comes.
+          else if (target instanceof HTMLElement && !isReady()) setTimeout(() => { if (isLoading()) recover(); }, 600);
         }, true);
         // A part of the site that is loaded later, for example the page itself.
         window.addEventListener('vite:preloadError', () => { if (navigator.onLine) recover(); });
@@ -80,15 +87,23 @@
         window.showReloading = () => { if (reloads() > 0) showMessage(document.getElementById('root'), false); };
         // Sometimes nothing fails, the files just never come. The running worker notices that by itself.
         if (!isReady()) {
+          const [page] = performance.getEntriesByType('navigation');
+          const silence = page && page.nextHopProtocol === 'h2' ? 1500 : 8000; // only HTTP/2 has the fault
           const watch = setInterval(() => {
-            const root = document.getElementById('root');
-            const isLoading = root && (!root.hasChildNodes() || root.querySelector('[data-loading-screen]'));
             const lastFile = Math.max(0, ...performance.getEntriesByType('resource').map((file) => file.responseEnd));
-            if (isLoading && performance.now() - lastFile > 4000) recover();
+            if (isLoading() && performance.now() - lastFile > silence) recover();
             if (recovering || performance.now() > 60000) clearInterval(watch);
-          }, 1000);
+          }, 300);
         }
-        if (workers) window.addEventListener('load', () => startWorker().catch((error) => console.error('[Service Worker] Registration failed:', error)));
+        if (workers) window.addEventListener('load', async () => {
+          try {
+            await startWorker();
+            const { active } = await workers.ready;
+            setTimeout(() => active.postMessage({ type: 'SAVE_OFFLINE_FILES' }), 5000);
+          } catch (error) {
+            console.error('[Service Worker] Registration failed:', error);
+          }
+        });
       }
     </script>
     <meta name="description" content="Официалният блог на ПГКНМА с новини, събития и важна информация от училищния живот." />
