@@ -1205,7 +1205,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
         request.current_app = self.admin_site.name
         return TemplateResponse(request, 'admin/blog/posts/bin.html', {
             **self.admin_site.each_context(request),
-            'opts': self.opts, 'title': 'Кошче', 'posts': posts, 'days': Posts.BIN_DAYS,
+            'title': 'Кошче', 'content_title': 'Кошче', 'posts': posts, 'days': Posts.BIN_DAYS,
         })
 
     def bin_restore(self, request, pk):

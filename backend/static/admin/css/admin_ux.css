@@ -1199,6 +1199,12 @@ html.dark .ux-videos-message {
     #header-inner .ml-auto {
         gap: 0.5rem;
     }
+
+    /* Only the last part of the path fits; the arrow before it goes back. */
+    #header-inner h1 > a:not(:last-of-type),
+    #header-inner h1 > .material-symbols-outlined {
+        display: none;
+    }
 }
 
 /* The answers of a poll on a phone: every answer is a card with whole fields. */
@@ -1249,5 +1255,20 @@ html.dark .ux-videos-message {
 
     #options-group td.field-is_correct::before {
         content: "Това е верният отговор";
+    }
+}
+
+/* A long name goes on a second line instead of pushing the other columns off the screen. */
+@media (min-width: 768px) {
+    body:not(.pl-cards) #result_list tbody th {
+        min-width: 9rem;
+        white-space: normal;
+    }
+}
+
+@media (min-width: 768px) {
+    .model-scheduleentry #result_list tbody td:not(.action-checkbox),
+    #result_list tbody :is(.field-categories_display, .field-post) {
+        white-space: normal;
     }
 }
