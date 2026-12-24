@@ -8,7 +8,7 @@ from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
 from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.http import (
     FileResponse,
     Http404,
@@ -35,6 +35,7 @@ from .models import (
 from .notification_categories import TEAM_CHAT_INVITE
 from .team_chat_images import TeamChatImageValidationError
 from .team_chat import (
+    AVATAR_TONES,
     MAX_SHARED_OBJECTS,
     MAX_PINNED_MESSAGES,
     SHAREABLE_ADMIN_MODELS,
@@ -120,6 +121,7 @@ def _serialize_discussion_rows(rows, request):
 def _message_queryset():
     return TeamChatMessage.objects.select_related(
         'author',
+        'author__userprofile',
         'discussion',
         'discussion__source_content_type',
         'origin_discussion',
@@ -162,11 +164,67 @@ def _serialize_pinned(request, *, discussion=None, now=None):
     return [serialize_message(row, request, now=now) for row in rows]
 
 
+def _short_time(moment):
+    """„14:20“ today, „вчера“, or the date."""
+    moment = timezone.localtime(moment)
+    days = (timezone.localdate() - moment.date()).days
+    if days == 0:
+        return moment.strftime('%H:%M')
+    return 'вчера' if days == 1 else moment.strftime('%d.%m')
+
+
+def _last_message(message, user):
+    if message is None:
+        return {'preview': 'Още няма съобщения', 'time': ''}
+    text = message.text.strip() or ('Снимка' if message.attachments.all() else 'Споделен запис')
+    author = 'Вие' if message.author_id == user.pk else message.author_name.split(' ')[0]
+    return {'preview': Truncator(f'{author}: {text}').chars(90), 'time': _short_time(message.created_at)}
+
+
+def _inbox(request, active=None):
+    """The conversations of this person: the general chat first, then the discussions they may open."""
+    visible = TeamChatMessage.objects.filter(deleted_at__isnull=True)
+    rows = accessible_discussions(request, limit=100)
+    unread = discussion_unread_counts(rows, request.user)
+    last_ids = visible.filter(discussion__in=rows).values('discussion').annotate(last=Max('pk')).values_list('last', flat=True)
+    last = {
+        message.discussion_id: message
+        for message in TeamChatMessage.objects.filter(pk__in=list(last_ids)).prefetch_related('attachments')
+    }
+    general = visible.filter(discussion__isnull=True).order_by('-pk').first()
+    # The open conversation is being read right now, so it never shows as unread.
+    return {
+        'general': {
+            'unread': 0 if active == 'general' else unread_message_count(request.user),
+            'active': active == 'general',
+            **_last_message(general, request.user),
+        },
+        'rows': sorted(({
+            'title': row.title,
+            'url': reverse('team-chat-discussion-detail', args=(row.pk,)),
+            'tone': row.pk % AVATAR_TONES,
+            'private': row.visibility != TeamChatDiscussion.Visibility.TEAM,
+            'resolved': row.status == TeamChatDiscussion.Status.RESOLVED,
+            'unread': 0 if active == str(row.pk) else unread.get(row.pk, 0),
+            'active': active == str(row.pk),
+            **_last_message(last.get(row.pk), request.user),
+        } for row in rows), key=lambda item: item['resolved']),
+    }
+
+
+@require_GET
+def team_chat_inbox(request):
+    """The list of conversations alone; the open chat asks for it again to stay current."""
+    _require_staff(request)
+    return render(request, 'admin/team_chat/_inbox.html', {'inbox': _inbox(request, request.GET.get('active'))})
+
+
 def team_chat_page(request):
     _require_staff(request)
     request.current_app = admin.site.name
     context = {
         **admin.site.each_context(request),
+        'inbox': _inbox(request, 'general'),
         'title': 'Екипен чат',
         'subtitle': 'Вътрешно пространство за всички потребители с достъп до админ панела.',
         'staff_display_name': staff_display_name(request.user),
@@ -670,6 +728,7 @@ def team_chat_discussions_page(request):
     request.current_app = admin.site.name
     context = {
         **admin.site.each_context(request),
+        'inbox': _inbox(request),
         'title': 'Екипни дискусии',
         'subtitle': 'Отделни разговори по задача, съобщение или административен запис.',
         'discussions': _serialize_discussion_rows(rows, request),
@@ -776,6 +835,7 @@ def team_chat_discussion_page(request, pk):
     request.current_app = admin.site.name
     context = {
         **admin.site.each_context(request),
+        'inbox': _inbox(request, str(pk)),
         'title': discussion.title,
         'subtitle': 'Екипна дискусия',
         'discussion': serialize_discussion(discussion, request),
@@ -854,6 +914,7 @@ def team_chat_discussion_access(request, pk):
     request.current_app = admin.site.name
     context = {
         **admin.site.each_context(request),
+        'inbox': _inbox(request, str(pk)),
         'title': f'Достъп: {discussion.title}',
         'subtitle': 'Управление на достъпа до екипна дискусия',
         'discussion': serialized,

@@ -45,10 +45,70 @@
         const element = document.createElement(tag);
         if (className) element.className = className;
         if (text !== undefined) element.textContent = text;
+        // An icon is a word in an icon font: screen readers must not read it out.
+        if (className?.includes("material-symbols-outlined")) element.setAttribute("aria-hidden", "true");
         return element;
     };
 
-    const chatLinks = () => [...document.querySelectorAll("a[href]")].filter((link) => {
+    // How messages are grouped, for the small panel here and for the full chat (team_chat.js).
+    const groupGap = 10 * 60 * 1000;
+    const dayOf = (message) => new Date(message.created_at).toDateString();
+    const together = (left, right) => Boolean(left && right)
+        && left.author_username === right.author_username
+        && left.author_name === right.author_name
+        && dayOf(left) === dayOf(right)
+        && new Date(right.created_at) - new Date(left.created_at) < groupGap;
+    const look = window.teamChatLook = {
+        /* Each message with: is it the first of its day, the first and the last of its group. */
+        grouped: (rows) => rows.map((message, index) => ({
+            message,
+            newDay: !index || dayOf(rows[index - 1]) !== dayOf(message),
+            first: !together(rows[index - 1], message),
+            last: !together(message, rows[index + 1]),
+        })),
+        dayLabel: (value) => {
+            const date = new Date(value);
+            const today = new Date();
+            const days = Math.round((new Date(today.toDateString()) - new Date(date.toDateString())) / 86400000);
+            if (days === 0) return "Днес";
+            if (days === 1) return "Вчера";
+            return new Intl.DateTimeFormat("bg-BG", { weekday: "long", day: "numeric", month: "long" }).format(date);
+        },
+        time: (value) => new Intl.DateTimeFormat("bg-BG", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)),
+        avatar: (message) => {
+            const avatar = createElement("span", `team-chat-avatar tone-${message.author_tone || 0}`);
+            avatar.setAttribute("aria-hidden", "true");
+            if (message.author_avatar) {
+                const image = createElement("img", message.author_username ? "" : "is-logo");
+                image.src = message.author_avatar;
+                image.alt = "";
+                avatar.append(image);
+            } else {
+                avatar.textContent = message.author_name.split(/\s+/u).filter(Boolean).slice(0, 2)
+                    .map((part) => part[0]).join("") || "?";
+            }
+            return avatar;
+        },
+        /* Only a few emoji and nothing else: shown large, without a bubble. */
+        onlyEmoji: (text) => /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s){1,16}$/u.test(text || ""),
+        reactions: (message, onToggle) => (message.reactions || []).filter((reaction) => reaction.count).map((reaction) => {
+            const button = createElement("button", `team-chat-reaction${reaction.reacted_by_me ? " is-active" : ""}`);
+            button.type = "button";
+            button.setAttribute("aria-label", `${reaction.emoji} ${reaction.count}`);
+            button.setAttribute("aria-pressed", String(reaction.reacted_by_me));
+            button.append(document.createTextNode(reaction.emoji));
+            if (reaction.count > 1) button.append(createElement("span", "", String(reaction.count)));
+            button.addEventListener("click", () => onToggle(reaction.emoji));
+            return button;
+        }),
+        /* The field grows with the text, up to the height set in the styles. */
+        grow: (textarea) => {
+            textarea.style.height = "auto";
+            textarea.style.height = `${textarea.scrollHeight}px`;
+        },
+    };
+
+    const chatLinks = () => [...document.querySelectorAll("#nav-sidebar a[href]")].filter((link) => {
         try {
             return new URL(link.href, window.location.origin).pathname === chatPath;
         } catch {
@@ -207,17 +267,6 @@
         body: formData,
     }));
 
-    const formatDate = (value) => {
-        try {
-            return new Intl.DateTimeFormat("bg-BG", {
-                hour: "2-digit",
-                minute: "2-digit",
-            }).format(new Date(value));
-        } catch {
-            return "";
-        }
-    };
-
     const maxWidgetMessageId = () => Math.max(0, ...state.widgetMessages.keys());
 
     const messageActionUrl = (messageId, action) => (
@@ -244,32 +293,38 @@
         return card;
     };
 
-    const buildWidgetMessage = (message) => {
-        const row = createElement(
-            "article",
-            `team-chat-floating-message${message.is_own ? " is-own" : ""}`,
-        );
-        const meta = createElement("div", "team-chat-floating-meta");
-        meta.append(createElement("strong", "", message.author_name));
-        meta.append(createElement("time", "", formatDate(message.created_at)));
-        if (message.edited_at) meta.append(createElement("span", "", "ред."));
-        row.append(meta);
+    const buildWidgetMessage = ({ message, first, last }) => {
+        const own = message.is_own;
+        const row = createElement("article", [
+            "team-chat-floating-message",
+            own && "is-own",
+            first && "is-first",
+            last && "is-last",
+        ].filter(Boolean).join(" "));
+        row.setAttribute("aria-label", `${message.author_name}, ${look.time(message.created_at)}`);
+        if (first && !own) row.append(createElement("strong", "team-chat-floating-name", message.author_name));
 
-        const bubble = createElement("div", "team-chat-floating-bubble");
+        const line = createElement("div", "team-chat-floating-line");
+        if (!own) line.append(last ? look.avatar(message) : createElement("span", "team-chat-avatar is-empty"));
+        const stack = createElement("div", "team-chat-floating-stack");
         if (message.reply_to) {
-            bubble.append(createElement(
+            stack.append(createElement(
                 "span",
                 "team-chat-floating-reply",
                 `${message.reply_to.author_name}: ${message.reply_to.preview}`,
             ));
         }
         if (message.deleted) {
-            bubble.append(document.createTextNode("Съобщението е изтрито"));
+            stack.append(createElement("div", "team-chat-floating-bubble is-deleted", "Съобщението е изтрито"));
         } else {
-            if (message.text) bubble.append(document.createTextNode(message.text));
-            (message.shared_objects || []).forEach((shared) => {
-                bubble.append(buildSharedCard(shared));
-            });
+            if (message.text) {
+                stack.append(createElement(
+                    "div",
+                    look.onlyEmoji(message.text) ? "team-chat-emoji" : "team-chat-floating-bubble",
+                    message.text,
+                ));
+            }
+            (message.shared_objects || []).forEach((shared) => stack.append(buildSharedCard(shared)));
             if (message.attachments?.length) {
                 const images = createElement("div", "team-chat-floating-images");
                 message.attachments.forEach((attachment) => {
@@ -285,34 +340,42 @@
                     link.append(image);
                     images.append(link);
                 });
-                bubble.append(images);
+                stack.append(images);
             }
         }
-        row.append(bubble);
+        line.append(stack);
+        row.append(line);
         if (!message.deleted) {
-            const reactions = createElement("div", "team-chat-floating-reactions");
-            (message.reactions || []).forEach((reaction) => {
-                const button = createElement(
-                    "button",
-                    `team-chat-floating-reaction${reaction.reacted_by_me ? " is-active" : ""}`,
-                );
+            const picker = createElement("span", "team-chat-floating-picker");
+            picker.hidden = true;
+            (message.reactions || []).forEach(({ emoji, reacted_by_me: mine }) => {
+                const button = createElement("button", mine ? "is-active" : "", emoji);
                 button.type = "button";
-                button.setAttribute(
-                    "aria-label",
-                    `${reaction.emoji} — ${reaction.count} реакции`,
-                );
-                button.setAttribute("aria-pressed", String(reaction.reacted_by_me));
-                button.append(document.createTextNode(reaction.emoji));
-                if (reaction.count > 0) {
-                    button.append(createElement("span", "", String(reaction.count)));
-                }
-                button.addEventListener(
-                    "click",
-                    () => void toggleWidgetReaction(message, reaction.emoji),
-                );
-                reactions.append(button);
+                button.setAttribute("aria-label", `Реакция ${emoji}`);
+                button.addEventListener("click", () => void toggleWidgetReaction(message, emoji));
+                picker.append(button);
             });
-            row.append(reactions);
+            const react = createElement("button", "team-chat-floating-react");
+            react.type = "button";
+            react.setAttribute("aria-label", "Добави реакция");
+            react.append(createElement("span", "material-symbols-outlined", "add_reaction"));
+            react.addEventListener("click", () => {
+                picker.hidden = !picker.hidden;
+            });
+            line.append(react, picker);
+            const reactions = look.reactions(message, (emoji) => void toggleWidgetReaction(message, emoji));
+            if (reactions.length) {
+                const list = createElement("div", "team-chat-reactions");
+                list.append(...reactions);
+                row.append(list);
+            }
+        }
+        if (last || message.edited_at) {
+            row.append(createElement(
+                "small",
+                "team-chat-floating-meta",
+                look.time(message.created_at) + (message.edited_at ? " · редактирано" : ""),
+            ));
         }
         return row;
     };
@@ -381,7 +444,12 @@
             empty.append(createElement("span", "", "Започнете разговора с екипа."));
             fragment.append(empty);
         } else {
-            rows.forEach((message) => fragment.append(buildWidgetMessage(message)));
+            look.grouped(rows).forEach((entry) => {
+                if (entry.newDay) {
+                    fragment.append(createElement("p", "team-chat-day", look.dayLabel(entry.message.created_at)));
+                }
+                fragment.append(buildWidgetMessage(entry));
+            });
         }
         state.messages.replaceChildren(fragment);
         if (forceBottom || nearBottom) {
@@ -403,34 +471,34 @@
             fragment.append(empty);
         }
         discussions.forEach((discussion) => {
-            const card = createElement("a", "team-chat-floating-discussion");
+            const resolved = discussion.status === "resolved";
+            const card = createElement("a", [
+                "team-chat-row",
+                discussion.unread_count > 0 && "is-unread",
+                resolved && "is-resolved",
+            ].filter(Boolean).join(" "));
             card.href = discussion.url;
-            const heading = createElement("div");
-            heading.append(createElement("strong", "", discussion.title));
-            heading.append(createElement(
+            const avatar = createElement("span", `team-chat-avatar is-medium tone-${discussion.tone}`);
+            avatar.setAttribute("aria-hidden", "true");
+            avatar.append(createElement(
                 "span",
-                `is-${discussion.status}`,
-                discussion.status_label,
+                "material-symbols-outlined",
+                resolved ? "task_alt" : (discussion.visibility === "team" ? "forum" : "lock"),
             ));
-            card.append(heading);
-            card.append(createElement(
-                "small",
-                "",
-                `${discussion.message_count} съобщения · ${discussion.participants.length} участници`,
-            ));
-            if (discussion.source) {
-                card.append(createElement(
-                    "small",
-                    "",
-                    `${discussion.source.label}: ${discussion.source.title}`,
-                ));
-            }
+            const text = createElement("span", "team-chat-row-text");
+            text.append(createElement("strong", "", discussion.title));
+            text.append(createElement("span", "", [
+                resolved && discussion.status_label,
+                discussion.message_count === 1 ? "1 съобщение" : `${discussion.message_count} съобщения`,
+                discussion.source && `${discussion.source.label}: ${discussion.source.title}`,
+            ].filter(Boolean).join(" · ")));
+            card.append(avatar, text);
             if (discussion.unread_count > 0) {
-                card.append(createElement(
-                    "span",
-                    "team-chat-floating-discussion-unread",
-                    badgeText(discussion.unread_count),
-                ));
+                const side = createElement("span", "team-chat-row-side");
+                const count = createElement("b", "", badgeText(discussion.unread_count));
+                count.prepend(createElement("span", "sr-only", "Непрочетени: "));
+                side.append(count);
+                card.append(side);
             }
             fragment.append(card);
         });
@@ -438,11 +506,13 @@
     };
 
     const loadDiscussions = async () => {
-        state.discussionsList.replaceChildren(createElement(
-            "div",
-            "team-chat-floating-state",
-            "Зареждане на дискусиите…",
-        ));
+        if (!state.discussionsList.childElementCount) {
+            state.discussionsList.replaceChildren(createElement(
+                "div",
+                "team-chat-floating-state",
+                "Зареждане на дискусиите…",
+            ));
+        }
         try {
             const payload = await getJson(discussionsApiUrl);
             renderDiscussions(payload.discussions || []);
@@ -525,8 +595,8 @@
             mergeWidgetMessages(payload.messages);
             replaceWidgetPinnedMessages(payload.pinned_messages);
             state.widgetServerTime = payload.server_time;
-            renderWidgetMessages({ forceBottom: true });
             renderWidgetPinnedMessages();
+            renderWidgetMessages({ forceBottom: true });
             setWidgetStatus("");
             await markWidgetRead();
         } catch (error) {
@@ -589,6 +659,7 @@
             const payload = await postForm(messagesUrl, formData);
             mergeWidgetMessages([payload.message]);
             state.textarea.value = "";
+            look.grow(state.textarea);
             state.widgetAttachments = [];
             state.fileInput.value = "";
             state.fileSummary.textContent = "";
@@ -672,10 +743,15 @@
 
         const header = createElement("header", "team-chat-floating-header");
         const title = createElement("div", "team-chat-floating-title");
-        title.append(createElement("span", "material-symbols-outlined", "forum"));
+        const logo = createElement("img", "is-logo");
+        logo.src = "/static/images/logo.png";
+        logo.alt = "";
+        const ring = createElement("span", "team-chat-avatar is-medium is-ring");
+        ring.append(logo);
+        title.append(ring);
         const titleText = createElement("div");
         titleText.append(createElement("strong", "", "Екипен чат"));
-        titleText.append(createElement("small", "", "Само за потребители с admin достъп"));
+        titleText.append(createElement("small", "", "Всички с достъп до админ панела"));
         title.append(titleText);
         const close = createElement("button", "team-chat-floating-close");
         close.type = "button";
@@ -739,24 +815,24 @@
         state.footer = footer;
         state.form = createElement("form", "team-chat-floating-form");
         state.textarea = createElement("textarea", "team-chat-floating-textarea");
-        state.textarea.rows = 2;
+        state.textarea.rows = 1;
         state.textarea.maxLength = 4000;
-        state.textarea.placeholder = "Напишете съобщение…";
+        state.textarea.placeholder = "Съобщение…";
         state.textarea.setAttribute("aria-label", "Съобщение в екипния чат");
         state.submit = createElement("button", "team-chat-floating-send");
         state.submit.type = "submit";
-        state.submit.setAttribute("aria-label", "Изпрати съобщението");
-        state.submit.append(createElement("span", "material-symbols-outlined", "send"));
+        state.submit.textContent = "Изпрати";
         state.attach = createElement("button", "team-chat-floating-attach");
         state.attach.type = "button";
         state.attach.setAttribute("aria-label", "Добави изображения");
-        state.attach.append(createElement("span", "material-symbols-outlined", "attach_file"));
+        state.attach.append(createElement("span", "material-symbols-outlined", "image"));
         state.fileInput = createElement("input");
         state.fileInput.type = "file";
         state.fileInput.accept = "image/jpeg,image/png,image/webp,image/gif";
         state.fileInput.multiple = true;
         state.fileInput.hidden = true;
-        state.form.append(state.textarea, state.attach, state.fileInput, state.submit);
+        state.form.append(state.attach, state.fileInput, state.textarea, state.submit);
+        state.textarea.addEventListener("input", () => look.grow(state.textarea));
         state.attach.addEventListener("click", () => state.fileInput.click());
         state.fileInput.addEventListener("change", () => {
             addWidgetAttachments(state.fileInput.files);

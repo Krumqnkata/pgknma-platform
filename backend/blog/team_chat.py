@@ -10,6 +10,7 @@ from django.contrib.auth.models import Group, User
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import Count, Max, Q
+from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.text import Truncator
@@ -24,6 +25,7 @@ from .models import (
     TeamChatReadState,
     TeamChatSharedObject,
 )
+from .team_chat_bot import BOT_NAME
 from .team_chat_images import create_message_attachments
 
 
@@ -31,6 +33,8 @@ MESSAGE_MAX_LENGTH = 4000
 MESSAGE_EDIT_MINUTES = 15
 MAX_SHARED_OBJECTS = 10
 MAX_PINNED_MESSAGES = 10
+# How many colours team_chat.css has for people and discussions without a picture.
+AVATAR_TONES = 6
 ALLOWED_REACTIONS = tuple(TeamChatReaction.Emoji.values)
 MENTION_PATTERN = re.compile(r'(?<![\w@])@([\w.@+-]{1,150})', re.UNICODE)
 MANAGE_DISCUSSION_ACCESS_PERMISSION = 'blog.manage_team_chat_discussion_access'
@@ -88,6 +92,14 @@ class TeamChatPermissionError(PermissionError):
 
 def staff_display_name(user):
     return (user.get_full_name() or user.get_username()).strip()[:300]
+
+
+def author_avatar_url(message):
+    """The author's profile picture, the logo for messages from the site, or None (initials)."""
+    if message.author_id is None:
+        return static('images/logo.png') if message.author_name == BOT_NAME else None
+    profile = getattr(message.author, 'userprofile', None)
+    return profile.avatar_url if profile else None
 
 
 def can_manage_pins(user):
@@ -428,6 +440,7 @@ def serialize_discussion(discussion, request, *, unread_count=None):
     return {
         'id': discussion.pk,
         'title': discussion.title,
+        'tone': discussion.pk % AVATAR_TONES,
         'status': discussion.status,
         'status_label': discussion.get_status_display(),
         'created_by_name': discussion.created_by_name,
@@ -550,6 +563,8 @@ def serialize_message(message, request, *, now=None):
         'author_username': (
             message.author.get_username() if message.author_id else ''
         ),
+        'author_avatar': author_avatar_url(message),
+        'author_tone': (message.author_id or 0) % AVATAR_TONES,
         'text': '' if deleted else message.text,
         'created_at': message.created_at.isoformat(),
         'edited_at': message.edited_at.isoformat() if message.edited_at else None,

@@ -81,6 +81,14 @@ storage с `/files/` Alias за удобство. Нов file type в първа
 
 ## UI поведение
 
+Пълният чат е една карта: списък с разговори (`_inbox.html`, `team_chat_inbox`)
+и отворен разговор (`chat_panel.html`). `base.html` е рамката на всички страници
+на чата. Списъкът се рисува само от сървъра; `team_chat.js` го иска наново на
+20 секунди и след прочитане. Общото между малкия панел и пълния чат (групиране,
+аватари, реакции) е в `window.teamChatLook` в `team_chat_badge.js` и в
+`team_chat_floating.css`. След промяна по CSS/JS вдигни `?v=` в `cms/settings.py`
+и в темплейтите.
+
 Floating/admin launcher не трябва да блокира Save/Submit controls. На малки
 екрани се използва side tab/drawer, а не постоянен large overlay. Chat poll
 ползва pagination/boundaries, за да не зарежда неограничена история при всяко

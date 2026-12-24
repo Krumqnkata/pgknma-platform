@@ -1,0 +1,31 @@
+{% load static %}
+<ul>
+    <li>
+        <a href="{% url 'team-chat-index' %}" class="team-chat-row{% if inbox.general.active %} is-active{% endif %}{% if inbox.general.unread %} is-unread{% endif %}"{% if inbox.general.active %} aria-current="page"{% endif %}>
+            <span class="team-chat-avatar is-large is-ring"><img src="{% static 'images/logo.png' %}" alt="" class="is-logo"></span>
+            <span class="team-chat-row-text">
+                <strong>Екипен чат</strong>
+                <span>{{ inbox.general.preview }}</span>
+            </span>
+            <span class="team-chat-row-side">
+                <time>{{ inbox.general.time }}</time>
+                {% if inbox.general.unread %}<b><span class="sr-only">Непрочетени: </span>{{ inbox.general.unread }}</b>{% endif %}
+            </span>
+        </a>
+    </li>
+    {% for item in inbox.rows %}
+        <li>
+            <a href="{{ item.url }}" class="team-chat-row{% if item.active %} is-active{% endif %}{% if item.unread %} is-unread{% endif %}{% if item.resolved %} is-resolved{% endif %}"{% if item.active %} aria-current="page"{% endif %}>
+                <span class="team-chat-avatar is-large tone-{{ item.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{% if item.resolved %}task_alt{% elif item.private %}lock{% else %}forum{% endif %}</span></span>
+                <span class="team-chat-row-text">
+                    <strong>{{ item.title }}</strong>
+                    <span>{% if item.resolved %}Приключена · {% endif %}{{ item.preview }}</span>
+                </span>
+                <span class="team-chat-row-side">
+                    <time>{{ item.time }}</time>
+                    {% if item.unread %}<b><span class="sr-only">Непрочетени: </span>{{ item.unread }}</b>{% endif %}
+                </span>
+            </a>
+        </li>
+    {% endfor %}
+</ul>
