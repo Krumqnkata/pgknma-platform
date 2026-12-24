@@ -4,6 +4,93 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>ПГКНМА Блог</title>
+    <script>
+      // Cloudflare can drop the connection after the first file, and the page would stay white. Then we start the
+      // worker (public/sw.js), which asks again for every dropped file, and open the page once more.
+      if ('%PROD%' === 'true') {
+        const WORKER = '/sw.js?v=5';
+        const RELOADS_KEY = 'pgknma-reloads';
+        const MAX_RELOADS = 4;
+        const workers = navigator.serviceWorker;
+        const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const isReady = () => Boolean(workers && workers.controller && workers.controller.scriptURL.endsWith(WORKER));
+
+        // Reloads in this tab during the last minute. Without storage we cannot count, so we do not reload at all.
+        const reloads = () => {
+          try {
+            const { count, at } = JSON.parse(sessionStorage.getItem(RELOADS_KEY)) || { count: 0, at: 0 };
+            return Date.now() - at < 60000 ? count : 0;
+          } catch {
+            return MAX_RELOADS;
+          }
+        };
+
+        let registration;
+        const startWorker = () => {
+          registration = registration || (async () => {
+            for (let attempt = 1; ; attempt += 1) {
+              try {
+                return await workers.register(WORKER, { updateViaCache: 'none' });
+              } catch (error) {
+                if (attempt === 8) throw error;
+                await pause(attempt * 100);
+              }
+            }
+          })();
+          return registration;
+        };
+
+        const showMessage = (parent, failed) => {
+          const message = document.createElement('div');
+          message.setAttribute('role', 'status');
+          message.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;gap:1rem;padding:1.5rem;'
+            + 'color-scheme:light dark;background:Canvas;color:CanvasText;font:1rem/1.6 system-ui,sans-serif;text-align:center';
+          message.innerHTML = failed
+            ? '<p style="margin:0">Страницата не се зареди. Проверете интернета и опитайте пак.</p><p style="margin:0"><a href="" style="color:inherit;font-weight:600">Опитай пак</a></p>'
+            : '<p style="margin:0">Зареждане…</p>';
+          parent.append(message);
+        };
+
+        let recovering = false;
+        const recover = async () => {
+          if (recovering) return;
+          recovering = true;
+          const count = reloads();
+          const failed = count >= MAX_RELOADS || !navigator.onLine;
+          showMessage(document.body || document.documentElement, failed);
+          if (failed) return;
+          sessionStorage.setItem(RELOADS_KEY, JSON.stringify({ count: count + 1, at: Date.now() }));
+
+          if (workers && !isReady()) {
+            const takesOver = new Promise((resolve) => workers.addEventListener('controllerchange', resolve, { once: true }));
+            const started = startWorker().then(({ installing, waiting }) => (installing || waiting ? takesOver : undefined));
+            await Promise.race([started.catch(() => undefined), pause(8000)]);
+          }
+          await pause(count * 500);
+          window.location.reload();
+        };
+
+        window.addEventListener('error', ({ target }) => {
+          const file = target instanceof HTMLScriptElement ? target.src : target instanceof HTMLLinkElement && target.rel === 'stylesheet' ? target.href : '';
+          if (file.startsWith(`${window.location.origin}/assets/`)) recover();
+        }, true);
+        // A part of the site that is loaded later, for example the page itself.
+        window.addEventListener('vite:preloadError', () => { if (navigator.onLine) recover(); });
+        // After a reload: inside #root, where the site replaces it as soon as it starts.
+        window.showReloading = () => { if (reloads() > 0) showMessage(document.getElementById('root'), false); };
+        // Sometimes nothing fails, the files just never come. The running worker notices that by itself.
+        if (!isReady()) {
+          const watch = setInterval(() => {
+            const root = document.getElementById('root');
+            const isLoading = root && (!root.hasChildNodes() || root.querySelector('[data-loading-screen]'));
+            const lastFile = Math.max(0, ...performance.getEntriesByType('resource').map((file) => file.responseEnd));
+            if (isLoading && performance.now() - lastFile > 4000) recover();
+            if (recovering || performance.now() > 60000) clearInterval(watch);
+          }, 1000);
+        }
+        if (workers) window.addEventListener('load', () => startWorker().catch((error) => console.error('[Service Worker] Registration failed:', error)));
+      }
+    </script>
     <meta name="description" content="Официалният блог на ПГКНМА с новини, събития и важна информация от училищния живот." />
     <meta name="author" content="ПГКНМА" />
     <link rel="canonical" href="https://pgknma.space/" />
@@ -48,6 +135,8 @@
     <div id="root"></div>
 
 <script>
+  if (window.showReloading) window.showReloading();
+
   // Опресняване на favicon за избягване на кеширане
   const favicon = document.getElementById('favicon');
   if (favicon) {
@@ -57,17 +146,7 @@
 
     <script type="module" src="/src/main.tsx"></script>
     <script type="module">
-      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js?v=4', { updateViaCache: 'none' })
-            .then((reg) => {
-              console.log('[Service Worker] Registered successfully:', reg.scope);
-            })
-            .catch((err) => {
-              console.error('[Service Worker] Registration failed:', err);
-            });
-        });
-      } else if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+      if (import.meta.env.DEV && 'serviceWorker' in navigator) {
         // A production worker left on localhost can cache Vite assets and
         // intercept media requests. Remove it automatically in development.
         const unregisterWorkers = navigator.serviceWorker.getRegistrations()

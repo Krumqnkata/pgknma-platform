@@ -54,6 +54,7 @@ export default function AppLoadingScreen({ fullScreen = true }: AppLoadingScreen
 
   return (
     <div
+      data-loading-screen // index.html looks for it when files stop coming
       id={fullScreen ? "main-content" : undefined}
       tabIndex={fullScreen ? -1 : undefined}
       className={cn(

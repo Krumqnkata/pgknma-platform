@@ -140,6 +140,17 @@ auth за social crawler, докато private media не бива да изти
 При release с промени по static assets проверявай hard refresh/update behavior,
 особено video loop и service-worker cache.
 
+### Прекъсващи връзки (Cloudflare)
+
+От декември 2026 някои сървъри на Cloudflare късат HTTP/2 връзката на Chrome и Edge при второто ѝ
+използване и страницата оставаше бяла. Затова:
+
+- `public/sw.js` иска пак всеки прекъснат файл; коментари и гласове се пращат само веднъж;
+- скриптът в началото на `index.html` пуска service worker-а и презарежда, ако файловете не дойдат
+  (най-много 4 пъти в минута, после показва съобщение).
+
+При промяна на `sw.js` се вдига номерът и в `CACHE_NAME`, и в `WORKER` в `index.html`.
+
 ## External content/privacy
 
 Трети страни като Google OAuth, Turnstile, OpenStreetMap embed, social embeds

@@ -1,4 +1,5 @@
-const CACHE_NAME = "pgknma-cache-v4";
+// Change the number together with WORKER in index.html.
+const CACHE_NAME = "pgknma-cache-v5";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -33,6 +34,139 @@ const offlinePage = () => new Response(
   { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
 );
 
+/*
+ * Since December 2026 some Cloudflare servers close the HTTP/2 connection of Chrome and Edge when it
+ * is used a second time, together with everything still coming through it, or just stop answering.
+ * What is asked for at the same moment on a new connection does arrive. So once a request fails,
+ * files are loaded in rounds: a group together, then what failed or came meanwhile. On a healthy
+ * connection nothing waits.
+ */
+const RETRY_DELAYS = [0, 50, 200, 500, 1000];
+const MAX_TRIES = 8;
+const SILENCE = 3000; // no new data for so long means that nothing more will come; longer with each try
+const LONGEST_TURN = 5000;
+const CHECK_EVERY = 20_000;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let connectionDrops; // undefined until we know
+let checkedAt = 0;
+
+/** Use the connection twice. If it drops, the next request gets a new one. */
+const checkConnection = async () => {
+  checkedAt = Date.now();
+  try {
+    for (let use = 0; use < 2; use += 1) {
+      await loadOnce(new Request("/favicon.ico", { method: "HEAD", cache: "no-store" }));
+    }
+    connectionDrops = false;
+  } catch {
+    connectionDrops = true;
+  }
+};
+
+let turn = Promise.resolve();
+const inTurn = (task) => {
+  const result = turn.then(task);
+  turn = turn.then(() => Promise.race([result.catch(() => undefined), pause(LONGEST_TURN)]));
+  return result;
+};
+
+/** The answers that Django prepares can be slow; we doubt them only on a connection that drops. */
+const longestSilence = (request, tries) => {
+  if (/^\/(api|admin)\//.test(new URL(request.url).pathname)) return connectionDrops ? 4 * SILENCE * tries : 0;
+  return SILENCE * tries;
+};
+
+const loadOnce = async (request, tries = 1) => {
+  const silence = longestSilence(request, tries);
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  request.signal.addEventListener("abort", stop);
+
+  let timer;
+  const waitForData = () => {
+    clearTimeout(timer);
+    if (silence) timer = setTimeout(stop, silence);
+  };
+  waitForData();
+  try {
+    let stoppable = request;
+    try {
+      stoppable = new Request(request, { signal: controller.signal });
+    } catch {
+      // Older browsers do not allow it for opening a page; then we just cannot stop waiting.
+    }
+    const response = await fetch(stoppable);
+    // Read to the end: the connection can also close in the middle of a file.
+    if (response.body && !response.headers.has("Content-Disposition")) {
+      const reader = response.clone().body.getReader();
+      do waitForData(); while (!(await reader.read()).done);
+    }
+    return response;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+let waiting = [];
+let roundPlanned = false;
+let failedRounds = 0;
+
+const planRound = async (delay = 0) => {
+  if (roundPlanned) return;
+  roundPlanned = true;
+  await pause(delay);
+  await inTurn(async () => {
+    const round = waiting;
+    waiting = [];
+    roundPlanned = false;
+    const arrived = await Promise.all(round.map(async (file) => {
+      try {
+        file.resolve(await loadOnce(file.request, file.tries));
+        return true;
+      } catch (error) {
+        if (file.request.signal.aborted || file.tries === MAX_TRIES) file.reject(error);
+        else waiting.push({ ...file, tries: file.tries + 1 });
+        return false;
+      }
+    }));
+
+    failedRounds = arrived.includes(true) ? 0 : failedRounds + 1;
+    if (!navigator.onLine || failedRounds > RETRY_DELAYS.length) {
+      waiting.splice(0).forEach(({ reject }) => reject(new TypeError("Failed to fetch")));
+      failedRounds = 0;
+    } else if (!waiting.length && Date.now() - checkedAt > CHECK_EVERY) {
+      await checkConnection();
+    }
+  });
+  if (waiting.length) planRound(RETRY_DELAYS[Math.max(0, failedRounds - 1)]);
+};
+
+const load = async (request) => {
+  if (!connectionDrops) {
+    try {
+      return await loadOnce(request);
+    } catch (error) {
+      if (request.signal.aborted || !navigator.onLine) throw error;
+      connectionDrops = true;
+    }
+  }
+  return new Promise((resolve, reject) => {
+    waiting.push({ request, resolve, reject, tries: 1 });
+    planRound();
+  });
+};
+
+/** Comments and votes must not be sent twice, and a video is too long for a round. */
+const sendOnce = (request) => inTurn(async () => {
+  if (connectionDrops !== false) await checkConnection();
+  const response = await fetch(request);
+  if (response.body && request.method !== "GET") await response.clone().arrayBuffer();
+  return response;
+});
+
+const isPage = (response) => (response.headers.get("Content-Type") || "").includes("text/html");
+
 const cacheCompleteResponse = async (request, response) => {
   const cacheControl = response.headers.get("Cache-Control") || "";
   if (response.status !== 200 || cacheControl.includes("no-store")) return;
@@ -47,11 +181,9 @@ const cacheCompleteResponse = async (request, response) => {
 };
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  // A file that does not arrive must not stop the worker: the site needs it most on a bad connection.
+  const saved = STATIC_ASSETS.map(async (path) => cacheCompleteResponse(path, await load(new Request(path))));
+  event.waitUntil(Promise.race([Promise.allSettled(saved), pause(1000)]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -64,7 +196,7 @@ self.addEventListener("activate", (event) => {
 
 const networkFirstPublicApi = async (request) => {
   try {
-    const response = await fetch(request);
+    const response = await load(request);
     await cacheCompleteResponse(request, response);
     return response;
   } catch {
@@ -74,10 +206,13 @@ const networkFirstPublicApi = async (request) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
-
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (request.method !== "GET") {
+    if (connectionDrops !== false) event.respondWith(sendOnce(request));
+    return;
+  }
 
   // CacheStorage cannot store HTTP 206 responses. Media elements use Range
   // requests, so let the browser stream them directly from the web server.
@@ -85,7 +220,10 @@ self.addEventListener("fetch", (event) => {
     request.headers.has("range")
     || request.destination === "video"
     || request.destination === "audio"
-  ) return;
+  ) {
+    if (connectionDrops) event.respondWith(sendOnce(request));
+    return;
+  }
 
   if (url.pathname.startsWith("/api/")) {
     // Searches are not kept for offline use: every typed word would be one more copy.
@@ -95,16 +233,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       isPublicCacheable
         ? networkFirstPublicApi(request)
-        : fetch(request).catch(offlineJson)
+        : load(request).catch(offlineJson)
     );
     return;
   }
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      load(request)
         .then(async (response) => {
-          await cacheCompleteResponse("/index.html", response);
+          if (isPage(response)) await cacheCompleteResponse("/index.html", response);
           return response;
         })
         .catch(async () => (
@@ -116,11 +254,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Names in /assets/ change with the content, so a saved copy is never old.
+  const neverChanges = url.pathname.startsWith("/assets/");
   event.respondWith(
     caches.match(request).then((cached) => {
-      const fromNetwork = fetch(request)
+      if (cached && neverChanges) return cached;
+      const fromNetwork = load(request)
         .then(async (response) => {
-          await cacheCompleteResponse(request, response);
+          // A missing file is answered with the home page; that must not be saved as the file.
+          if (!(neverChanges && isPage(response))) await cacheCompleteResponse(request, response);
           return response;
         })
         .catch(() => cached || new Response("", { status: 503 }));
