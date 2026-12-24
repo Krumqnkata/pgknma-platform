@@ -1,17 +1,14 @@
 # ПГКНМА Блог — Django backend
 
-[![CI](https://github.com/Krumqnkata/pgknma-blog-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/Krumqnkata/pgknma-blog-backend/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Krumqnkata/pgknma-blog-backend/actions/workflows/codeql.yml/badge.svg)](https://github.com/Krumqnkata/pgknma-blog-backend/actions/workflows/codeql.yml)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](../LICENSE)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Django 6](https://img.shields.io/badge/Django-6-092E20?logo=django&logoColor=white)
 
-Това repository съдържа Django REST API, Django Unfold admin и оперативните
+Тази папка съдържа Django REST API, Django Unfold admin и оперативните
 скриптове за ПГКНМА Блог — дигиталната платформа на Професионална гимназия по
 компютърни науки и математически анализи „Проф. Минко Балкански“.
 
-React/Vite frontend-ът е в отделно repository:
-[Krumqnkata/PGKNMA-Blog](https://github.com/Krumqnkata/PGKNMA-Blog).
+React/Vite frontend-ът е в [../frontend](../frontend/README.md).
 
 ## Какво прави
 
@@ -75,7 +72,7 @@ request.
 
 ## Сигурност
 
-Ако откриеш уязвимост, не отваряй публичен issue — виж [SECURITY.md](SECURITY.md).
+Ако откриеш уязвимост, не отваряй публичен issue — виж [SECURITY.md](../SECURITY.md).
 
 ## Автори
 
@@ -88,7 +85,7 @@ request.
 ## Лиценз
 
 Кодът е © 2025–2026 Krumqnkata, ythef0 и lkbonev72 и е лицензиран под
-[GNU AGPL v3.0 или по-нова версия](LICENSE). Ако го ползваш или пуснеш като
+[GNU AGPL v3.0 или по-нова версия](../LICENSE). Ако го ползваш или пуснеш като
 сайт или API, трябва да запазиш авторството и да публикуваш промените си под
 същия лиценз.
 

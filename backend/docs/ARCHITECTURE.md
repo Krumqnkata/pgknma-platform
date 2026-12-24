@@ -20,7 +20,7 @@ Cloudflare ──► Apache :8443
                     (SQLite local)      protected chat       Turnstile / Push services
 ```
 
-Frontend repository: `../Frontend`. Backend repository: тази директория.
+Frontend: `frontend/`. Backend: `backend/`. Двете са в едно repository.
 Локалният Vite dev server е на `5173` и proxy-ва `/api`, `/files` и
 `/valentines` към Django на `8000`.
 

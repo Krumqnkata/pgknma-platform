@@ -88,7 +88,7 @@ PubChem и статистическия годишник на ООН. При н�
 
 Отговорът съдържа `id`, `puzzle_id`, `game`, `mode`, `status`, `revision`,
 `expires_at`, `reward_eligible`, `points_awarded`, `score`, `earned_today`,
-`daily_cap` и `state`. Типовете са в `Frontend/src/lib/games-api.ts`.
+`daily_cap` и `state`. Типовете са в `frontend/src/lib/games-api.ts`.
 Всички отговори са `private, no-store`; решенията не се включват в активна
 сесия. При изтекла сесия няма разкриване на решение или начисляване.
 

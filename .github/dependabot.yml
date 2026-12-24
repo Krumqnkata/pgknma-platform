@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directory: /frontend
     schedule:
       interval: weekly
       day: monday
@@ -9,6 +9,18 @@ updates:
     groups:
       radix-ui:
         patterns: ["@radix-ui/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      django:
+        patterns: ["django*", "djangorestframework*", "drf-*"]
       minor-and-patch:
         update-types: [minor, patch]
 

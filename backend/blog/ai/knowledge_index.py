@@ -5,7 +5,7 @@ Sources:
 - the database: articles, events, timetable, active poll, approved songs,
   changelog, terms of use, privacy policy, games, levels, point rules, badges;
 - the frontend: ``site-knowledge.json`` (FAQ, rules, contacts, team, page map…),
-  built by ``npm run build`` from ``Frontend/src/content``;
+  built by ``npm run build`` from ``frontend/src/content``;
 - ``knowledge.md``: a few core facts that are true regardless of the above.
 
 ``sync_knowledge()`` is idempotent and cheap: only new or changed chunks get a

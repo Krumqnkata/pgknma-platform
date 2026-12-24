@@ -8,7 +8,7 @@
 ### Backend
 
 ```bash
-cd "backend backup 27.07.2026/cms"
+cd backend
 python -m venv .venv
 # Windows
 .\.venv\Scripts\Activate.ps1
@@ -26,7 +26,7 @@ Local DEBUG default е SQLite, ако `DB_ENGINE` не е зададен. Produc
 ### Frontend
 
 ```bash
-cd Frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -47,20 +47,9 @@ Vite е на `http://127.0.0.1:5173`; `VITE_DEV_BACKEND_URL` по default е
 
 ## Стандартен release
 
-1. Направи MySQL backup и запиши текущия deployed revision.
-2. Pull/копирай backend и frontend source без `.env` replacement.
-3. В backend virtualenv: `pip install -r requirements.txt` само при dependency
-   change.
-4. `python manage.py migrate`.
-5. `python manage.py check`; при security/config review и
-   `python manage.py check --deploy` с production env.
-6. Build frontend: `npm ci`/`npm install`, `npm run typecheck`, `npm run lint`,
-   `npm run build`; deploy `Frontend/dist` към configured Apache DocumentRoot.
-7. Restart application service (Waitress/Gunicorn според server unit), после
-   `sudo apachectl configtest` и `sudo systemctl reload apache2` само при
-   Apache config change.
-8. Smoke test: home, login, API JSON, admin, protected file, push config,
-   calendar и one staff permission role.
+Сливането в `main` качва новата версия само: виж [../../deploy/README.md](../../deploy/README.md).
+Ръчният ред в [operations/DEPLOYMENT.md](operations/DEPLOYMENT.md) е за случаите, когато автоматичното
+качване не работи.
 
 Не прави `git reset --hard` върху server worktree и не копирай production
 secrets обратно в repository.

@@ -126,7 +126,7 @@ notification lifecycle.
 activity, preferences, leaderboard и reward selection endpoints. Разделът е
 в `MyProfilePage`/`GamificationProgress` и свързаните profile компоненти.
 При response change обнови едновременно `GamificationProfileResponseSerializer`
-и frontend types/functions в `Frontend/src/lib/api.tsx`.
+и frontend types/functions в `frontend/src/lib/api.tsx`.
 
 ## Regression checklist
 

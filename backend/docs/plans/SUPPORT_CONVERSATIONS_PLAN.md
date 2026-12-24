@@ -267,7 +267,7 @@ superuser. Admin има само бутон „Прекрати анонимен
 
 ### 8.1 Контактна форма
 
-Промени в `Frontend/src/components/ContactForm.tsx` и `src/lib/api.tsx`:
+Промени в `frontend/src/components/ContactForm.tsx` и `src/lib/api.tsx`:
 
 - при login се попълват профилни данни и се показва линк „Моите запитвания“;
 - при guest email полето става ясно означено като незадължително, ако ще се

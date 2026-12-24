@@ -30,7 +30,7 @@ Linux equivalent: `source .venv/bin/activate`, после `python manage.py ...`
 ## Frontend команди
 
 ```bash
-cd ../../Frontend
+cd ../frontend
 npm run typecheck
 npm run lint
 npm run test

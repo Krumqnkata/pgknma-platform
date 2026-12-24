@@ -429,7 +429,7 @@ python manage.py migrate
 sudo systemctl restart waitress.service
 ```
 
-След това качи новия frontend build от `Frontend/dist/` в
+След това качи новия frontend build от `frontend/dist/` в
 `/var/www/blog/dist/`. Първият вход след този deploy е задължителен отново,
 защото старите JWT токени нямат `session_id` и умишлено се отказват.
 
@@ -536,11 +536,11 @@ sudo install -d -o webmaster -g users /var/www/blog/cms/cms/files/profiles
 sudo systemctl restart waitress.service
 ```
 
-Изгради frontend-а от актуалния код и качи съдържанието на `Frontend/dist/`
+Изгради frontend-а от актуалния код и качи съдържанието на `frontend/dist/`
 в `/var/www/blog/dist/`:
 
 ```bash
-cd Frontend
+cd frontend
 npm ci
 npm run build
 ```

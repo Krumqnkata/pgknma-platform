@@ -7,7 +7,7 @@ Copyright © 2025–2026 Krumqnkata, ythef0, lkbonev72
 
 Изходният код в това repository е авторско произведение на хората по-горе и е
 лицензиран под **GNU Affero General Public License v3.0 или по-нова версия**
-(AGPL-3.0-or-later). Пълният текст е в [LICENSE](LICENSE).
+(AGPL-3.0-or-later). Пълният текст е в [LICENSE](../LICENSE).
 
 Накратко, всеки, който копира, променя или пуска този код (включително като
 уебсайт, API или онлайн услуга), трябва да:

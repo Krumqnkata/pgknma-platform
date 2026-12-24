@@ -203,7 +203,7 @@ if not 1 <= WEB_PUSH_REQUEST_TIMEOUT_SECONDS <= 60:
         "WEB_PUSH_REQUEST_TIMEOUT_SECONDS must be between 1 and 60."
     )
 _production_frontend_index = BASE_DIR.parent.parent / "dist" / "index.html"
-_local_frontend_index = BASE_DIR.parent.parent / "Frontend" / "dist" / "index.html"
+_local_frontend_index = BASE_DIR.parent / "frontend" / "dist" / "index.html"
 FRONTEND_INDEX_PATH = Path(os.getenv(
     "FRONTEND_INDEX_PATH",
     str(_local_frontend_index if DEBUG and _local_frontend_index.exists() else _production_frontend_index),

@@ -1,8 +1,6 @@
 # 🏫 ПГКНМА Дигитална Платформа - Фронтенд
 
-[![CI](https://github.com/Krumqnkata/PGKNMA-Blog/actions/workflows/ci.yml/badge.svg)](https://github.com/Krumqnkata/PGKNMA-Blog/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Krumqnkata/PGKNMA-Blog/actions/workflows/codeql.yml/badge.svg)](https://github.com/Krumqnkata/PGKNMA-Blog/actions/workflows/codeql.yml)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](../LICENSE)
 ![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
@@ -10,7 +8,7 @@
 ![Project Banner](public/logo-light.png#gh-light-mode-only)
 ![Project Banner](public/logo-dark.png#gh-dark-mode-only)
 
-> Backend (Django REST API + admin): [Krumqnkata/pgknma-blog-backend](https://github.com/Krumqnkata/pgknma-blog-backend)
+> Backend (Django REST API + admin): [../backend](../backend/README.md)
 
 ## 📝 Общ преглед
 
@@ -29,9 +27,8 @@
 - [UI, accessibility, SEO и PWA](docs/UI_ACCESSIBILITY_AND_PWA.md)
 - [Разработка, тестове и build](docs/DEVELOPMENT_AND_TESTING.md)
 
-Backend/API/deployment документацията е в отделния
-[backend repository](https://github.com/Krumqnkata/pgknma-blog-backend), в
-неговата папка `docs/`.
+Backend/API документацията е в [../backend/docs](../backend/docs/README.md), а качването на
+истинския сайт в [../deploy](../deploy/README.md).
 
 ---
 
@@ -147,7 +144,7 @@ Backend/API/deployment документацията е в отделния
 
 1. **Клониране**:
    ```bash
-   git clone https://github.com/Krumqnkata/PGKNMA-Blog.git
+   git clone https://github.com/Krumqnkata/pgknma-platform.git
    ```
 2. **Зависимости**:
    Препоръчително е използването на `bun` за по-бърза инсталация:
@@ -188,7 +185,7 @@ GitHub Actions при всеки push и pull request.
 - **JWT Authentication**: Сигурно управление на сесиите чрез токени.
 - **Content Sanitization**: Предотвратяване на XSS атаки при рендване на Markdown и коментари.
 
-Ако откриеш уязвимост, не отваряй публичен issue — виж [SECURITY.md](SECURITY.md).
+Ако откриеш уязвимост, не отваряй публичен issue — виж [SECURITY.md](../SECURITY.md).
 
 ---
 
@@ -204,7 +201,7 @@ GitHub Actions при всеки push и pull request.
 ## 📄 Лиценз
 
 Кодът е © 2025–2026 Krumqnkata, ythef0 и lkbonev72 и е лицензиран под
-[GNU AGPL v3.0 или по-нова версия](LICENSE). Ако го ползваш или пуснеш като
+[GNU AGPL v3.0 или по-нова версия](../LICENSE). Ако го ползваш или пуснеш като
 сайт, трябва да запазиш авторството и да публикуваш промените си под същия лиценз.
 
 Името, логата, снимките, видеата и документите на ПГКНМА са собственост на

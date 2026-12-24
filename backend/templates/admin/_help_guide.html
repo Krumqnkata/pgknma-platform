@@ -709,11 +709,11 @@ sudo systemctl status waitress.service --no-pager -l</code></pre>
                 </p>
 
                 <h3 class="mt-6 font-semibold text-font-important">Frontend build</h3>
-                <pre class="mt-2 overflow-x-auto rounded-lg bg-base-900 p-4 text-sm text-base-100"><code>cd /path/to/PGKNMA-Blog/Frontend
+                <pre class="mt-2 overflow-x-auto rounded-lg bg-base-900 p-4 text-sm text-base-100"><code>cd /path/to/pgknma-platform/frontend
 npm install
 npm run lint
 npm run build</code></pre>
-                <p class="mt-2">След успешен build качи съдържанието на <code>Frontend/dist/</code> в <code>/var/www/blog/dist/</code>.</p>
+                <p class="mt-2">След успешен build качи съдържанието на <code>frontend/dist/</code> в <code>/var/www/blog/dist/</code>.</p>
 
                 <h3 class="mt-6 font-semibold text-font-important">Apache при промяна на конфигурацията</h3>
                 <pre class="mt-2 overflow-x-auto rounded-lg bg-base-900 p-4 text-sm text-base-100"><code>sudo apachectl configtest
