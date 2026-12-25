@@ -34,7 +34,14 @@ sudo tee "$CONF" > /dev/null <<'APACHE'
     </Directory>
 </VirtualHost>
 APACHE
-sudo a2ensite -q pgknma.space > /dev/null; sudo a2dissite -q 000-default > /dev/null; sudo systemctl restart apache2
+sudo a2ensite -q pgknma.space > /dev/null; sudo a2dissite -q 000-default > /dev/null
+sudo apachectl configtest
+# Веднага след инсталирането услугата понякога още се стартира сама и първият опит пада.
+for try in 1 2 3; do
+  sudo systemctl restart apache2 && break
+  [ "$try" = 3 ] && { sudo journalctl -u apache2 --no-pager | tail -20; exit 1; }
+  sudo systemctl reset-failed apache2; sleep 3
+done
 
 cat > /tmp/django.py <<'PY'
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
