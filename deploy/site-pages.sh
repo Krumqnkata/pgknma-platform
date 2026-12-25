@@ -23,6 +23,8 @@ trap 'rm -f "$NEW"' EXIT
 awk -v begin="$BEGIN" -v end="$END" 'index($0, begin) { skip = 1 } !skip { print } index($0, end) { skip = 0 }' "$CONF" > "$NEW"
 if [ "${1:-}" != --off ]; then
   BLOCK=$(cat <<'APACHE'
+        # Без това Apache отговаря на „/“ със самия index.html, въпреки правилото по-долу.
+        DirectoryCheckHandler On
         RewriteRule ^$ http://127.0.0.1:8000/ [P,L]
         RewriteCond %{REQUEST_FILENAME} !-f
         RewriteCond %{REQUEST_FILENAME} !-d
@@ -62,6 +64,7 @@ works() {
   page / | grep -q 'id="root"' || return 1
   page /api/site-status/ | grep -q maintenance_mode || return 1
   page /index.html | grep -q 'id="root"' || return 1
+  [ "${1:-}" = --off ] || page / | grep -q 'property="og:url"' || return 1
   [ "${1:-}" = --off ] || page /news | grep -q 'property="og:url" content="[^"]*/news"' || return 1
 }
 works "${1:-}" || { sleep 5; works "${1:-}"; } || undo "Страниците не излязоха както трябва."

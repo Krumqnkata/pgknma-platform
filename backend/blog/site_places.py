@@ -13,7 +13,11 @@ SEARCH = 'https://nominatim.openstreetmap.org/search'
 
 
 class PlaceNotFound(Exception):
-    """The message is for the person."""
+    """`words` are for the person."""
+
+    def __init__(self, words):
+        super().__init__(words)
+        self.words = words
 
 
 def find_place(words):

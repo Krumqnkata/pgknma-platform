@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.utils import timezone
 
 DEFAULTS = json.loads(Path(__file__).with_name('site_content.json').read_text(encoding='utf-8'))
@@ -264,7 +265,6 @@ def page_fields(path):
 
 # ---------- Checking ----------
 
-_EMAIL = re.compile(r'[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+')
 _PHONE = re.compile(r'\+?[\d\s()/-]{5,30}')
 
 
@@ -276,6 +276,14 @@ def safe_link(value, *, files=False):
         return True
     parts = urlsplit(value)
     return parts.scheme == 'https' and bool(parts.hostname) and not re.search(r'[\s\\<>"]', value)
+
+
+def is_email(value):
+    try:
+        validate_email(value)
+    except ValidationError:
+        return False
+    return True
 
 
 def read_moment(value):
@@ -304,7 +312,7 @@ def _clean_text(field, value):
         raise ValidationError('Напиши страница от сайта (/news) или цял адрес, който започва с https://.')
     if kind == 'picture' and not safe_link(value, files=True):
         raise ValidationError('Избери снимка от библиотеката или адрес, който започва с https://.')
-    if kind == 'email' and not _EMAIL.fullmatch(value):
+    if kind == 'email' and not is_email(value):
         raise ValidationError('Това не прилича на имейл.')
     if kind == 'phone' and not _PHONE.fullmatch(value):
         raise ValidationError('Телефонът може да има само цифри, интервали и „+“.')

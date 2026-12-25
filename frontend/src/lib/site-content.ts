@@ -46,13 +46,15 @@ export type SiteChanges = Partial<Record<SiteDocument, Record<string, unknown>>>
 export type TextPath = (string | number)[];
 
 export const DEFAULT_CONTENT = file as unknown as SiteContent;
+export const SITE_DOCUMENTS = Object.keys(DEFAULT_CONTENT) as SiteDocument[];
 
 /** The file with the changes over it. A list is changed as a whole, the texts one by one. */
 export const mergeContent = (changes: SiteChanges, hidden: string[] = []): SiteContent => {
   const merged = { ...DEFAULT_CONTENT } as Record<SiteDocument, unknown>;
-  for (const [name, change] of Object.entries(changes) as [SiteDocument, Record<string, unknown>][]) {
-    const whole = DEFAULT_CONTENT[name] as Record<string, unknown> | undefined;
-    if (!whole) continue; // something from a newer version of the site
+  for (const name of SITE_DOCUMENTS) { // something from a newer version of the site is left out
+    const change = changes[name];
+    if (!change) continue;
+    const whole = DEFAULT_CONTENT[name] as Record<string, unknown>;
     merged[name] = name === "pages"
       ? Object.fromEntries(Object.entries(DEFAULT_CONTENT.pages).map(([path, page]) => [path, { ...page, ...(change[path] as object) }]))
       : { ...whole, ...change };

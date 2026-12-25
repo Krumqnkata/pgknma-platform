@@ -125,14 +125,14 @@ const wordsIn = (node: Node) => {
 
 const EMPTY_TAGS = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i;
 /** How many tags stay open after a piece of HTML. */
-const openAfter = (html: string) => [...html.replace(/<!--.*?-->/gs, "").matchAll(/<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi)]
-  .reduce((count, [, close, name, single]) => (single || EMPTY_TAGS.test(name) ? count : count + (close ? -1 : 1)), 0);
+const openAfter = (html: string) => [...html.matchAll(/<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi)]
+  .reduce((count, [, close, name, single]) => (!name || single || EMPTY_TAGS.test(name) ? count : count + (close ? -1 : 1)), 0);
 
 // ---------- Writing ----------
 
 const { marks } = defaultMarkdownSerializer;
 const LISTS = ["bulletList", "orderedList"];
-const inTitle = (text: string) => text.replace(/"/g, '\\"');
+const inTitle = (text: string) => text.replace(/[\\"]/g, "\\$&");
 const inLink = (address: string) => (/[\s()<>]/.test(address) ? `<${address.replace(/[<>\n]/g, encodeURIComponent)}>` : address);
 const inBrackets = (text: string) => text.replace(/[\\[\]]/g, "\\$&").replace(/\s+/g, " ");
 

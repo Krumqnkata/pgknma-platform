@@ -5,7 +5,7 @@ import { SiteContentContext } from "@/contexts/site-content-context";
 import { useSettings } from "@/hooks/use-settings";
 import { getSiteContent, type SiteContentChanges } from "@/lib/api";
 import { usePreviewMessage } from "@/lib/preview-frame";
-import { mergeContent, type SiteDocument } from "@/lib/site-content";
+import { mergeContent, SITE_DOCUMENTS } from "@/lib/site-content";
 
 const CACHE_KEY = "pgknma-site-content-v1";
 const NOTHING: SiteContentChanges = { version: "", changes: {} };
@@ -51,7 +51,8 @@ export const SiteContentProvider = ({ children }: { children: ReactNode }) => {
   }, [current]);
 
   const value = useMemo(() => ({
-    content: mergeContent(shown ? { ...current.changes, [shown.name as SiteDocument]: shown.data } : current.changes, current.hidden),
+    // Next to a form of the admin one of the documents is the one that is being written.
+    content: mergeContent(Object.fromEntries(SITE_DOCUMENTS.map((name) => [name, shown?.name === name ? shown.data : current.changes[name]])), current.hidden),
     refresh,
   }), [current, refresh, shown]);
 

@@ -13,6 +13,13 @@ export type PreviewMessage =
   | { kind: "post"; post: Record<string, unknown>; view: "article" | "card" }
   | { kind: "page"; page: Record<string, unknown> };
 
+/** What is being written is not checked by the server yet: an address that would run something is left out. */
+const withoutScripts = <T>(value: T): T => {
+  if (typeof value === "string") return (/^\s*(javascript|vbscript|data:text\/html)/i.test(value) ? "" : value) as T;
+  if (Array.isArray(value)) return value.map(withoutScripts) as T;
+  return value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, withoutScripts(inner)])) as T : value;
+};
+
 /** The last thing of this kind that the form has sent. Only the admin of the same site is listened to. */
 export const usePreviewMessage = <K extends PreviewMessage["kind"]>(kind: K) => {
   const [message, setMessage] = useState<Extract<PreviewMessage, { kind: K }> | null>(null);
@@ -21,7 +28,7 @@ export const usePreviewMessage = <K extends PreviewMessage["kind"]>(kind: K) => 
     if (!isPreviewFrame) return undefined;
     const receive = ({ origin, source, data }: MessageEvent) => {
       if (origin !== window.location.origin || source !== window.parent || data?.to !== NAME || data.kind !== kind) return;
-      setMessage(data as Extract<PreviewMessage, { kind: K }>);
+      setMessage(withoutScripts(data as Extract<PreviewMessage, { kind: K }>));
     };
     window.addEventListener("message", receive);
     window.parent.postMessage({ from: NAME, kind }, window.location.origin); // „I am ready for it“

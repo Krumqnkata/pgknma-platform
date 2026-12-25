@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import FormAnswer, SitePage
-from .site_content import _EMAIL, _PHONE, choice, long, moment, read_moment, rows, text, words
+from .site_content import _PHONE, choice, is_email, long, moment, read_moment, rows, text, words
 
 KINDS = {
     'short': 'Кратък отговор', 'long': 'Дълъг отговор', 'email': 'Имейл', 'phone': 'Телефон', 'choice': 'Избор на едно', 'many': 'Избор на няколко', 'yes': 'Отметка „да“',
@@ -104,7 +104,7 @@ def _read(question, value):
         return value
     if len(value) > LONGEST[kind]:
         raise ValidationError(f'Най-много {LONGEST[kind]} знака.')
-    if kind == 'email' and not _EMAIL.fullmatch(value):
+    if kind == 'email' and not is_email(value):
         raise ValidationError('Този имейл изглежда непълен. Провери за @.')
     if kind == 'phone' and not _PHONE.fullmatch(value):
         raise ValidationError('Телефонът може да има само цифри, интервали и „+“.')
@@ -112,7 +112,11 @@ def _read(question, value):
 
 
 class FormRefused(Exception):
-    """The whole form is refused; the message is for the person."""
+    """The whole form is refused; `words` are for the person."""
+
+    def __init__(self, words):
+        super().__init__(words)
+        self.words = words
 
 
 def send(page, key, given, user):

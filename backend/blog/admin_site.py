@@ -180,7 +180,7 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         try:
             return JsonResponse(find_place(_body(request).get('address', '')))
         except PlaceNotFound as exc:
-            return JsonResponse({'error': str(exc)}, status=400)
+            return JsonResponse({'error': exc.words}, status=400)
 
     def copy_view(self, request, pk):
         page = get_object_or_404(self.get_queryset(request), pk=pk)

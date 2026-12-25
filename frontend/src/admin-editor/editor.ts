@@ -191,7 +191,7 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
   }
   async function addVideo() {
     const found = await ask("Видео от линк", [
-      { name: "url", label: "Адрес на видеото", required: true, help: "От YouTube, Instagram, Facebook или TikTok. Отвори видеото и копирай адреса му.", check: (text) => (videoFrom(text) ? "" : /tiktok\.com/.test(text) ? "Отвори видеото в TikTok през браузъра и копирай дългия адрес, който има /video/ в него." : "Не познавам видео на този адрес. Подходящи са YouTube, Instagram, Facebook и TikTok.") },
+      { name: "url", label: "Адрес на видеото", required: true, help: "От YouTube, Instagram, Facebook или TikTok. Отвори видеото и копирай адреса му.", check: (text) => (videoFrom(text) ? "" : /^https?:\/\/([\w-]+\.)*tiktok\.com\//.test(text) ? "Отвори видеото в TikTok през браузъра и копирай дългия адрес, който има /video/ в него." : "Не познавам видео на този адрес. Подходящи са YouTube, Instagram, Facebook и TikTok.") },
       { name: "text", label: "Надпис под видеото, по избор", max: 120 },
     ], "Добави");
     if (found) put(editor.schema.nodes.video.create(found));

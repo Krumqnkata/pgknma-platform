@@ -125,7 +125,7 @@ export const PageForm = ({ form, path, preview = false }: { form: PageFormBlock;
               value={answers[question.key] ?? EMPTY[question.kind as keyof typeof EMPTY] ?? ""}
               problem={problems[question.key]}
               onChange={(value) => {
-                setAnswers((now) => ({ ...now, [question.key]: value }));
+                setAnswers((now) => Object.fromEntries(form.questions.map(({ key }) => [key, key === question.key ? value : now[key]])));
                 setProblems(({ [question.key]: _, ...rest }) => rest);
               }}
             />
