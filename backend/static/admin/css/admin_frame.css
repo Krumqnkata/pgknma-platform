@@ -830,3 +830,46 @@ html.dark .fr-account .is-out .material-symbols-outlined {
         font-size: 1.3rem;
     }
 }
+
+/* ---------- „Лесно“ and „Пълно“ ---------- */
+
+.fr-panel:has(.fr-mode) {
+    padding-bottom: 0;
+}
+
+.fr-mode {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 1rem -0.7rem 0;
+    padding: 0.7rem 1.3rem;
+    border-top: 1px solid var(--ux-border);
+    background: var(--ux-surface);
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.fr-mode > div {
+    display: flex;
+    padding: 0.2rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+}
+
+.fr-mode button {
+    min-height: 2.1rem;
+    padding-inline: 0.7rem;
+    border-radius: 0.6rem;
+    color: var(--ux-muted);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fr-mode button[aria-pressed="true"] {
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+}

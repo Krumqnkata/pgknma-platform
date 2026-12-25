@@ -11,6 +11,7 @@ from django.db.models import BooleanField
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.text import Truncator
 from django.core.exceptions import ValidationError
 from django.core.validators import (
     FileExtensionValidator,
@@ -871,6 +872,11 @@ class UserProfile(models.Model):
         blank=True,
         default='',
         verbose_name='За мен',
+    )
+    admin_full_menu = models.BooleanField(
+        default=False,
+        verbose_name='Пълно меню в админ панела',
+        help_text='Избира се от човека най-долу в менюто.',
     )
 
     class Meta:
@@ -1767,7 +1773,9 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Създадено на", help_text="Дата и час на създаване на известието.")
 
     def __str__(self):
-        return self.text
+        from .ai.summaries import markdown_to_text
+
+        return Truncator(' '.join(markdown_to_text(self.text).split())).chars(120)
 
     def save(self, *args, **kwargs):
         from .notification_retention import default_notification_expiry

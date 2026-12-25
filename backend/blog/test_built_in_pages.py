@@ -35,9 +35,13 @@ class Base(TestCase):
 class BuiltInPageTests(Base):
     def test_every_page_of_the_site_can_be_opened_from_the_list(self):
         page = self.client.get(reverse('admin:blog_sitepage_changelist'))
+        special = self.client.get(reverse('admin:blog_sitecontent_special'))
         for address in site_content.DEFAULTS['pages']:
             url = reverse('admin:blog_sitepage_built_in', args=(site_pages.built_in_slug(address),))
-            self.assertContains(page, f'href="{url}"', msg_prefix=address)
+            if address in ('/tv', '/easter-egg'):
+                self.assertContains(special, reverse('admin:blog_sitecontent_edit', args=({'/tv': 'tv', '/easter-egg': 'patron'}[address],)))
+            else:
+                self.assertContains(page, f'href="{url}"', msg_prefix=address)
             self.assertEqual(self.config(url)['built_in'], address)
         self.assertEqual(self.client.get(reverse('admin:blog_sitepage_built_in', args=('nyama',))).status_code, 404)
 
@@ -49,7 +53,8 @@ class BuiltInPageTests(Base):
         self.assertEqual(content['around'], ['/news'])
         page = self.client.get('/api/pages/news/').json()
         self.assertEqual((page['path'], [block['type'] for block in page['blocks']]), ('/news', ['text', 'itself', 'button']))
-        self.assertContains(self.client.get(reverse('admin:blog_sitepage_changelist')), 'Променена')
+        news = next(row for row in self.client.get(reverse('admin:blog_sitepage_changelist')).context['pages'] if row['path'] == '/news')
+        self.assertEqual((news['changed'], news['who'].username), (True, 'shef'))
         self.assertIn('роботиката', json.dumps(self.client.get('/api/search/', {'q': 'роботиката'}).json(), ensure_ascii=False))
 
     def test_the_version_changes_so_open_pages_take_the_blocks(self):

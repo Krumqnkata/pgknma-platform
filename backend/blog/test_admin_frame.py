@@ -205,7 +205,7 @@ class TidyScreensTests(TestCase):
 
     def test_one_page_is_lit(self):
         rules = reverse('admin:blog_assistantrule_changelist')
-        for url, title in ((rules, 'Правила на ИИ асистента'), (f'{rules}?review_status__exact=pending', 'Чернови на правила (ИИ)')):
+        for url, title in ((rules, 'Правила на ИИ асистента'), (f'{rules}?review_status__exact=pending', 'Чернови на правила')):
             lit = re.findall(r'aria-current="page">\s*<span[^>]*>[^<]*</span><span>([^<]+)</span>', self.client.get(url).content.decode())
             self.assertEqual(lit, [title])
 

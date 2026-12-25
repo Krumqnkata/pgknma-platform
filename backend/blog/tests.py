@@ -1239,8 +1239,12 @@ class PreservationAndCompatibilityTests(TestCase):
         self.assertNotIn('<script>', html)
         self.assertIn('&lt;script&gt;', html)
         self.assertNotIn('<a ', html)
-        self.assertIn('[x](javascript:alert(2))', html)
-        self.assertIn('<br>', html)
+        self.assertIn('  \n[x](javascript:alert(2))', html)
+
+    def test_notification_title_has_no_markdown(self):
+        notification = Notification(text='**Коледен календар**\n\n* от [сайта](/news)\n* всеки ден')
+
+        self.assertEqual(str(notification), 'Коледен календар от сайта всеки ден')
 
 
 class MaintenanceModeTests(TestCase):

@@ -100,6 +100,9 @@ class SettingsMenuTests(TestCase):
     def test_every_section_is_in_the_menu(self):
         self.client.force_login(User.objects.create_superuser('menu-admin', 'menu@example.com', 'x'))
         settings = SiteSettings.objects.first() or SiteSettings.objects.create()
-        page = self.client.get(reverse('admin:blog_sitesettings_change', args=(settings.pk,)))
+        url = reverse('admin:blog_sitesettings_change', args=(settings.pk,))
+        site, ai = self.client.get(url), self.client.get(f'{url}?part=ai')
         for name, _ in SiteSettingsAdmin.fieldsets:
-            self.assertContains(page, f'data-section="{name}"', count=1)
+            is_ai = name in SiteSettingsAdmin.AI_SECTIONS
+            self.assertContains(ai, f'data-section="{name}"', count=int(is_ai))
+            self.assertContains(site, f'data-section="{name}"', count=int(not is_ai))

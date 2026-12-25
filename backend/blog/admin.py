@@ -827,7 +827,7 @@ class UserProfileAdmin(PersonColumnMixin, ModelAdmin):
         'gamification_points',
         'leaderboard_opt_in',
     )
-    exclude = ('avatar',)
+    exclude = ('avatar', 'admin_full_menu')
     actions = ('reset_selected_avatars', 'adjust_points', 'award_selected_badge')
 
     def get_queryset(self, request):
@@ -2301,7 +2301,7 @@ class BellSongSuggestionAdmin(PersonColumnMixin, QuickStatusMixin, PendingFirstM
 @admin.register(Notification)
 class NotificationAdmin(ModelAdmin):
     list_display = (
-        'text',
+        'text_line',
         'recipient_display',
         'enabled',
         'important',
@@ -2331,6 +2331,10 @@ class NotificationAdmin(ModelAdmin):
     def save_model(self, request, obj, form, change):
         obj.category = GENERAL
         super().save_model(request, obj, form, change)
+
+    @admin.display(description='Текст на известието', ordering='text')
+    def text_line(self, obj):
+        return str(obj)
 
     @admin.display(description='Получател', ordering='user__username')
     def recipient_display(self, obj):
@@ -3576,7 +3580,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
             'description': (
                 'Всеки четвъртък ИИ подготвя 3 викторини за следващата седмица '
                 'и проверява верния отговор с втора заявка. Изберете една от '
-                'менюто „ИИ чернови за анкети“.'
+                '„ИИ → Чернови за анкети“.'
             ),
             'fields': (
                 'enable_ai_poll_drafts',
@@ -3627,6 +3631,9 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         }),
     )
 
+    # Shown in „ИИ → Настройки на ИИ“ (?part=ai) instead of here. It is one form with two doors.
+    AI_SECTIONS = ('Изкуствен интелект (ИИ)', 'ИИ асистент', 'ИИ чернови за седмичната анкета', 'ИИ чернови: автоматично публикуване')
+
     # The menu of the sections: icon, colour, and what is inside. In the order of the fieldsets.
     SECTIONS = (
         ('toggle_on', 0, 'Какво работи в сайта: песни, анкета, мемета, регистрации'),
@@ -3640,11 +3647,21 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         ('campaign', 1, 'За какво сайтът пише на екипа'),
     )
 
-    def sections_menu(self):
+    def sections_menu(self, is_ai):
         return [
             {'name': name, 'icon': icon, 'tone': tone, 'about': about}
             for (name, _), (icon, tone, about) in zip(self.fieldsets, self.SECTIONS, strict=True)
+            if (name in self.AI_SECTIONS) == is_ai
         ]
+
+    def response_change(self, request, obj):
+        """Back to the same half of the settings."""
+        super().response_change(request, obj)  # its messages
+        return redirect(self._address(obj, request))
+
+    @staticmethod
+    def _address(obj, request):
+        return reverse('admin:blog_sitesettings_change', args=(obj.pk,)) + ('?part=ai' if request.GET.get('part') == 'ai' else '')
 
     @admin.display(description='Последна проверка на МОН')
     def school_calendar_status(self, obj):
@@ -3673,7 +3690,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         updated = timezone.localtime(stats['updated']).strftime('%d.%m.%Y %H:%M') if stats['updated'] else '—'
         return (
             f"{stats['total']} части ({stats['embedded']} със семантично търсене, "
-            f"{stats['pages']} от „Текстове на сайта“ и „Страници“). Последна промяна: {updated}."
+            f"{stats['pages']} от раздел „Сайт“). Последна промяна: {updated}."
         )
 
     def get_urls(self):
@@ -3847,7 +3864,11 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         # The irreversible deletion lists live on their own page („Почистване“);
         # the settings page only links to it for people who may use it.
         context['can_cleanup'] = self._can_cleanup(request)
-        context['settings_sections'] = self.sections_menu()
+        is_ai = request.GET.get('part') == 'ai'
+        context['settings_sections'] = self.sections_menu(is_ai)
+        context['settings_part'] = 'ai' if is_ai else ''
+        if is_ai:
+            context['own_heading'] = context['title'] = 'Настройки на ИИ'
         return super().render_change_form(
             request,
             context,
@@ -3869,9 +3890,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
             if not super().has_add_permission(request):
                 raise PermissionDenied
             obj = SiteSettings.objects.create()
-        return redirect(
-            reverse('admin:blog_sitesettings_change', args=(obj.pk,))
-        )
+        return redirect(self._address(obj, request))
 
     def has_add_permission(self, request):
         return (
@@ -3890,6 +3909,9 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
 
 # One look for an empty cell everywhere („—“, as in the custom columns).
 admin.site.empty_value_display = '—'
+
+# The search finds the pages of the menu itself, with their names and icons (admin_search.py).
+admin.site._search_apps = lambda app_list, search_term: []
 
 
 # „Журнал на действията“: the django_admin_logs list, in Bulgarian and with

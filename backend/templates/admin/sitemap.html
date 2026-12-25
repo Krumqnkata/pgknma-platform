@@ -1,0 +1,70 @@
+{% extends "admin/base_site.html" %}
+{% load admin_people static %}
+{% comment %}What the search engines hear about (blog/admin_sitemap.py). The list itself is made by blog/sitemaps.py.{% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261226a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/sitemap.js' %}?v=20261226a" defer></script>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="se sm" id="sitemap-form">
+    {% csrf_token %}
+    <p class="se-lead"><span>Това е списъкът с адреси, който сайтът дава на Google. Прави се сам. Тук само казваш кое да не влиза: то се скрива и от търсенето в Google.</span></p>
+    {% if not can_change %}<p class="se-lead"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Можеш само да разглеждаш. Промените са за „Управление на сайта“.</p>{% endif %}
+    {% if not told_in_robots %}<p class="se-note"><span class="material-symbols-outlined" aria-hidden="true">warning</span><span>В <a href="{% url 'admin:blog_sitecontent_edit' 'robots' %}">robots.txt</a> липсва редът „Sitemap: {{ address }}“. По него търсачките намират списъка.</span></p>{% endif %}
+
+    <section class="sm-total"><strong>{{ total }}</strong><span>адреса{% if last %}<small>Последна промяна тук: {{ last.updated_at|date:"d.m.Y" }}{% if last.updated_by %}, {{ last.updated_by|full_name }}{% endif %}</small>{% endif %}</span>
+        <a class="se-button" href="/sitemap/" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span><span>Отвори файла</span></a></section>
+
+    <fieldset class="se-card" {% if not can_change %}disabled{% endif %}><legend>Влизат сами</legend>
+        <ul class="sm-rows">
+            {% for group in groups %}
+                <li><label class="se-switch"><span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">{{ group.icon }}</span></span>
+                    <span class="sm-name"><strong>{{ group.title }}</strong><small>{{ group.about }}</small></span><b>{{ group.count }}</b>
+                    <input type="checkbox" name="{{ group.name }}"{% if group.on %} checked{% endif %}></label></li>
+            {% endfor %}
+        </ul>
+    </fieldset>
+
+    <fieldset class="se-card" {% if not can_change %}disabled{% endif %}><legend>Страници</legend>
+        <ul class="sm-rows is-two">
+            {% for page in own_pages %}
+                <li data-group="own"><label class="se-switch"><span class="sm-name"><strong>{{ page.name }}</strong><small>{{ page.path }}</small></span>
+                    <input type="checkbox" name="own_page" value="{{ page.value }}"{% if page.on %} checked{% endif %}></label></li>
+            {% endfor %}
+            {% for page in pages %}
+                <li><label class="se-switch"><span class="sm-name"><strong>{{ page.name }}</strong><small>{{ page.path }}{% if page.off %} · спряна от сайта{% endif %}</small></span>
+                    <input type="checkbox" name="page" value="{{ page.value }}"{% if page.on %} checked{% endif %}{% if page.off %} disabled{% endif %}></label></li>
+            {% endfor %}
+        </ul>
+        <p class="se-help">Входът, регистрацията, профилът, екранът в училище и тайната страница никога не влизат.</p>
+    </fieldset>
+
+    <fieldset class="se-card" {% if not can_change %}disabled{% endif %}><legend>Спрени публикации</legend>
+        <p class="se-about">Остават на сайта, но Google не ги показва. Важи и за албума им.</p>
+        <ul class="sm-list" data-list="hidden_post">
+            {% for post in hidden_posts %}<li><input type="hidden" name="hidden_post" value="{{ post.pk }}"><span>{{ post.title }}</span><button type="button" class="se-icon" data-remove aria-label="Махни „{{ post.title }}“ от списъка" title="Махни"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></li>{% endfor %}
+        </ul>
+        {% if can_change %}<label class="se-field"><span class="se-label">Добави публикация</span>
+            <input type="text" list="sm-posts" id="sm-post" placeholder="Започни да пишеш заглавието" autocomplete="off"></label>
+            <datalist id="sm-posts">{% for pk, title in posts %}<option value="{{ title }}" data-id="{{ pk }}"></option>{% endfor %}</datalist>{% endif %}
+    </fieldset>
+
+    <fieldset class="se-card" {% if not can_change %}disabled{% endif %}><legend>Свои адреси</legend>
+        <p class="se-about">За нещо, което сайтът не добавя сам, например файл: /files/pravilnik.pdf</p>
+        <ul class="sm-list" data-list="extra">
+            {% for value in rules.extra %}<li><input type="text" name="extra" value="{{ value }}" maxlength="200" aria-label="Адрес"><button type="button" class="se-icon" data-remove aria-label="Махни адреса" title="Махни"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></li>{% endfor %}
+        </ul>
+        {% if problem %}<p class="se-problem">{{ problem }}</p>{% endif %}
+        {% if can_change %}<div class="se-buttons"><button type="button" class="se-button" data-add-address><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Добави адрес</span></button></div>{% endif %}
+    </fieldset>
+
+    {% if can_change %}<div class="se-bar"><p role="status">Google чете списъка сам, обикновено на няколко дни.</p><button class="se-save"><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Запази</span></button></div>{% endif %}
+</form>
+{% endblock %}

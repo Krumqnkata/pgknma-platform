@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{% static 'admin/css/text_editor.css' %}?v=20261225b">
     <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225d">
     <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225e">
-    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225c">
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261226a">
 {% endblock %}
 
 {% block extrahead %}
@@ -20,7 +20,7 @@
     <script src="{% static 'admin/js/text_editor.js' %}?v=20261225b" defer></script>
     {% if can_pick %}<script src="{% static 'admin/js/media_library.js' %}?v=20261225c" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>{% endif %}
     <script src="{% static 'admin/js/site_preview.js' %}?v=20261225a" defer></script>
-    <script src="{% static 'admin/js/site_editor.js' %}?v=20261225c" defer></script>
+    <script src="{% static 'admin/js/site_editor.js' %}?v=20261226a" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -33,10 +33,7 @@
         <datalist id="se-links">{% for address, name in links %}<option value="{{ address }}">{{ name }}</option>{% endfor %}</datalist>
         {% if about %}<p class="se-lead">{{ about }}. Промените излизат на сайта веднага щом запазиш.</p>{% endif %}
         {% if not config.can_change %}<p class="se-lead"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Можеш само да разглеждаш. Промените са за „Управление на сайта“.</p>{% endif %}
-        {% if config.built_in %}<p class="se-lead"><span>Страница на самия сайт, на адрес <a href="{{ config.built_in }}" target="_blank" rel="noopener">{{ config.built_in }}</a>. Промените излизат веднага щом запазиш.</span></p>{% endif %}
-        {% if config.whole_page %}
-            <p class="se-note"><span class="material-symbols-outlined" aria-hidden="true">web</span><span>Заглавието и твоите блокове около тази страница са в <a href="{{ config.whole_page }}">„Страници“</a>.</span></p>
-        {% endif %}
+        {% if config.built_in %}<p class="se-lead"><span>Всичко от тази страница е тук. Адресът ѝ е <a href="{{ config.built_in }}" target="_blank" rel="noopener">{{ config.built_in }}</a>. Промените излизат веднага щом запазиш.</span></p>{% endif %}
         {% if config.kind == 'page' and config.may_see_menus %}
             <p class="se-note" data-not-in-menu {% if not config.live or config.in_menu %}hidden{% endif %}><span class="material-symbols-outlined" aria-hidden="true">menu</span><span>Страницата е на сайта, но още не е в менюто. <a href="{{ config.menus_url }}">Добави я в „Менюта“</a>.</span></p>
         {% endif %}
@@ -49,7 +46,8 @@
             </div>
         {% endif %}
         <div class="se-bar">
-            {% if config.kind == 'page' and not config.built_in %}<label class="se-switch"><input type="checkbox" name="published"{% if config.data.published %} checked{% endif %}{% if not config.can_change %} disabled{% endif %}><span>На сайта</span></label>{% endif %}
+            {% if config.kind == 'page' and not config.built_in %}<label class="se-switch"><input type="checkbox" name="published"{% if config.data.published %} checked{% endif %}{% if not config.can_change %} disabled{% endif %}><span>На сайта</span></label>
+            {% elif config.switch %}<label class="se-switch"><input type="checkbox" name="published"{% if config.switch.on %} checked{% endif %}{% if not config.switch.may %} disabled{% endif %}><span>На сайта</span></label>{% endif %}
             <p role="status"></p>
             <button type="button" class="se-look" id="pp-open" aria-controls="site-preview" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">visibility</span><span>Преглед</span></button>
             <button type="button" class="se-save" data-save disabled><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Запази</span></button>

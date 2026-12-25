@@ -8,7 +8,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const box = document.getElementById("settings-sections");
     const form = box?.closest("form");
     const buttons = [...(box?.querySelectorAll("[data-section]") || [])];
-    const sections = [...(form?.querySelectorAll("fieldset.module") || [])]
+    const all = [...(form?.querySelectorAll("fieldset.module") || [])];
+    const sections = all
         .map((element) => ({
             element,
             name: element.querySelector("h2")?.textContent.replace(/\s+/g, " ").trim() || "",
@@ -19,6 +20,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sections.length < 2) {
         return;
     }
+    // The settings of the AI and the others are one form with two menus. What is not in this one is still
+    // sent with it, and is seen only when something in it is wrong.
+    all.filter((element) => !sections.some((section) => section.element === element) && element.querySelector("h2")).forEach((element) => {
+        element.hidden = !element.querySelector(".errorlist li, .errors");
+    });
     const KEY = "pgknma-settings-section";
     const input = box.querySelector("input");
     const empty = box.querySelector(".ss-empty");
@@ -97,5 +103,12 @@ document.addEventListener("DOMContentLoaded", () => {
     try { remembered = sessionStorage.getItem(KEY); } catch { /* not remembered */ }
     const wrong = sections.find((section) => section.hasErrors);
     const last = sections.find((section) => section.name === remembered);
-    open(wrong || last || sections[0], Boolean(wrong || last));
+    // From the search of the admin: /…/change/#id_video_max_mb
+    const asked = window.location.hash && document.getElementById(window.location.hash.slice(1))?.closest(".form-row");
+    const its = asked && sections.find((section) => section.rows.includes(asked));
+    open(wrong || its || last || sections[0], Boolean(wrong || its || last));
+    if (its && !wrong) {
+        asked.scrollIntoView({ block: "center" });
+        asked.classList.add("is-found");
+    }
 });

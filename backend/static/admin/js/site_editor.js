@@ -495,20 +495,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const LATIN = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht", ъ: "a", ь: "y", ю: "yu", я: "ya" };
     const toSlug = (text) => [...text.toLowerCase()].map((sign) => LATIN[sign] ?? sign).join("").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
 
+    /** What is only on this page: the questions of „Често задавани въпроси“, the parts of the home page. */
+    function drawDocument({ name, groups, data, defaults }) {
+        groups.forEach((group) => {
+            const alone = Object.keys(group.fields).length === 1;
+            form.append(card(group.title, group.about, ...Object.entries(group.fields).map(([key, schema]) => {
+                const field = draw(alone ? { ...schema, label: "" } : schema, data[key], { first: defaults[key] });
+                fields.set(`docs.${name}.${key}`, field);
+                return field.node;
+            })));
+        });
+    }
+    const documentsOf = () => Object.fromEntries((config.documents || []).map(({ name, groups }) => [
+        name, Object.fromEntries(groups.flatMap((group) => Object.keys(group.fields)).map((key) => [key, fields.get(`docs.${name}.${key}`).read()])),
+    ]));
+
     function drawBuiltIn() {
         const { data } = config;
         const simple = (key) => { const field = draw(config.fields[key], data[key], { first: config.defaults[key] }); fields.set(key, field); return field.node; };
         const shown = ["label", "title", "text"].filter((key) => key in config.fields);
         if (shown.length) form.append(card("Най-горе в страницата", "Това се чете в самата страница.", ...shown.map(simple)));
+        config.documents.forEach(drawDocument);
+        if (config.with_blocks) drawBlocks("Твои блокове", "Добави снимки, текст, форма или друго. Премести го над или под „Самата страница“.");
         form.append(card("В браузъра, в Google и при споделяне", "", ...["name", "description", "picture"].map(simple)));
         if (config.more.length) {
-            form.append(card("Останалото в тази страница", "Има си отделно място.", make("ul", "se-elsewhere", ...config.more.map(({ title, about, icon: sign, url }) => {
+            form.append(card("Още на тази страница", "Това има свое място в админа.", make("ul", "se-elsewhere", ...config.more.map(({ title, about, icon: sign, url }) => {
                 const link = make("a", "", icon(sign), make("span", "", make("strong", "", title), make("small", "", about)), icon("chevron_right"));
                 link.href = url;
                 return make("li", "", link);
             }))));
         }
-        if (config.with_blocks) drawBlocks("Твои блокове", "Добави снимки, текст, форма или друго. Премести го над или под „Самата страница“.");
     }
 
     function drawPage() {
@@ -590,7 +606,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const published = root.querySelector("[name=published]");
-    const readPage = () => ({ ...Object.fromEntries([...fields].map(([key, field]) => [key, field.read()])), ...(blocks && { blocks: blocks.read() }), ...(!builtIn && { published: published.checked }) });
+    const readPage = () => ({
+        ...Object.fromEntries([...fields].filter(([key]) => !key.startsWith("docs.")).map(([key, field]) => [key, field.read()])),
+        ...(blocks && { blocks: blocks.read() }), ...(published && { published: published.checked }), ...(builtIn && { docs: documentsOf() }),
+    });
 
     /** The page as the site gets it from the server. */
     function shownPage() {
@@ -695,11 +714,11 @@ document.addEventListener("DOMContentLoaded", () => {
         read: (kind) => {
             if (builtIn) {
                 if (kind === "around") return { page: shownPage() };
-                const { blocks: _, ...texts } = readPage();
-                return kind === "content" ? { name: "pages", data: { ...config.pages, [builtIn]: texts } } : null;
+                const { blocks: _, docs, published: __, ...texts } = readPage();
+                return kind === "content" ? { documents: { pages: { ...config.pages, [builtIn]: texts }, ...docs } } : null;
             }
             if (isPage) return kind === "page" ? { page: shownPage() } : null;
-            return kind === "content" ? { name: config.name, data: readContent() } : null;
+            return kind === "content" ? { documents: { [config.name]: readContent() } } : null;
         },
     });
     // The server gives robots.txt from here only after it has been set up for it once.
@@ -709,13 +728,22 @@ document.addEventListener("DOMContentLoaded", () => {
             form.before(make("p", "se-note", icon("warning"), make("span", "", "На сайта още стои старият файл. Сървърът се настройва веднъж с една команда, виж „robots.txt“ в ръководството.")));
         }).catch(() => {});
     }
+    // From the search of the admin: /…/faq/#docs.faq.questions
+    const asked = fields.get(decodeURIComponent(location.hash.slice(1)));
+    if (asked) {
+        asked.node.closest("details:not([open])")?.setAttribute("open", "");
+        const box = asked.node.closest(".se-card") || asked.node;
+        box.classList.add("is-found");
+        requestAnimationFrame(() => box.scrollIntoView({ block: "start" }));
+    }
     // The site scrolls to the text that is being changed.
     form.addEventListener("focusin", ({ target }) => {
         const [found] = [...fields].find(([, field]) => field.node.contains(target)) || [];
-        if (!found || isPage) return;
+        if (!found || (isPage && !builtIn)) return;
         const list = target.closest(".se-rows, .se-words");
         const row = list ? [...list.children].findIndex((item) => item.contains(target)) : -1;
-        const text = config.groups[0].path ? found.replace(/^\//, "").replace(/\.(\w+)$/, "/$1") : found; // „/news.title“ is a text of a page
-        preview.look([config.name, text, ...(row >= 0 ? [row] : [])].join("/"));
+        const [, own, inner] = /^docs\.(\w+)\.(\w+)$/.exec(found) || [];
+        const place = own ? [own, inner] : builtIn ? ["pages", builtIn.slice(1), found] : [config.name, found];
+        preview.look([...place, ...(row >= 0 ? [row] : [])].join("/"));
     });
 });

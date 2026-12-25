@@ -28,13 +28,10 @@ MANAGED = {
 }
 
 
-# Whose texts are changed in „Текстове на сайта“, for those who may change them.
-TEXT_OF = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron'}
-# Every document of „Текстове на сайта“ with words on this page.
-TEXTS_ON = {
-    **{path: (name,) for path, name in TEXT_OF.items()}, '/games': ('points', 'jokes'), '/weekly-poll': ('jokes',), '/bell-suggest': ('rules',),
-    '/meme-of-the-week': ('rules',), '/tv': ('tv',),
-}
+# The texts of one page: they are changed together with it.
+TEXT_OF = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron', '/tv': 'tv'}
+# Texts of other screens with words on this page.
+TEXTS_ON = {'/games': ('points', 'jokes'), '/weekly-poll': ('jokes',), '/bell-suggest': ('rules',), '/meme-of-the-week': ('rules',)}
 
 
 def _model_admin(app_label, model_name):
@@ -48,11 +45,11 @@ def _edit(request, path, post, page):
         return {'label': 'Редактирай', 'title': f'Редактирай „{post.title}“', 'url': reverse('admin:blog_posts_change', args=(post.pk,))}
     if page is not None:
         return {'label': 'Редактирай', 'title': f'Редактирай „{page.title}“', 'url': reverse('admin:blog_sitepage_change', args=(page.pk,))}
+    if path in DEFAULTS['pages'] and request.user.has_perm('blog.change_sitecontent') and request.user.has_perm('blog.change_sitepage'):
+        return {'label': 'Редактирай', 'title': 'Редактирай тази страница', 'url': reverse('admin:blog_sitepage_built_in', args=(built_in_slug(path),))}
     if path in TEXT_OF and request.user.has_perm('blog.change_sitecontent'):
         name = TEXT_OF[path]
         return {'label': 'Редактирай', 'title': f'Редактирай: {DOCUMENTS[name]["title"]}', 'url': reverse('admin:blog_sitecontent_edit', args=(name,))}
-    if path in DEFAULTS['pages'] and request.user.has_perm('blog.change_sitecontent') and request.user.has_perm('blog.change_sitepage'):
-        return {'label': 'Редактирай', 'title': 'Редактирай тази страница', 'url': reverse('admin:blog_sitepage_built_in', args=(built_in_slug(path),))}
     if path not in MANAGED:
         return None
     title, app_label, model_name = MANAGED[path]

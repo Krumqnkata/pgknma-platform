@@ -25,7 +25,7 @@ interface TeamBarLinks {
 const HIDDEN_KEY = "pgknma-team-bar-hidden";
 const wasHidden = () => { try { return localStorage.getItem(HIDDEN_KEY) === "1"; } catch { return false; } };
 
-const PLACE = "fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-1/2 z-40 -translate-x-1/2 print:hidden";
+const PLACE = "fixed bottom-[calc(var(--site-bottom-clearance)+1rem+var(--prompt-height,0px))] left-1/2 z-40 -translate-x-1/2 print:hidden";
 const PART = "flex min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[0.7rem] font-semibold leading-none text-white transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:min-h-11 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm";
 
 const Part = ({ href, icon: Icon, label, title }: { href: string; icon: LucideIcon; label: string; title: string }) => (

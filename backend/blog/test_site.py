@@ -111,9 +111,14 @@ class ContentTests(TestCase):
 
     def test_every_form_opens_and_only_the_management_may_change(self):
         for name in site_content.DOCUMENTS:
-            page = self.client.get(reverse('admin:blog_sitecontent_edit', args=(name,)))
+            if name in ('pages', 'off', 'sitemap'):  # they have screens of their own
+                continue
+            # The texts of one page open in the form of the page.
+            page = self.client.get(reverse('admin:blog_sitecontent_edit', args=(name,)), follow=True)
             self.assertContains(page, 'site-editor-config', msg_prefix=name)
-        self.assertContains(self.client.get(reverse('admin:blog_sitecontent_changelist')), 'Често задавани въпроси')
+            config = page.context['config']
+            self.assertIn(name, [config.get('name'), *(document['name'] for document in config.get('documents', ()))])
+        self.assertContains(self.client.get(reverse('admin:blog_sitecontent_changelist')), 'Съобщение най-горе')
         self.assertEqual(self.client.get('/admin/blog/sitecontent/nyama/').status_code, 404)
         self.assertEqual(self.client.get('/admin/blog/sitecontent/faq/edit/', follow=True).status_code, 404)
         self.client.force_login(person('editor', 'Редактори'))
@@ -374,7 +379,7 @@ class PencilTests(TestCase):
         self.client.force_authenticate(self.boss)
         bar = lambda path: self.client.get(reverse('team-bar'), {'path': path}).json()  # noqa: E731
         self.assertEqual(bar('/priem')['pencil'], {'content': True, 'page': True, 'post': False})
-        self.assertEqual(bar('/faq')['edit']['url'], reverse('admin:blog_sitecontent_edit', args=('faq',)))
+        self.assertEqual(bar('/faq')['edit']['url'], reverse('admin:blog_sitepage_built_in', args=('faq',)))
         self.client.force_authenticate(self.author)
         self.assertEqual(bar(f'/post/{self.post.pk}')['pencil'], {'content': False, 'page': False, 'post': True})
 

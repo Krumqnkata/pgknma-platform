@@ -1,25 +1,41 @@
-{% extends "admin/change_list.html" %}
-{% load static %}
-{% comment %}The pages made by the team, and under them the pages that the site has anyway.{% endcomment %}
+{% extends "admin/base_site.html" %}
+{% load admin_people static %}
+{% comment %}All pages in one list: the ones made by the team and the ones that the site has anyway.{% endcomment %}
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225c">
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261226a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/site_pages.js' %}?v=20261226a" defer></script>
 {% endblock %}
 
 {% block content %}
-    {{ block.super }}
-    <section class="se-texts se-built-in" aria-labelledby="built-in-title">
-        <h2 id="built-in-title">Страниците на самия сайт</h2>
-        <p class="se-lead">Смени заглавието и текста им, картинката при споделяне или добави свои блокове над и под тях.</p>
-        <ul>
-            {% for page in built_in %}
-                <li><a href="{% url 'admin:blog_sitepage_built_in' page.slug %}">
-                    <span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">{{ page.icon }}</span></span>
-                    <span><strong>{{ page.name }}</strong><small>{{ page.path }}</small>{% if page.changed %}<small class="se-when">Променена</small>{% endif %}</span>
-                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-                </a></li>
-            {% endfor %}
-        </ul>
-    </section>
+<div class="sp">
+    <p class="se-lead">Отвори страница, за да смениш всичко в нея: заглавието, текстовете, блоковете и картинката при споделяне.</p>
+    <div class="sp-bar">
+        <label class="sp-search"><span class="material-symbols-outlined" aria-hidden="true">search</span><span class="sr-only">Търсене в страниците</span>
+            <input type="search" placeholder="Име или адрес" autocomplete="off"></label>
+        <div class="sp-filters" role="group" aria-label="Кои страници">
+            <button type="button" data-show="" aria-pressed="true">Всички</button>
+            <button type="button" data-show="own" aria-pressed="false">Наши</button>
+            <button type="button" data-show="off" aria-pressed="false">Не се виждат</button>
+        </div>
+        {% if may_add %}<a class="se-button is-main" href="{% url 'admin:blog_sitepage_add' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Нова страница</span></a>{% endif %}
+    </div>
+    <ul class="sp-list">
+        {% for page in pages %}
+            <li data-own="{{ page.own|yesno:'1,' }}" data-off="{{ page.is_on|yesno:',1' }}"><a href="{{ page.url }}">
+                <span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">{{ page.icon }}</span></span>
+                <span class="sp-name"><strong>{{ page.name }}</strong><small>{{ page.path }}{% if page.own %} · наша{% endif %}</small></span>
+                <span class="sp-state">{{ page.state }}{% if page.hidden %}<small>не е в Google</small>{% endif %}</span>
+                <span class="sp-when">{% if page.when %}{{ page.when|date:"d.m.Y" }}{% if page.who %}<small>{{ page.who|full_name }}</small>{% endif %}{% elif page.changed %}<small>Променена</small>{% endif %}</span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </a></li>
+        {% endfor %}
+    </ul>
+    <p class="sp-none" role="status" hidden>Няма такава страница.</p>
+</div>
 {% endblock %}

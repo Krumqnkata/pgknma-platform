@@ -750,9 +750,9 @@ class NotificationSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_html_text(self, obj):
-        # Notifications are rendered as escaped plaintext. Only line breaks are
-        # converted, so Markdown cannot synthesize javascript: links.
-        return '<br>'.join(escape(obj.text).splitlines())
+        # Markdown with the HTML in it escaped. Two spaces at the end of a line are a line break;
+        # with <br> the next line would not start a list.
+        return '  \n'.join(escape(obj.text).splitlines())
 
     def get_is_gamification(self, obj) -> bool:
         return obj.category.startswith('gamification_')

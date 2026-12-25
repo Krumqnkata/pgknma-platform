@@ -73,5 +73,17 @@
                 </ul>
             {% else %}<p>Натисни звездичката горе, за да запазиш страница или списък с филтър.</p>{% endif %}
         </section>
+
+        {% if frame.has_rare %}
+            <form class="fr-mode" method="post" action="{% url 'admin-menu-mode' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <span id="fr-mode-name">Меню</span>
+                <div role="group" aria-labelledby="fr-mode-name">
+                    <button name="mode" value="easy" aria-pressed="{{ frame.is_full|yesno:'false,true' }}" title="Само нещата за всеки ден">Лесно</button>
+                    <button name="mode" value="full" aria-pressed="{{ frame.is_full|yesno:'true,false' }}" title="Всички страници">Пълно</button>
+                </div>
+            </form>
+        {% endif %}
     </div>
 </div>

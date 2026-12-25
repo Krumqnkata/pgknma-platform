@@ -30,7 +30,7 @@ export type JokeKind = keyof File["jokes"];
 type File = typeof file;
 type WithArt<T> = Omit<T, "art"> & { art: SiteArtName };
 
-export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "faq" | "team" | "tv" | "pages"> {
+export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "faq" | "team" | "tv" | "pages" | "off"> {
   notice: Omit<File["notice"], "tone"> & { tone: NoticeTone };
   home: Omit<File["home"], "sections" | "benefits" | "welcome_steps"> & {
     sections: { key: HomeSection; visible: boolean }[];
@@ -42,6 +42,8 @@ export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "f
   team: Omit<File["team"], "members"> & { members: TeamMember[] };
   tv: Omit<File["tv"], "sections"> & { sections: { key: TVSection; visible: boolean }[] };
   pages: Record<string, PageTexts>;
+  /** The pages that are switched off from „Страници“. */
+  off: { pages: string[] };
 }
 
 export type SiteDocument = keyof SiteContent;

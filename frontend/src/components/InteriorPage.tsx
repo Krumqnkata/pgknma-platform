@@ -72,7 +72,7 @@ export function InteriorPageHero({ eyebrow, title, description, art, actions, ch
 }
 
 interface PageHeroProps extends Pick<InteriorPageHeroProps, "art" | "actions" | "children"> {
-  /** The address of the page; its texts are in „Заглавия и споделяне“ in the admin. */
+  /** The address of the page; its texts are in „Страници“ in the admin. */
   path: string;
   colour?: string;
 }

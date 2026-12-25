@@ -8,7 +8,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import MaintenancePage from "./pages/MaintenancePage";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import { useSettings } from "@/hooks/use-settings";
-import FeatureDisabledPage from "./pages/FeatureDisabledPage";
 import ScrollToTop from "./components/ScrollToTop";
 import PwaInstallBanner from "@/components/PwaInstallBanner";
 import OfflineStatusToast from "@/components/OfflineStatusToast";
@@ -103,9 +102,9 @@ const AppContent = () => {
                   <Route path="/notification/:id" element={<NotificationTarget />} />
                   <Route path="/events" element={<SchoolCalendar />} />
                   <Route path="/program" element={<Program />} />
-                  <Route path="/bell-suggest" element={settingsData?.enable_bell_suggestions ? <BellSuggest /> : <FeatureDisabledPage />} />
-                  <Route path="/weekly-poll" element={settingsData?.enable_weekly_poll ? <WeeklyPoll /> : <FeatureDisabledPage />} />
-                  <Route path="/meme-of-the-week" element={settingsData?.enable_meme_of_the_week ? <MemeOfTheWeek /> : <FeatureDisabledPage />} />
+                  <Route path="/bell-suggest" element={<BellSuggest />} />
+                  <Route path="/weekly-poll" element={<WeeklyPoll />} />
+                  <Route path="/meme-of-the-week" element={<MemeOfTheWeek />} />
                   <Route path="/changelog" element={<Changelog />} />
                   <Route path="/profile" element={<ProtectedRoute><MyProfilePage /></ProtectedRoute>} />
                   <Route path="/users/:username" element={<PublicProfilePage />} />

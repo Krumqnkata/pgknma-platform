@@ -12,6 +12,17 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener); };
 };
 
+let watcher: ResizeObserver | undefined;
+
+/** The `ref` of such a window: the bar of the staff stands over it, not on it. */
+export const liftTeamBar = (node: HTMLElement | null) => {
+  const lift = (height: number) => document.documentElement.style.setProperty("--prompt-height", `${height}px`);
+  watcher?.disconnect();
+  if (!node) { lift(0); return; }
+  watcher = new ResizeObserver(() => lift(node.offsetHeight + 8));
+  watcher.observe(node);
+};
+
 export const setCookieWindowOpen = (open: boolean) => {
   if (cookiesOpen === open) return;
   cookiesOpen = open;
