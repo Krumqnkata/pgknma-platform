@@ -250,9 +250,9 @@ ADMIN_NAVIGATION = (
             ("Текущи сигнали", "valenitines", "message"),
             ("Потребители", "profile", "person"),
             ("Годишни кампании", "valentinecampaign", "calendar_month"),
+            ("Настройки", "settings", "settings"),
             ("Регистър на вписаните", "register", "privacy_tip", True),
             ("Архивирани сигнали", "archivedvalentine", "archive", True),
-            ("Настройки", "settings", "settings", True),
         )),
     },
     {
