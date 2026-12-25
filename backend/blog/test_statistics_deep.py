@@ -133,7 +133,7 @@ class GroupTests(TestCase):
         self.assertEqual(self.page('live').status_code, 200)
 
     def test_live(self):
-        views(5, days_ago=1, city='Stara Zagora')
+        views(5, days_ago=2, city='Stara Zagora')  # yesterday is not summed in the first hours after midnight
         keep_totals()
         views(2, city='Stara Zagora', path='/news')
         views(1, city='Radnevo', path='/faq')
