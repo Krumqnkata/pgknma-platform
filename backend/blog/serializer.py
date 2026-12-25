@@ -26,6 +26,7 @@ from rest_framework import status
 from .network import get_client_ip
 from .session_auth import issue_session_tokens
 from .site_roles import get_site_role
+from .visit_stats import counted_path
 from .notification_retention import notification_is_expired
 from .push_endpoints import UnsafePushEndpoint, validate_web_push_endpoint
 
@@ -868,6 +869,7 @@ class PageViewCreateSerializer(serializers.Serializer):
     entry = serializers.BooleanField(default=False)
     referrer = serializers.CharField(max_length=2000, allow_blank=True, default='')
     campaign = serializers.CharField(max_length=60, allow_blank=True, default='')
+    previous = serializers.CharField(max_length=255, allow_blank=True, default='')
 
     def validate_path(self, value):
         path = value.strip()
@@ -882,6 +884,8 @@ class PageProgressSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=120)
     seconds = serializers.IntegerField(min_value=0, max_value=86_400)
     read_percent = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
+    stage = serializers.IntegerField(min_value=0, max_value=2, default=0)
+    load_ms = serializers.IntegerField(min_value=0, max_value=600_000, required=False, allow_null=True)
 
 
 class SiteActionSerializer(serializers.Serializer):
@@ -889,7 +893,7 @@ class SiteActionSerializer(serializers.Serializer):
 
     kind = serializers.ChoiceField(choices=SiteAction.Kind.choices)
     post = serializers.IntegerField(min_value=1, required=False, allow_null=True)
-    detail = serializers.CharField(max_length=200, allow_blank=True, default='')
+    detail = serializers.CharField(max_length=500, allow_blank=True, default='')
     value = serializers.IntegerField(min_value=0, max_value=100, required=False, allow_null=True)
 
     def validate(self, data):
@@ -901,6 +905,12 @@ class SiteActionSerializer(serializers.Serializer):
             if '@' in detail or len(re.findall(r'\d', detail)) >= 6:
                 detail = ''
             detail = detail[:60]
+        elif kind == SiteAction.Kind.ERROR:
+            detail = ' '.join(data['detail'].split())[:160]
+        elif kind in (SiteAction.Kind.NOT_FOUND, SiteAction.Kind.BROKEN):
+            # Only an address of this site, without what comes after „?“ and without usernames.
+            path = data['detail'].split('?')[0].split('#')[0]
+            detail = (counted_path(path) or '')[:160] if path.startswith('/') and not path.startswith('//') else ''
         else:
             detail = ''
         return {**data, 'detail': detail}

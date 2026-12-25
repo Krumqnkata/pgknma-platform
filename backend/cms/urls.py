@@ -22,7 +22,9 @@ from valentine import views
 from blog.serializer import MyTokenObtainPairView
 from blog.session_auth import SessionTokenRefreshSerializer
 from blog.views import blocked_meme_media, hqs, post_page
+from blog.admin_account import set_password
 from blog.admin_auth import admin_google_login, admin_google_login_callback
+from blog.admin_shortcuts import shortcut_order, shortcut_remove, shortcut_save
 from blog.admin_chat import (
     team_chat_attachment,
     team_chat_attachment_thumbnail,
@@ -63,6 +65,10 @@ urlpatterns = [
         admin.site.admin_view(admin_help_page),
         name='admin-help',
     ),
+    path('admin/shortcuts/', admin.site.admin_view(shortcut_save), name='admin-shortcut-save'),
+    path('admin/shortcuts/order/', admin.site.admin_view(shortcut_order), name='admin-shortcut-order'),
+    path('admin/shortcuts/<int:pk>/remove/', admin.site.admin_view(shortcut_remove), name='admin-shortcut-remove'),
+    path('admin/set-password/', admin.site.admin_view(set_password), name='admin-set-password'),
     path(
         'admin/content-calendar/',
         admin.site.admin_view(content_calendar),

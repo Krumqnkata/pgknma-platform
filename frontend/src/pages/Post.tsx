@@ -59,6 +59,9 @@ const Post = () => {
     const post: PostType | null = postData ?? null;
     const { data: allPosts = [] } = usePosts();
     const error = !id ? 'Липсва идентификатор на публикацията.' : postError instanceof Error ? postError.message : null;
+    useEffect(() => {
+        if (postData === null) recordAction({ kind: 'not_found', detail: `/post/${id}` });
+    }, [postData, id]);
     const countedGallery = useRef<number | null>(null);
     const countGallery = (postId: number) => {
         if (countedGallery.current === postId) return; // once per visit, not once per picture

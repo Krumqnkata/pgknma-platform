@@ -9,7 +9,8 @@
 {% with add_opts=cl.opts|default:opts %}
 {% url add_opts|admin_urlname:"add" as add_url %}
 
-{% if add_url %}
+{# On the page for adding the button would only open the same empty form. #}
+{% if add_url and not add %}
     {% if cl.model_admin.show_add_link or adminform.model_admin.show_add_link %}
         {% with title=add_opts|admin_add_label %}
             <div class="flex flex-row items-center">

@@ -5,9 +5,10 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django import forms
 from django.forms.models import BaseInlineFormSet
-from django.http import Http404, HttpResponseNotAllowed
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.urls import path, reverse
 from django.utils.formats import date_format
+from django.utils.dateparse import parse_datetime
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -27,12 +28,13 @@ from .forms import (
     SongSuggestionSelectionForm,
     ScheduleCsvImportForm,
     UserDigitalRewardAdminForm,
+    QuickPostForm,
     post_version,
 )
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.decorators import action as unfold_action
 from unfold.enums import ActionVariant
-from django.contrib.auth.models import User, Group
+from django.contrib.auth.models import Group, Permission, User
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from unfold.forms import UserChangeForm, UserCreationForm
@@ -43,8 +45,10 @@ from django.template.response import TemplateResponse
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from io import StringIO
+from types import SimpleNamespace
 import csv
 from .session_auth import revoke_login_session
+from .admin_navigation import build_admin_navigation
 from .admin_people import PersonColumnMixin, ago, avatar, date_tile, full_name, person, tile, user_avatar
 from .admin_statistics import StatisticsAdminMixin
 from .avatars import reset_profile_avatar
@@ -52,8 +56,10 @@ from .gamification.services import award_badge, change_points, evaluate_badge_fo
 from .games import admin as games_admin  # noqa: F401
 from . import admin_header_logos  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
+from .admin_library import visible_posts
 from .admin_videos import PostVideoUploadMixin, save_field as save_video_field
-from .admin_roles import ADMIN_ROLE_BY_NAME
+from .admin_permissions import PermissionTableWidget, RoleCardsWidget
+from .admin_roles import ADMIN_ROLE_BY_NAME, role_difference
 from .notification_categories import GENERAL
 
 try:
@@ -700,24 +706,73 @@ class ScheduleImportAdmin(ModelAdmin):
 # 2. Регистрираме Group наново, но с Unfold класа
 @admin.register(Group)
 class GroupAdmin(BaseGroupAdmin, ModelAdmin):
-    list_display = ('name', 'role_description', 'permission_count', 'member_count')
+    list_display = ('role', 'permission_count', 'member_count')
+    list_display_links = ('role',)
     search_fields = ('name',)
-    filter_horizontal = ("permissions",)
+    filter_horizontal = ()
+    actions_detail = ('reset_role',)
     fieldsets = (
-        (None, {"fields": ("name",)}),
-        ("Права", {
+        (None, {"fields": ("name", "standard_state")}),
+        ("Какво може", {
+            "description": "Отбележи какво да вижда, добавя, променя и изтрива тази роля. Подредбата е като в менюто.",
             "fields": ("permissions",),
             "classes": ["permissions-box"],
         }),
     )
+    readonly_fields = ('standard_state',)
+
+    def formfield_for_manytomany(self, db_field, request=None, **kwargs):
+        if db_field.name == 'permissions':
+            kwargs['widget'] = PermissionTableWidget
+            return db_field.formfield(**{**kwargs, 'label': '', 'help_text': '', 'required': False})
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+    @admin.display(description='Роля', ordering='name')
+    def role(self, obj):
+        known = ADMIN_ROLE_BY_NAME.get(obj.name)
+        return format_html(
+            '<span class="ux-person">{}<span><b>{}</b><small>{}</small></span></span>', tile('admin_panel_settings', obj.pk % 6), obj.name,
+            known.description if known else 'Роля, направена от вас.',
+        )
+
+    @admin.display(description='Спрямо стандарта')
+    def standard_state(self, obj):
+        difference = role_difference(obj) if obj and obj.pk else None
+        if difference is None:
+            return 'Това е ваша роля и няма стандартни права.'
+        missing, extra = difference
+        if not missing and not extra:
+            return 'Точно стандартните права.'
+        parts = [f'липсват {len(missing)}' if missing else '', f'добавени са {len(extra)}' if extra else '']
+        return f'Променена на ръка: {" и ".join(part for part in parts if part)}. „Върни стандартните права“ горе я връща.'
+
+    @unfold_action(description='Върни стандартните права', icon='restart_alt', permissions=['reset_role'])
+    def reset_role(self, request, object_id):
+        group = get_object_or_404(Group, pk=object_id)
+        role = ADMIN_ROLE_BY_NAME.get(group.name)
+        if role is None:
+            self.message_user(request, 'Тази роля е направена от вас и няма стандартни права.', messages.WARNING)
+        elif request.method == 'POST':
+            group.permissions.set([
+                permission for permission in Permission.objects.select_related('content_type')
+                if f'{permission.content_type.app_label}.{permission.codename}' in role.permissions
+            ])
+            self.log_change(request, group, 'Върнати стандартни права.')
+            self.message_user(request, f'„{group.name}“ пак има стандартните права.', messages.SUCCESS)
+        else:
+            missing, extra = role_difference(group)
+            names = {f'{item.content_type.app_label}.{item.codename}': str(item.name) for item in Permission.objects.select_related('content_type')}
+            return TemplateResponse(request, 'admin/role_reset.html', {
+                **self.admin_site.each_context(request), 'title': 'Стандартни права', 'content_title': f'Стандартни права: {group.name}',
+                'group': group, 'missing': [names.get(name, name) for name in missing], 'extra': [names.get(name, name) for name in extra],
+            })
+        return redirect('admin:auth_group_change', object_id)
+
+    def has_reset_role_permission(self, request, object_id=None):
+        return self.has_change_permission(request)
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related('permissions', 'user_set')
-
-    @admin.display(description='Предназначение')
-    def role_description(self, obj):
-        role = ADMIN_ROLE_BY_NAME.get(obj.name)
-        return role.description if role else 'Персонализирана роля'
 
     @admin.display(description='Права')
     def permission_count(self, obj):
@@ -908,6 +963,8 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     form = UserChangeForm
     add_form = UserCreationForm
     list_display = ('person', 'email', 'assigned_roles', 'is_staff', 'last_seen', 'joined')
+    filter_horizontal = ()
+    readonly_fields = ('effective_access',)
     ordering = ('-last_login',)  # По подразбиране — последно логвалите се първи
     list_filter = ('is_staff', 'is_superuser', 'is_active', 'groups', 'last_login')
     search_fields = ('username', 'first_name', 'last_name', 'email', 'groups__name')
@@ -948,19 +1005,22 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
         if names:
             return format_html_join(' ', '{}', ((status_badge(name, 'info'),) for name in names))
         # A superuser needs no role: it can do everything anyway.
-        return status_badge('Пълен достъп', 'ok') if obj.is_superuser else status_badge('Без роля', 'muted')
+        if obj.is_superuser:
+            return status_badge('Пълен достъп', 'ok')
+        return status_badge('Достъп без роля', 'warn') if obj.is_staff else status_badge('Без роля', 'muted')
 
     # Editing an existing user (superusers only). Roles come from „Групи“;
     # the 295 single permissions are rarely needed, so they are folded away.
     change_fieldsets = (
         ('Вход', {'fields': ('username', 'password')}),
         ('Лична информация', {'fields': ('first_name', 'last_name', 'email')}),
-        ('Роля и достъп', {
-            'description': (
-                'Изберете роля от „Групи“ — тя дава нужните права. '
-                '„Достъп до админ панела“ позволява влизане тук; „Пълен достъп“ дава всички права.'
-            ),
-            'fields': ('is_active', 'is_staff', 'is_superuser', 'groups'),
+        ('Роли', {
+            'description': 'Ролята решава какво вижда човекът в менюто и какво може да прави. С избрана роля достъпът до админа се включва сам.',
+            'fields': ('groups', 'effective_access'),
+        }),
+        ('Достъп', {
+            'description': 'Без роля човек с достъп вижда само началото, ръководството и екипния чат. „Пълен достъп“ дава всичко, без роли.',
+            'fields': ('is_staff', 'is_superuser', 'is_active'),
         }),
         ('Отделни права (рядко нужни)', {
             'classes': ('collapse',),
@@ -969,6 +1029,37 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
         }),
         ('Дати', {'fields': ('last_login', 'date_joined')}),
     )
+
+    def formfield_for_manytomany(self, db_field, request=None, **kwargs):
+        widget = {'groups': RoleCardsWidget, 'user_permissions': PermissionTableWidget}.get(db_field.name)
+        if widget:
+            return db_field.formfield(**{**kwargs, 'widget': widget, 'help_text': '', 'required': False})
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+    @admin.display(description='Какво вижда сега')
+    def effective_access(self, obj):
+        if obj is None or not obj.pk:
+            return '—'
+        if not obj.is_active or not obj.is_staff:
+            return 'Нищо: няма достъп до админа.'
+        if obj.is_superuser:
+            return 'Всичко.'
+        titles = [item['title'] for section in build_admin_navigation(SimpleNamespace(user=obj, GET={}, path='/admin/')) for item in section['items']]
+        return ', '.join(titles)
+
+    def save_related(self, request, form, formsets, change):
+        """The role gives the access: with a role nobody stays outside because of a forgotten switch."""
+        super().save_related(request, form, formsets, change)
+        user = form.instance
+        roles = user.groups.exists()
+        if roles and not user.is_staff:
+            user.is_staff = True
+            user.save(update_fields=['is_staff'])
+            self.message_user(request, f'{full_name(user)} вече има достъп до админа, защото има роля.', messages.INFO)
+        elif user.is_staff and not roles and not user.is_superuser and not user.user_permissions.exists():
+            self.message_user(
+                request, f'{full_name(user)} няма роля и вижда само екипния чат и ръководството. Ако не трябва да влиза, махнете и достъпа.', messages.WARNING,
+            )
 
     def get_fieldsets(self, request, obj=None):
         if not request.user.is_superuser and obj is not None:
@@ -1138,6 +1229,38 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
 
     actions_detail = ('make_copy', 'open_statistics')
 
+    # ---------- „Бърза промяна“: title, date and categories right in the list ----------
+
+    def get_list_display(self, request):
+        @admin.display(description='Бърза промяна')
+        def quick(obj):
+            if not self.has_change_permission(request, obj):
+                return ''
+            return format_html(
+                '<button type="button" class="pl-quick" data-quick="{}" aria-label="Бърза промяна: {}">'
+                '<span class="material-symbols-outlined" aria-hidden="true">bolt</span>Бързо</button>',
+                reverse('admin:blog_posts_quick', args=(obj.pk,)), obj.title,
+            )
+
+        columns = list(super().get_list_display(request))
+        columns.insert(columns.index('title') + 1, quick)
+        return columns
+
+    def quick_view(self, request, pk):
+        post = get_object_or_404(self.get_queryset(request), pk=pk)
+        if not self.has_change_permission(request, post):
+            raise PermissionDenied
+        form = QuickPostForm(request.POST or None, instance=post)
+        if request.method == 'POST' and form.is_valid():
+            if form.has_changed():
+                form.save()
+                self.log_change(request, post, self.construct_change_message(request, form, []))
+                self.message_user(request, f'„{post.title}“ е променена.', messages.SUCCESS)
+            return HttpResponse(status=204)
+        return TemplateResponse(request, 'admin/blog/posts/quick.html', {
+            'form': form, 'post': post, 'version': post_version(pk),
+        }, status=400 if form.errors else 200)
+
     @unfold_action(description='Анализ', icon='monitoring', permissions=['open_statistics'])
     def open_statistics(self, request, object_id):
         return redirect('admin:blog_pageview_post', object_id)
@@ -1165,6 +1288,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
         view = self.admin_site.admin_view
         return [
             path('bin/', view(self.bin_view), name='blog_posts_bin'),
+            path('<int:pk>/quick/', view(self.quick_view), name='blog_posts_quick'),
             path('bin/<int:pk>/restore/', view(require_POST(self.bin_restore)), name='blog_posts_bin_restore'),
             path('bin/<int:pk>/delete/', view(require_POST(self.bin_delete)), name='blog_posts_bin_delete'),
         ] + super().get_urls()
@@ -1463,16 +1587,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
                 filter=models.Q(page_views__created_at__gte=timezone.now() - timedelta(days=30)),
             ),
         )
-        user = request.user
-        if user.is_superuser:
-            return qs
-        if user.has_perm('blog.can_view_all_pnp_posts'):
-            return qs
-        if user.has_perm('blog.can_view_all_posts'):
-            return qs.filter(published=True)
-        if user.has_perm('blog.view_only_posts'):
-            return qs.filter(author=user)
-        return qs.filter(author=user, published=True)
+        return visible_posts(request.user, qs)
 
     def has_change_permission(self, request, obj=None):
         if not super().has_change_permission(request, obj):
@@ -2372,7 +2487,7 @@ class ContactSubmissionAdmin(ModelAdmin):
 
 @admin.register(TermsOfService)
 class TermsOfServiceAdmin(ModelAdmin):
-    list_display = ('user', 'content_preview', 'date')
+    list_display = ('__str__', 'version', 'user')
     list_filter = ('date',)
     search_fields = ('user__username', 'content')
 
@@ -2386,18 +2501,18 @@ class TermsOfServiceAdmin(ModelAdmin):
             obj.user = request.user
         super().save_model(request, obj, form, change)
 
-    def content_preview(self, obj):
-        if obj.content:
-            return format_html("{}", Truncator(obj.content).chars(150))
-        return None
-    content_preview.short_description = 'Преглед'
+    @admin.display(description='Версия')
+    def version(self, obj):
+        """From the line „**Версия:** …“ at the top of the text."""
+        found = re.search(r'\*\*Версия:\*\*\s*([^<\n]+)', obj.content)
+        return found.group(1).strip() if found else None
 
     def has_delete_permission(self, request, obj=None):
         return False
 
 @admin.register(PrivacyPolicy)
 class PrivacyPolicyAdmin(ModelAdmin):
-    list_display = ('user', 'content_preview', 'date')
+    list_display = ('__str__', 'version', 'user')
     list_filter = ('date',)
     search_fields = ('user__username', 'content')
 
@@ -2411,11 +2526,11 @@ class PrivacyPolicyAdmin(ModelAdmin):
             obj.user = request.user
         super().save_model(request, obj, form, change)
 
-    def content_preview(self, obj):
-        if obj.content:
-            return format_html("{}", Truncator(obj.content).chars(150))
-        return None
-    content_preview.short_description = 'Преглед'
+    @admin.display(description='Версия')
+    def version(self, obj):
+        """From the line „**Версия:** …“ at the top of the text."""
+        found = re.search(r'\*\*Версия:\*\*\s*([^<\n]+)', obj.content)
+        return found.group(1).strip() if found else None
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -2570,7 +2685,7 @@ class PostImageAdmin(CardsListMixin, ModelAdmin):
             (obj.thumbnail_image or obj.image).url, f'Отвори снимка {obj.pk}', obj.focus_x, obj.focus_y,
         )
 
-    @admin.display(description='Преглед')
+    @admin.display(description='Как се изрязва')
     def image_preview(self, obj):
         if obj.image:
             return format_html(
@@ -2639,9 +2754,9 @@ class MemeOfWeekAdmin(CardsListMixin, PersonColumnMixin, QuickStatusMixin, Pendi
     list_filter = ('status', 'week_start', 'created_at', AICheckListFilter)
     search_fields = ('title', 'user__username')
     readonly_fields = (
-        'user', 'created_at', 'image', 'image_preview', 'votes', 'title', 'week_start',
+        'user', 'created_at', 'image_preview', 'votes', 'title', 'week_start',
     )
-    exclude = ('voted_by',)
+    exclude = ('voted_by', 'image')
 
     @admin.display(description='Меме')
     def cover(self, obj):
@@ -3103,16 +3218,42 @@ class UserBadgeAdmin(PersonColumnMixin, ModelAdmin):
         return False
 
 
+def action_name(action):
+    """„Валиден коментар“ for „comment“, also when its points were taken back."""
+    known = action.removesuffix('_reversed')
+    name = dict(GamificationPointRule.ACTION_CHOICES).get(known, known)
+    return f'Върнати точки: {name}' if known != action else name
+
+
+class ActionFilter(admin.SimpleListFilter):
+    title = 'Действие'
+    parameter_name = 'action'
+
+    def lookups(self, request, model_admin):
+        used = model_admin.model._default_manager.order_by('action').values_list('action', flat=True).distinct()
+        return [(action, action_name(action)) for action in used]
+
+    def queryset(self, request, queryset):
+        return queryset.filter(action=self.value()) if self.value() else queryset
+
+
+class ActionNameMixin:
+    @admin.display(description='Действие', ordering='action')
+    def action_name(self, obj):
+        return action_name(obj.action)
+
+
 @admin.register(PointTransaction)
-class PointTransactionAdmin(PersonColumnMixin, ModelAdmin):
+class PointTransactionAdmin(ActionNameMixin, PersonColumnMixin, ModelAdmin):
     list_select_related = ('user__userprofile',)
     list_display = (
-        'person', 'points', 'balance_after', 'action', 'source', 'created_at',
+        'person', 'points', 'balance_after', 'action_name', 'source', 'created_at',
     )
-    list_filter = ('source', 'action', 'created_at')
+    list_filter = ('source', ActionFilter, 'created_at')
     search_fields = ('user__username', 'description', 'idempotency_key')
+    exclude = ('action',)
     readonly_fields = (
-        'user', 'action', 'points', 'balance_after', 'description', 'source',
+        'user', 'action_name', 'points', 'balance_after', 'description', 'source',
         'reference_type', 'reference_id', 'idempotency_key', 'created_by',
         'reversal_of', 'metadata', 'created_at',
     )
@@ -3159,10 +3300,15 @@ class UserMissionProgressAdmin(PersonColumnMixin, ModelAdmin):
     )
     list_filter = ('mission', 'completed_at', 'rewarded_at')
     search_fields = ('user__username', 'mission__title')
-    readonly_fields = (
-        'user', 'mission', 'progress', 'completed_at', 'rewarded_at',
-        'updated_at',
-    )
+    fields = ('user', 'mission', 'goals', 'completed_at', 'rewarded_at', 'updated_at')
+    readonly_fields = fields
+
+    @admin.display(description='Прогрес')
+    def goals(self, obj):
+        return format_html_join('', '<p>{}: {} от {}</p>', [
+            (goal.get('label') or action_name(goal.get('action', '')), (obj.progress or {}).get(goal.get('key', goal.get('action')), 0), goal.get('target', 1))
+            for goal in obj.mission.requirements or []
+        ]) or None
 
     def has_add_permission(self, request):
         return False
@@ -3175,12 +3321,13 @@ class UserMissionProgressAdmin(PersonColumnMixin, ModelAdmin):
 
 
 @admin.register(MissionActivity)
-class MissionActivityAdmin(PersonColumnMixin, ModelAdmin):
+class MissionActivityAdmin(ActionNameMixin, PersonColumnMixin, ModelAdmin):
     list_select_related = ('user__userprofile', 'mission')
-    list_display = ('person', 'mission', 'action', 'reference_id', 'created_at')
-    list_filter = ('mission', 'action', 'created_at')
+    list_display = ('person', 'mission', 'action_name', 'reference_id', 'created_at')
+    list_filter = ('mission', ActionFilter, 'created_at')
     search_fields = ('user__username', 'reference_id')
-    readonly_fields = ('user', 'mission', 'action', 'reference_id', 'created_at')
+    fields = ('user', 'mission', 'action_name', 'reference_id', 'created_at')
+    readonly_fields = fields
 
     def has_add_permission(self, request):
         return False
@@ -3236,10 +3383,17 @@ class UserDigitalRewardAdmin(PersonColumnMixin, ModelAdmin):
 
 @admin.register(Cookie.ConsentRecord)
 class ConsentRecordAdmin(ModelAdmin):
-    list_display = ('user_display', 'ip_address', 'network_operator', 'network_asn_display', 'consent_status', 'timestamp', 'policy_version')
+    list_display = ('user_display', 'ip_address', 'network_operator', 'network_asn_display', 'consent_status', 'timestamp', 'policy')
     list_filter = ('consent_status', 'policy_version')
     search_fields = ('ip_address', 'network_operator', 'user__username')
-    readonly_fields = ('user', 'ip_address', 'network_operator', 'network_asn', 'consent_status', 'timestamp', 'policy_version')
+    fields = ('user', 'ip_address', 'network_operator', 'network_asn', 'consent_status', 'timestamp', 'policy')
+    readonly_fields = fields
+
+    @admin.display(description='Политика от', ordering='policy_version')
+    def policy(self, obj):
+        # The site sends the moment the policy was published; older records have „v1.0“.
+        moment = parse_datetime(obj.policy_version)
+        return f'{timezone.localtime(moment):%d.%m.%Y %H:%M}' if moment else obj.policy_version
 
     def has_add_permission(self, request):
         return False # Records are created via API, not admin
@@ -3359,6 +3513,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
                 'team_chat_notify_polls',
                 'team_chat_notify_pending_digest',
                 'team_chat_notify_weekly_stats',
+                'team_chat_notify_site_alerts',
                 'team_chat_notify_ai_flags',
                 'team_chat_notify_contact',
                 'team_chat_notify_ai_drafts',

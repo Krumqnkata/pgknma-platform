@@ -196,7 +196,7 @@
             } else if (item.saved) {
                 removed.push(item.id);
                 say("Видеото ще се изтрие, когато запишете публикацията.");
-            } else {
+            } else if (!item.library) {
                 post(options.statusUrl.replace(/status\/$/, `${item.id}/cancel/`)).catch(() => {});
             }
             items = items.filter((other) => other !== item);
@@ -327,6 +327,17 @@
             adder.classList.remove("ux-videos-over");
         }));
         adder.addEventListener("drop", (event) => add(Array.from(event.dataTransfer?.files || [])));
+
+        // „Вземи от библиотеката“ (media_library.js): videos that are already on the server.
+        root.addEventListener("library:videos", ({ detail }) => {
+            detail.filter((video) => !items.some((item) => item.id === video.id)).forEach((video) => {
+                if (items.length < maxCount) items.push({ id: video.id, title: video.title, library: true });
+                else say(`В една публикация може да има най-много ${maxCount} видеа.`);
+            });
+            save();
+            render();
+            poll();
+        });
 
         form.addEventListener("submit", (event) => {
             if (!uploading()) return;

@@ -102,7 +102,7 @@ class HeaderLogoAdmin(ModelAdmin):
     @admin.display(description='Лого')
     def thumbnail(self, obj):
         if not obj.image:
-            return format_html('<span style="color:#9ca3af">{}</span>', 'няма')
+            return 'няма'
         return format_html(
             '<span style="display:inline-flex;padding:4px;border-radius:8px;background:hsl(174 72% 35%)">'
             '<img src="{}" alt="" width="32" height="32" loading="lazy" style="object-fit:contain"></span>',

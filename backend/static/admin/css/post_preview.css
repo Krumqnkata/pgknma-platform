@@ -100,7 +100,7 @@ html.dark .pp-stage[data-view="phone"] {
 
     .model-posts #content-main > .pp {
         position: sticky;
-        top: 1rem;
+        top: calc(var(--fr-top-height) + 1rem);
         grid-column: 2;
         grid-row: 1 / span 9;
     }
@@ -160,5 +160,10 @@ html.dark .pp-stage[data-view="phone"] {
         color: #fff;
         font-weight: 700;
         cursor: pointer;
+    }
+
+    /* At the end of the page the buttons for saving are there. */
+    .pp-open.is-away {
+        visibility: hidden;
     }
 }

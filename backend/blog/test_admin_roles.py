@@ -250,8 +250,11 @@ class AdminNavigationPermissionTests(TestCase):
                 "Геймификация",
                 "Геймификация: история",
                 "Валентинки",
-                "Сайт и дневници",
+                "Медия",
+                "Училище",
+                "Сайт",
                 "Документи и лични данни",
+                "Поддръжка",
                 "Потребители и достъп",
             }.issubset(sections)
         )
@@ -651,10 +654,10 @@ class AuthorObjectScopeTests(TestCase):
         )
         request.user.groups.add(Group.objects.get(name="Модератори"))
 
-        self.assertIn(
-            "image",
-            admin.site._registry[MemeOfWeek].get_readonly_fields(request),
-        )
+        # The picture itself is only shown („image_preview“), there is no field to change it.
+        fields = admin.site._registry[MemeOfWeek].get_form(request).base_fields
+        self.assertNotIn("image", fields)
+        self.assertIn("status", fields)
 
     def test_existing_digital_reward_assignment_keeps_its_identity(self):
         manager = User.objects.create_user(

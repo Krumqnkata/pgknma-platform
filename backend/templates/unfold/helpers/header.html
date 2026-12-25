@@ -1,0 +1,47 @@
+{% load admin_frame unfold %}
+{% comment %}
+    The top of every page, instead of Unfold's unfold/helpers/header.html (django-unfold 0.102):
+    a thin bar with the way back, the search and the star, and below it the name of the page
+    with its buttons.
+{% endcomment %}
+{% if not is_popup and is_nav_sidebar_enabled %}
+{% admin_frame as frame %}
+<div class="fr-top">
+    <div id="header-inner">
+        <button type="button" class="fr-toggle" x-on:click="sidebarToggle()" aria-label="Покажи или скрий менюто" title="Меню"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
+        <nav class="fr-crumbs" aria-label="Къде съм">
+            {% for area in frame.areas %}{% if area.active %}
+                <span>{{ area.title }}</span>
+                {% for item in area.items %}{% if item.active and frame.inside %}<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span><a href="{{ frame.back }}">{{ item.title }}</a>{% endif %}{% endfor %}
+            {% endif %}{% endfor %}
+        </nav>
+        <button type="button" class="fr-search" x-on:click="$dispatch('opencommand')"><span class="material-symbols-outlined" aria-hidden="true">search</span><span>Търси или направи…</span><kbd>Ctrl K</kbd></button>
+        <div class="fr-tools ml-auto">
+            {% if frame.link %}
+                <div class="fr-star" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
+                    <button type="button" class="fr-round{% if frame.current %} is-on{% endif %}" x-on:click="open = !open; if (open) $nextTick(() => $refs.name?.select())" x-bind:aria-expanded="open" title="{% if frame.current %}В любими{% else %}Добави в любими{% endif %}" aria-label="{% if frame.current %}В любими{% else %}Добави в любими{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
+                    <div class="fr-menu" x-show="open" x-cloak x-transition.opacity>
+                        <form method="post" action="{% url 'admin-shortcut-save' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="link" value="{{ frame.link }}">
+                            <label for="fr-star-name">{% if frame.is_view %}Запази този изглед като{% else %}Добави в любими като{% endif %}</label>
+                            <input id="fr-star-name" x-ref="name" name="title" value="{{ frame.title }}" maxlength="80" required autocomplete="off">
+                            <button type="submit">{% if frame.current %}Запази името{% else %}Добави{% endif %}</button>
+                        </form>
+                        {% if frame.current %}
+                            <form method="post" action="{% url 'admin-shortcut-remove' frame.current.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ frame.link }}"><button type="submit" class="is-remove">Махни от любими</button></form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+            {% include "unfold/helpers/userlinks.html" %}
+        </div>
+    </div>
+</div>
+{% if frame.heading %}
+    <div class="fr-head">
+        <h1>{{ frame.heading }}{% if cl and cl.full_result_count != cl.result_count %} <small>{{ cl.result_count }} от <a href="?">{{ cl.full_result_count }}</a></small>{% endif %}</h1>
+        <div class="fr-actions">{% action_list %}{{ nav_global_side }}</div>
+    </div>
+{% endif %}
+{% endif %}

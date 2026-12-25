@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+{% comment %} Instead of Unfold's page with a list of everything in the database (django-unfold 0.102). {% endcomment %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} delete-confirmation{% endblock %}
+
+{% block content %}
+    {% url opts|admin_urlname:"change" object.pk|admin_urlquote as back %}
+    {% include "admin/_delete.html" %}
+{% endblock %}

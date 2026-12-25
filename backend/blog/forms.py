@@ -11,6 +11,7 @@ import csv
 from io import StringIO
 from django.urls import reverse
 from django.utils import timezone
+from django.templatetags.static import static
 from django.utils.html import format_html
 
 from .models import (
@@ -224,11 +225,12 @@ class MissionRequirementsWidget(forms.Textarea):
             default_attrs.update(attrs)
         super().__init__(default_attrs)
 
-    class Media:
-        css = {
-            'all': ('blog/admin/mission_requirements.css',),
-        }
-        js = ('blog/admin/mission_requirements.js',)
+    @property
+    def media(self):
+        # The numbers change with the files, so browsers do not keep the old ones.
+        return super().media + forms.Media(
+            css={'all': (f'{static("blog/admin/mission_requirements.css")}?v=20261225c',)}, js=('blog/admin/mission_requirements.js',),
+        )
 
 
 class MissionRequirementsField(forms.JSONField):
@@ -558,6 +560,58 @@ class GalleryDetailsField(forms.CharField):
         }
 
 
+def with_general_category(categories):
+    """The chosen categories and the one every post is in. Refuses more than the site shows."""
+    from blog.models import Category, GENERAL_CATEGORY_SLUG, MAX_POST_CATEGORIES
+
+    if len(categories) > MAX_POST_CATEGORIES:
+        raise ValidationError({'categories': f'Могат да бъдат избрани най-много {MAX_POST_CATEGORIES} категории.'})
+    general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).first()
+    if general is None or general in categories:
+        return categories
+    if len(categories) == MAX_POST_CATEGORIES:
+        raise ValidationError({'categories': (
+            f'Всяка публикация е и в „{general.full_name}“, затова изберете най-много '
+            f'{MAX_POST_CATEGORIES - 1} други категории.'
+        )})
+    return list(categories) + [general]
+
+
+class QuickPostForm(forms.ModelForm):
+    """„Бърза промяна“ in the list of posts: what is changed most often, without opening the post."""
+
+    published_at = forms.DateTimeField(
+        required=False, label='Дата и час', input_formats=('%Y-%m-%dT%H:%M', '%Y-%m-%dT%H:%M:%S'),
+        widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+        help_text='Бъдеща дата: публикацията излиза тогава. Празно: излиза веднага.',
+    )
+
+    class Meta:
+        model = Posts
+        fields = ('title', 'published_at', 'categories')
+        widgets = {'categories': forms.CheckboxSelectMultiple, 'title': forms.Textarea(attrs={'rows': 2})}
+        help_texts = {'title': '', 'categories': ''}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The field shows no seconds; without this every save would count as a new date.
+        if self.initial.get('published_at'):
+            self.initial['published_at'] = self.initial['published_at'].replace(second=0, microsecond=0)
+
+    def clean_published_at(self):
+        old = self.instance.published_at
+        new = self.cleaned_data['published_at']
+        return old if old and new == old.replace(second=0, microsecond=0) else new
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('categories') is not None:
+            cleaned['categories'] = with_general_category(cleaned['categories'])
+        if self.data.get('version') != post_version(self.instance.pk):
+            raise ValidationError('Някой промени публикацията междувременно. Затвори прозореца и опитай пак.')
+        return cleaned
+
+
 class PostAdminForm(forms.ModelForm):
     gallery_details = GalleryDetailsField(required=False)
     gallery_images = MultipleImageField(
@@ -591,21 +645,8 @@ class PostAdminForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         categories = cleaned.get('categories')
-        from blog.models import Category, GENERAL_CATEGORY_SLUG, MAX_POST_CATEGORIES
-
         if categories is not None:
-            if len(categories) > MAX_POST_CATEGORIES:
-                raise ValidationError(
-                    {'categories': f'Могат да бъдат избрани най-много {MAX_POST_CATEGORIES} категории.'}
-                )
-            general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).first()
-            if general and general not in categories:
-                if len(categories) == MAX_POST_CATEGORIES:
-                    raise ValidationError({'categories': (
-                        f'Всяка публикация е и в „{general.full_name}“, затова изберете най-много '
-                        f'{MAX_POST_CATEGORIES - 1} други категории.'
-                    )})
-                cleaned['categories'] = list(categories) + [general]
+            cleaned['categories'] = with_general_category(categories)
 
         if 'ai_summary' in cleaned and 'ai_summary' not in self.changed_data:
             # The AI may have written a newer summary while the form was open.

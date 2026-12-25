@@ -1,0 +1,3 @@
+<nav class="st-periods" aria-label="Период">
+    {% for name, link, chosen in period_links %}<a href="{{ link }}"{% if chosen %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>

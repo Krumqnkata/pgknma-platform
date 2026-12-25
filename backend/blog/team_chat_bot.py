@@ -24,6 +24,7 @@ WEEKLY_STATS = 'team_chat_notify_weekly_stats'
 AI_FLAGS = 'team_chat_notify_ai_flags'
 CONTACT = 'team_chat_notify_contact'
 AI_DRAFTS = 'team_chat_notify_ai_drafts'
+SITE_ALERTS = 'team_chat_notify_site_alerts'
 
 
 def _enabled(switch):
@@ -228,12 +229,13 @@ def daily_pending_digest(now=None):
     return post(text, switch=PENDING_DIGEST)
 
 
-def _already_posted_prefix(prefix):
+def _already_posted_prefix(prefix, since=None):
     from .models import TeamChatMessage
 
-    return TeamChatMessage.objects.filter(
+    messages = TeamChatMessage.objects.filter(
         author__isnull=True,
         author_name=BOT_NAME,
         discussion__isnull=True,
         text__startswith=prefix,
-    ).exists()
+    )
+    return (messages.filter(created_at__gte=since) if since else messages).exists()

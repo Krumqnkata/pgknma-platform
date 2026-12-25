@@ -1,0 +1,34 @@
+{% extends "admin/statistics/base.html" %}
+
+{% block content %}
+<div class="st st-ask">
+    <form method="post" class="st-card st-question">
+        {% csrf_token %}
+        <label for="st-q">Попитай с думи</label>
+        <div>
+            <input id="st-q" name="question" type="text" value="{{ question }}" maxlength="{{ longest }}" required autocomplete="off" placeholder="Например: Кой ден беше най-силен този месец?"{% if not answer %} autofocus{% endif %}>
+            <button type="submit"><span class="material-symbols-outlined" aria-hidden="true">arrow_upward</span><span>Питай</span></button>
+        </div>
+        <p class="st-wait" role="status" hidden>Търся отговора в числата…</p>
+    </form>
+
+    {% if problem %}<p class="st-card st-problem" role="alert"><span class="material-symbols-outlined" aria-hidden="true">info</span>{{ problem }}</p>{% endif %}
+
+    {% if answer %}
+        <section class="st-card st-answer" aria-labelledby="st-answer">
+            <h2 id="st-answer">{{ answer.text }}</h2>
+            <p class="st-hint">{{ answer.title }} · {{ answer.when }}{% for item in answer.filters %} · {{ item }}{% endfor %}</p>
+            <ol class="st-bars">
+                {% for row in answer.rows %}<li><span class="st-bar-name">{{ row.name }}</span><span class="st-bar-value"><b>{{ row.value }}</b></span>{% if row.width %}<span class="st-bar" aria-hidden="true"><i style="width: {{ row.width }}%"></i></span>{% endif %}</li>{% endfor %}
+            </ol>
+        </section>
+    {% endif %}
+
+    <section aria-labelledby="st-examples">
+        <h2 id="st-examples">{% if answer %}Попитай още{% else %}Не знаеш какво да питаш?{% endif %}</h2>
+        <div class="st-examples">{% for example in examples %}<button type="button" data-ask="{{ example }}">{{ example }}</button>{% endfor %}</div>
+    </section>
+
+    <p class="st-note"><span class="material-symbols-outlined" aria-hidden="true">verified</span>ИИ само разбира въпроса. Числата ги брои сайтът, затова са същите като в „Статистика“.</p>
+</div>
+{% endblock %}

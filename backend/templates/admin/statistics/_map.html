@@ -1,0 +1,13 @@
+{% load l10n %}
+<figure class="st-map">
+    <svg viewBox="0 0 {{ map.size.0 }} {{ map.size.1 }}" role="img" aria-label="Карта на България с градовете, от които идват хората. Числата са в списъка.">
+        <polygon points="{{ map.outline }}"/>
+        {% for dot in map.dots %}
+            <g data-city="{{ dot.key }}">
+                <circle class="st-wave" cx="{{ dot.x|unlocalize }}" cy="{{ dot.y|unlocalize }}" r="{{ dot.r|unlocalize }}"/>
+                <circle cx="{{ dot.x|unlocalize }}" cy="{{ dot.y|unlocalize }}" r="{{ dot.r|unlocalize }}"><title>{{ dot.name }}: {{ dot.value }}</title></circle>
+                {% if dot.named %}<text x="{{ dot.x|unlocalize }}" y="{{ dot.y|unlocalize }}" dy="{{ dot.r|unlocalize }}">{{ dot.name }}</text>{% endif %}
+            </g>
+        {% endfor %}
+    </svg>
+</figure>

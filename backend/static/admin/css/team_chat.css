@@ -7,14 +7,14 @@
 .team-chat-frame {
     container-type: inline-size;
     max-width: 78rem;
-    margin: 0 auto;
+    margin: 1rem auto 0;
     color: var(--ux-text);
 }
 
 .team-chat-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    height: calc(100dvh - 6.1rem);
+    height: calc(100dvh - 5.7rem); /* the top bar and 1rem above and below */
     min-height: 24rem;
     overflow: hidden;
     border: 1px solid var(--ux-border);
@@ -86,7 +86,7 @@
     .team-chat-shell,
     .team-chat-shell.is-list {
         grid-template-columns: clamp(15rem, 32%, 22rem) minmax(0, 1fr);
-        height: calc(100dvh - 6.1rem);
+        height: calc(100dvh - 5.7rem); /* the top bar and 1rem above and below */
         min-height: 24rem;
     }
 
@@ -1281,11 +1281,11 @@ a.team-chat-share-card:hover {
 
     /* From edge to edge, like an app */
     .team-chat-frame {
-        margin: -1rem;
+        margin: 0 -1rem -1rem;
     }
 
     .team-chat-shell {
-        height: calc(100dvh - 4.1rem);
+        height: calc(100dvh - 3.65rem); /* the top bar */
         border: 0;
         border-radius: 0;
     }

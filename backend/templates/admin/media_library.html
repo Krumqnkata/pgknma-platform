@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/media_library.js' %}?v=20261225a" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+{# Drawn by media_library.js; the same grid opens in the post form as „Вземи от библиотеката“. #}
+<div class="ml" data-library-page
+    {% if can_add %}data-upload-url="{% url 'admin:blog_mediaitem_upload' %}"{% endif %}
+    {% if can_add_video %}data-video-url="{% url 'admin:blog_posts_video_start' %}" data-video-extensions="{{ video_extensions }}" data-video-max="{{ video_max_mb }}"{% endif %}
+    {% if can_post %}data-post-url="{% url 'admin:blog_posts_add' %}"{% endif %}>
+    {% csrf_token %}
+    <template data-kinds>{% for key, name, icon in kinds %}<button type="button" data-kind="{{ key }}"><span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>{{ name }}</button>{% endfor %}</template>
+    <noscript>За библиотеката е нужен включен JavaScript.</noscript>
+</div>
+{% endblock %}

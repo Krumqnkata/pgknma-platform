@@ -237,3 +237,17 @@ window.addEventListener("load", function () {
         });
     });
 });
+
+// The table of rights: „change“ and „delete“ need „view“, and the counters follow.
+document.addEventListener("change", function (event) {
+    var table = event.target.closest && event.target.closest("[data-permissions]");
+    if (!table) return;
+    var row = event.target.closest("tr");
+    var cells = row ? row.querySelectorAll("td input") : [];
+    if (event.target.closest("td") && cells.length > 1 && /: Вижда$/.test(cells[0].getAttribute("aria-label"))) {
+        if (event.target !== cells[0] && event.target.checked) cells[0].checked = true;
+        if (event.target === cells[0] && !cells[0].checked) cells.forEach(function (cell) { cell.checked = false; });
+    }
+    var part = event.target.closest("details");
+    part.querySelector("[data-count]").textContent = part.querySelectorAll("input:checked").length + " от " + part.querySelectorAll("input").length;
+});

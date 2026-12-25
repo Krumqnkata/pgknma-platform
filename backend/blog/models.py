@@ -1207,6 +1207,9 @@ class MissionActivity(models.Model):
             ),
         ]
 
+    def __str__(self):
+        return f'{self.user} — {self.mission}'
+
 
 class DigitalReward(models.Model):
     class Kind(models.TextChoices):
@@ -1263,6 +1266,9 @@ class UserDigitalReward(models.Model):
                 name='blog_unique_user_digital_reward',
             ),
         ]
+
+    def __str__(self):
+        return f'{self.user} — {self.reward}'
 
 
 class LifetimeProfileActivity(models.Model):
@@ -1422,7 +1428,7 @@ class ConsentRecord(models.Model):
         verbose_name_plural = "Съгласия за бисквитки"
 
     def __str__(self):
-        return f"Consent: {self.consent_status} at {self.timestamp.strftime('%Y-%m-%d %H:%M')}"
+        return f'{self.get_consent_status_display()}, {timezone.localtime(self.timestamp):%d.%m.%Y %H:%M}'
 
 
 class Cookie(models.Model):
@@ -2561,8 +2567,7 @@ class TermsOfService(models.Model):
     date = models.DateTimeField(auto_now_add=True, help_text="Дата на последната промяна.", verbose_name="Дата")
 
     def __str__(self):
-        username = self.user.username if self.user else "изтрит потребител"
-        return f"{self.content} качено на : {username}"
+        return f'Условия от {timezone.localtime(self.date):%d.%m.%Y %H:%M}'
 
     class Meta:
         verbose_name = "Условие за ползване"
@@ -2574,8 +2579,7 @@ class PrivacyPolicy(models.Model):
     date = models.DateTimeField(auto_now_add=True, help_text="Дата на последната промяна.", verbose_name="Дата")
 
     def __str__(self):
-        username = self.user.username if self.user else "изтрит потребител"
-        return f"{self.content} качено на : {username}"
+        return f'Политика от {timezone.localtime(self.date):%d.%m.%Y %H:%M}'
 
     class Meta:
         verbose_name = "Политика за поверителност"
@@ -2809,6 +2813,10 @@ class PostVideo(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='uploaded_post_videos', verbose_name='Качено от',
     )
+    in_library = models.BooleanField(
+        default=False, db_default=False, verbose_name='Качено в библиотеката',
+        help_text='Чака в „Медийна библиотека“, докато някой го сложи в публикация. Не се изтрива само.',
+    )
     attempts = models.PositiveSmallIntegerField(default=0, editable=False, verbose_name='Опити за обработка')
     heartbeat_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последен знак от обработката')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Качено на')
@@ -2820,6 +2828,42 @@ class PostVideo(models.Model):
 
     def __str__(self):
         return self.title or self.original_name or f'Видео {self.pk}'
+
+
+def media_item_upload_path(instance, filename):
+    # The random part keeps files that are not on the site yet from being guessed.
+    return f'library/{uuid.uuid4().hex}/{filename}'
+
+
+class MediaItem(models.Model):
+    """A picture or a file in „Медийна библиотека“ that waits to be used in a post.
+
+    A post gets its own copy, so removing one of the two never breaks the other.
+    """
+
+    class Kind(models.TextChoices):
+        IMAGE = 'image', 'Снимка'
+        FILE = 'file', 'Файл'
+
+    kind = models.CharField(max_length=5, choices=Kind.choices, verbose_name='Вид')
+    file = models.FileField(upload_to=media_item_upload_path, max_length=255, verbose_name='Файл')
+    thumbnail = models.FileField(upload_to=media_item_upload_path, max_length=255, blank=True, verbose_name='Миниатюра')
+    title = models.CharField(max_length=150, blank=True, verbose_name='Име', help_text='По него се намира в търсенето.')
+    original_name = models.CharField(max_length=200, verbose_name='Име на файла')
+    size = models.PositiveBigIntegerField(default=0, verbose_name='Размер')
+    file_hash = models.CharField(max_length=64, db_index=True, verbose_name='SHA-256 отпечатък')
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='library_items', verbose_name='Качен от',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Качен на')
+
+    class Meta:
+        verbose_name = 'Файл в библиотеката'
+        verbose_name_plural = 'Медийна библиотека'
+        ordering = ('-created_at', '-pk')
+
+    def __str__(self):
+        return self.title or self.original_name
 
 
 class Event(models.Model):
@@ -3139,6 +3183,15 @@ class PageView(models.Model):
     source = models.CharField(max_length=80, blank=True, default='', db_default='', verbose_name='Откъде')
     device = models.CharField(max_length=10, blank=True, default='', db_default='', verbose_name='Устройство')
     browser = models.CharField(max_length=12, blank=True, default='', db_default='', verbose_name='Браузър')
+    system = models.CharField(max_length=10, blank=True, default='', db_default='', verbose_name='Операционна система')
+    country = models.CharField(max_length=2, blank=True, default='', db_default='', verbose_name='Държава')
+    city = models.CharField(max_length=60, blank=True, default='', db_default='', verbose_name='Град')
+    operator = models.CharField(max_length=40, blank=True, default='', db_default='', verbose_name='Оператор')
+    # The page before this one in the same visit, for „накъде отиват“.
+    previous = models.CharField(max_length=255, blank=True, default='', db_default='', verbose_name='Предишна страница')
+    # 0 opened, 1 started to fill something in, 2 finished it (voted, registered, sent).
+    stage = models.PositiveSmallIntegerField(default=0, db_default=0, verbose_name='Докъде стигна')
+    load_ms = models.PositiveIntegerField(null=True, blank=True, verbose_name='Зареждане (мс)')
     seconds = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Секунди на страницата')
     read_percent = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Докъде е прочетена (%)')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Видяна на")
@@ -3176,10 +3229,13 @@ class SiteAction(models.Model):
         GALLERY = 'gallery', 'Отворена галерия'
         SEARCH = 'search', 'Търсене'
         SEARCH_EMPTY = 'search_empty', 'Търсене без резултат'
+        ERROR = 'error', 'Грешка в страницата'
+        NOT_FOUND = 'not_found', 'Липсваща страница'
+        BROKEN = 'broken', 'Снимка, която не се зарежда'
 
     kind = models.CharField(max_length=12, choices=Kind.choices)
     post = models.ForeignKey(Posts, on_delete=models.SET_NULL, null=True, blank=True, related_name='site_actions')
-    detail = models.CharField(max_length=60, blank=True, default='')
+    detail = models.CharField(max_length=160, blank=True, default='')
     value = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
@@ -3431,6 +3487,12 @@ class SiteSettings(models.Model):
         db_default=True,
         verbose_name="Екипен чат: седмичен разказ за сайта",
         help_text="Всеки понеделник след 8:00: какво се е чело, откъде са идвали хората и какво си струва да опитате. Само общи числа, без имена. ИИ пише съветите, ако е включен.",
+    )
+    team_chat_notify_site_alerts = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Екипен чат: нещо необичайно в сайта",
+        help_text="Веднага, когато публикация изведнъж се чете много повече от обичайното или когато страниците започнат да дават грешки. Най-много веднъж на ден за едно и също.",
     )
     team_chat_notify_ai_flags = models.BooleanField(
         default=True,
@@ -4020,6 +4082,32 @@ def remember_vote_targets_before_user_delete(sender, instance, **kwargs):
 def sync_vote_counters_after_user_delete(sender, instance, **kwargs):
     _sync_song_votes(getattr(instance, '_song_vote_ids_before_delete', []))
     _sync_meme_votes(getattr(instance, '_meme_vote_ids_before_delete', []))
+
+
+class AdminRoleBaseline(models.Model):
+    """The rights that admin_roles.py has given to a role so far. With it the synchronization
+    knows a new right from one that somebody has taken away on purpose."""
+
+    group = models.OneToOneField('auth.Group', on_delete=models.CASCADE, related_name='baseline')
+    permissions = models.JSONField(default=list)
+
+
+class AdminShortcut(models.Model):
+    """A page of the admin that a staff member has starred; with a filter it is a saved view."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='admin_shortcuts')
+    title = models.CharField(max_length=80)
+    link = models.CharField(max_length=500)
+    icon = models.CharField(max_length=40, default='star')
+    position = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('user', 'link'), name='admin_shortcut_once')]
+        ordering = ('position', 'pk')
+
+    def __str__(self):
+        return self.title
 
 
 # Register the game models under the existing blog app/migration history.

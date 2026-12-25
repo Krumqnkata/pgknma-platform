@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dices, Home, MoveLeft } from "lucide-react";
 import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
 import { SiteArt } from "@/components/art/SiteArt";
+import { recordAction } from "@/lib/visit-stats";
 
 const EXCUSES = [
   "Тази страница излезе в междучасието и още не се е върнала.",
@@ -31,6 +32,7 @@ const NotFound = () => {
 
   useEffect(() => {
     console.error(">[ERROR] SYSTEM FAILURE: ROUTE NOT FOUND:", location.pathname);
+    recordAction({ kind: "not_found", detail: location.pathname });
   }, [location.pathname]);
 
   return (

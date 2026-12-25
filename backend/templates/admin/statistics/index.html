@@ -5,11 +5,21 @@
 <div class="st">
     <div class="st-top">
         <p class="st-now" data-now-url="{% url 'admin:blog_pageview_now' %}"><i aria-hidden="true"></i><b>{{ now }}</b> <span>в сайта сега</span></p>
-        <nav class="st-periods" aria-label="Период">
-            {% for value, name in periods %}<a href="?days={{ value }}"{% if value == days %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
-        </nav>
+        {% include "admin/statistics/_periods.html" %}
     </div>
 
+    {% if filters %}
+        <p class="st-filters">Само:
+            {% for item in filters %}<a href="{{ item.remove }}" title="Махни филтъра"><small>{{ item.title }}</small> {{ item.name }}<span class="material-symbols-outlined" aria-hidden="true">close</span></a>{% endfor %}
+        </p>
+    {% endif %}
+
+    {% if too_few %}
+        <section class="st-card st-few">
+            <span class="ux-tile tone-2" aria-hidden="true"><span class="material-symbols-outlined">lock</span></span>
+            <div><h2>Твърде малко хора</h2><p>За този избор няма ден с поне {{ too_few }} души. За да не може да се познае отделен ученик, числата за толкова малка група не се показват.</p></div>
+        </section>
+    {% else %}
     {% include "admin/statistics/_tiles.html" %}
 
     {% if words %}
@@ -88,16 +98,29 @@
         </div>
     </section>
 
+    <section class="st-card" aria-labelledby="st-places">
+        <header><h2 id="st-places">Откъде са</h2><p>По мрежата, не по човека: приблизително.</p></header>
+        {% if cities or countries %}
+            <div class="st-columns is-inside is-map">
+                {% include "admin/statistics/_map.html" %}
+                <div><h3>Градове</h3>{% include "admin/statistics/_bars.html" with rows=cities empty="Още няма достатъчно хора от един град." %}<h3>Държави</h3>{% include "admin/statistics/_bars.html" with rows=countries %}</div>
+            </div>
+        {% else %}<p class="st-empty">Мери се от скоро. Първите места ще се появят, когато за един ден се съберат поне 5 души.</p>{% endif %}
+    </section>
+
     <div class="st-columns is-three">
+        <section class="st-card" aria-labelledby="st-devices"><header><h2 id="st-devices">С какво влизат</h2></header>{% include "admin/statistics/_bars.html" with rows=devices %}<h3>Операционна система</h3>{% include "admin/statistics/_bars.html" with rows=systems %}</section>
+        <section class="st-card" aria-labelledby="st-net"><header><h2 id="st-net">През каква мрежа</h2></header>{% include "admin/statistics/_bars.html" with rows=operators empty="Мери се от скоро." %}<h3>Браузър</h3>{% include "admin/statistics/_bars.html" with rows=browsers %}</section>
         <section class="st-card" aria-labelledby="st-pages"><header><h2 id="st-pages">Други страници</h2></header>{% include "admin/statistics/_bars.html" with rows=pages %}</section>
-        <section class="st-card" aria-labelledby="st-devices"><header><h2 id="st-devices">С какво влизат</h2></header>{% include "admin/statistics/_bars.html" with rows=devices %}<h3>Браузър</h3>{% include "admin/statistics/_bars.html" with rows=browsers %}</section>
-        <section class="st-card" aria-labelledby="st-records">
+    </div>
+
+    <section class="st-card" aria-labelledby="st-records">
             <header><h2 id="st-records">Рекорди</h2></header>
             {% if records %}<ul class="st-records">{% for item in records %}<li><span class="ux-tile tone-{% cycle 4 1 2 %}" aria-hidden="true"><span class="material-symbols-outlined">{{ item.icon }}</span></span><span><small>{{ item.label }}</small><b>{{ item.value }}</b><small>{{ item.hint }}</small></span></li>{% endfor %}</ul>
             {% else %}<p class="st-empty">Рекордите се появяват след първия цял ден.</p>{% endif %}
         </section>
-    </div>
 
-    <p class="st-note"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Тук има само общи числа. Сайтът не записва кой какво е отворил и не пази IP адреси.</p>
+    <p class="st-note"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Тук има само общи числа. Сайтът не записва кой какво е отворил и не пази IP адреси. Групи, в които няма ден с поне 5 души, се показват като „Други“.</p>
+    {% endif %}
 </div>
 {% endblock %}

@@ -1,0 +1,1 @@
+{% if rows %}<ul class="st-problems">{% for row in rows %}<li><code>{{ row.name }}</code><b>{{ row.value }}</b></li>{% endfor %}</ul><p class="st-hint">{{ about }}</p>{% else %}<p class="st-empty">{{ empty }}</p>{% endif %}

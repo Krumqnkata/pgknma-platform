@@ -411,6 +411,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     window.postGallery = {
+        addFiles,
         urls: () => alive().map((picture) => picture.url),
         added: () => added().length,
         missing: () => alive().filter((picture) => !picture.get("alt_text")).length,

@@ -1,0 +1,81 @@
+{% load admin_frame admin_people static unfold %}
+{% comment %}
+    The menu of the admin, instead of Unfold's admin/nav_sidebar.html (django-unfold 0.102):
+    a rail with the areas of the work and, next to it, the pages of the chosen area, the starred
+    pages and the last changed records. The content is in blog/admin_navigation.py.
+    „sidebarOpen“ and sidebarToggle() are Unfold's (theme() in its app.js).
+    It is a function until the first resize; without the call the menu flashes on phones.
+{% endcomment %}
+{% admin_frame as frame %}
+<div id="nav-sidebar" class="fr" x-bind:class="{'is-open': typeof sidebarOpen === 'function' ? sidebarOpen() : sidebarOpen}" data-order-url="{% url 'admin-shortcut-order' %}">
+    <div class="fr-shade" x-on:click="sidebarToggle()"></div>
+
+    <nav class="fr-rail" aria-label="Раздели">
+        <a class="fr-logo" href="{% url 'admin:index' %}" title="Начало"><img src="{% static 'images/logo.png' %}" alt="ПГКНМА, начало"></a>
+        {% if frame.new %}
+            <div class="fr-new" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
+                <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open" aria-haspopup="true"><span class="material-symbols-outlined" aria-hidden="true">add</span><span>Ново</span></button>
+                <div class="fr-menu" x-show="open" x-cloak x-transition.opacity>
+                    {% for item in frame.new %}<a href="{{ item.link }}"><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>{{ item.title }}</a>{% endfor %}
+                </div>
+            </div>
+        {% endif %}
+        <ul>
+            {% for area in frame.areas %}
+                <li>
+                    {% if area.link %}
+                        <a href="{{ area.link }}" class="fr-area{% if area.active %} is-active{% endif %}" data-area="{{ area.key }}"{% if area.active %} aria-current="true"{% endif %}>
+                    {% else %}
+                        <button type="button" class="fr-area{% if area.active %} is-active{% endif %}" data-area="{{ area.key }}" aria-controls="fr-panel">
+                    {% endif %}
+                        <span class="material-symbols-outlined" aria-hidden="true">{{ area.icon }}</span>
+                        <span>{{ area.title }}</span>
+                        <i class="fr-dot" hidden></i>
+                    {% if area.link %}</a>{% else %}</button>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        <div class="fr-me" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
+            <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open" aria-haspopup="true" aria-label="Моят акаунт">{% user_avatar request.user "is-medium" %}</button>
+            <div class="fr-menu fr-account" x-show="open" x-cloak x-transition.opacity>{% include "unfold/helpers/account_links.html" with user=request.user %}</div>
+        </div>
+    </nav>
+
+    <div class="fr-panel" id="fr-panel">
+        <button type="button" class="fr-close" x-on:click="sidebarToggle()" aria-label="Затвори менюто"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        {% for area in frame.areas %}
+            <section data-panel="{{ area.key }}" aria-label="{{ area.title }}"{% if not area.active %} hidden{% endif %}>
+                <h2>{{ area.title }}</h2>
+                {% for section in area.sections %}
+                    {% if section.collapsible %}
+                        <details{% has_nav_item_active section.items as opened %}{% if opened %} open{% endif %}><summary>{{ section.title }}<span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+                    {% elif section.title and not forloop.first %}<h3>{{ section.title }}</h3>{% endif %}
+                    <ul>
+                        {% for item in section.items %}
+                            <li><a href="{{ item.link }}"{% if item.active %} class="active" aria-current="page"{% endif %}>
+                                <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><span>{{ item.title }}</span>
+                                {% include "unfold/helpers/app_list_badge.html" with item=item %}
+                            </a></li>
+                        {% endfor %}
+                    </ul>
+                    {% if section.collapsible %}</details>{% endif %}
+                {% endfor %}
+            </section>
+        {% endfor %}
+
+        <section class="fr-own" aria-label="Любими и последни">
+            <h3><span class="material-symbols-outlined" aria-hidden="true">star</span>Любими</h3>
+            {% if frame.shortcuts %}
+                <ul class="fr-stars" x-sort="$nextTick(() => window.saveShortcutOrder($el))">
+                    {% for item in frame.shortcuts %}
+                        <li x-sort:item data-id="{{ item.pk }}"><a href="{{ item.link }}"{% if item.link == frame.link %} class="active"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><span>{{ item.title }}</span></a></li>
+                    {% endfor %}
+                </ul>
+            {% else %}<p>Натисни звездичката горе, за да запазиш страница или списък с филтър.</p>{% endif %}
+            {% if frame.recent %}
+                <h3><span class="material-symbols-outlined" aria-hidden="true">history</span>Последно променяни</h3>
+                <ul>{% for item in frame.recent %}<li><a href="{{ item.link }}"><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><span>{{ item.title }}</span></a></li>{% endfor %}</ul>
+            {% endif %}
+        </section>
+    </div>
+</div>

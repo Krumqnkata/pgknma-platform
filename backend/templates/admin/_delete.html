@@ -1,0 +1,34 @@
+{% load admin_frame l10n static %}
+{% comment %}
+    The question before something is deleted for good, for one record and for many. Technical
+    rows of the database („Group_permissions object (133)“) say nothing to people and are left out.
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'admin/css/post_bin.css' %}?v=20261225c">
+<section class="bin-ask{% if not perms_lacking and not protected %} is-danger{% endif %}">
+    {% if perms_lacking or protected %}
+        <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+        <h2>{% if perms_lacking %}Нямаш право да изтриеш това{% else %}Не може да се изтрие, докато има свързани записи{% endif %}</h2>
+        <p>{% if perms_lacking %}Заедно с него ще се изтрият и записи, до които нямаш права:{% else %}Първо изтрий тези:{% endif %}</p>
+        <ul>{% for item in perms_lacking|default:protected %}<li>{{ item }}</li>{% endfor %}</ul>
+        <form><a href="{{ back }}" class="bin-button is-main">Назад</a></form>
+    {% else %}
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+        <h2>{% if selected %}Да изтрия ли избраните?{% else %}Да изтрия ли това завинаги?{% endif %}</h2>
+        <ul>{% if selected %}{% for item in selected|slice:":10" %}<li>{{ item }}</li>{% endfor %}{% if selected|length > 10 %}<li>и още {{ selected|length|add:"-10" }}</li>{% endif %}{% else %}<li>{{ object }}</li>{% endif %}</ul>
+        {% deleted_together model_count opts selected as together %}
+        <p>{% if together %}Заедно с това се изтриват: {{ together|join:", " }}. {% endif %}Не може да се върне.</p>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="post" value="yes">
+            {% if selected %}
+                {% for item in selected %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ item.pk|unlocalize }}">{% endfor %}
+                <input type="hidden" name="action" value="delete_selected">
+                {% if request.POST.select_across %}<input type="hidden" name="select_across" value="{{ request.POST.select_across }}">{% endif %}
+            {% endif %}
+            {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+            {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+            <a href="{{ back }}" class="bin-button">Отказ</a>
+            <button type="submit" class="bin-button is-danger">Изтрий завинаги</button>
+        </form>
+    {% endif %}
+</section>

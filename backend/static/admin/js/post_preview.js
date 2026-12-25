@@ -155,6 +155,8 @@ window.addEventListener("load", () => {
         }
     }
     openButton.addEventListener("click", () => toggle(true));
+    const saving = document.getElementById("submit-row");
+    if (saving) new IntersectionObserver(([entry]) => openButton.classList.toggle("is-away", entry.isIntersecting)).observe(saving);
     panel.querySelector(".pp-close").addEventListener("click", () => toggle(false));
     panel.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && panel.classList.contains("is-open")) {

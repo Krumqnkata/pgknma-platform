@@ -1,0 +1,617 @@
+/* „Медийна библиотека“: its page and its window in the post form (media_library.js). */
+
+.ml {
+    position: relative;
+    max-width: 88rem;
+    margin-inline: auto;
+    padding-block: 1rem 6rem;
+}
+
+.ml .material-symbols-outlined,
+.ml-dialog .material-symbols-outlined,
+.ml-basket .material-symbols-outlined {
+    font-size: 1.25rem;
+}
+
+.ml-drop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem 1rem;
+    margin-bottom: 1.25rem;
+    padding: 1.4rem;
+    border: 2px dashed var(--ux-border);
+    border-radius: 1.25rem;
+    background: var(--ux-surface);
+    color: var(--ux-muted);
+    text-align: center;
+}
+
+.ml-drop > .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 2rem;
+}
+
+.ml-drop p {
+    margin: 0;
+}
+
+/* Files over any part of the page land here. */
+.ml.is-over .ml-drop {
+    position: fixed;
+    inset: 1rem;
+    z-index: 60;
+    flex-direction: column;
+    margin: 0;
+    border-color: var(--ux-accent);
+    background: color-mix(in oklab, var(--ux-surface) 94%, transparent);
+    color: var(--ux-text);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.ml.is-over .ml-drop > .material-symbols-outlined {
+    font-size: 5rem;
+}
+
+.ml.is-over .ml-choose {
+    display: none;
+}
+
+.ml-choose,
+.ml-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border-radius: 0.9rem;
+    background: var(--color-primary-600);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+:is(.ml-choose, .ml-primary):hover {
+    background: var(--color-primary-700);
+}
+
+.ml-primary[disabled] {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.ml-queue {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.ml-queue:empty {
+    display: none;
+}
+
+.ml-queue li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.3rem 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 0.9rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.ml-queue strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ml-queue progress {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 0.4rem;
+    accent-color: var(--color-primary-600);
+}
+
+.ml-queue .is-error {
+    grid-template-columns: minmax(0, 1fr) auto;
+    box-shadow: inset 0 0 0 1px #dc2626;
+}
+
+.ml-queue .is-error small {
+    grid-row: 2;
+    color: #b91c1c;
+}
+
+.dark .ml-queue .is-error small {
+    color: #fca5a5;
+}
+
+.ml-queue .ml-close {
+    grid-row: 1 / 3;
+    grid-column: 2;
+}
+
+.ml-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+}
+
+.ml-bar {
+    display: flex;
+    gap: 0.4rem;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.ml-bar[hidden] {
+    display: none;
+}
+
+.ml-bar button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ml-bar button[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.ml-search {
+    flex: 1 1 16rem;
+    max-width: 26rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.ml-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 1.1rem 0.9rem;
+    transition: opacity 0.15s ease;
+}
+
+.is-loading > .ml-grid {
+    opacity: 0.55;
+}
+
+.ml-tile {
+    position: relative;
+    min-width: 0;
+}
+
+.ml-open {
+    display: block;
+    width: 100%;
+    color: var(--ux-text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ml-picture {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--ux-hover);
+    color: var(--ux-muted);
+}
+
+.ml-picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+}
+
+.ml-open:hover .ml-picture img {
+    transform: scale(1.04);
+}
+
+.ml-picture > .material-symbols-outlined {
+    font-size: 3rem;
+}
+
+.ml-picture > .ml-play {
+    position: absolute;
+    color: #fff;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.55));
+}
+
+.ml-state {
+    position: absolute;
+    inset: auto 0.5rem 0.5rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.6rem;
+    background: rgb(3 18 22 / 0.75);
+    color: #fff;
+    font-size: 0.78rem;
+    text-align: center;
+}
+
+.ml-open :is(strong, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ml-open strong {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.ml-open small {
+    color: var(--ux-muted);
+    font-size: 0.82rem;
+}
+
+.ml-check {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.3rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    cursor: pointer;
+}
+
+/* A large place to press around a small mark. */
+.ml-check .material-symbols-outlined {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: rgb(3 18 22 / 0.4);
+    color: transparent;
+    font-size: 1.1rem;
+}
+
+.ml-check:hover .material-symbols-outlined {
+    background: rgb(3 18 22 / 0.7);
+}
+
+.is-chosen .ml-check .material-symbols-outlined {
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.is-chosen .ml-picture {
+    outline: 3px solid var(--color-primary-600);
+    outline-offset: 2px;
+}
+
+.ml-status:not(:empty) {
+    padding: 3rem 1rem;
+    color: var(--ux-muted);
+    text-align: center;
+}
+
+.ml-more {
+    display: block;
+    min-height: 2.75rem;
+    margin: 1.5rem auto 0;
+    padding: 0 1.4rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    color: var(--ux-text);
+    cursor: pointer;
+}
+
+.ml-more[hidden] {
+    display: none;
+}
+
+/* ---------- Chosen things ---------- */
+
+.ml-basket {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.6rem 0.6rem 0.6rem 1.2rem;
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+    box-shadow: 0 12px 40px rgb(3 18 22 / 0.28), 0 0 0 1px var(--ux-border);
+    color: var(--ux-text);
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.ml-basket[hidden] {
+    display: none;
+}
+
+.ml-basket button {
+    min-height: 2.75rem;
+    padding: 0 0.8rem;
+    cursor: pointer;
+}
+
+/* ---------- Windows ---------- */
+
+.ml-dialog {
+    max-width: none;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 1.25rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.ml-dialog::backdrop {
+    background: rgb(3 18 22 / 0.65);
+}
+
+.ml-details {
+    width: min(64rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    overflow: auto;
+}
+
+.ml-details[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr);
+}
+
+.ml-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.ml-close:hover {
+    background: var(--ux-hover);
+}
+
+.ml-details > .ml-close {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 1;
+    background: var(--ux-surface);
+}
+
+.ml-view {
+    display: grid;
+    place-items: center;
+    min-height: 16rem;
+    background: var(--ux-hover);
+}
+
+.ml-view :is(img, video) {
+    max-width: 100%;
+    max-height: calc(100dvh - 1.5rem);
+}
+
+.ml-view > .material-symbols-outlined {
+    color: var(--ux-muted);
+    font-size: 5rem;
+}
+
+.ml-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 3.6rem 1.5rem 1.5rem;
+}
+
+.ml-side h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.ml-side p {
+    margin: 0;
+}
+
+.ml-facts {
+    color: var(--ux-muted);
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+}
+
+.ml-where a {
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.ml-name {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 0.5rem;
+}
+
+.ml-name label {
+    grid-column: 1 / -1;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.ml-name input {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-page);
+    color: var(--ux-text);
+}
+
+.ml-buttons {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.ml-name button,
+.ml-buttons > :not(.ml-primary) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-text);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ml-buttons > :not(.ml-primary):hover {
+    background: var(--ux-hover);
+}
+
+.ml-buttons > .ml-danger {
+    color: #b91c1c;
+}
+
+.dark .ml-buttons > .ml-danger {
+    color: #fca5a5;
+}
+
+.ml-danger[data-sure] {
+    border-color: currentColor;
+}
+
+.ml-note:empty {
+    display: none;
+}
+
+.ml-pick {
+    width: min(70rem, calc(100vw - 1.5rem));
+    height: calc(100dvh - 3rem);
+}
+
+.ml-pick[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.ml-pick-head,
+.ml-pick-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 1rem 0.8rem 1.3rem;
+}
+
+.ml-pick-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.ml-pick-foot {
+    border-top: 1px solid var(--ux-border);
+}
+
+.ml-pick-foot p {
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+.ml-pick-foot .ml-primary {
+    margin-left: auto;
+}
+
+.ml-pick-body {
+    width: 100%;
+    padding: 0.4rem 1.3rem 1.3rem;
+    overflow-y: auto;
+}
+
+.ml-from {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin-top: 0.8rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ml-from:hover {
+    background: var(--ux-accent-soft);
+}
+
+@media (max-width: 767px) {
+    .ml-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.9rem 0.5rem;
+    }
+
+    .ml-search {
+        max-width: none;
+    }
+
+    .ml-details[open] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ml-view :is(img, video) {
+        max-height: 50dvh;
+    }
+
+    .ml-side {
+        padding-top: 1.2rem;
+    }
+
+    .ml-basket {
+        bottom: 0.75rem;
+        gap: 0.4rem;
+        padding-left: 0.9rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ml-picture img {
+        transition: none;
+    }
+}

@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+    <div class="fr-password">
+        {% if missing or extra %}
+            {% if missing %}<h2>Ще получи</h2><ul>{% for name in missing %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
+            {% if extra %}<h2>Ще загуби</h2><ul>{% for name in extra %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
+            <form method="post">{% csrf_token %}<button type="submit">Върни стандартните права</button><a href="{% url 'admin:auth_group_change' group.pk %}">Отказ</a></form>
+        {% else %}
+            <p>„{{ group.name }}“ вече има точно стандартните права.</p>
+            <p><a href="{% url 'admin:auth_group_change' group.pk %}">Обратно към ролята</a></p>
+        {% endif %}
+    </div>
+{% endblock %}

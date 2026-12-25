@@ -15,12 +15,15 @@ from urllib.parse import urlsplit
 
 from django.core import signing
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.conf import settings
+from django.db.models import Max, Sum
 from django.utils import timezone
 
 from .models import DailyTotal, PageView, SiteAction, VisitorSalt
 from .network import get_client_ip
+from .visit_places import SMALL_GROUP, operator_of, place_of, system_of
 
+RAW_DAYS = settings.PERSONAL_DATA_RETENTION_DAYS  # how long the visits themselves are kept
 FINISHED_PERCENT = 90  # read at least this far = read to the end
 DEPTHS = (25, 50, 75, 90)
 LONGEST_SECONDS = 30 * 60
@@ -144,21 +147,24 @@ def counted_path(path):
     return path.rstrip('/') or '/'
 
 
-def record_view(request, *, path, post=None, entry=False, referrer='', campaign=''):
+def record_view(request, *, path, post=None, entry=False, referrer='', campaign='', previous=''):
     """Store one opened page. Returns the token with which it may report its reading time."""
     user_agent = request.META.get('HTTP_USER_AGENT', '')
     path = counted_path(path)
     if path is None or is_robot(user_agent):
         return None
+    country, city = place_of(request)
     view = PageView.objects.create(
         path=path, post=post, visitor=visitor_code(request), entry=entry,
+        previous=(counted_path(previous) or '') if previous.startswith('/') and not entry else '',
+        system=system_of(user_agent), country=country, city=city, operator=operator_of(request),
         source=source_of(referrer, campaign, user_agent, request.get_host()) if entry else '',
         device=device_of(user_agent), browser=browser_of(user_agent),
     )
     return _TOKEN.sign(view.pk)
 
 
-def record_progress(token, *, seconds, read_percent=None):
+def record_progress(token, *, seconds, read_percent=None, stage=0, load_ms=None):
     """Later reports about the same page only add to the earlier ones."""
     try:
         pk = int(_TOKEN.unsign(token, max_age=timedelta(hours=UPDATE_HOURS)))
@@ -170,7 +176,10 @@ def record_progress(token, *, seconds, read_percent=None):
     view.seconds = max(view.seconds or 0, min(int(seconds), LONGEST_SECONDS))
     if read_percent is not None and view.post_id:
         view.read_percent = max(view.read_percent or 0, min(int(read_percent), 100))
-    view.save(update_fields=('seconds', 'read_percent'))
+    view.stage = max(view.stage, min(int(stage or 0), 2))
+    if load_ms is not None and view.load_ms is None:
+        view.load_ms = min(int(load_ms), 60_000)
+    view.save(update_fields=('seconds', 'read_percent', 'stage', 'load_ms'))
     return True
 
 
@@ -181,28 +190,35 @@ def day_bounds(day):
     return start, timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min))
 
 
-def count_day(day):
-    """All sums of one day as {(metric, key, post id): value}. In Python: grouping by hour in
-    the database needs MySQL's time zone tables, which may be missing."""
+PEOPLE = ('device', 'browser', 'system', 'country', 'city', 'operator')  # counted once for each visitor
+
+
+def count_day(day, **filters):
+    """All sums of one day as {(metric, key, post id): value}, for everybody or for the people a
+    filter chooses. In Python: grouping by hour in the database needs MySQL's time zone tables,
+    which may be missing."""
     start, end = day_bounds(day)
     sums, people = Counter(), {}
-    views = PageView.objects.filter(created_at__gte=start, created_at__lt=end).values_list(
-        'path', 'post_id', 'visitor', 'entry', 'source', 'device', 'browser', 'seconds', 'read_percent', 'created_at',
+    views = PageView.objects.filter(created_at__gte=start, created_at__lt=end, **filters).values_list(
+        'path', 'post_id', 'visitor', 'entry', 'source', 'seconds', 'read_percent', 'stage', 'created_at', *PEOPLE,
     )
-    for path, post, visitor, entry, source, device, browser, seconds, read, moment in views.iterator():
+    for path, post, visitor, entry, source, seconds, read, stage, moment, *who in views.iterator():
         path = counted_path(path)
         if path is None:
             continue
         sums['views', '', 0] += 1
         sums['hour', str(timezone.localtime(moment).hour), 0] += 1
         if visitor:
-            people[visitor] = (device, browser)
+            people[visitor] = who
         if entry:
             sums['visits', '', 0] += 1
             sums['source', source, 0] += 1
         if seconds is not None:
             sums['timed', '', 0] += 1
             sums['seconds', '', 0] += seconds
+        if stage:
+            sums['started', path[:100], 0] += 1
+            sums['done', path[:100], 0] += stage == 2
         if not post:
             sums['page', path[:100], 0] += 1
             continue
@@ -219,21 +235,20 @@ def count_day(day):
                     sums['post_depth', str(depth), post] += 1
     if people:
         sums['visitors', '', 0] = len(people)
-        for device, browser in people.values():
-            sums['device', device, 0] += 1
-            sums['browser', browser, 0] += 1
+        for who in people.values():
+            for metric, value in zip(PEOPLE, who):
+                sums[metric, value, 0] += 1
 
-    actions = SiteAction.objects.filter(created_at__gte=start, created_at__lt=end).values_list(
-        'kind', 'detail', 'post_id', 'value',
-    )
-    for kind, detail, post, value in actions.iterator():
-        # What was searched for is not summed: a name may be in it, and the sums stay forever.
-        sums['action', kind, post or 0] += 1
-        if kind == SiteAction.Kind.SHARE:
-            sums['share', detail, 0] += 1
-        if kind == SiteAction.Kind.VIDEO_END:
-            sums['video_percent', '', post or 0] += value or 0
-    return sums
+    if not filters:  # an action does not say who did it
+        actions = SiteAction.objects.filter(created_at__gte=start, created_at__lt=end).values_list('kind', 'detail', 'post_id', 'value')
+        for kind, detail, post, value in actions.iterator():
+            # What was searched for is not summed: a name may be in it, and the sums stay forever.
+            sums['action', kind, post or 0] += 1
+            if kind == SiteAction.Kind.SHARE:
+                sums['share', detail, 0] += 1
+            if kind == SiteAction.Kind.VIDEO_END:
+                sums['video_percent', '', post or 0] += value or 0
+    return Counter({key: value for key, value in sums.items() if value})
 
 
 def _finished(day, now):
@@ -262,36 +277,64 @@ def keep_totals(now=None):
     return made
 
 
-class Period:
-    """The sums between two days (both included), from the kept days and from today's visits."""
+def _day_filters(day, filters):
+    filters = dict(filters or {})
+    source = filters.pop('source', None)
+    if source:
+        start, end = day_bounds(day)
+        filters['visitor__in'] = list(
+            PageView.objects.filter(created_at__gte=start, created_at__lt=end, source=source).exclude(visitor='').values_list('visitor', flat=True)
+        )
+    return filters
 
-    def __init__(self, first, last, now=None):
+
+class Period:
+    """The sums between two days (both included), from the kept days and from today's visits.
+
+    With filters (country, city, system, operator, device, browser, source) everything is counted
+    from the visits themselves, which are there for RAW_DAYS. A filter on the source chooses whole
+    visits: the days on which a visitor came from there.
+    """
+
+    def __init__(self, first, last, now=None, filters=None):
         self.first, self.last = first, last
         now = now or timezone.now()
         self.sums = Counter()
         self.by_day = {first + timedelta(days=index): 0 for index in range((last - first).days + 1)}
         self.by_hour = Counter()  # (weekday, hour)
-        rows = DailyTotal.objects.filter(day__gte=first, day__lte=last)
+        self.visitor_days = 0
+        self.known = set()
+        self.most = {}  # (metric, key): the most people on one day
+        if not filters:
+            self._from_kept_days()
+        for day in self.by_day:
+            # Not summed yet: today and, in the first hours of the night, yesterday.
+            if day not in self.known and day <= timezone.localdate(now) and (filters or not _finished(day, now)):
+                self._add(day, count_day(day, **_day_filters(day, filters)))
+
+    def _from_kept_days(self):
+        rows = DailyTotal.objects.filter(day__gte=self.first, day__lte=self.last)
         for metric, key, post, value in rows.values_list('metric', 'key', 'object_id').annotate(total=Sum('value')):
             self.sums[metric, key, post] = value
+        for metric, key, value in rows.filter(metric__in=(*PEOPLE, 'visitors')).values_list('metric', 'key').annotate(most=Max('value')):
+            self.most[metric, key] = value
         for day, value in rows.filter(metric='views').values_list('day', 'value'):
             self.by_day[day] = value
+            self.known.add(day)
         for day, hour, value in rows.filter(metric='hour').values_list('day', 'key', 'value'):
             self.by_hour[day.weekday(), int(hour)] += value
         self.visitor_days = rows.filter(metric='visitors').count()
-        kept = set(rows.filter(metric='views').values_list('day', flat=True))
-        self.known = kept
-        for day in self.by_day:
-            # Not summed yet: today and, in the first hours of the night, yesterday.
-            if day not in kept and day <= timezone.localdate(now) and not _finished(day, now):
-                live = count_day(day)
-                self.known.add(day)
-                self.sums.update(live)
-                self.by_day[day] = live['views', '', 0]
-                self.visitor_days += bool(live['visitors', '', 0])
-                for (metric, key, _), value in live.items():
-                    if metric == 'hour':
-                        self.by_hour[day.weekday(), int(key)] += value
+
+    def _add(self, day, sums):
+        self.known.add(day)
+        self.sums.update(sums)
+        self.by_day[day] = sums['views', '', 0]
+        self.visitor_days += bool(sums['visitors', '', 0])
+        for (metric, key, _), value in sums.items():
+            if metric in PEOPLE or metric == 'visitors':
+                self.most[metric, key] = max(self.most.get((metric, key), 0), value)
+            if metric == 'hour':
+                self.by_hour[day.weekday(), int(key)] += value
 
     def __getitem__(self, metric):
         return self.sums[metric, '', 0]
@@ -300,6 +343,18 @@ class Period:
         """[(key, value)] of one metric, the largest first."""
         rows = [(key, value) for (name, key, owner), value in self.sums.items() if name == metric and owner == post and value]
         return sorted(rows, key=lambda row: (-row[1], row[0]))
+
+    @property
+    def too_few(self):
+        """The same person counts again every day, so what matters is how many came on one day."""
+        return self.most.get(('visitors', ''), 0) < SMALL_GROUP
+
+    def groups(self, metric):
+        """Like split, with the groups that never had SMALL_GROUP people on one day together as ''."""
+        rows = self.split(metric)
+        large = [(key, value) for key, value in rows if key and self.most.get((metric, key), 0) >= SMALL_GROUP]
+        rest = sum(value for _, value in rows) - sum(value for _, value in large)
+        return large + ([('', rest)] if rest else [])
 
     def posts(self, metric, key=''):
         return {post: value for (name, own, post), value in self.sums.items() if name == metric and own == key and post}

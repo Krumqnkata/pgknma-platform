@@ -133,7 +133,7 @@
 
     .ss {
         position: sticky;
-        top: 1rem;
+        top: calc(var(--fr-top-height) + 1rem);
         margin: 0;
     }
 

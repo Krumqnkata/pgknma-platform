@@ -1,0 +1,16 @@
+<form method="post" action="{% url 'admin:blog_posts_quick' post.pk %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ version }}">
+    <header>
+        <h2>Бърза промяна</h2>
+        <button type="button" class="pl-quick-close" aria-label="Затвори"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </header>
+    <div class="pl-quick-problem" role="alert">{{ form.non_field_errors }}</div>
+    <div><label for="{{ form.title.id_for_label }}">Заглавие</label>{{ form.title }}{{ form.title.errors }}</div>
+    <div><label for="{{ form.published_at.id_for_label }}">Дата и час</label>{{ form.published_at }}<small>{{ form.published_at.help_text }}</small>{{ form.published_at.errors }}</div>
+    <fieldset><legend>Категории</legend><div class="pl-quick-categories">{% for box in form.categories %}<label>{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% endfor %}</div>{{ form.categories.errors }}</fieldset>
+    <footer>
+        <a href="{% url 'admin:blog_posts_change' post.pk %}">Отвори цялата публикация</a>
+        <button type="submit" class="pl-quick-save">Запази</button>
+    </footer>
+</form>

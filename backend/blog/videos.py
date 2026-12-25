@@ -21,6 +21,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.files import File
 from django.db import OperationalError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import PostVideo, SiteSettings
@@ -286,7 +287,9 @@ def process_queue():
 
 def delete_unused(now=None):
     """Delete unfinished uploads and videos never saved in a post, after a day."""
-    old = PostVideo.objects.filter(post__isnull=True, created_at__lt=(now or timezone.now()) - KEEP_UNUSED)
+    old = PostVideo.objects.filter(post__isnull=True, created_at__lt=(now or timezone.now()) - KEEP_UNUSED).filter(
+        Q(in_library=False) | Q(status=PostVideo.Status.UPLOADING),
+    )
     count = 0
     for video in old.exclude(status=PostVideo.Status.PROCESSING):
         video.delete()

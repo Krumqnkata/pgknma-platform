@@ -203,8 +203,12 @@ msgstr "Добави %(name)s"
 msgid "Add another %(model)s"
 msgstr "Добави още %(model)s"
 
+# „По Кога“ is not Bulgarian: only the name of the filter.
 msgid "By %(filter_title)s"
-msgstr "По %(filter_title)s"
+msgstr "%(filter_title)s"
+
+msgid " By %(filter_title)s "
+msgstr "%(filter_title)s"
 
 msgid "%(full_result_count)s total"
 msgstr "%(full_result_count)s общо"
@@ -244,6 +248,35 @@ msgstr "достъп до админ панела"
 
 msgid "superuser status"
 msgstr "пълен достъп"
+
+# In the journal the names of the changed fields start with a capital letter.
+msgid "Staff status"
+msgstr "Достъп до админ панела"
+
+msgid "Superuser status"
+msgstr "Пълен достъп"
+
+msgid "First name"
+msgstr "Име"
+
+msgid "Last name"
+msgstr "Фамилия"
+
+msgid "Email address"
+msgstr "Имейл"
+
+msgid "User permissions"
+msgstr "Отделни права"
+
+# „Групи“ are the roles.
+msgid "group"
+msgstr "роля"
+
+msgid "groups"
+msgstr "роли"
+
+msgid "Groups"
+msgstr "Роли"
 
 msgid "date joined"
 msgstr "регистриран на"
