@@ -11,7 +11,8 @@ export const isPreviewFrame = window.name === NAME && window.parent !== window;
 export type PreviewMessage =
   | { kind: "content"; name: string; data: Record<string, unknown> }
   | { kind: "post"; post: Record<string, unknown>; view: "article" | "card" }
-  | { kind: "page"; page: Record<string, unknown> };
+  | { kind: "page"; page: Record<string, unknown> }
+  | { kind: "around"; page: Record<string, unknown> };
 
 /** What is being written is not checked by the server yet: an address that would run something is left out. */
 const withoutScripts = <T>(value: T): T => {

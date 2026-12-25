@@ -5,9 +5,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib import admin
-from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.auth.models import Group, Permission, User
-from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.test import TestCase
 from django.urls import reverse
@@ -17,7 +15,7 @@ from . import admin_roles
 from .admin_navigation import ADMIN_NAVIGATION, AREAS
 from .admin_roles import AdminRole, role_difference, sync_admin_roles
 from .admin_shortcuts import LIMIT, clean_link
-from .models import AdminShortcut, Category, Comments, Event, Posts, PrivacyPolicy
+from .models import AdminShortcut, Category, Comments, Posts, PrivacyPolicy
 
 
 class MenuTests(TestCase):
@@ -87,18 +85,6 @@ class MenuTests(TestCase):
         first, second = AdminShortcut.objects.all()[:2]
         self.client.post(reverse('admin-shortcut-order'), {'ids': f'{second.pk},{first.pk},x'})
         self.assertEqual(list(AdminShortcut.objects.filter(pk__in=(first.pk, second.pk))), [second, first])
-
-    def test_recent_records_are_mine_and_not_deleted(self):
-        post = Posts.objects.create(title='Моята', hook='h', content='c')
-        gone = Posts.objects.create(title='Изтритата', hook='h', content='c')
-        event = Event.objects.create(title='Чуждото', description='d', location='l', start_datetime=timezone.now())
-        other = User.objects.create_superuser('frame-second', 's@example.com', 'x')
-        for user, obj, flag in ((self.admin, post, ADDITION), (self.admin, post, CHANGE), (self.admin, gone, CHANGE), (self.admin, gone, DELETION), (other, event, CHANGE)):
-            LogEntry.objects.create(
-                user=user, content_type=ContentType.objects.get_for_model(obj), object_id=obj.pk, object_repr=obj.title, action_flag=flag,
-            )
-        frame = self.client.get(reverse('admin:index')).wsgi_request.admin_frame
-        self.assertEqual([item['title'] for item in frame['recent']], ['Моята'])
 
 
 class RoleTests(TestCase):

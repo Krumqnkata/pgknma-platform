@@ -60,9 +60,10 @@ const Images = ({ items }: { items: Extract<PageBlock, { type: "images" }>["item
 const INSIDE = "prose max-w-none break-words prose-a:text-primary dark:prose-invert [&>:first-child]:mt-0 [&>:last-child]:mb-0";
 
 /** The blocks of a page from the admin (backend/blog/site_pages.py). */
-export const PageBlocks = ({ page, preview = false }: { page: SitePage; preview?: boolean }) => (
+export const PageBlocks = ({ page, preview = false, from = 0, to = page.blocks.length }: { page: SitePage; preview?: boolean; from?: number; to?: number }) => (
   <div className="space-y-10">
     {page.blocks.map((block, index) => {
+      if (index < from || index >= to) return null; // the place in the whole list is what the pencil knows a text by
       // A text in a block or in one of its rows, for the pencil.
       const words = (text: string, ...path: (string | number)[]) => <Pencil target={`page:${page.id}`} path={["blocks", index, ...path]} text={text}>{text}</Pencil>;
       const lines = (text: string, ...path: (string | number)[]) => <Pencil target={`page:${page.id}`} path={["blocks", index, ...path]} text={text} long>{text}</Pencil>;

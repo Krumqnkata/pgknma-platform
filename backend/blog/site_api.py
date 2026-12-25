@@ -19,7 +19,7 @@ from . import site_content
 from .models import OldPageAddress, Posts, PreviewLink, SiteContent, SitePage
 from .permissions import SiteIsAvailable
 from .site_forms import FormRefused, send
-from .site_pages import as_data, clean_page, field_at, keep, show_page
+from .site_pages import as_data, clean_around, clean_page, field_at, keep, show_page
 
 CHANGED_ON_SITE = 'Променено с молива на сайта: {}.'
 
@@ -36,7 +36,7 @@ class SitePageView(APIView):
     permission_classes = (SiteIsAvailable, AllowAny)
 
     def get(self, request, slug):
-        page = SitePage.objects.live().filter(slug=slug).first()
+        page = SitePage.objects.shown().filter(slug=slug).first()
         if page is None:  # the answer has the new address, and the site goes there
             old = OldPageAddress.objects.filter(slug=slug).first()
             page = get_object_or_404(SitePage.objects.live(), pk=old.page_id if old else 0)
@@ -50,7 +50,7 @@ class SiteFormView(APIView):
     throttle_scope = 'site_form'
 
     def post(self, request, slug, key):
-        page = get_object_or_404(SitePage.objects.live(), slug=slug)
+        page = get_object_or_404(SitePage.objects.shown(), slug=slug)
         given = request.data.get('answers')
         if not isinstance(given, dict):
             raise ValidationError('Отговорите не пристигнаха цели. Презаредете страницата.')
@@ -208,7 +208,11 @@ class PencilView(APIView):
         if answer := self._changed_meanwhile(site_content.value_at(data, path), before):
             return answer
         site_content.put_at(data, path, value)
-        cleaned, errors = clean_page(data, page)
+        if page.built_in:
+            blocks, errors = clean_around(data['blocks'])
+            cleaned = {'blocks': blocks}
+        else:
+            cleaned, errors = clean_page(data, page)
         place = '.'.join(map(str, path))
         if place in errors:
             raise ValidationError(errors[place])

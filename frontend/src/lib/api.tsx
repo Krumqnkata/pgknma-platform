@@ -1437,6 +1437,8 @@ export interface SiteContentChanges {
     changes: SiteChanges;
     /** Pages in the menus that cannot be opened now. */
     hidden?: string[];
+    /** Pages of the site with blocks from the team above or below them. */
+    around?: string[];
 }
 
 export async function getSiteContent(): Promise<SiteContentChanges> {
@@ -1446,6 +1448,8 @@ export async function getSiteContent(): Promise<SiteContentChanges> {
 }
 
 export type PageBlock =
+    /** In the blocks around a page of the site: the page itself. */
+    | { type: 'itself' }
     | { type: 'text'; text: string }
     | { type: 'images'; items: { id: number; url: string; thumbnail: string; text: string }[] }
     | { type: 'video'; items: PostVideo[] }
@@ -1488,8 +1492,11 @@ export class PageFormError extends Error {
     constructor(message: string, readonly fields: Record<string, string> = {}, readonly refused = false) { super(message); }
 }
 
+/** The name of a page in the addresses of the server: the first page has one too. */
+export const pageSlug = (path: string) => path.replace(/^\/+|\/+$/g, '') || 'home';
+
 export async function sendPageForm(path: string, key: string, answers: PageFormAnswers, website: string): Promise<void> {
-    const response = await apiRequest(`/api/pages/${encodeURIComponent(path.replace(/^\//, ''))}/form/${key}/`, { method: 'POST', body: JSON.stringify({ answers, website }) });
+    const response = await apiRequest(`/api/pages/${encodeURIComponent(pageSlug(path))}/form/${key}/`, { method: 'POST', body: JSON.stringify({ answers, website }) });
     if (response.ok) return;
     const problem = await response.clone().json().catch(() => null) as { fields?: Record<string, string>; refused?: boolean } | null;
     throw new PageFormError(await getApiErrorMessage(response, 'Отговорите не се изпратиха.'), problem?.fields, problem?.refused);

@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const config = JSON.parse(document.getElementById("site-editor-config").textContent);
     const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
     const isPage = config.kind === "page";
+    const builtIn = config.built_in; // the address of a page that the site has anyway
     const media = new Map(Object.entries(config.media || {}));
     const locked = !config.can_change;
     let changed = () => {};
@@ -85,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ---------- Kinds of fields ----------
 
     function line(schema, value, options) {
-        const long = schema.type === "long" || (schema.type === "text" && schema.max >= 100 && (schema.label || schema.wraps));
+        const long = schema.type === "long" || schema.type === "code" || (schema.type === "text" && schema.max >= 100 && (schema.label || schema.wraps));
         const control = make(long ? "textarea" : "input");
         if (long && schema.type === "text") { // a title can be long, but it is one line
             control.rows = 1;
@@ -93,6 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
             control.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
         }
         if (!long) control.type = { email: "email", phone: "tel" }[schema.type] || "text";
+        if (schema.type === "code") { control.className = "is-code"; control.spellcheck = false; control.wrap = "off"; }
         control.value = value ?? "";
         control.disabled = locked;
         if (schema.type === "link") control.setAttribute("list", "se-links");
@@ -281,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function picture(schema, value, options) {
-        const field = line({ ...schema, type: "text", label: "" }, value, {});
+        const field = line({ ...schema, type: "text", label: "", help: "" }, value, {});
         field.control.placeholder = "Адрес на картинка или избери от библиотеката";
         field.control.setAttribute("aria-label", schema.label);
         const image = make("img");
@@ -293,7 +295,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (root.dataset.canPick && !locked) {
             buttons.append(button("se-button", "perm_media", "От библиотеката", async () => {
                 const [item] = await window.pickFromLibrary({ kind: "image", many: false, source: root, csrf });
-                if (item) set(item.url);
+                // The light copy, unless Facebook and Viber have to read it: they want the picture as it was.
+                if (item) set((!schema.shared && item.display) || item.url);
             }));
         }
         buttons.append(button("se-button", "close", "Махни", () => set("")));
@@ -492,6 +495,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const LATIN = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht", ъ: "a", ь: "y", ю: "yu", я: "ya" };
     const toSlug = (text) => [...text.toLowerCase()].map((sign) => LATIN[sign] ?? sign).join("").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
 
+    function drawBuiltIn() {
+        const { data } = config;
+        const simple = (key) => { const field = draw(config.fields[key], data[key], { first: config.defaults[key] }); fields.set(key, field); return field.node; };
+        const shown = ["label", "title", "text"].filter((key) => key in config.fields);
+        if (shown.length) form.append(card("Най-горе в страницата", "Това се чете в самата страница.", ...shown.map(simple)));
+        form.append(card("В браузъра, в Google и при споделяне", "", ...["name", "description", "picture"].map(simple)));
+        if (config.more.length) {
+            form.append(card("Останалото в тази страница", "Има си отделно място.", make("ul", "se-elsewhere", ...config.more.map(({ title, about, icon: sign, url }) => {
+                const link = make("a", "", icon(sign), make("span", "", make("strong", "", title), make("small", "", about)), icon("chevron_right"));
+                link.href = url;
+                return make("li", "", link);
+            }))));
+        }
+        if (config.with_blocks) drawBlocks("Твои блокове", "Добави снимки, текст, форма или друго. Премести го над или под „Самата страница“.");
+    }
+
     function drawPage() {
         const { data } = config;
         const simple = (key, extra) => { const field = draw({ ...config.fields[key], ...extra }, data[key]); fields.set(key, field); return field; };
@@ -513,7 +532,11 @@ document.addEventListener("DOMContentLoaded", () => {
         form.append(card("Страницата", "", title.node, slug.node, simple("text").node,
             folded("tune", "Рисунка, малък ред и картинка при споделяне", false, simple("art").node, simple("label").node, simple("picture").node),
             folded("schedule", "Кога да се вижда", config.dates.some((key) => data[key]), ...config.dates.map((key) => simple(key).node))));
+        drawBlocks("Съдържание");
+    }
 
+    function drawBlocks(heading, about) {
+        const { data } = config;
         const list = make("ul", "se-blocks");
         const found = new Map();
         const empty = make("p", "se-empty", "Добави първия блок отдолу.");
@@ -534,7 +557,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 changed();
                 undo(`Блокът „${kind.title}“ е махнат.`, () => { if (next?.isConnected) next.before(row); else list.append(row); refresh(); changed(); });
             }, `Махни блока „${kind.title}“`);
-            row.append(make("div", "se-block-head", handle, icon(kind.icon), make("strong", "", kind.title), kind.about && make("small", "", kind.about), up, down, remove), make("div", "se-inside", ...[...inner.values()].map(({ node }) => node)));
+            row.append(make("div", "se-block-head", handle, icon(kind.icon), make("strong", "", kind.title), kind.about && make("small", "", kind.about), up, down, kind.fixed ? null : remove));
+            if (!kind.fixed) row.append(make("div", "se-inside", ...[...inner.values()].map(({ node }) => node)));
             found.set(row, {
                 read: () => ({ type: block.type, ...name, ...Object.fromEntries([...inner].map(([key, field]) => [key, field.read()])) }),
                 mark: (errors, path) => inner.forEach((field, key) => field.mark(errors, `${path}.${key}`)),
@@ -544,7 +568,7 @@ document.addEventListener("DOMContentLoaded", () => {
             refresh();
             return row;
         };
-        const adding = make("div", "se-adding", make("strong", "", "Добави блок"), make("div", "", ...Object.entries(config.blocks).map(([type, kind]) => button("", kind.icon, kind.title, () => {
+        const adding = make("div", "se-adding", make("strong", "", "Добави блок"), make("div", "", ...Object.entries(config.blocks).filter(([, kind]) => !kind.fixed).map(([type, kind]) => button("", kind.icon, kind.title, () => {
             const row = insert({ type });
             animate(row);
             row.scrollIntoView({ block: "center" });
@@ -555,7 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
         sortable(list);
         refresh();
         const problem = make("p", "se-problem");
-        form.append(make("section", "se-content", make("h2", "", "Съдържание"), list, empty, problem, adding));
+        form.append(make("section", "se-content", make("h2", "", heading), about && make("p", "se-about", about), list, empty, problem, adding));
         blocks = {
             read: () => [...list.children].map((row) => found.get(row)?.read()).filter(Boolean),
             mark(errors) {
@@ -566,12 +590,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const published = root.querySelector("[name=published]");
-    const readPage = () => ({ ...Object.fromEntries([...fields].map(([key, field]) => [key, field.read()])), blocks: blocks.read(), published: published.checked });
+    const readPage = () => ({ ...Object.fromEntries([...fields].map(([key, field]) => [key, field.read()])), ...(blocks && { blocks: blocks.read() }), ...(!builtIn && { published: published.checked }) });
 
     /** The page as the site gets it from the server. */
     function shownPage() {
         const data = readPage();
-        const shown = data.blocks.map((block) => {
+        const shown = (data.blocks || []).map((block) => {
             if (block.type === "form") return { ...block, state: "open", keep: config.blocks.form.fields.keep.options[block.keep] };
             if (!("items" in block)) return block.type === "button" ? { ...block, label: block.label || "Бутон", link: block.link || "/" } : block;
             const items = block.items.map(({ id, text }) => {
@@ -582,6 +606,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }).filter(Boolean);
             return { type: block.type, items };
         }).filter((block) => !("items" in block) || block.items.length);
+        if (builtIn) return { id: 0, title: data.name, path: builtIn, blocks: shown };
         return { ...data, id: 0, title: data.title || "Заглавие", path: `/${data.slug}`, blocks: shown };
     }
 
@@ -591,7 +616,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const save = bar.querySelector("[data-save]");
     const state = bar.querySelector("[role=status]");
     const read = () => (isPage ? readPage() : readContent());
-    if (isPage) drawPage(); else drawContent();
+    if (builtIn) drawBuiltIn(); else if (isPage) drawPage(); else drawContent();
     let version = config.version;
     let saved = JSON.stringify(read());
     let busy = false;
@@ -604,7 +629,7 @@ document.addEventListener("DOMContentLoaded", () => {
         else if (dirty) state.textContent = "Има незапазени промени.";
         else if (!state.textContent || state.textContent.startsWith("Има незапазени")) state.textContent = isPage ? config.status : "Всичко е запазено.";
         root.classList.toggle("is-dirty", dirty);
-        if (isPage) save.querySelector("span:last-child").textContent = published.checked ? (config.was_published ? "Запази" : new Date(fields.get("visible_from").read() || 0) > new Date() ? "Насрочи" : "Пусни на сайта") : config.was_published ? "Скрий от сайта" : "Запази чернова";
+        if (isPage && !builtIn) save.querySelector("span:last-child").textContent = published.checked ? (config.was_published ? "Запази" : new Date(fields.get("visible_from").read() || 0) > new Date() ? "Насрочи" : "Пусни на сайта") : config.was_published ? "Скрий от сайта" : "Запази чернова";
     };
     changed = () => { state.classList.remove("is-wrong"); paint(); preview?.update(); };
     root.addEventListener("input", changed);
@@ -642,7 +667,7 @@ document.addEventListener("DOMContentLoaded", () => {
             saved = JSON.stringify(sent);
             state.textContent = found.message;
             if (found.url) { window.location.replace(found.url); return; }
-            if (isPage) {
+            if (isPage && !builtIn) {
                 config.was_published = found.published;
                 document.querySelector("[data-open-page]")?.toggleAttribute("hidden", !found.live);
                 document.querySelector("[data-open-page]")?.setAttribute("href", found.path);
@@ -668,10 +693,22 @@ document.addEventListener("DOMContentLoaded", () => {
     preview = window.sitePreview(document.getElementById("site-preview"), {
         path: config.page,
         read: (kind) => {
+            if (builtIn) {
+                if (kind === "around") return { page: shownPage() };
+                const { blocks: _, ...texts } = readPage();
+                return kind === "content" ? { name: "pages", data: { ...config.pages, [builtIn]: texts } } : null;
+            }
             if (isPage) return kind === "page" ? { page: shownPage() } : null;
             return kind === "content" ? { name: config.name, data: readContent() } : null;
         },
     });
+    // The server gives robots.txt from here only after it has been set up for it once.
+    if (config.name === "robots") {
+        fetch("/robots.txt", { cache: "no-store" }).then((answer) => answer.text()).then((text) => {
+            if (text.trim() === config.data.text.trim()) return;
+            form.before(make("p", "se-note", icon("warning"), make("span", "", "На сайта още стои старият файл. Сървърът се настройва веднъж с една команда, виж „robots.txt“ в ръководството.")));
+        }).catch(() => {});
+    }
     // The site scrolls to the text that is being changed.
     form.addEventListener("focusin", ({ target }) => {
         const [found] = [...fields].find(([, field]) => field.node.contains(target)) || [];

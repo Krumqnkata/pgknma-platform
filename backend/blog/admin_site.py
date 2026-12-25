@@ -5,8 +5,10 @@ site_pages.py, with the real site next to it.
 """
 
 import csv
+import hashlib
 import json
 
+from django.apps import apps
 from django.contrib import admin, messages
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
@@ -27,8 +29,17 @@ from .models import FormAnswer, Posts, PreviewLink, SiteContent, SitePage
 from .site_api import preview_link
 from .site_places import PlaceNotFound, find_place
 from .site_templates import TEMPLATES, page_from
+from .team_bar import MANAGED, TEXT_OF, TEXTS_ON
 
-CONTENT_ORDER = ('notice', 'closed', 'home', 'menus', 'pages', 'faq', 'contact', 'team', 'rules', 'points', 'tv', 'assistant', 'jokes', 'patron')
+CONTENT_ORDER = ('notice', 'closed', 'home', 'menus', 'pages', 'faq', 'contact', 'team', 'rules', 'points', 'tv', 'assistant', 'jokes', 'patron', 'robots')
+
+
+PAGE_ICONS = {
+    '/': 'home', '/news': 'newspaper', '/gallery': 'photo_library', '/events': 'event', '/program': 'calendar_month', '/bell-suggest': 'music_note', '/weekly-poll': 'ballot',
+    '/meme-of-the-week': 'sentiment_very_satisfied', '/changelog': 'history', '/profile': 'account_circle', '/login': 'login', '/register': 'person_add', '/contact': 'call',
+    '/privacy-policy': 'shield', '/terms-of-service': 'gavel', '/developers': 'groups', '/faq': 'help', '/gamification': 'flag', '/games': 'sports_esports', '/tv': 'tv',
+    '/easter-egg': 'egg',
+}
 
 
 def site_links():
@@ -138,7 +149,9 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
             ]
         else:
             groups = [{'title': title, 'about': about, 'fields': fields} for title, about, fields in document['groups']]
+        address = next((address for address, own in TEXT_OF.items() if own == name), None)
         return self.editor(request, title=document['title'], about=document['about'], config={
+            'whole_page': reverse('admin:blog_sitepage_built_in', args=(site_pages.built_in_slug(address),)) if address and request.user.has_perm('blog.view_sitepage') else '',
             'kind': 'content', 'name': name, 'groups': groups, 'data': site_content.load(name), 'defaults': site_content.DEFAULTS[name],
             'version': row.updated_at.isoformat() if row else '', 'page': document['page'], 'can_change': self.has_change_permission(request),
             'hidden': site_content.hidden_links() if name == 'menus' else [], 'place_url': reverse('admin:blog_sitepage_place'),
@@ -168,11 +181,13 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
     list_filter = ('published',)
     search_fields = ('title', 'slug', 'text')
     ordering = ('-updated_at',)
+    change_list_template = 'admin/site_pages.html'
 
     def get_urls(self):
         view = self.admin_site.admin_view
         return [
             path('place/', view(require_POST(self.place_view)), name='blog_sitepage_place'),
+            path('site/<slug:name>/', view(self.built_in_view), name='blog_sitepage_built_in'),
             path('<int:pk>/copy/', view(require_POST(self.copy_view)), name='blog_sitepage_copy'),
         ] + super().get_urls()
 
@@ -213,7 +228,94 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         return full_name(page.updated_by) if page.updated_by else '—'
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related('updated_by')
+        return super().get_queryset(request).made().select_related('updated_by')
+
+    # ---------- The pages that the site has anyway: „Новини“, „Контакти“ ----------
+
+    def changelist_view(self, request, extra_context=None):
+        around = {page.built_in: page for page in SitePage.objects.exclude(built_in='').select_related('updated_by')}
+        changed = SiteContent.objects.filter(pk='pages').values_list('changes', flat=True).first() or {}
+        return super().changelist_view(request, {**(extra_context or {}), 'built_in': [
+            {'path': address, 'icon': PAGE_ICONS.get(address, 'web'), 'name': page['name'], 'about': page['description'], 'slug': site_pages.built_in_slug(address),
+             'changed': address in changed or bool(around.get(address) and around[address].published)}
+            for address, page in site_content.load('pages').items()
+        ]})
+
+    def _built_in_address(self, name):
+        return next((address for address in site_content.DEFAULTS['pages'] if site_pages.built_in_slug(address) == name), None)
+
+    def built_in_view(self, request, name):
+        address = self._built_in_address(name)
+        if address is None:
+            raise Http404
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        row, texts_row = SitePage.objects.select_related('updated_by').filter(built_in=address).first(), SiteContent.objects.filter(pk='pages').select_related('updated_by').first()
+        if request.method == 'POST':
+            return self._save_built_in(request, address, row, texts_row)
+        pages = site_content.load('pages')
+        blocks = site_pages.around(address)
+        media = [(('v' if block['type'] == 'video' else 'm'), item['id']) for block in blocks for item in block.get('items', ())]
+        return self.editor(request, title=pages[address]['name'], opts=self.opts, config={
+            'kind': 'page', 'built_in': address, 'fields': site_content.page_fields(address), 'dates': [], 'data': {**pages[address], 'blocks': blocks},
+            'defaults': site_content.DEFAULTS['pages'][address], 'pages': pages, 'blocks': site_pages.AROUND, 'most_blocks': site_pages.MOST_BLOCKS,
+            'with_blocks': address not in site_pages.WITHOUT_BLOCKS, 'media': {item['key']: item for item in describe(media, request.user)}, 'more': self._more(request, address),
+            'version': self._built_in_version(pages[address], blocks), 'page': address if address != '/profile' else '/', 'can_change': self._may_change_built_in(request),
+            'was_published': True, 'live': True, 'status': 'Всичко е запазено.', 'place_url': reverse('admin:blog_sitepage_place'),
+            'answers_url': f"{reverse('admin:blog_formanswer_changelist')}?page={row.pk}" if row and request.user.has_perm('blog.view_formanswer') and row.form_answers.exists() else '',
+        })
+
+    def _may_change_built_in(self, request):
+        return self.has_change_permission(request) and request.user.has_perm('blog.change_sitecontent')
+
+    @staticmethod
+    def _built_in_version(texts, blocks):
+        """What stands now. The titles of all pages are kept together, so their time says nothing about one page."""
+        return hashlib.sha256(json.dumps([texts, blocks], sort_keys=True).encode()).hexdigest()[:16]
+
+    def _more(self, request, address):
+        """What else stands on this page and where it is changed."""
+        found = []
+        if request.user.has_perm('blog.change_sitecontent'):
+            found += [
+                {'title': site_content.DOCUMENTS[name]['title'], 'about': site_content.DOCUMENTS[name]['about'], 'icon': site_content.DOCUMENTS[name]['icon'], 'url': reverse('admin:blog_sitecontent_edit', args=(name,))}
+                for name in TEXTS_ON.get(address, ())
+            ]
+        if address in MANAGED:
+            title, app_label, model_name = MANAGED[address]
+            model_admin = self.admin_site._registry.get(apps.get_model(app_label, model_name))
+            if model_admin and model_admin.has_view_or_change_permission(request):
+                found.append({'title': title, 'about': 'В отделен списък', 'icon': 'list_alt', 'url': reverse(f'admin:{app_label}_{model_name}_changelist')})
+        return found
+
+    def _save_built_in(self, request, address, row, texts_row):
+        if not self._may_change_built_in(request):
+            raise PermissionDenied
+        body = _body(request)
+        data = body.get('data') if isinstance(body.get('data'), dict) else {}
+        pages, errors = site_content.clean_document('pages', {**site_content.load('pages'), address: data})
+        errors = {key.removeprefix(f'{address}.'): message for key, message in errors.items()}
+        blocks = before = site_pages.around(address)
+        if address not in site_pages.WITHOUT_BLOCKS:
+            blocks, wrong = site_pages.clean_around(data.get('blocks'))
+            errors.update(wrong)
+        if errors:
+            return _refuse(errors)
+        now = self._built_in_version(site_content.load('pages')[address], before)
+        if body.get('version') != now:
+            last = max(filter(None, (row, texts_row)), key=lambda found: found.updated_at, default=None)
+            return _refuse({'': self._who_saved(last, 'друга') or 'Страницата е променена междувременно. Натисни „Запази“ още веднъж, ако искаш твоята да остане.'}, version=now)
+        name = pages[address]['name']
+        texts, around = site_content.save('pages', pages, request.user), site_pages.keep_around(address, name, blocks, request.user)
+        if around:
+            page = SitePage.objects.get(built_in=address)
+            self.log_change(request, page, 'Променени блокове.')
+        if texts:
+            admin.site._registry[SiteContent].log_change(request, SiteContent.objects.get(pk='pages'), f'Променена страница: {name}.')
+        return JsonResponse({
+            'data': {**pages[address], 'blocks': blocks}, 'version': self._built_in_version(pages[address], blocks), 'title': name, 'path': address, 'published': True, 'live': True,
+            'url': '', 'message': 'Запазено. Вече е на сайта.',
+        })
 
     def add_view(self, request, form_url='', extra_context=None):
         if not self.has_add_permission(request):
@@ -231,6 +333,8 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         page = self.get_queryset(request).filter(pk=object_id if str(object_id).isdigit() else 0).first()
+        if page is None and (around := SitePage.objects.exclude(built_in='').filter(pk=object_id if str(object_id).isdigit() else 0).first()):
+            return redirect('admin:blog_sitepage_built_in', around.slug)
         if page is None:
             return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)
         if not self.has_view_or_change_permission(request, page):

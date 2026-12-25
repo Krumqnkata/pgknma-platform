@@ -9,6 +9,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import BottomNavigation from "@/components/BottomNavigation";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
+import { PageAround } from "@/components/pages/PageAround";
 import SiteNotice from "@/components/SiteNotice";
 import PushOptInPrompt from "@/components/PushOptInPrompt";
 import TeamBar from "@/components/TeamBar";
@@ -31,7 +32,7 @@ const SiteLayout = () => {
           {/* Keep the header and navigation on screen while a page's code downloads. */}
           <Suspense fallback={<AppLoadingScreen fullScreen={false} />}>
             <div key={location.pathname} className="animate-in fade-in duration-300 motion-reduce:animate-none">
-              <Outlet />
+              <PageAround><Outlet /></PageAround>
             </div>
           </Suspense>
         </PageErrorBoundary>

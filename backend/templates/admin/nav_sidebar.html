@@ -63,7 +63,7 @@
             </section>
         {% endfor %}
 
-        <section class="fr-own" aria-label="Любими и последни">
+        <section class="fr-own" aria-label="Любими">
             <h3><span class="material-symbols-outlined" aria-hidden="true">star</span>Любими</h3>
             {% if frame.shortcuts %}
                 <ul class="fr-stars" x-sort="$nextTick(() => window.saveShortcutOrder($el))">
@@ -72,10 +72,6 @@
                     {% endfor %}
                 </ul>
             {% else %}<p>Натисни звездичката горе, за да запазиш страница или списък с филтър.</p>{% endif %}
-            {% if frame.recent %}
-                <h3><span class="material-symbols-outlined" aria-hidden="true">history</span>Последно променяни</h3>
-                <ul>{% for item in frame.recent %}<li><a href="{{ item.link }}"><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><span>{{ item.title }}</span></a></li>{% endfor %}</ul>
-            {% endif %}
         </section>
     </div>
 </div>

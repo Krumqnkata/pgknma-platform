@@ -118,6 +118,17 @@ const JokesPreview = () => {
   );
 };
 
+const RobotsPreview = () => {
+  const { robots } = useSiteContent();
+  return (
+    <InteriorPage>
+      <InteriorSection containerClassName="max-w-4xl">
+        <pre tabIndex={0} aria-label="robots.txt" className="overflow-x-auto rounded-2xl border border-border bg-card p-5 text-xs leading-relaxed">{robots.text}</pre>
+      </InteriorSection>
+    </InteriorPage>
+  );
+};
+
 const Preview = () => {
   const { key = "" } = useParams<{ key: string }>();
   if (key === "draft") return <Draft />;
@@ -127,6 +138,7 @@ const Preview = () => {
   if (key === "maintenance") return <><MaintenancePage /><FeatureDisabledPage /></>;
   if (key === "assistant") return <AssistantPreview />;
   if (key === "jokes") return <JokesPreview />;
+  if (key === "robots") return <RobotsPreview />;
   return <Shared secret={key} />;
 };
 

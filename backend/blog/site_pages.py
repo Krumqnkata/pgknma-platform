@@ -49,13 +49,18 @@ BLOCKS = {
     'map': {'title': 'Карта', 'icon': 'map', 'about': 'Къде се намира нещо', 'fields': {'place': {'type': 'place', 'label': 'Място', 'default': SCHOOL}}},
     'form': {'title': 'Форма за записване', 'icon': 'assignment', 'about': 'Отговорите идват в „Отговори от форми“', 'fields': site_forms.FIELDS},
 }
+# In a page that the site has anyway this is the page itself: blocks stand above and below it.
+ITSELF = {'type': 'itself'}
+AROUND = {'itself': {'title': 'Самата страница', 'icon': 'web', 'about': 'Блоковете над нея излизат отгоре, останалите отдолу', 'fields': {}, 'fixed': True}, **BLOCKS}
+# Small forms and the screen in the school have no place for more.
+WITHOUT_BLOCKS = ('/tv', '/login', '/register', '/profile')
 
 FIELDS = {
     'title': text('Заглавие', 100),
     'text': long('Изречението под заглавието', 300, optional=True, help='Излиза и в Google, и при споделяне.'),
     'label': text('Малкият ред над заглавието', 80, optional=True),
     'art': {'type': 'choice', 'label': 'Рисунка', 'options': ART},
-    'picture': picture('Картинка при споделяне', help='Излиза във Facebook, Viber и други. Празно: общата картинка на сайта.'),
+    'picture': picture('Картинка при споделяне', shared=True, help='Излиза във Facebook, Viber и други. Празно: общата картинка на сайта.'),
 }
 DATES = {
     'visible_from': moment('Излиза на сайта на', optional=True, help='Празно: веднага.'),
@@ -98,8 +103,8 @@ def _clean_media(field, value):
 OWN_KINDS = {'media': _clean_media}
 
 
-def clean_blocks(value, errors):
-    if not isinstance(value, list) or not all(isinstance(block, dict) and block.get('type') in BLOCKS for block in value):
+def clean_blocks(value, errors, kinds=BLOCKS):
+    if not isinstance(value, list) or not all(isinstance(block, dict) and block.get('type') in kinds for block in value):
         errors['blocks'] = 'Блоковете не пристигнаха цели. Презареди страницата.'
         return []
     if len(value) > MOST_BLOCKS:
@@ -107,7 +112,7 @@ def clean_blocks(value, errors):
     cleaned = []
     for index, block in enumerate(value):
         found = {'type': block['type']}
-        for key, field in BLOCKS[block['type']]['fields'].items():
+        for key, field in kinds[block['type']]['fields'].items():
             path = ('blocks', index, key)
             if field['type'] in OWN_KINDS:
                 try:
@@ -139,6 +144,37 @@ def clean_page(data, page=None):
     if cleaned['visible_from'] and cleaned['visible_until'] and cleaned['visible_until'] <= cleaned['visible_from'] and not errors.keys() & DATES.keys():
         errors['visible_until'] = 'Скрива се преди да е излязла. Избери по-късен ден.'
     return cleaned, errors
+
+
+def built_in_slug(path):
+    """The name of a page of the site in the address of its form: all of them are in RESERVED."""
+    return path.strip('/') or 'home'
+
+
+def around(path):
+    """The blocks around a page of the site, with the page itself among them."""
+    return SitePage.objects.filter(built_in=path).values_list('blocks', flat=True).first() or [ITSELF]
+
+
+def clean_around(value):
+    errors = {}
+    blocks = clean_blocks(value, errors, AROUND)
+    if not errors and blocks.count(ITSELF) != 1:
+        errors['blocks'] = 'Самата страница липсва между блоковете. Презареди и опитай пак.'
+    return blocks, errors
+
+
+def keep_around(path, name, blocks, user):
+    """Save the blocks around a page of the site. Without any the row stays only for the answers of its forms."""
+    page = SitePage.objects.filter(built_in=path).first()
+    if page is None and blocks == [ITSELF]:
+        return False
+    page = page or SitePage(built_in=path, slug=built_in_slug(path))
+    if page.pk and page.blocks == blocks:
+        return False
+    page.title, page.blocks, page.published, page.updated_by = name[:100], blocks, blocks != [ITSELF], user
+    page.save()
+    return True
 
 
 def as_data(page):
@@ -249,7 +285,7 @@ def written(page):
     """All words of a page, for the search and for the assistant."""
     parts = [page.title, page.text]
     for block in page.blocks:
-        for key, schema in BLOCKS[block['type']]['fields'].items():
+        for key, schema in AROUND[block['type']]['fields'].items():
             if block['type'] == 'form' and key not in ('title', 'text'):
                 continue
             parts += _written(schema, block.get(key))
@@ -263,7 +299,7 @@ def field_at(page_blocks, path):
     if len(path) == 1:
         field = FIELDS.get(path[0]) if path[0] in ('title', 'text', 'label') else None
     elif len(path) in (3, 5) and path[0] == 'blocks' and isinstance(path[1], int):
-        field = BLOCKS[page_blocks[path[1]]['type']]['fields'].get(path[2])
+        field = AROUND[page_blocks[path[1]]['type']]['fields'].get(path[2])
         if len(path) == 5:
             field = field['fields'].get(path[4]) if field and field['type'] == 'rows' and isinstance(path[3], int) else None
     else:

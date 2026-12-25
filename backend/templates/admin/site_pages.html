@@ -1,0 +1,25 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+{% comment %}The pages made by the team, and under them the pages that the site has anyway.{% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225c">
+{% endblock %}
+
+{% block content %}
+    {{ block.super }}
+    <section class="se-texts se-built-in" aria-labelledby="built-in-title">
+        <h2 id="built-in-title">Страниците на самия сайт</h2>
+        <p class="se-lead">Смени заглавието и текста им, картинката при споделяне или добави свои блокове над и под тях.</p>
+        <ul>
+            {% for page in built_in %}
+                <li><a href="{% url 'admin:blog_sitepage_built_in' page.slug %}">
+                    <span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">{{ page.icon }}</span></span>
+                    <span><strong>{{ page.name }}</strong><small>{{ page.path }}</small>{% if page.changed %}<small class="se-when">Променена</small>{% endif %}</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </a></li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endblock %}

@@ -9,6 +9,7 @@ sudo a2enmod -q ssl proxy proxy_http rewrite headers > /dev/null
 sudo mkdir -p /var/www/blog/dist/assets
 echo '<html><head></head><body><div id="root"></div>static</body></html>' | sudo tee /var/www/blog/dist/index.html > /dev/null
 echo 'app' | sudo tee /var/www/blog/dist/assets/app.js > /dev/null
+echo 'User-agent: file' | sudo tee /var/www/blog/dist/robots.txt > /dev/null
 sudo tee "$CONF" > /dev/null <<'APACHE'
 <VirtualHost *:443>
     ServerName pgknma.space
@@ -48,7 +49,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 class Site(BaseHTTPRequestHandler):
     def do_GET(self):
-        body = '{"maintenance_mode": false}' if self.path == '/api/site-status/' else (
+        body = '{"maintenance_mode": false}' if self.path == '/api/site-status/' else 'User-agent: django' if self.path == '/robots.txt' else (
             f'<div id="root"></div><meta property="og:url" content="https://pgknma.space{unquote(self.path)}">{self.headers["Host"]} {self.headers["X-Forwarded-Proto"]}')
         self.send_response(404 if 'nyama' in self.path else 200); self.end_headers(); self.wfile.write(body.encode())
     def log_message(self, *_): pass
@@ -62,6 +63,7 @@ expect() { echo "$1: $2"; page "$2" | grep -qF -- "$3" || { echo "ГРЕШКА: 
 
 cp "$CONF" /tmp/before.conf
 expect преди /news static
+expect преди /robots.txt 'User-agent: file'
 sudo bash site-pages.sh
 expect страница / 'content="https://pgknma.space/"'
 expect страница /news 'https://pgknma.space/news"'
@@ -70,6 +72,7 @@ expect параметри '/news?q=a%20b' 'https://pgknma.space/news?q=a b"'
 expect кирилица '/users/%D0%B8%D0%B2%D0%B0%D0%BD%20%D0%BF%D0%B5%D1%82%D1%80%D0%BE%D0%B2' '/users/иван петров"'
 expect публикация /post/94 '/post/94"'
 expect файл /assets/app.js app
+expect правила /robots.txt 'User-agent: django'
 expect файл /index.html static
 expect сървър /admin/login/ '/admin/login/"'
 expect старо /hqs/x static

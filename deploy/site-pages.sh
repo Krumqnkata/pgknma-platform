@@ -5,7 +5,7 @@
 #   sudo bash site-pages.sh        включва
 #   sudo bash site-pages.sh --off  връща както беше
 #
-# Прави копие, проверява настройката, зарежда я и отваря няколко страници. При грешка сам връща старото.
+# Пуска се наново, когато този файл се смени. Прави копие, проверява настройката, зарежда я и отваря няколко страници. При грешка сам връща старото.
 set -euo pipefail
 [ "$EUID" = 0 ] || { echo "Пуснете го със sudo."; exit 1; }
 
@@ -26,6 +26,8 @@ if [ "${1:-}" != --off ]; then
         # Без това Apache отговаря на „/“ със самия index.html, въпреки правилото по-долу.
         DirectoryCheckHandler On
         RewriteRule ^$ http://127.0.0.1:8000/ [P,L]
+        # Сменя се от админ панела. Файлът в dist е за времето, в което Django не работи.
+        RewriteRule ^robots\.txt$ http://127.0.0.1:8000/robots.txt [P,L]
         RewriteCond %{REQUEST_FILENAME} !-f
         RewriteCond %{REQUEST_FILENAME} !-d
         RewriteRule ^(?!(?:admin|api|valentines|hqs)(?:/|$))(.+)$ http://127.0.0.1:8000/$1 [P,L]
@@ -65,6 +67,7 @@ works() {
   page /api/site-status/ | grep -q maintenance_mode || return 1
   page /index.html | grep -q 'id="root"' || return 1
   [ "${1:-}" = --off ] || page / | grep -q 'property="og:url"' || return 1
+  [ "${1:-}" = --off ] || page /robots.txt | grep -qi '^user-agent' || return 1
   [ "${1:-}" = --off ] || page /news | grep -q 'property="og:url" content="[^"]*/news"' || return 1
 }
 works "${1:-}" || { sleep 5; works "${1:-}"; } || undo "Страниците не излязоха както трябва."

@@ -46,6 +46,11 @@ def long(label, limit=600, **extra):
     return {'type': 'long', 'label': label, 'max': limit, **extra}
 
 
+def code(label, limit=8000, **extra):
+    """Lines that a machine reads: they stay exactly as they were typed."""
+    return {'type': 'code', 'label': label, 'max': limit, **extra}
+
+
 def link(label='Води към', **extra):
     return {'type': 'link', 'label': label, 'max': 300, 'help': LINK, **extra}
 
@@ -108,7 +113,7 @@ PAGE_FIELDS = {
     'text': long('Изречението под заглавието', 300),
     'name': text('Име в раздела на браузъра и в Google', 70),
     'description': long('Описание за Google и при споделяне', 300, help='Най-добре едно-две изречения, до 160 знака.'),
-    'picture': {'type': 'picture', 'label': 'Картинка при споделяне', 'max': 300, 'optional': True, 'help': 'Излиза във Facebook, Viber и други. Празно: общата картинка на сайта.'},
+    'picture': {'type': 'picture', 'label': 'Картинка при споделяне', 'max': 300, 'optional': True, 'shared': True, 'help': 'Излиза във Facebook, Viber и други. Празно: общата картинка на сайта.'},
 }
 
 
@@ -313,6 +318,14 @@ DOCUMENTS = {
             ('Анкета на седмицата', '', {'poll_right': words('Верен отговор', **_JOKES), 'poll_wrong': words('Грешен отговор', **_JOKES)}),
         ],
     },
+    'robots': {
+        'title': 'robots.txt', 'icon': 'smart_toy', 'page': '/preview/robots', 'about': 'Какво да четат и какво да не четат Google и другите търсачки',
+        'groups': [
+            ('Правила за търсачките', 'Файлът е на pgknma.space/robots.txt. Редът „User-agent“ казва за коя търсачка е правилото, а „Allow“ и „Disallow“ кои адреси може и не може да чете.', {
+                'text': code('Съдържание', help='Редовете с # са бележки и търсачките ги пропускат. Така не се крие нищо тайно: файлът се вижда от всички.'),
+            }),
+        ],
+    },
     'pages': {
         'title': 'Заглавия и споделяне', 'icon': 'share', 'page': '/news', 'about': 'Името, описанието и картинката на всяка страница, за Google и Facebook',
         'pages': True, 'groups': [],
@@ -369,8 +382,11 @@ def read_moment(value):
 def _clean_text(field, value):
     if not isinstance(value, str):
         raise ValidationError('Очаква се текст.')
-    value = value.replace('\r\n', '\n').strip()
-    if field['type'] not in ('long', 'markdown'):
+    if field['type'] == 'code':
+        value = '\n'.join(line.rstrip() for line in value.replace('\r\n', '\n').split('\n')).strip('\n')
+    else:
+        value = value.replace('\r\n', '\n').strip()
+    if field['type'] not in ('long', 'markdown', 'code'):
         value = ' '.join(value.split())
     if not value and not field.get('optional'):
         raise ValidationError('Попълни това поле.')
@@ -485,6 +501,39 @@ def _check_notice(data, errors):
         errors['link'] = 'Избери към какво води връзката.'
 
 
+_ROBOTS_LINE = re.compile(r'(user-agent|allow|disallow|sitemap|crawl-delay|host|clean-param|content-signal)\s*:\s*(.*)', re.IGNORECASE)
+
+
+def _check_robots(data, errors):
+    """One wrong line can take the whole site out of Google, and nobody would notice for weeks."""
+    agents, in_rules = [], False
+    for number, line in enumerate(data['text'].split('\n'), 1):
+        line = line.split('#')[0].strip()
+        if not line:
+            continue
+        found = _ROBOTS_LINE.fullmatch(line)
+        if not found:
+            errors['text'] = f'Ред {number} не е правило: „{line[:40]}“. Започни го с # или напиши например „Disallow: /adres/“.'
+            return
+        name, value = found[1].lower(), found[2].strip()
+        if name == 'user-agent':
+            agents, in_rules = ([] if in_rules else agents) + [value.lower()], False
+        elif name in ('allow', 'disallow'):
+            in_rules = True
+            if not agents:
+                errors['text'] = f'Ред {number} е преди първото „User-agent“. Кажи първо за коя търсачка е, например „User-agent: *“.'
+                return
+            if value and not value.startswith(('/', '*')):
+                errors['text'] = f'Ред {number}: адресът започва с /, например „Disallow: /adres/“.'
+                return
+            if name == 'disallow' and value in ('/', '/*', '*') and set(agents) & {'*', 'googlebot', 'bingbot'}:
+                errors['text'] = f'Ред {number} скрива целия сайт от Google. Напиши кой адрес да не се чете, например „Disallow: /adres/“.'
+                return
+        elif name == 'sitemap' and not value.startswith('https://'):
+            errors['text'] = f'Ред {number}: картата на сайта е цял адрес, който започва с https://.'
+            return
+
+
 def clean_document(name, data):
     """The checked document and what is wrong in it."""
     errors = {}
@@ -503,6 +552,8 @@ def clean_document(name, data):
         _check_menus(cleaned, errors)
     if name == 'notice' and not errors:
         _check_notice(cleaned, errors)
+    if name == 'robots' and not errors:
+        _check_robots(cleaned, errors)
     return cleaned, errors
 
 
@@ -587,22 +638,28 @@ def version():
     """Changes with every change of the site's content; the open pages ask for it."""
     from django.db.models import Max
 
-    from .models import SiteContent
+    from .models import SiteContent, SitePage
 
-    return _version(SiteContent.objects.aggregate(latest=Max('updated_at'))['latest'], hidden_links())
+    texts = SiteContent.objects.aggregate(latest=Max('updated_at'))['latest']
+    around = SitePage.objects.exclude(built_in='').aggregate(latest=Max('updated_at'))['latest']
+    return _version(max(filter(None, (texts, around)), default=None), hidden_links())
 
 
 def public_content():
     """What the site needs besides site_content.json: only the changes."""
-    from .models import SiteContent
+    from .models import SiteContent, SitePage
 
     rows_ = {row.name: row for row in SiteContent.objects.all() if row.name in DOCUMENTS}
-    latest = max((row.updated_at for row in rows_.values()), default=None)
+    built_in = SitePage.objects.exclude(built_in='').values_list('built_in', 'published', 'updated_at')
+    around = sorted(path for path, published, _ in built_in if published)
+    latest = max((*(row.updated_at for row in rows_.values()), *(moment for _, _, moment in built_in)), default=None)
     hidden = hidden_links(_merged('menus', rows_['menus'].changes if 'menus' in rows_ else None))
     return {
         'version': _version(latest, hidden),
-        'changes': {name: row.changes for name, row in rows_.items() if row.changes},
+        # The site has no use for the rules of the search engines.
+        'changes': {name: row.changes for name, row in rows_.items() if row.changes and name != 'robots'},
         **({'hidden': hidden} if hidden else {}),
+        **({'around': around} if around else {}),  # the pages with blocks from the team above or below them
     }
 
 

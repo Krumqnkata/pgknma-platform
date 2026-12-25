@@ -20,7 +20,7 @@ from django.utils.cache import get_conditional_response
 from django.utils.html import escape, json_script
 from django.views.decorators.http import require_safe
 
-from . import site_content
+from . import site_content, site_pages
 from .models import OldPageAddress, SitePage
 from .public_content import public_posts_queryset
 
@@ -111,6 +111,21 @@ def head(page, path):
     return '\n  '.join([*lines, *(f'<meta {kind}="{name}" content="{escape(value)}">' for kind, name, value in tags)])
 
 
+def _around(path):
+    """The blocks of the team around this page, so that they are there from the first moment."""
+    if path not in site_content.DEFAULTS['pages']:
+        return ''
+    page = SitePage.objects.shown().filter(built_in=path).first()
+    return f'  {json_script(site_pages.show_page(page), "site-around")}\n' if page else ''
+
+
+@require_safe
+def robots(request):
+    response = HttpResponse(site_content.load('robots')['text'] + '\n', content_type='text/plain; charset=utf-8')
+    response['Cache-Control'] = 'no-cache'  # Cloudflare would keep the old one
+    return response
+
+
 def _local_file(path):
     """`runserver` alone gives the whole site, also its scripts and pictures. On the server Apache does it."""
     folder = settings.FRONTEND_INDEX_PATH.parent.resolve()
@@ -143,7 +158,7 @@ def site_page(request, path=''):
     missing = page is None
     if missing:
         page = {'title': 'Страницата не е намерена', 'description': '', 'picture': '', 'private': True}
-    inside = f'  {head(page, path)}\n  {json_script(site_content.public_content(), "site-content")}\n</head>'
+    inside = f'  {head(page, path)}\n  {json_script(site_content.public_content(), "site-content")}\n{_around(path)}</head>'
     html = re.sub(r'</head>', lambda _: inside, html, count=1, flags=re.IGNORECASE)
 
     response = HttpResponse(html, status=404 if missing else 200)

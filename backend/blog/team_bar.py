@@ -13,11 +13,12 @@ from django.urls import reverse
 
 from .admin_navigation import new_links
 from .models import SitePage
-from .site_content import DOCUMENTS
+from .site_content import DEFAULTS, DOCUMENTS
+from .site_pages import built_in_slug
 from .visit_stats import counted_path
 
 # What is managed from each page of the site: (what it is called, app, model).
-_MANAGED = {
+MANAGED = {
     '/': ('Публикации', 'blog', 'posts'), '/news': ('Публикации', 'blog', 'posts'), '/gallery': ('Публикации', 'blog', 'posts'),
     '/events': ('Събития', 'blog', 'event'), '/program': ('Учебна програма', 'blog', 'scheduleentry'),
     '/bell-suggest': ('Предложения за песни', 'blog', 'bellsongsuggestion'), '/meme-of-the-week': ('Мемета', 'blog', 'memeofweek'),
@@ -28,7 +29,12 @@ _MANAGED = {
 
 
 # Whose texts are changed in „Текстове на сайта“, for those who may change them.
-_TEXTS = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron'}
+TEXT_OF = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron'}
+# Every document of „Текстове на сайта“ with words on this page.
+TEXTS_ON = {
+    **{path: (name,) for path, name in TEXT_OF.items()}, '/games': ('points', 'jokes'), '/weekly-poll': ('jokes',), '/bell-suggest': ('rules',),
+    '/meme-of-the-week': ('rules',), '/tv': ('tv',),
+}
 
 
 def _model_admin(app_label, model_name):
@@ -42,12 +48,14 @@ def _edit(request, path, post, page):
         return {'label': 'Редактирай', 'title': f'Редактирай „{post.title}“', 'url': reverse('admin:blog_posts_change', args=(post.pk,))}
     if page is not None:
         return {'label': 'Редактирай', 'title': f'Редактирай „{page.title}“', 'url': reverse('admin:blog_sitepage_change', args=(page.pk,))}
-    if path in _TEXTS and request.user.has_perm('blog.change_sitecontent'):
-        name = _TEXTS[path]
+    if path in TEXT_OF and request.user.has_perm('blog.change_sitecontent'):
+        name = TEXT_OF[path]
         return {'label': 'Редактирай', 'title': f'Редактирай: {DOCUMENTS[name]["title"]}', 'url': reverse('admin:blog_sitecontent_edit', args=(name,))}
-    if path not in _MANAGED:
+    if path in DEFAULTS['pages'] and request.user.has_perm('blog.change_sitecontent') and request.user.has_perm('blog.change_sitepage'):
+        return {'label': 'Редактирай', 'title': 'Редактирай тази страница', 'url': reverse('admin:blog_sitepage_built_in', args=(built_in_slug(path),))}
+    if path not in MANAGED:
         return None
-    title, app_label, model_name = _MANAGED[path]
+    title, app_label, model_name = MANAGED[path]
     model_admin = _model_admin(app_label, model_name)
     if model_admin is None or not model_admin.has_view_or_change_permission(request):
         return None
@@ -68,12 +76,12 @@ def team_bar(request, path):
     path = path.split('?')[0].rstrip('/') or '/'
     found = re.fullmatch(r'/(?:post|gallery)/(\d{1,9})', path)
     post = _model_admin('blog', 'posts').get_queryset(request).filter(pk=found.group(1)).first() if found else None
-    page = SitePage.objects.filter(slug=path[1:]).first() if path.count('/') == 1 and request.user.has_perm('blog.change_sitepage') else None
+    page = SitePage.objects.made().filter(slug=path[1:]).first() if path.count('/') == 1 and request.user.has_perm('blog.change_sitepage') else None
     return {
         'edit': _edit(request, path, post, page), 'statistics': _statistics(request, path, post),
         # What the pencil may change here.
         'pencil': {
-            'content': request.user.has_perm('blog.change_sitecontent'), 'page': page is not None,
+            'content': request.user.has_perm('blog.change_sitecontent'), 'page': page is not None or (path in DEFAULTS['pages'] and request.user.has_perm('blog.change_sitepage')),
             'post': post is not None and path.startswith('/post/') and _model_admin('blog', 'posts').has_change_permission(request, post),
         },
         'new': [{'title': row['title'], 'url': row['link']} for row in new_links(request)], 'admin': reverse('admin:index'),

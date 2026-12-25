@@ -17,7 +17,7 @@ vi.mock("@/lib/api", async (original) => ({
 const show = (tv: Partial<SiteContent["tv"]>, settings: Partial<api.SiteStatus> = {}) => render(
   <QueryClientProvider client={new QueryClient()}>
     <SettingsContext.Provider value={{ settings, isLoading: false, error: null } as unknown as SettingsContextValue}>
-      <SiteContentContext.Provider value={{ content: { ...DEFAULT_CONTENT, tv: { ...DEFAULT_CONTENT.tv, ...tv } }, refresh: async () => undefined }}>
+      <SiteContentContext.Provider value={{ content: { ...DEFAULT_CONTENT, tv: { ...DEFAULT_CONTENT.tv, ...tv } }, around: [], version: "", refresh: async () => undefined }}>
         <TVScreen />
       </SiteContentContext.Provider>
     </SettingsContext.Provider>
