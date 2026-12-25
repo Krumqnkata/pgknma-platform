@@ -2565,8 +2565,9 @@ class GlobalSearchView(APIView):
             })
 
         # A few dozen pages at most, and the words are inside their blocks.
-        for page in SitePage.objects.live():
-            words = [markdown_to_text(part) for part in written(page)]
+        # The pages of the site itself are found by the browser; here are only the blocks added to them.
+        for page in SitePage.objects.shown():
+            words = [markdown_to_text(part) for part in written(page)[1 if page.built_in else 0:]]
             found = next((part for part in words if query.casefold() in part.casefold()), None)
             if found is None:
                 continue

@@ -35,7 +35,7 @@ const PencilDialog = ({ text, onClose }: { text: PencilText; onClose: () => void
     try {
       await changeWithPencil({ target: text.target, path: text.path, before, value });
       if (kind === "content") await refresh();
-      else await queryClient.invalidateQueries({ predicate: ({ queryKey }) => ["post", "posts", "page"].includes(String(queryKey[0])) });
+      else await queryClient.invalidateQueries({ predicate: ({ queryKey }) => ["post", "posts", "page", "page-around"].includes(String(queryKey[0])) });
       toast({ title: "Запазено", description: "Новият текст вече е на сайта." });
       onClose();
     } catch (error) {

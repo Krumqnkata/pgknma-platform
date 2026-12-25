@@ -21,7 +21,7 @@ from django.views.generic.base import RedirectView
 from valentine import views
 from blog.serializer import MyTokenObtainPairView
 from blog.session_auth import SessionTokenRefreshSerializer
-from blog.site_shell import post_page, site_page
+from blog.site_shell import post_page, robots, site_page
 from blog.views import blocked_meme_media, hqs
 from blog.admin_account import set_password
 from blog.admin_auth import admin_google_login, admin_google_login_callback
@@ -216,6 +216,7 @@ urlpatterns = [
 
     path('valentines/', include(('valentine.urls', 'valentine'), namespace='valentine')),
     path('hqs/<str:video_name>/', hqs, name='video'),
+    path('robots.txt', robots, name='robots'),
     path('sitemap/', sitemap, {'sitemaps': sitemaps},
          name='django.contrib.sitemaps.views.sitemap'),
 

@@ -8,7 +8,7 @@ from django.utils.text import Truncator
 
 from blog.admin_navigation import build_areas, new_links
 from blog.admin_titles import add_label, list_title, lower_noun
-from blog.admin_shortcuts import clean_link, page_title, recent_records
+from blog.admin_shortcuts import clean_link, page_title
 from blog.models import AdminRoleBaseline, AdminShortcut
 
 register = template.Library()
@@ -75,7 +75,6 @@ def admin_frame(context):
         'areas': areas,
         'new': new_links(request),
         'shortcuts': shortcuts,
-        'recent': recent_records(request.user),
         'link': link,
         'current': current,
         'title': current.title if current else page_title(context),

@@ -1,6 +1,7 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { readFileSync } from "fs";
 
 /** Packages that many pages share are kept in files of their own, so a new version of the site does not change them. */
 const SHARED: Record<string, RegExp> = {
@@ -8,6 +9,17 @@ const SHARED: Record<string, RegExp> = {
   "vendor-query": /node_modules\/@tanstack\//,
   "vendor-icons": /node_modules\/lucide-react\//,
 };
+
+const CONTENT = path.resolve(import.meta.dirname, "../backend/blog/site_content.json");
+
+/** robots.txt is changed in the admin and Django gives it. This file is for the time when Django does not answer. */
+const robotsFile = (): Plugin => ({
+  name: "robots-file",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "robots.txt", source: `${JSON.parse(readFileSync(CONTENT, "utf8")).robots.text}\n` });
+  },
+});
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -29,7 +41,7 @@ export default defineConfig(({ mode }) => {
         "/valentines": { target: backendUrl, changeOrigin: true },
       },
     },
-    plugins: [react()],
+    plugins: [react(), robotsFile()],
     build: {
       // Phones from the last four or five years.
       target: ["es2020", "chrome87", "safari14", "firefox78", "edge88"],
@@ -41,7 +53,7 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        "@site-content": path.resolve(import.meta.dirname, "../backend/blog/site_content.json"),
+        "@site-content": CONTENT,
         "@": path.resolve(import.meta.dirname, "./src"),
       },
     },

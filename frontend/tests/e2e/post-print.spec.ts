@@ -75,11 +75,10 @@ test.beforeEach(async ({ page }) => {
 
 test("article text uses the reading font and headings use the heading font", async ({ page }) => {
   await openArticle(page);
-  const family = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
-  expect(await family("main h1")).toContain("Commissioner");
-  expect(await family("main .prose p")).toContain("Source Serif 4 Variable");
-  expect(await family("main .prose h2")).toContain("Commissioner");
-  expect(await family("main time")).toContain("Sofia Sans");
+  await expect(page.locator("main h1").first()).toHaveCSS("font-family", /Commissioner/);
+  await expect(page.locator("main .prose p").first()).toHaveCSS("font-family", /Source Serif 4 Variable/);
+  await expect(page.locator("main .prose h2").first()).toHaveCSS("font-family", /Commissioner/);
+  await expect(page.locator("main time").first()).toHaveCSS("font-family", /Sofia Sans/);
 });
 
 test("does not download full-size gallery photos until printing is requested", async ({ page }) => {
@@ -132,7 +131,6 @@ test("print media shows only the article, on white, in every theme", async ({ pa
 test("the dyslexia preference also reaches headings and article text", async ({ page }) => {
   await openArticle(page);
   await page.evaluate(() => document.documentElement.setAttribute("data-accessibility-dyslexia", "true"));
-  const family = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
-  expect(await family("main h1")).toContain("OpenDyslexic");
-  expect(await family("main .prose p")).toContain("OpenDyslexic");
+  await expect(page.locator("main h1").first()).toHaveCSS("font-family", /OpenDyslexic/);
+  await expect(page.locator("main .prose p").first()).toHaveCSS("font-family", /OpenDyslexic/);
 });

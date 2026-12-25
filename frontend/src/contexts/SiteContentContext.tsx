@@ -53,6 +53,8 @@ export const SiteContentProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo(() => ({
     // Next to a form of the admin one of the documents is the one that is being written.
     content: mergeContent(Object.fromEntries(SITE_DOCUMENTS.map((name) => [name, shown?.name === name ? shown.data : current.changes[name]])), current.hidden),
+    around: current.around ?? [],
+    version: current.version,
     refresh,
   }), [current, refresh, shown]);
 

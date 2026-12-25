@@ -4198,8 +4198,15 @@ class SiteContent(models.Model):
 
 
 class SitePages(models.QuerySet):
+    def made(self):
+        """Without what was added to the pages of the site itself."""
+        return self.filter(built_in='')
+
     def live(self, now=None):
-        """The pages that everybody sees now."""
+        """The pages made in the admin that everybody sees now."""
+        return self.made().shown(now)
+
+    def shown(self, now=None):
         now = now or timezone.now()
         return self.filter(
             models.Q(visible_from__isnull=True) | models.Q(visible_from__lte=now),
@@ -4217,6 +4224,8 @@ class SitePage(models.Model):
     art = models.CharField(max_length=20, default='document', verbose_name='Рисунка')
     picture = models.CharField(max_length=300, blank=True, verbose_name='Картинка при споделяне')
     blocks = models.JSONField(default=list, blank=True, verbose_name='Съдържание')
+    # „/news“: not a page of its own, but the blocks that the team has put around a page that the site has anyway.
+    built_in = models.CharField(max_length=60, blank=True, default='', editable=False, db_index=True, verbose_name='Готова страница')
     published = models.BooleanField(default=False, verbose_name='На сайта')
     visible_from = models.DateTimeField(null=True, blank=True, verbose_name='Излиза на')
     visible_until = models.DateTimeField(null=True, blank=True, verbose_name='Скрива се на')
@@ -4236,7 +4245,7 @@ class SitePage(models.Model):
 
     @property
     def path(self):
-        return f'/{self.slug}'
+        return self.built_in or f'/{self.slug}'
 
     @property
     def stage(self):

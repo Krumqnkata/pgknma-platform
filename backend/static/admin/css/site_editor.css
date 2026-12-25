@@ -599,7 +599,7 @@ li:last-child > .se-block-head > .se-down {
     height: 5rem;
     border-radius: 0.8rem;
     background: var(--ux-hover);
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .se-picture > div {
@@ -684,6 +684,7 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .se-block.is-button > .se-inside {
+    align-items: start;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 
@@ -1317,4 +1318,72 @@ li:last-child > .se-block-head > .se-down {
     background: var(--ux-warn-soft);
     color: var(--ux-warn);
     white-space: normal;
+}
+
+/* ---------- The pages that the site has anyway ---------- */
+
+.se-built-in {
+    margin-top: 1.5rem;
+}
+
+.se-built-in > h2 {
+    margin: 0;
+    color: var(--ux-text);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.se-elsewhere {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.se-elsewhere a {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 3.25rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-text);
+}
+
+.se-elsewhere a:hover {
+    border-color: var(--ux-accent);
+}
+
+.se-elsewhere a > .material-symbols-outlined {
+    flex: none;
+    color: var(--ux-accent);
+}
+
+.se-elsewhere a > span:nth-child(2) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.se-elsewhere small {
+    color: var(--ux-muted);
+}
+
+.se-content > .se-about {
+    margin: 0;
+}
+
+/* The page itself among the blocks: it can be moved, but not opened or removed. */
+.se-block.is-itself {
+    border-style: dashed;
+    border-color: var(--ux-accent);
+    background: var(--ux-accent-soft);
+}
+
+.se textarea.is-code {
+    min-height: 16rem;
+    overflow-x: auto;
+    font-family: ui-monospace, Consolas, Menlo, monospace;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre;
 }

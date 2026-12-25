@@ -10,7 +10,7 @@ import { DEFAULT_CONTENT, mergeContent, shownLinks } from "@/lib/site-content";
 
 const show = (change: object) => {
   const content = mergeContent({ notice: { visible: true, text: "Утре няма учебни занятия", ...change } });
-  return render(<MemoryRouter><SiteContentContext.Provider value={{ content, refresh: async () => undefined }}><SiteNotice /></SiteContentContext.Provider></MemoryRouter>);
+  return render(<MemoryRouter><SiteContentContext.Provider value={{ content, around: [], version: "", refresh: async () => undefined }}><SiteNotice /></SiteContentContext.Provider></MemoryRouter>);
 };
 const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 

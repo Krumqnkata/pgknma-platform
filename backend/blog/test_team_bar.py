@@ -40,9 +40,9 @@ class TeamBarTests(APITestCase):
         found = self.bar(boss, f'/gallery/{self.foreign.pk}/').json()
         self.assertIn('Чужда', found['edit']['title'])
         self.assertEqual(found['statistics'], reverse('admin:blog_pageview_post', args=(self.foreign.pk,)))
-        from .team_bar import _MANAGED
+        from .team_bar import MANAGED
         self.client.force_login(boss)
-        for path in _MANAGED:
+        for path in MANAGED:
             found = self.bar(boss, path).json()
             self.assertTrue(found['edit'], path)
             self.assertEqual(self.client.get(found['edit']['url']).status_code, 200, path)

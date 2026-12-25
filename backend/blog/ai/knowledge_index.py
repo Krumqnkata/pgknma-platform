@@ -293,6 +293,10 @@ def _site_texts():
             (f'own-page-{page.pk}', page.title, page.path, '\n\n'.join(markdown_to_text(part) for part in written(page)))
             for page in own
         ),
+        *(
+            (f'around-{page.pk}', f'Още в „{page.title}“', page.path, '\n\n'.join(markdown_to_text(part) for part in written(page)))
+            for page in SitePage.objects.shown().exclude(built_in='')
+        ),
     ]
     return [piece for section_id, title, url, text in sections for piece in _pieces('page', section_id, title, url, text)]
 
