@@ -1,0 +1,56 @@
+{% extends "admin/statistics/base.html" %}
+
+{% block content %}
+<div class="st st-report">
+    <div class="st-top st-no-print">
+        <form method="get" class="st-choose"><label for="st-month">Месец</label>
+            <select id="st-month" name="month" onchange="this.form.submit()">{% for day, title in months %}<option value="{{ day|date:'Y-m' }}"{% if day == month %} selected{% endif %}>{{ title }}</option>{% endfor %}</select><noscript><button>Покажи</button></noscript></form>
+        <button type="button" class="st-print" data-print><span class="material-symbols-outlined" aria-hidden="true">print</span>Запази като PDF или разпечатай</button>
+    </div>
+
+    <article class="st-sheet">
+        <header>
+            <p>Професионална гимназия по компютърни науки и математически анализи „Проф. Минко Балкански“</p>
+            <h1>Сайтът pgknma.space: {{ name|lower }} г.</h1>
+            <p>{{ first|date:"d.m.Y" }} – {{ last|date:"d.m.Y" }}{% if unfinished %} (месецът още не е свършил){% endif %}. Сравнено с {{ before_name }} г.</p>
+        </header>
+
+        {% if empty %}<p class="st-empty">За този месец още няма посещения.</p>{% else %}
+            {% include "admin/statistics/_tiles.html" %}
+
+            {% if words %}
+                <section><h2>Накратко</h2><ul class="st-brief">{% for item in words %}<li>{{ item.text }}</li>{% endfor %}</ul></section>
+            {% endif %}
+
+            <section>
+                <h2>Отворени страници по дни</h2>
+                {% include "admin/statistics/_chart.html" %}
+            </section>
+        {% endif %}
+
+        {% if life %}
+            <section><h2>Какво се случи в сайта</h2>
+                <ul class="st-life">{% for item in life %}<li><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><b>{{ item.value }}</b> {{ item.label }}</li>{% endfor %}</ul>
+            </section>
+        {% endif %}
+
+        {% if posts %}
+            <section><h2>Най-четени публикации</h2>
+                <table class="st-report-posts">
+                    <thead><tr><th>Публикация</th><th>Отваряния</th><th>Дочитат</th></tr></thead>
+                    <tbody>{% for row in posts %}<tr><td>{{ row.post.title }}</td><td>{{ row.views }}</td><td>{% if row.read is not None %}{{ row.read }}%{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+                </table>
+            </section>
+        {% endif %}
+
+        {% if not empty %}
+            <div class="st-columns is-three">
+                <section><h2>Откъде идват</h2>{% include "admin/statistics/_bars.html" with rows=sources %}</section>
+                <section><h2>С какво влизат</h2>{% include "admin/statistics/_bars.html" with rows=devices %}</section>
+                <section><h2>От кои градове</h2>{% include "admin/statistics/_bars.html" with rows=cities empty="Още няма достатъчно данни." %}</section>
+            </div>
+        {% endif %}
+        <footer>Само общи числа: сайтът не записва кой какво е отворил. Подготвено автоматично на {% now "d.m.Y" %} г.</footer>
+    </article>
+</div>
+{% endblock %}

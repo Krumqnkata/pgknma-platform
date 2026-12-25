@@ -1,0 +1,20 @@
+{% extends "admin/statistics/base.html" %}
+
+{% block content %}
+<div class="st" data-live="{% url 'admin:blog_pageview_now' %}">
+    <section class="st-card st-live">
+        <div>
+            <p class="st-now"><i aria-hidden="true"></i><b data-live-now>{{ live.now }}</b> <span>в сайта през последните 5 минути</span></p>
+            <h2>Последните 30 минути</h2>
+            <div class="st-minutes" data-live-minutes role="img" aria-label="Отворени страници по минути"></div>
+            <h2>Какво се чете сега</h2>
+            <ul class="st-live-pages" data-live-pages></ul>
+        </div>
+        <div>
+            {% include "admin/statistics/_map.html" %}
+            <p class="st-note">Градът светва, когато някой от него отвори страница. Показват се само градове, от които е имало ден с поне 5 души, и никога кой какво чете.</p>
+        </div>
+    </section>
+    {{ live|json_script:"st-live" }}
+</div>
+{% endblock %}

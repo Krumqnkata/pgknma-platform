@@ -1,13 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 
 import type { Post } from '@/lib/api';
-import { readPercent, recordPageView, recordProgress } from '@/lib/visit-stats';
+import { API_POSTED_EVENT } from '@/lib/api_auth';
+import {
+  finishesSomething, readPercent, recordPageView, recordProgress, watchFirstPaint, watchProblems, type Progress,
+} from '@/lib/visit-stats';
 
 const TRACK_DELAY_MS = 750;
 const IDLE_AFTER_MS = 60_000;
 const SIGNS_OF_LIFE = ['pointerdown', 'pointermove', 'keydown', 'scroll'] as const;
+
+const FIELDS = 'textarea, select, input:not([type="search"]), [role="radio"]';
+
+const firstPaint = watchFirstPaint();
 
 const videoIsPlaying = () => [...document.querySelectorAll('video')].some((video) => !video.paused);
 
@@ -15,6 +22,9 @@ const videoIsPlaying = () => [...document.querySelectorAll('video')].some((video
 export default function PageViewTracker() {
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
+  const previous = useRef(''); // the page before this one, while the site stays open
+
+  useEffect(() => watchProblems(), []);
 
   useEffect(() => {
     const postId = /^\/post\/(\d+)\/?$/.exec(pathname)?.[1];
@@ -22,20 +32,25 @@ export default function PageViewTracker() {
     let left = false;
     let seconds = 0;
     let deepest: number | null = null;
+    let stage: Progress['stage'] = 0;
+    const isFirst = !previous.current;
     let reported = '';
     let lastSign = Date.now();
 
     const alive = () => { lastSign = Date.now(); };
     const report = () => {
-      const state = `${seconds}/${deepest}`;
+      const state = `${seconds}/${deepest}/${stage}`;
       if (!token || !seconds || state === reported) return;
       reported = state;
-      recordProgress(token, seconds, deepest);
+      const load = isFirst ? firstPaint() : undefined;
+      recordProgress(token, { seconds, read_percent: deepest, stage, ...(load !== undefined && { load_ms: load }) });
     };
     const reportWhenHidden = () => { if (document.visibilityState === 'hidden') report(); };
 
     const timer = window.setTimeout(() => {
-      recordPageView(pathname)
+      const before = previous.current;
+      previous.current = pathname;
+      recordPageView(pathname, before)
         .then((received) => {
           token = received;
           if (left) report(); // the visitor was faster than the answer
@@ -60,6 +75,16 @@ export default function PageViewTracker() {
       if (percent !== null) deepest = Math.max(deepest ?? 0, percent);
     }, 1000);
 
+    // „Started“: something was typed or chosen on the page itself. „Finished“: the site accepted it.
+    const started = ({ target }: Event) => {
+      if (stage === 0 && target instanceof Element && target.closest(FIELDS) && target.closest('main')) stage = 1;
+    };
+    const posted = (event: Event) => {
+      if (finishesSomething((event as CustomEvent<string>).detail)) stage = 2;
+    };
+    document.addEventListener('input', started);
+    document.addEventListener('click', started);
+    window.addEventListener(API_POSTED_EVENT, posted);
     SIGNS_OF_LIFE.forEach((name) => window.addEventListener(name, alive, { passive: true }));
     document.addEventListener('visibilitychange', reportWhenHidden);
     window.addEventListener('pagehide', report);
@@ -68,6 +93,9 @@ export default function PageViewTracker() {
       window.clearTimeout(timer);
       window.clearInterval(clock);
       SIGNS_OF_LIFE.forEach((name) => window.removeEventListener(name, alive));
+      document.removeEventListener('input', started);
+      document.removeEventListener('click', started);
+      window.removeEventListener(API_POSTED_EVENT, posted);
       document.removeEventListener('visibilitychange', reportWhenHidden);
       window.removeEventListener('pagehide', report);
       report();

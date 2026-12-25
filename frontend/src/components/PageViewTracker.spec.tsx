@@ -51,7 +51,7 @@ describe("PageViewTracker", () => {
     await pass(2_000);
     expect(sent()[1]).toMatchObject({ url: "progress/", body: { token: "7:a:b", seconds: 5, read_percent: null } });
     // Only the first page of a visit says where the visitor came from.
-    expect(sent()[2].body).toEqual({ path: "/post/4", entry: false });
+    expect(sent()[2].body).toEqual({ path: "/post/4", entry: false, previous: "/news" });
   });
 
   it("does not count a page that is passed quickly, nor the time when nobody is there", async () => {
@@ -82,6 +82,38 @@ describe("PageViewTracker", () => {
     expect(container).toBeEmptyDOMElement();
     // The start of the visit is not lost with the connection.
     expect(sent().slice(-1)[0].body).toMatchObject({ path: "/", entry: true, referrer: "https://l.instagram.com/" });
+  });
+
+  it("tells whether a form was started and finished, but not what was typed", async () => {
+    document.body.innerHTML = "<main><textarea></textarea></main><input type='search'>";
+    open("/contact");
+    await pass(2_000);
+    act(() => { document.querySelector("input")!.dispatchEvent(new Event("input", { bubbles: true })); });
+    act(() => navigate("/news"));
+    expect(sent()[1].body).toMatchObject({ stage: 0 });
+    act(() => navigate("/contact"));
+    await pass(2_000);
+    act(() => {
+      const text = document.querySelector("textarea")!;
+      text.value = "тайна";
+      text.dispatchEvent(new Event("input", { bubbles: true }));
+      window.dispatchEvent(new CustomEvent("api:posted", { detail: "/api/analytics/action/" }));
+    });
+    act(() => navigate("/news"));
+    expect(sent().slice(-1)[0].body).toMatchObject({ stage: 1 });
+    act(() => navigate("/contact"));
+    await pass(2_000);
+    act(() => { window.dispatchEvent(new CustomEvent("api:posted", { detail: "/api/contact/" })); });
+    act(() => navigate("/news"));
+    expect(sent().slice(-1)[0].body).toMatchObject({ stage: 2 });
+    expect(JSON.stringify(sent())).not.toContain("тайна");
+  });
+
+  it("reports a broken picture of the site once, and nothing from elsewhere", async () => {
+    open("/news");
+    document.body.insertAdjacentHTML("beforeend", `<img id="ours" src="${window.location.origin}/files/a.jpg?w=2"><img id="other" src="https://example.com/b.jpg">`);
+    for (const id of ["ours", "ours", "other"]) document.getElementById(id)!.dispatchEvent(new Event("error"));
+    expect(sent()).toEqual([expect.objectContaining({ url: "action/", body: { kind: "broken", detail: "/files/a.jpg" } })]);
   });
 
   it("measures how far the text was read", () => {

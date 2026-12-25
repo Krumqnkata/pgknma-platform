@@ -3447,6 +3447,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
                 'team_chat_notify_polls',
                 'team_chat_notify_pending_digest',
                 'team_chat_notify_weekly_stats',
+                'team_chat_notify_site_alerts',
                 'team_chat_notify_ai_flags',
                 'team_chat_notify_contact',
                 'team_chat_notify_ai_drafts',

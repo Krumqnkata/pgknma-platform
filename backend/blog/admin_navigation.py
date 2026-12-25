@@ -80,7 +80,16 @@ ADMIN_NAVIGATION = (
     },
     {
         "area": "stats",
-        "items": (_item("Статистика", "/admin/blog/pageview/", "monitoring", *_permissions("blog", "pageview")),),
+        "items": tuple(
+            _item(title, link, icon, *_permissions("blog", "pageview")) for title, link, icon in (
+                ("Статистика", "/admin/blog/pageview/", "monitoring"),
+                ("На живо", "/admin/blog/pageview/live/", "sensors"),
+                ("Пътища и фунии", "/admin/blog/pageview/journeys/", "conversion_path"),
+                ("Здраве и скорост", "/admin/blog/pageview/health/", "speed"),
+                ("Попитай статистиката", "/admin/blog/pageview/ask/", "auto_awesome"),
+                ("Месечен отчет", "/admin/blog/pageview/report/", "summarize"),
+            )
+        ),
     },
     {
         "area": "write",

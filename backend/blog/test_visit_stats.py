@@ -249,7 +249,7 @@ class StatisticsPageTests(TestCase):
         self.assertEqual(self.client.get(reverse('admin:blog_pageview_post', args=(self.post.pk,))).status_code, 200)
 
     def test_who_may_see_it(self):
-        self.assertEqual(self.client.get(reverse('admin:blog_pageview_now')).json(), {'now': 30})
+        self.assertEqual(self.client.get(reverse('admin:blog_pageview_now')).json()['now'], 30)
         reader = User.objects.create_user('stats-reader', password='x', is_staff=True)
         self.client.force_login(reader)
         pages = (self.url, reverse('admin:blog_pageview_now'), reverse('admin:blog_pageview_post', args=(self.post.pk,)))

@@ -54,6 +54,9 @@ const requestHeaders = (init: RequestInit | undefined, token: string | null): He
 
 const originalFetch = window.fetch;
 
+/** Sent after every accepted POST; the statistics learn from it that a form was finished. */
+export const API_POSTED_EVENT = "api:posted";
+
 const readableError = (error: unknown, message: string) => {
   if (error instanceof DOMException && error.name === "AbortError") return error;
   console.error(error);
@@ -70,6 +73,9 @@ export const siteFetch = async (input: RequestInfo | URL, init?: RequestInit): P
     response = await originalFetch(input, init);
   } catch (error) {
     throw readableError(error, "Няма връзка със сайта. Проверете интернета и опитайте пак.");
+  }
+  if (response.ok && init?.method === "POST") {
+    window.dispatchEvent(new CustomEvent(API_POSTED_EVENT, { detail: String(input) }));
   }
   const readJson = response.json.bind(response);
   response.json = () => readJson().catch((error: unknown) => {

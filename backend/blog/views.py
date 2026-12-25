@@ -2687,7 +2687,9 @@ class PageProgressView(APIView):
         serializer = PageProgressSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        record_progress(data['token'], seconds=data['seconds'], read_percent=data.get('read_percent'))
+        record_progress(
+            data['token'], seconds=data['seconds'], read_percent=data.get('read_percent'), stage=data['stage'], load_ms=data.get('load_ms'),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

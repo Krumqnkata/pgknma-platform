@@ -1,0 +1,29 @@
+{% extends "admin/statistics/base.html" %}
+
+{% block content %}
+<div class="st">
+    <div class="st-top"><p class="st-lead">Измерено на истинските телефони и компютри на посетителите.</p>{% include "admin/statistics/_periods.html" %}</div>
+
+    <div class="st-columns">
+        <section class="st-card st-speed is-{{ health.tone }}" aria-labelledby="st-speed">
+            <h2 id="st-speed">Колко бързо се отваря</h2>
+            {% if health.speed %}
+                <p><strong>{{ health.speed }}</strong> <span class="ux-badge ux-badge-{% if health.tone == 'good' %}ok{% elif health.tone == 'slow' %}warn{% else %}danger{% endif %}">{% if health.tone == "good" %}Бързо{% elif health.tone == "slow" %}Може по-бързо{% else %}Бавно{% endif %}</span></p>
+                <p class="st-hint">Трима от четирима виждат страницата най-много след толкова. При {{ health.fast }}% е под 2,5 секунди. От {{ health.count }} отваряния.</p>
+            {% else %}<p class="st-empty">Мери се от скоро. Ще се появи след първите посещения.</p>{% endif %}
+            {% if health.systems %}<h3>По система</h3>{% include "admin/statistics/_speeds.html" with rows=health.systems %}{% endif %}
+        </section>
+        <section class="st-card" aria-labelledby="st-slow"><header><h2 id="st-slow">Най-бавните страници</h2></header>{% if health.pages %}{% include "admin/statistics/_speeds.html" with rows=health.pages %}{% else %}<p class="st-empty">Още няма достатъчно измервания.</p>{% endif %}</section>
+    </div>
+
+    {% if health.quiet %}
+        <section class="st-card st-few"><span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><div><h2>Няма забелязани проблеми</h2><p>Никой не е попаднал на грешка, липсваща страница или снимка, която не се зарежда.</p></div></section>
+    {% else %}
+        <div class="st-columns is-three">
+            <section class="st-card"><header><h2>Липсващи страници</h2></header>{% include "admin/statistics/_problems.html" with rows=health.problems.not_found empty="Няма." about="Някъде има връзка към тях. Често е стар адрес или грешка в публикация." %}</section>
+            <section class="st-card"><header><h2>Снимки, които не се зареждат</h2></header>{% include "admin/statistics/_problems.html" with rows=health.problems.broken empty="Няма." about="Качете снимката отново в публикацията." %}</section>
+            <section class="st-card"><header><h2>Грешки в кода</h2></header>{% include "admin/statistics/_problems.html" with rows=health.problems.error empty="Няма." about="За човека, който поддържа сайта. Екипът получава съобщение в чата, ако станат много." %}</section>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "admin/statistics/base.html" %}
+
+{% block content %}
+<div class="st">
+    <div class="st-top"><p class="st-lead">Колко от хората, които започнат нещо, го довършват, и накъде отиват след всяка страница.</p>{% include "admin/statistics/_periods.html" %}</div>
+
+    <section aria-labelledby="st-funnels">
+        <h2 id="st-funnels">Започнали и завършили</h2>
+        {% if funnels %}
+            <div class="st-funnels">
+                {% for funnel in funnels %}
+                    <article class="st-card">
+                        <h3>{{ funnel.name }}</h3>
+                        <ol class="st-depth">{% for step in funnel.steps %}<li style="--part: {{ step.percent }}%"><span>{{ step.value }} {{ step.name }}</span><b>{{ step.percent }}%</b></li>{% endfor %}</ol>
+                        {% if funnel.lost is not None %}<p class="st-hint">{% if funnel.lost >= 50 %}{{ funnel.lost }}% от започналите се отказват. Тук си струва да се опрости нещо.{% else %}Повечето, които започнат, довършват.{% endif %}</p>{% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}<p class="st-empty">Мери се от скоро. Ще се появи, когато някой отвори анкетата, регистрацията или формите.</p>{% endif %}
+    </section>
+
+    <section class="st-card" aria-labelledby="st-journey">
+        <header>
+            <h2 id="st-journey">Пътят през една страница</h2>
+            <form method="get" class="st-choose"><input type="hidden" name="days" value="{{ days }}"><label for="st-page">Страница</label>
+                <select id="st-page" name="page" onchange="this.form.submit()">{% for path, name in choices %}<option value="{{ path }}"{% if path == chosen %} selected{% endif %}>{{ name|truncatechars:70 }}</option>{% endfor %}</select><noscript><button>Покажи</button></noscript></form>
+        </header>
+        <div class="st-journey">
+            <div><h3>Преди нея</h3>
+                {% if journey.sources or journey.before %}
+                    <ul>{% for row in journey.sources %}<li class="is-out"><span>{{ row.name }}</span><b>{{ row.share }}%</b></li>{% endfor %}{% for row in journey.before %}<li><a href="?days={{ days }}&amp;page={{ row.key|urlencode:'' }}">{{ row.name }}</a><b>{{ row.share }}%</b></li>{% endfor %}</ul>
+                {% else %}<p class="st-empty">Мери се от скоро.</p>{% endif %}
+            </div>
+            <div class="st-journey-here"><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span><p><b>{{ journey.name }}</b><small>{{ journey.opened }} отваряния</small></p><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></div>
+            <div><h3>След нея</h3>
+                <ul>{% for row in journey.after %}<li><a href="?days={{ days }}&amp;page={{ row.key|urlencode:'' }}">{{ row.name }}</a><b>{{ row.share }}%</b></li>{% endfor %}<li class="is-out"><span>Излизат от сайта</span><b>{{ journey.left }}%</b></li></ul>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

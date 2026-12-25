@@ -1,7 +1,8 @@
 """„Статистика“ in the admin: the visits as analysis, not as a list of rows."""
 
-import re
+from collections import Counter
 from datetime import timedelta
+from urllib.parse import urlencode
 from statistics import median
 
 from django.core.exceptions import PermissionDenied
@@ -17,38 +18,24 @@ from .stats_insights import (
     ON_WEEKDAYS, WEEKDAYS, best_time, change, duration, insights, number, percent, published_posts, reading, searches,
     source_name,
 )
-from .visit_stats import BROWSERS, DEVICES, Period, keep_totals
+from .stats_groups import FILTERS, SHARES
+from .stats_health import health
+from .stats_journeys import funnels, journey, pages_to_choose
+from .stats_map import OUTLINE, SIZE, dots
+from .stats_pages import page_name, page_names
+from .stats_questions import EXAMPLES, MAX_QUESTION, CannotAnswer, ask
+from .stats_report import month_days, month_name, report_months, school_life
+from .visit_places import SMALL_GROUP
+from .visit_stats import RAW_DAYS, Period, keep_totals
 
 PERIODS = ((7, '7 дни'), (30, '30 дни'), (90, '90 дни'), (365, 'Година'))
 WEEKLY_FROM = 120  # a longer line is drawn by weeks
 NOW_MINUTES = 5
 
-PAGES = {
-    '/': 'Начало', '/news': 'Новини', '/gallery': 'Галерия', '/events': 'Училищен календар', '/program': 'Учебна програма',
-    '/bell-suggest': 'Песни за звънеца', '/weekly-poll': 'Седмична анкета', '/meme-of-the-week': 'Меме на седмицата',
-    '/games': 'Игри', '/gamification': 'Точки и награди', '/profile': 'Моят профил', '/users/*': 'Профили на хора',
-    '/notification/*': 'Известия', '/login': 'Вход', '/register': 'Регистрация', '/contact': 'Контакт', '/faq': 'Въпроси и отговори',
-    '/privacy-policy': 'Политика за поверителност', '/terms-of-service': 'Условия за ползване', '/changelog': 'Промени в сайта',
-    '/developers': 'Екипът', '/easter-egg': 'Тайната страница', '/verify-email': 'Потвърждаване на имейл',
-}
-SHARES = {
-    'copy': 'Копирана връзка', 'facebook': 'Facebook', 'viber': 'Viber', 'telegram': 'Telegram', 'whatsapp': 'WhatsApp',
-    'other': 'Друго приложение',
-}
 SOURCE_ICONS = {
     'instagram': 'photo_camera', 'tiktok': 'music_note', 'facebook': 'thumb_up', 'google': 'search', 'search': 'search',
     'youtube': 'smart_display', 'viber': 'chat', 'school': 'school', 'ai': 'auto_awesome', 'direct': 'link',
 }
-
-
-def page_name(address):
-    if address in PAGES:
-        return PAGES[address]
-    if re.fullmatch(r'/gallery/\d+', address):
-        return f'Албум {address.rsplit("/", 1)[1]}'
-    if address.startswith('/games/'):
-        return f'Игра: {address.rsplit("/", 1)[1]}'
-    return address
 
 
 def clock(seconds):
@@ -68,13 +55,13 @@ def nice_top(value):
     return int(-(-value // 4) * 4)
 
 
-def bars(rows, name=str, icon=None, limit=8):
+def bars(rows, name=str, icon=None, limit=8, link=None):
     """Rows for a ranked list with bars; the longest bar is the largest value."""
     whole, top = sum(value for _, value in rows), max((value for _, value in rows), default=0)
     return [
         {
-            'name': name(key), 'value': number(value), 'share': percent(value, whole), 'width': percent(value, top),
-            'icon': icon(key) if icon else '',
+            'name': name(key) if key else 'Други', 'value': number(value), 'share': percent(value, whole), 'width': percent(value, top),
+            'icon': icon(key) if icon and key else '', 'link': link(key) if link and key else '',
         }
         for key, value in rows[:limit]
     ]
@@ -229,9 +216,41 @@ def records():
     return [{'icon': icon, 'label': label, 'value': value, 'hint': hint} for icon, label, value, hint in found]
 
 
+def chosen_filters(params):
+    return {key: params[key][:80] for key in FILTERS if params.get(key)}
+
+
+def address(days, filters, **changes):
+    """The same page with another period or filter; None removes one."""
+    wanted = {**filters, **changes}
+    return '?' + urlencode({'days': days, **{key: value for key, value in wanted.items() if value}})
+
+
 def people_now():
     since = timezone.now() - timedelta(minutes=NOW_MINUTES)
     return PageView.objects.filter(created_at__gte=since).exclude(visitor='').values('visitor').distinct().count()
+
+
+def live():
+    """What is happening in the last minutes. Pages and places are separate lists: nobody can
+    see which place reads which page."""
+    now = timezone.now()
+    recent = PageView.objects.filter(created_at__gte=now - timedelta(minutes=NOW_MINUTES))
+    pages = Counter(recent.values_list('path', flat=True))
+    names = page_names(pages)
+    half_hour = [0] * 30
+    for moment in PageView.objects.filter(created_at__gte=now - timedelta(minutes=30)).values_list('created_at', flat=True):
+        half_hour[29 - min(29, int((now - moment).total_seconds() // 60))] += 1
+    # A city shines only when enough people come from it anyway.
+    known = set(DailyTotal.objects.filter(
+        metric='city', day__gte=timezone.localdate() - timedelta(days=30), value__gte=SMALL_GROUP,
+    ).values_list('key', flat=True))
+    return {
+        'now': people_now(),
+        'pages': [{'name': names[path], 'value': value} for path, value in pages.most_common(8)],
+        'cities': sorted(set(recent.exclude(city='').values_list('city', flat=True)) & known),
+        'minutes': half_hour,
+    }
 
 
 def first_week(post, today):
@@ -266,6 +285,11 @@ class StatisticsAdminMixin:
         view = self.admin_site.admin_view
         return [
             path('now/', view(self.now_view), name='blog_pageview_now'),
+            path('live/', view(self.live_view), name='blog_pageview_live'),
+            path('journeys/', view(self.journeys_view), name='blog_pageview_journeys'),
+            path('ask/', view(self.ask_view), name='blog_pageview_ask'),
+            path('report/', view(self.report_view), name='blog_pageview_report'),
+            path('health/', view(self.health_view), name='blog_pageview_health'),
             path('post/<int:pk>/', view(self.post_view), name='blog_pageview_post'),
         ] + super().get_urls()
 
@@ -276,28 +300,77 @@ class StatisticsAdminMixin:
 
     def _page(self, request, template, **context):
         return TemplateResponse(request, template, {
-            **self.admin_site.each_context(request), 'periods': PERIODS, 'now': people_now(), **context,
+            **self.admin_site.each_context(request), 'now': people_now(), **context,
         })
 
     def changelist_view(self, request, extra_context=None):
         self._open(request)
         keep_totals()
-        days = next((days for days, _ in PERIODS if request.GET.get('days') == str(days)), 30)
+        filters = chosen_filters(request.GET)
+        periods = [row for row in PERIODS if not filters or row[0] <= RAW_DAYS]
+        days = next((days for days, _ in periods if request.GET.get('days') == str(days)), 30)
         today = timezone.localdate()
         first = today - timedelta(days=days - 1)
-        period, before = Period(first, today), Period(first - timedelta(days=days), first - timedelta(days=1))
-        chart = trend(period, before)
+        period = Period(first, today, filters=filters)
+        shown = [
+            {'title': FILTERS[key][0], 'name': FILTERS[key][1](value), 'remove': address(days, filters, **{key: None})}
+            for key, value in filters.items()
+        ]
+        common = {
+            'title': 'Статистика', 'content_title': 'Статистика', 'days': days, 'filters': shown,
+            'period_links': [(name, address(value, filters), value == days) for value, name in periods],
+        }
+        if filters and period.too_few:
+            return self._page(request, 'admin/statistics/index.html', too_few=SMALL_GROUP, **common)
+
+        before = Period(first - timedelta(days=days), first - timedelta(days=1), filters=filters)
         since = measured_since()
+
+        def people(metric, icon=None, limit=8):
+            """A list whose rows choose only these people; small groups are together in „Други“."""
+            return bars(period.groups(metric), FILTERS[metric][1], icon, limit, None if metric in filters else lambda key: address(days, filters, **{metric: key}))
+
         return self._page(
-            request, 'admin/statistics/index.html', title='Статистика', content_title='Статистика', days=days,
-            tiles=summary(period, before), chart=chart, words=insights(period, before)[:6], heat=heat(period),
-            sources=bars(period.split('source'), source_name, lambda key: SOURCE_ICONS.get(key, 'public')),
+            request, 'admin/statistics/index.html', **common,
+            tiles=summary(period, before), chart=trend(period, before), words=[] if filters else insights(period, before)[:6], heat=heat(period),
+            sources=people('source', lambda key: SOURCE_ICONS.get(key, 'public')) if filters else bars(
+                period.split('source'), source_name, lambda key: SOURCE_ICONS.get(key, 'public'), link=lambda key: address(days, filters, source=key),
+            ),
             posts=post_rows(period), pages=bars(period.split('page'), page_name),
-            devices=bars(period.split('device'), lambda key: DEVICES.get(key, 'Друго'), lambda key: {'phone': 'smartphone', 'tablet': 'tablet'}.get(key, 'computer')),
-            browsers=bars(period.split('browser'), lambda key: BROWSERS.get(key, 'Друг'), limit=6),
+            devices=people('device', lambda key: {'phone': 'smartphone', 'tablet': 'tablet'}.get(key, 'computer')),
+            systems=people('system'), browsers=people('browser', limit=6), operators=people('operator'),
+            cities=people('city', limit=10), countries=people('country', limit=6),
+            map={'outline': OUTLINE, 'size': SIZE, 'dots': dots(period.groups('city'))},
             done=done(period), shares=bars(period.split('share'), lambda key: SHARES.get(key, key)),
             searched=searches(first, today, SiteAction.Kind.SEARCH), missing=searches(first, today, SiteAction.Kind.SEARCH_EMPTY),
             records=records(), since=since, since_matters=bool(since and timezone.localdate(since) > first),
+        )
+
+    def live_view(self, request):
+        self._open(request)
+        cities = Period(timezone.localdate() - timedelta(days=29), timezone.localdate()).groups('city')
+        return self._page(
+            request, 'admin/statistics/live.html', title='На живо', content_title='На живо', live=live(),
+            map={'outline': OUTLINE, 'size': SIZE, 'dots': dots(cities)},
+        )
+
+    def journeys_view(self, request):
+        self._open(request)
+        days = next((days for days, _ in PERIODS[:3] if request.GET.get('days') == str(days)), 30)
+        choices = pages_to_choose(days)
+        page = request.GET.get('page') or (choices[0][0] if choices else '/')
+        return self._page(
+            request, 'admin/statistics/journeys.html', title='Пътища и фунии', content_title='Пътища и фунии', days=days,
+            period_links=[(name, f'?{urlencode({"days": value, "page": page})}', value == days) for value, name in PERIODS[:3]],
+            funnels=funnels(days), choices=choices, chosen=page, journey=journey(page, days),
+        )
+
+    def health_view(self, request):
+        self._open(request)
+        days = 7 if request.GET.get('days') == '7' else 30
+        return self._page(
+            request, 'admin/statistics/health.html', title='Здраве и скорост', content_title='Здраве и скорост', days=days,
+            period_links=[(name, f'?days={value}', value == days) for value, name in PERIODS[:2]], health=health(days),
         )
 
     def post_view(self, request, pk):
@@ -335,9 +408,39 @@ class StatisticsAdminMixin:
             done=done(period, pk),
         )
 
+    def ask_view(self, request):
+        self._open(request)
+        question, answer, problem = request.POST.get('question', ''), None, ''
+        if request.method == 'POST':
+            try:
+                answer = ask(question)
+            except CannotAnswer as exc:
+                problem = str(exc)
+        return self._page(
+            request, 'admin/statistics/ask.html', title='Попитай статистиката', content_title='Попитай статистиката',
+            question=question[:MAX_QUESTION], answer=answer, problem=problem, examples=EXAMPLES, longest=MAX_QUESTION,
+        )
+
+    def report_view(self, request):
+        self._open(request)
+        keep_totals()
+        months = report_months()
+        month = next((day for day, _ in months if f'{day:%Y-%m}' == request.GET.get('month')), months[0][0])
+        first, last, old_first, old_last = month_days(month)
+        period, before = Period(first, last), Period(old_first, old_last)
+        return self._page(
+            request, 'admin/statistics/report.html', title=f'Месечен отчет: {month_name(month)}', content_title='Месечен отчет',
+            months=months, month=month, name=month_name(month), first=first, last=last, before_name=month_name(old_first).lower(),
+            unfinished=last == timezone.localdate(), empty=not period['views'], tiles=summary(period, before), chart=trend(period, before),
+            # What people type in the search is not for a paper that goes around.
+            words=[item for item in insights(period, before) if item.icon != 'search_off'][:5],
+            posts=post_rows(period, 8), sources=bars(period.split('source'), source_name, limit=6), devices=bars(period.groups('device'), FILTERS['device'][1]),
+            cities=bars(period.groups('city'), FILTERS['city'][1], limit=6), life=school_life(first, last),
+        )
+
     def now_view(self, request):
         self._open(request)
-        return JsonResponse({'now': people_now()})
+        return JsonResponse(live())
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         return redirect(reverse('admin:blog_pageview_changelist'))

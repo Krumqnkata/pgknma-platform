@@ -4,7 +4,7 @@
         {% for row in rows %}
             <li>
                 {% if row.icon %}<span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{% endif %}
-                <span class="st-bar-name">{{ row.name }}</span>
+                <span class="st-bar-name">{% if row.link %}<a href="{{ row.link }}" title="Покажи само тези хора">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</span>
                 <span class="st-bar-value"><b>{{ row.value }}</b> <small>{{ row.share }}%</small></span>
                 <span class="st-bar" aria-hidden="true"><i style="width: {{ row.width }}%"></i></span>
             </li>

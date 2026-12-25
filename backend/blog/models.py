@@ -3139,6 +3139,15 @@ class PageView(models.Model):
     source = models.CharField(max_length=80, blank=True, default='', db_default='', verbose_name='Откъде')
     device = models.CharField(max_length=10, blank=True, default='', db_default='', verbose_name='Устройство')
     browser = models.CharField(max_length=12, blank=True, default='', db_default='', verbose_name='Браузър')
+    system = models.CharField(max_length=10, blank=True, default='', db_default='', verbose_name='Операционна система')
+    country = models.CharField(max_length=2, blank=True, default='', db_default='', verbose_name='Държава')
+    city = models.CharField(max_length=60, blank=True, default='', db_default='', verbose_name='Град')
+    operator = models.CharField(max_length=40, blank=True, default='', db_default='', verbose_name='Оператор')
+    # The page before this one in the same visit, for „накъде отиват“.
+    previous = models.CharField(max_length=255, blank=True, default='', db_default='', verbose_name='Предишна страница')
+    # 0 opened, 1 started to fill something in, 2 finished it (voted, registered, sent).
+    stage = models.PositiveSmallIntegerField(default=0, db_default=0, verbose_name='Докъде стигна')
+    load_ms = models.PositiveIntegerField(null=True, blank=True, verbose_name='Зареждане (мс)')
     seconds = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Секунди на страницата')
     read_percent = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Докъде е прочетена (%)')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Видяна на")
@@ -3176,10 +3185,13 @@ class SiteAction(models.Model):
         GALLERY = 'gallery', 'Отворена галерия'
         SEARCH = 'search', 'Търсене'
         SEARCH_EMPTY = 'search_empty', 'Търсене без резултат'
+        ERROR = 'error', 'Грешка в страницата'
+        NOT_FOUND = 'not_found', 'Липсваща страница'
+        BROKEN = 'broken', 'Снимка, която не се зарежда'
 
     kind = models.CharField(max_length=12, choices=Kind.choices)
     post = models.ForeignKey(Posts, on_delete=models.SET_NULL, null=True, blank=True, related_name='site_actions')
-    detail = models.CharField(max_length=60, blank=True, default='')
+    detail = models.CharField(max_length=160, blank=True, default='')
     value = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
@@ -3431,6 +3443,12 @@ class SiteSettings(models.Model):
         db_default=True,
         verbose_name="Екипен чат: седмичен разказ за сайта",
         help_text="Всеки понеделник след 8:00: какво се е чело, откъде са идвали хората и какво си струва да опитате. Само общи числа, без имена. ИИ пише съветите, ако е включен.",
+    )
+    team_chat_notify_site_alerts = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Екипен чат: нещо необичайно в сайта",
+        help_text="Веднага, когато публикация изведнъж се чете много повече от обичайното или когато страниците започнат да дават грешки. Най-много веднъж на ден за едно и също.",
     )
     team_chat_notify_ai_flags = models.BooleanField(
         default=True,

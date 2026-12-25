@@ -75,14 +75,52 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
     }
 
+    document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+    const question = document.querySelector(".st-question");
+    question?.addEventListener("submit", () => {
+        question.querySelector("button").disabled = true;
+        question.querySelector(".st-wait").hidden = false;
+    });
+    document.querySelectorAll("[data-ask]").forEach((button) => button.addEventListener("click", () => {
+        question.elements.question.value = button.dataset.ask;
+        question.requestSubmit();
+    }));
+
     const now = document.querySelector("[data-now-url]");
-    if (now) {
+    const live = document.querySelector("[data-live]");
+    const drawLive = (state) => {
+        live.querySelector("[data-live-now]").textContent = state.now;
+        const pages = live.querySelector("[data-live-pages]");
+        pages.textContent = "";
+        if (!state.pages.length) add(pages, "li", "Никой не чете в момента.").className = "is-empty";
+        state.pages.forEach((page) => {
+            const row = document.createElement("li");
+            add(row, "span", page.name);
+            add(row, "b", page.value);
+            pages.append(row);
+        });
+        const box = live.querySelector("[data-live-minutes]");
+        const top = Math.max(1, ...state.minutes);
+        while (box.children.length < state.minutes.length) box.append(document.createElement("i"));
+        state.minutes.forEach((value, index) => {
+            box.children[index].style.height = `${(100 * value) / top}%`;
+            box.children[index].classList.toggle("is-empty", !value);
+            box.children[index].title = `${value}, преди ${state.minutes.length - 1 - index} мин`;
+        });
+        live.querySelectorAll("[data-city]").forEach((dot) => dot.classList.toggle("is-now", state.cities.includes(dot.dataset.city)));
+    };
+    if (live) drawLive(JSON.parse(document.getElementById("st-live").textContent));
+    const url = now?.dataset.nowUrl || live?.dataset.live;
+    if (url) {
         setInterval(async () => {
             if (document.hidden) return;
             try {
-                const answer = await fetch(now.dataset.nowUrl, { headers: { Accept: "application/json" } });
-                if (answer.ok) now.querySelector("b").textContent = (await answer.json()).now;
-            } catch { /* the number stays until the next try */ }
-        }, 30000);
+                const answer = await fetch(url, { headers: { Accept: "application/json" } });
+                if (!answer.ok) return;
+                const state = await answer.json();
+                if (live) drawLive(state);
+                else now.querySelector("b").textContent = state.now;
+            } catch { /* the numbers stay until the next try */ }
+        }, live ? 10000 : 30000);
     }
 });

@@ -4,9 +4,10 @@
     a rail with the areas of the work and, next to it, the pages of the chosen area, the starred
     pages and the last changed records. The content is in blog/admin_navigation.py.
     „sidebarOpen“ and sidebarToggle() are Unfold's (theme() in its app.js).
+    It is a function until the first resize; without the call the menu flashes on phones.
 {% endcomment %}
 {% admin_frame as frame %}
-<div id="nav-sidebar" class="fr" x-bind:class="{'is-open': sidebarOpen}" data-order-url="{% url 'admin-shortcut-order' %}">
+<div id="nav-sidebar" class="fr" x-bind:class="{'is-open': typeof sidebarOpen === 'function' ? sidebarOpen() : sidebarOpen}" data-order-url="{% url 'admin-shortcut-order' %}">
     <div class="fr-shade" x-on:click="sidebarToggle()"></div>
 
     <nav class="fr-rail" aria-label="Раздели">
