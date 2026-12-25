@@ -21,7 +21,8 @@ def admin_help_page(request):
 
 # (app label, model name) of a list/form → id of a section in _help_guide.html.
 _SECTIONS = {
-    'guide-posts': ('blog', ('posts', 'category', 'postimage', 'postdocument')),
+    'guide-posts': ('blog', ('posts', 'category', 'postimage', 'postdocument', 'postvideo', 'mediaitem')),
+    'guide-stats': ('blog', ('pageview',)),
     'guide-events': ('blog', ('event', 'notification', 'changelog')),
     'guide-polls': ('blog', ('pollquestion', 'pollanswer', 'polldraft')),
     'guide-moderation': ('blog', ('comments', 'contactsubmission', 'bellsongsuggestion', 'memeofweek', 'memeweekresult')),

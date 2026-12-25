@@ -3,7 +3,7 @@
         <div class="flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-3xl">
                 <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-font-subtle">
-                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v2.1</span>
+                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v2.2</span>
                     <span>Актуализиран на 25.12.2026 г.</span>
                     <span aria-hidden="true">•</span>
                     <span>Търсете с полето най-горе; бутонът „?“ на всеки екран отваря неговия раздел</span>
@@ -79,33 +79,34 @@
                     </div>
                 </div>
 
-                <h3 class="mt-5 font-semibold text-font-important">Началната страница и менюто</h3>
+<h3 class="mt-5 font-semibold text-font-important">Менюто</h3>
                 <ul class="mt-2 list-disc space-y-2 pl-5">
-                    <li><strong>Бързи действия</strong> най-горе — добавяне на публикация, събитие, анкета и др. Задръж мишката върху бутон, за да видиш какво прави.</li>
-                    <li><strong>Какво чака теб</strong> — само нещата, които ти можеш да прегледаш: статии за одобрение, песни, мемета, коментари, маркирани от ИИ, въпроси без отговор и съобщения от формата за контакт. „Всичко е прегледано“ значи, че няма нищо чакащо.</li>
-                    <li>Там са още седмичната анкета (тази и следващата седмица), събитията за 7 дни, <strong>Моите чернови</strong> (твоите недовършени статии) и за управляващите сайта — <strong>Състояние на системата</strong>.</li>
-                    <li>„Състояние на системата“ показва режим на поддръжка, ИИ и кога последно са работили таймерите на сървъра. Жълта точка до таймер значи, че не е пускан повече от 30 минути — провери сървъра (виж Технически runbook).</li>
-                    <li>Числата в жълто в <strong>страничното меню</strong> показват колко чака в съответния раздел. Обновяват се до минута.</li>
-                    <li><strong>Ctrl+K</strong> отваря бързо търсене от всяка страница: действия („нова публикация“), раздели, публикации, събития, анкети и хора. Показва само това, до което имаш достъп.</li>
-                    <li><strong>Статистика</strong> в менюто показва какво се чете, откъде идват хората и кога са в сайта. Виж „Как се чете статистиката“ по-долу.</li>
-                    <li>Бутонът „?“ горе вдясно отваря частта от ръководството за екрана, на който си. Табът <strong>„Екипен чат“</strong> отдясно (на телефон: кръглият бутон до „?“) отваря чата върху текущата страница.</li>
-                    <li>Менюто е подредено по работа: <em>Съдържание</em>, <em>Модерация</em> и <em>Седмична анкета</em> са винаги отворени; редките раздели се разгъват при нужда. Това ръководство е в менюто като „Ръководство“.</li>
-                    <li><strong>Профилните снимки</strong> са тези от профила в сайта и се виждат в менюто, чата и списъците. Без снимка се показват инициали. Своята сменяш от името си долу в менюто → „Смени профилната снимка“ (трябва да си влязъл и в сайта).</li>
-                    <li>Всеки ред в списъците е картичка: натисни името или текста, за да я отвориш. Задръж мишката върху „преди 3 часа“, за да видиш точния час.</li>
-                    <li>В списъците статусът е с цвят: зелено — активно/публикувано, жълто — чака действие, синьо — предстои, сиво — минало или чернова.</li>
+                    <li>Най-вляво са <strong>разделите</strong> с икона и име: Начало, Съдържание, Преглед, Участие, Чат, Статистика, Хора, Настройки. Натисни раздел и до него се показват страниците му. Виждаш само това, до което имаш достъп.</li>
+                    <li><strong>„+ Ново“</strong> горе в менюто създава публикация, събитие, анкета и др. от всяка страница.</li>
+                    <li><strong>Звездичката</strong> горе вдясно пази страницата в „Любими“. Ако преди това си филтрирал списък, пази го заедно с филтъра, например „Чернови без снимка“. Любимите са само твои и се подреждат с влачене.</li>
+                    <li><strong>„Последно променяни“</strong> са последните неща, които ти си записал. От там продължаваш оттам, докъдето си стигнал.</li>
+                    <li>Числото в жълто показва колко чака преглед. Обновява се до минута.</li>
+                    <li><strong>Ctrl+K</strong> или полето горе търси навсякъде: действия („нова публикация“), раздели, публикации, събития, анкети и хора.</li>
+                    <li>Кръгчето със снимката ти най-долу вляво отваря твоето меню: светла или тъмна тема, профилна снимка, <strong>парола</strong> и изход. Който влиза с Google, може там да си сложи и парола.</li>
+                    <li>На телефон менюто е зад трите чертички горе вляво.</li>
+                    <li>Бутонът „?“ отваря частта от ръководството за екрана, на който си. Табът <strong>„Екипен чат“</strong> отдясно (на телефон: кръглият бутон до „?“) отваря чата върху текущата страница.</li>
                 </ul>
 
-                <h3 class="mt-5 font-semibold text-font-important">Как се чете статистиката</h3>
-                <p class="mt-2"><a href="{% url 'admin:blog_pageview_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">„Статистика“</a> има само общи числа. Сайтът не записва кой какво е отворил и не пази IP адреси.</p>
+                <h3 class="mt-5 font-semibold text-font-important">Началната страница</h3>
                 <ul class="mt-2 list-disc space-y-2 pl-5">
-                    <li><strong>Какво казват числата</strong> — изводите с думи: най-силният ден, кога е най-добре да публикуваш, коя публикация си струва да се сподели пак и какво търсят, а го няма.</li>
-                    <li><strong>Дочитат до края</strong> — колко от отворилите публикация са стигнали до края на текста. Много отваряния и малко дочитане значи силно заглавие, но дълъг или бавен текст.</li>
-                    <li><strong>Различни хора на ден</strong> е приблизително: броят се устройства, без да се помнят. Телефони от един и същи модел в мрежата на училището може да се броят за един.</li>
-                    <li><strong>Направо или без следа</strong> — хора, написали адреса, или приложения, които не казват откъде е връзката.</li>
-                    <li>Натисни публикация за нейния анализ: по дни, докъде четат, откъде са дошли и колко пъти над обичайното е. Същото отваря бутонът „Анализ“ в самата публикация.</li>
-                    <li>Записите се трият след 90 дни, но дневните сборове остават, затова „Година“ става все по-пълна.</li>
-                    <li>Всеки понеделник след 8:00 в екипния чат излиза разказ за миналата седмица. Спира се от „Настройки на сайта“ → „Екипен чат“.</li>
+                    <li><strong>Какво чака теб</strong> — само нещата, които ти можеш да прегледаш: статии за одобрение, песни, мемета, коментари, маркирани от ИИ, въпроси без отговор и съобщения от формата за контакт. „Всичко е прегледано“ значи, че няма нищо чакащо.</li>
+                    <li>Там са още бързите действия, седмичната анкета, събитията за 7 дни, <strong>Моите чернови</strong> и за управляващите сайта — <strong>Състояние на системата</strong>.</li>
+                    <li>„Състояние на системата“ показва режим на поддръжка, ИИ и кога последно са работили таймерите на сървъра. Жълта точка до таймер значи, че не е пускан повече от 30 минути — провери сървъра (виж Технически runbook).</li>
+                    <li>Всеки ред в списъците е картичка: натисни името или текста, за да я отвориш. Задръж мишката върху „преди 3 часа“, за да видиш точния час.</li>
+                    <li>Статусът е с цвят: зелено — активно/публикувано, жълто — чака действие, синьо — предстои, сиво — минало или чернова.</li>
                 </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Лентата за екипа в самия сайт</h3>
+                <p class="mt-2">
+                    Когато си влязъл в <strong>сайта</strong> с профил от екипа, долу в средата има тъмна лента. „Редактирай“ отваря публикацията,
+                    която четеш, „Анализ“ показва числата ѝ, а „Ново“ създава. На другите страници бутонът е „Управлявай“, например събитията от
+                    календара. Стрелката я скрива в малко кръгче. Посетителите и учениците не я виждат.
+                </p>
 
                 <div class="mt-5 rounded-lg border-l-4 border-yellow-500 bg-yellow-500/10 p-4">
                     <strong class="text-font-important">Преди масово или необратимо действие:</strong>
@@ -120,9 +121,60 @@
             </div>
         </details>
 
+        <details id="guide-stats" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
+            <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
+                2. Статистика — какво се чете, откъде идват хората и работи ли всичко
+            </summary>
+            <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                <div class="flex flex-wrap gap-3">
+                    <a href="{% url 'admin:blog_pageview_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Статистика</a>
+                    <a href="{% url 'admin:blog_pageview_live' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">На живо</a>
+                    <a href="{% url 'admin:blog_pageview_journeys' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Пътища и фунии</a>
+                    <a href="{% url 'admin:blog_pageview_health' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Здраве и скорост</a>
+                    <a href="{% url 'admin:blog_pageview_ask' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Попитай статистиката</a>
+                    <a href="{% url 'admin:blog_pageview_report' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Месечен отчет</a>
+                </div>
+                <p class="mt-4">Има само общи числа. Сайтът не записва кой какво е отворил и не пази IP адреси.</p>
+
+                <h3 class="mt-5 font-semibold text-font-important">Как се четат числата</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li><strong>Какво казват числата</strong> — изводите с думи: най-силният ден, кога е най-добре да публикуваш, коя публикация си струва да се сподели пак и какво търсят, а го няма.</li>
+                    <li><strong>Дочитат до края</strong> — колко от отворилите публикация са стигнали до края на текста. Много отваряния и малко дочитане значи силно заглавие, но дълъг или бавен текст.</li>
+                    <li><strong>Различни хора на ден</strong> е приблизително: броят се устройства, без да се помнят. Телефони от един и същи модел в мрежата на училището може да се броят за един.</li>
+                    <li><strong>Направо или без следа</strong> — хора, написали адреса, или приложения, които не казват откъде е връзката.</li>
+                    <li><strong>Градът и операторът</strong> са на мрежата, не на човека. Мобилните оператори често показват София или Пловдив, дори когато човекът е в Стара Загора.</li>
+                    <li>Натисни публикация за нейния анализ: по дни, докъде четат, откъде са дошли и колко пъти над обичайното е. Същото отваря бутонът „Анализ“ в самата публикация.</li>
+                    <li>Записите се трият след 90 дни, но дневните сборове остават, затова „Година“ става все по-пълна.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Само част от хората</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Натисни подчертана дума, например „Стара Загора“, „Android“ или „Instagram“, и цялата страница показва само тези хора. Може и няколко наведнъж. „×“ до избраното го маха.</li>
+                    <li>Група, в която няма ден с поне 5 души, се показва като „Други“ и не може да се отвори. Така никой не може да познае отделен ученик. Не променяй това правило.</li>
+                    <li>Филтрите работят за последните 90 дни.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Другите страници</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li><strong>На живо</strong> — колко хора има в момента, какво се чете и от кои градове. Обновява се сама.</li>
+                    <li><strong>Пътища и фунии</strong> — колко от започналите анкета, регистрация или форма я довършват, и накъде отиват хората след всяка страница. Където мнозина се отказват, си струва нещо да се опрости.</li>
+                    <li><strong>Здраве и скорост</strong> — за колко време се отваря сайтът на истинските телефони, липсващи страници, счупени снимки и грешки.</li>
+                    <li><strong>Попитай статистиката</strong> — напиши въпрос с думи, например „Кой ден беше най-силен?“. ИИ само разбира въпроса, а числата ги брои сайтът.</li>
+                    <li><strong>Месечен отчет</strong> — месецът на един лист за директора. Бутонът го запазва като PDF или го разпечатва.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Какво идва само в екипния чат</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Всеки понеделник след 8:00 — разказ за миналата седмица.</li>
+                    <li>Веднага — когато публикация изведнъж се чете много повече от обичайното или когато страниците започнат да дават грешки. За едно и също нещо не се повтаря същия ден.</li>
+                    <li>И двете се спират от „Настройки на сайта“ → „Екипен чат“.</li>
+                </ul>
+            </div>
+        </details>
+
         <details id="guide-posts" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                2. Публикации, категории, изображения и документи
+                3. Публикации, категории, изображения и документи
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -156,6 +208,7 @@
                     <li>Натисни картичката, за да отвориш публикацията. Квадратчето горе вляво я избира за групово действие.</li>
                     <li>Двете копчета до търсенето сменят картички и таблица. Изборът се помни в този браузър.</li>
                     <li>„Подреди по“ сменя реда, например по прегледи. Търсенето и филтрите работят и в двата вида.</li>
+                    <li><strong>„Бързо“</strong> сменя заглавието, датата и категориите направо от списъка, без да отваряш публикацията. Бъдеща дата значи, че публикацията ще излезе тогава.</li>
                 </ul>
 
                 <h3 class="mt-5 font-semibold text-font-important">Текстът се пази, докато пишеш</h3>
@@ -174,7 +227,16 @@
                     <li>„×“ маха снимка. Вече качените се махат чак при запис, а дотогава могат да се върнат.</li>
                 </ul>
 
-                <h3 class="mt-5 font-semibold text-font-important">Всички снимки на едно място</h3>
+                <h3 class="mt-5 font-semibold text-font-important">Медийна библиотека</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>В <a href="{% url 'admin:blog_mediaitem_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">„Медийна библиотека“</a> са снимките, видеата и файловете от всички публикации, до които имаш достъп. Търси се по име, описание или публикация.</li>
+                    <li>Влачи файлове от компютъра върху страницата, дори още да няма публикация. Те чакат в „Още неизползвани“ и не се трият сами. Дай им име, за да се намират лесно.</li>
+                    <li>Отбележи няколко с кръгчето в ъгъла и натисни „Нова публикация с тях“. Или във формата на публикацията натисни <strong>„Вземи от библиотеката“</strong>.</li>
+                    <li>Публикацията получава свое копие на снимката или файла, затова изтриването от едното място не разваля другото. Едно видео може да е само в една публикация.</li>
+                    <li>Изтриване и преименуване: на своите файлове, а редакторите на всички. Това, което вече е в публикация, се маха от нея.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Описания на снимките наведнъж</h3>
                 <p class="mt-2">
                     <a href="{% url 'admin:blog_postimage_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">„Снимки към публикации“</a>
                     показва всички снимки като галерия. Напиши под снимката какво се вижда, Enter минава на следващата,
@@ -272,7 +334,7 @@
 
         <details id="guide-events" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                3. Събития, известия и дневник на промените
+                4. Събития, известия и дневник на промените
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -314,7 +376,7 @@
 
         <details id="guide-polls" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                4. Анкети, отговори и класация
+                5. Анкети, отговори и класация
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -360,7 +422,7 @@
 
         <details id="guide-moderation" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                5. Коментари, контактни форми, песни и мемета
+                6. Коментари, контактни форми, песни и мемета
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -401,7 +463,7 @@
 
         <details id="guide-schedule" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                6. Учебна програма — CSV импорт и възстановяване
+                7. Учебна програма — CSV импорт и възстановяване
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -432,7 +494,7 @@
 
         <details id="guide-users" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                7. Потребители, групи, права и блог сесии
+                8. Потребители, групи, права и блог сесии
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -448,7 +510,7 @@
                             <li><strong>Активен</strong> — профилът може да влиза.</li>
                             <li><strong>Персонал</strong> — профилът може да отвори администрацията.</li>
                             <li><strong>Суперпотребител</strong> — има всички права и трябва да се дава изключително рядко.</li>
-                            <li>Предпочитай група с минимални права пред ръчно даване на много разрешения.</li>
+                            <li>Дай <strong>роля</strong> с минимални права вместо много ръчни разрешения. С роля достъпът до админ панела се включва сам.</li>
                         </ul>
                     </div>
                     <div>
@@ -470,6 +532,14 @@
                         </ul>
                     </div>
                 </div>
+                <h3 class="mt-5 font-semibold text-font-important">Роли и права</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Във формата на потребителя всяка роля е картичка, която казва с думи какво може човекът. Под нея се вижда какво реално ще има с всички избрани роли.</li>
+                    <li>В „Роли“ правата са в таблица: редовете са разделите, колоните са вижда, добавя, променя, трие.</li>
+                    <li>Когато сайтът получи нова функция, готовите роли получават правото за нея сами. Това, което си махнал ръчно, не се връща.</li>
+                    <li>„Върни стандартните права“ връща роля, както е замислена, и преди това показва какво ще се промени.</li>
+                    <li>Етикетът „Достъп без роля“ в списъка значи, че човек може да влезе в админ панела, но никой не е решил какво да прави там. Дай му роля или махни достъпа.</li>
+                </ul>
                 <div class="mt-4 rounded-lg border-l-4 border-yellow-500 bg-yellow-500/10 p-4">
                     Не изтривай потребител прибързано. Когато историята трябва да се запази,
                     първо премахни служебните права и изключи „Активен“. Профилите, създадени
@@ -480,7 +550,7 @@
 
         <details id="guide-team-chat" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                8. Екипен чат, дискусии и споделяне
+                9. Екипен чат, дискусии и споделяне
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -535,7 +605,7 @@
 
         <details id="guide-gamification" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                9. Геймификация — точки, мисии, значки и дигитални награди
+                10. Геймификация — точки, мисии, значки и дигитални награди
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -582,7 +652,7 @@
 
         <details id="guide-governance" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                10. Настройки, правни документи, съгласия и GDPR
+                11. Настройки, правни документи, съгласия и GDPR
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -608,7 +678,7 @@
 
         <details id="guide-valentine-profiles" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                11. Valentine профили, CSV импорт, PDF кодове и PIN
+                12. Valentine профили, CSV импорт, PDF кодове и PIN
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -659,7 +729,7 @@
 
         <details id="guide-valentine-year" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                12. Преминаване към следваща учебна година
+                13. Преминаване към следваща учебна година
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <ol class="list-decimal space-y-2 pl-5">
@@ -682,7 +752,7 @@
 
         <details id="guide-valentine-campaigns" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                13. Valentine кампании, периоди и ограничения
+                14. Valentine кампании, периоди и ограничения
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -718,7 +788,7 @@
 
         <details id="guide-system-valentines" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                14. Системни валентинки
+                15. Системни валентинки
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <a href="{% url 'admin:valentine_profile_send_system_valentine' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Отвори персонализираната страница</a>
@@ -751,7 +821,7 @@
 
         <details id="guide-valentine-moderation" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                15. Valentine сигнали, архив, модерация и сесии
+                16. Valentine сигнали, архив, модерация и сесии
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -776,7 +846,7 @@
 
         <details id="guide-runbook" class="rounded-lg border border-red-500/40 bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-red-600 dark:text-red-400">
-                16. Технически runbook — deploy, backup и rollback
+                17. Технически runbook — deploy, backup и rollback
             </summary>
             <div class="border-t border-red-500/30 p-5 text-sm leading-6 text-font-default">
                 <div class="rounded-lg border-l-4 border-red-500 bg-red-500/10 p-4">
@@ -874,7 +944,7 @@ curl -fsSI https://love.pgknma.space/</code></pre>
 
         <details id="guide-cleanup" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                17. Автоматично почистване и MaxMind ASN база
+                18. Автоматично почистване и MaxMind ASN база
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <h3 class="font-semibold text-font-important">Безопасен dry-run</h3>
@@ -910,7 +980,7 @@ file /var/www/blog/cms/data/GeoLite2-ASN.mmdb</code></pre>
 
         <details id="guide-diagnostics" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                18. Диагностика и често срещани проблеми
+                19. Диагностика и често срещани проблеми
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <h3 class="font-semibold text-font-important">Основни проверки</h3>
@@ -952,7 +1022,7 @@ python manage.py showmigrations</code></pre>
 
         <details id="guide-incident" class="rounded-lg border border-yellow-500/50 bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-yellow-700 dark:text-yellow-400">
-                19. Инцидент, компрометиран профил или загуба на данни
+                20. Инцидент, компрометиран профил или загуба на данни
             </summary>
             <div class="border-t border-yellow-500/30 p-5 text-sm leading-6 text-font-default">
                 <ol class="list-decimal space-y-2 pl-5">

@@ -4,15 +4,17 @@ import json
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
+from django.apps import apps
 from django.contrib.auth.models import Permission, User
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from . import stats_questions
+from . import policy_publishing, stats_questions
 from .ai.client import AIResult, AIUnavailable
-from .models import DailyTotal, PageView, Posts, SiteAction, SiteSettings, TeamChatMessage
+from .models import DailyTotal, PageView, Posts, PrivacyPolicy, SiteAction, SiteSettings, TeamChatMessage
+from .policy_publishing import FILE
 from .site_alerts import site_alerts
 from .stats_health import health
 from .stats_journeys import funnels, journey
@@ -261,3 +263,19 @@ class ReportTests(TestCase):
         self.assertEqual(self.client.get(reverse('admin:blog_pageview_report'), {'month': 'x'}).status_code, 200)
         self.assertIsInstance(page.context['first'], date)
         self.assertNotIsInstance(page.context['first'], datetime)
+
+
+class PolicyTests(TestCase):
+    def test_a_new_text_is_published_once_and_only_after_the_known_one(self):
+        with patch.object(policy_publishing, 'FILE', FILE):
+            PrivacyPolicy.objects.create(content='Променена в админа')
+            policy_publishing.publish_policy(apps, policy_publishing.fingerprint('Старата'))
+            self.assertEqual(PrivacyPolicy.objects.count(), 1)
+            for _ in range(2):
+                policy_publishing.publish_policy(apps, policy_publishing.fingerprint('Променена в админа  \r\n'))
+            self.assertEqual(PrivacyPolicy.objects.count(), 2)
+        text = PrivacyPolicy.objects.order_by('-date').first().content
+        for words in ('операционната система', 'приблизителните държава и град', 'мобилния или интернет оператора', 'поне 5 души'):
+            self.assertIn(words, text)
+        with patch.object(policy_publishing, 'FILE', FILE.with_name('missing.md')), self.assertRaises(FileNotFoundError):
+            policy_publishing.publish_policy(apps, policy_publishing.fingerprint(text))

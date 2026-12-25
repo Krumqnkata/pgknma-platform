@@ -703,7 +703,7 @@ UNFOLD = {
     "SCRIPTS": [
         lambda request: static("admin/js/team_chat_badge.js") + "?v=20261225a",
         # Lists as cards on a phone (column names for each cell).
-        lambda request: static("admin/js/admin_ux.js") + "?v=20261225a",
+        lambda request: static("admin/js/admin_ux.js") + "?v=20261225c",
         lambda request: static("admin/js/admin_frame.js") + "?v=20261225a",
     ],
     "STYLES": [
@@ -714,9 +714,9 @@ UNFOLD = {
         ),
         lambda request: static("admin/css/team_chat_floating.css") + "?v=20261225a",
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
-        lambda request: static("admin/css/admin_ux.css") + "?v=20261225b",
+        lambda request: static("admin/css/admin_ux.css") + "?v=20261225c",
         lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
-        lambda request: static("admin/css/admin_look.css") + "?v=20261225a",
+        lambda request: static("admin/css/admin_look.css") + "?v=20261225c",
         # The rail, the panel, the top bar and the title of the page.
         lambda request: static("admin/css/admin_frame.css") + "?v=20261225a",
 ],

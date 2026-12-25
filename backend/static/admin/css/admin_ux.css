@@ -876,12 +876,6 @@ mark.ux-hit {
     white-space: nowrap;
 }
 
-/* Site name in the menu: the subtitle wraps instead of „…“. */
-.ux-site-subheader {
-    white-space: normal;
-    line-height: 1.25;
-}
-
 /* The gallery under the „Снимки и файлове“ tab of the post form. */
 .ux-inline-in-tab[hidden] {
     display: none !important;

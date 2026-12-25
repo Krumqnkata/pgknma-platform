@@ -98,11 +98,7 @@ class NamesTests(SuperuserTestCase):
         self.assertIn('Контактни съобщения', content)
         self.assertNotIn('Изпратени контактни формуляри', content)
         active = re.findall(r'<a[^>]+href="(/admin/[^"]*)"[^>]*class="[^"]*\bactive"', content)
-        self.assertEqual(active, ['/admin/'])
-
-    def test_site_subtitle_is_not_cut(self):
-        content = self.client.get(reverse('admin:index')).content.decode()
-        self.assertIn('ux-site-subheader', content)
+        self.assertEqual(set(active), {'/admin/'})  # its area and its page
 
 
 class EventsAndFormsTests(SuperuserTestCase):
@@ -136,7 +132,6 @@ class WordingTests(SuperuserTestCase):
         self.assertNotIn('Изтрий Публикация', content)
         self.assertIn('Нова снимка в галерията', content)
         self.assertNotIn('Добави друг', content)
-        self.assertIn('ux-site-subheader', content)
 
     def test_gallery_image_name_is_bulgarian(self):
         image = PostImage(post=Posts(title='Статия'), title='Сцена')

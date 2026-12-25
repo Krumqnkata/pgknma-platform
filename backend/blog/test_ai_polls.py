@@ -293,7 +293,7 @@ class PollDraftAdminTests(TestCase):
         polls.publish_draft(draft)
         response = self.client.get(reverse('admin:blog_polldraft_change', args=[draft.pk]))
         self.assertNotContains(response, 'Запази и избери тази анкета')
-        self.assertNotContains(response, 'name="title"')
+        self.assertNotContains(response, 'id="id_title"')
 
     def test_changelist_loads(self):
         make_draft()

@@ -197,7 +197,7 @@ class ListAndUserPageTests(SuperuserTestCase):
 
         content = self.client.get(reverse('admin:auth_user_change', args=[self.admin.pk])).content.decode()
         self.assertIn('Отделни права (рядко нужни)', content)
-        self.assertIn('Роля и достъп', content)
+        self.assertIn('Ролята решава какво вижда човекът в менюто', content)
 
 
 class GuideTests(SuperuserTestCase):

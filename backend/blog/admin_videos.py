@@ -16,6 +16,7 @@ from django.db import transaction
 from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.template.defaultfilters import filesizeformat
+from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_POST
@@ -62,8 +63,10 @@ class PostVideosWidget(forms.HiddenInput):
     # Not `hidden` for Django: the row with its label has to be visible.
     is_hidden = False
 
-    class Media:
-        js = ('blog/admin/post_videos.js',)
+    @property
+    def media(self):
+        # The number changes with the file, so browsers do not keep the old one.
+        return forms.Media(js=(f'{static("blog/admin/post_videos.js")}?v=20261225c',))
 
 
 class PostVideosField(forms.CharField):
