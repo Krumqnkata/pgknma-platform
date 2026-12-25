@@ -10,7 +10,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     max-width: 88rem;
-    margin-inline: auto;
     padding-block: 1rem 2rem;
 }
 
@@ -1283,7 +1282,6 @@ html.dark .st {
 
 .st-ask {
     max-width: 56rem;
-    margin-inline: 0;
 }
 
 .st-question label {
@@ -1392,7 +1390,6 @@ html.dark .st {
 
 .st-report {
     max-width: 64rem;
-    margin-inline: 0;
 }
 
 .st-sheet {

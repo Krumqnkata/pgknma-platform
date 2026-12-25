@@ -18,6 +18,7 @@ from .stats_health import health
 from .stats_insights import ON_WEEKDAYS, WEEKDAYS, best_time, duration, number, percent, reading, searches, source_name
 from .stats_journeys import funnels
 from .stats_pages import page_name
+from .visit_places import SMALL_GROUP
 from .visit_stats import RAW_DAYS, Period, keep_totals
 
 EXAMPLES = (
@@ -160,6 +161,12 @@ def _people(metric):
     return lambda period, days: _shares(period.groups(metric), FILTERS[metric][1])
 
 
+def _devices(period, days):
+    """„С какъв телефон“ may mean the device or its system, so the answer has both."""
+    systems = _people('system')(period, days)
+    return _people('device')(period, days) + [(f'Система: {name}' if name != 'Други' else name, value, size) for name, value, size in systems]
+
+
 # what: (title, its rows, can it be asked for only some people, may the AI see the rows)
 ANSWERS = {
     'views': ('Посещения', _views, True, True),
@@ -178,7 +185,7 @@ ANSWERS = {
     'country': ('Държави', _people('country'), True, True),
     'operator': ('Мрежи и оператори', _people('operator'), True, True),
     'system': ('Операционни системи', _people('system'), True, True),
-    'device': ('Устройства', _people('device'), True, True),
+    'device': ('Устройства', _devices, True, True),
     'browser': ('Браузъри', _people('browser'), True, True),
 }
 
@@ -218,6 +225,8 @@ def ask(question):
         raise CannotAnswer('За толкова малка група не показваме числа, за да не може да се познае отделен ученик.')
     rows = count(period, min(max((today - first).days + 1, 1), RAW_DAYS))
     when = f'{first:%d.%m.%Y}' if first == last else f'{first:%d.%m} – {last:%d.%m.%Y}'
+    if {name for name, _, _ in rows} == {'Други'}:
+        raise CannotAnswer(f'За {when} всички групи са под {SMALL_GROUP} души на ден, затова не ги показваме поотделно. Опитай пак, когато се съберат повече посещения.')
     if not rows or not (period['views'] or wanted['what'] == 'searches'):
         raise CannotAnswer(f'За {when} още няма достатъчно данни, за да отговоря.')
     top = max(value for _, _, value in rows)

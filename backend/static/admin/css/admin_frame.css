@@ -806,3 +806,15 @@ html.dark .fr-account .is-out .material-symbols-outlined {
         padding-right: 3.55rem;
     }
 }
+
+/* Unfold's .container has steps (48rem, 64rem…) and centres itself, so between two steps and on
+   very wide screens the page was not in line with its name above. */
+#main .container {
+    max-width: none;
+    margin-inline: 0;
+}
+
+/* The guide, too. */
+.ux-page:has(.ux-help-search) {
+    padding-inline: 0;
+}
