@@ -40,7 +40,8 @@ const SiteLayout = () => {
       {!isPreviewFrame && (
         <>
           <BackToTop />
-          {settings?.ai_assistant_enabled ? <AIAssistant /> : null}
+          {/* It would lie over the fields of the two small forms. */}
+          {settings?.ai_assistant_enabled && !["/login", "/register"].includes(location.pathname) ? <AIAssistant /> : null}
           {user?.can_access_admin ? <TeamBar /> : null}
           <CookieConsent />
           <PushOptInPrompt />

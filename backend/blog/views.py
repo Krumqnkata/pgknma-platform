@@ -26,6 +26,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.exceptions import (
+    APIException,
     PermissionDenied,
     ValidationError as RestValidationError,
 )
@@ -42,7 +43,7 @@ from django.contrib.auth.models import User
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from .visit_stats import is_robot, record_progress, record_view
-from .models import Posts, SitePage, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
+from .models import Posts, SitePage, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, LifetimeProfileActivity, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
 from .network_operator import lookup_network_operator
@@ -97,7 +98,7 @@ from .session_auth import (
     revoke_login_session,
 )
 from . import site_shell
-from .one_login import close_admin
+from .one_login import close_admin, close_other_admins
 from .site_roles import get_site_role
 from .team_bar import team_bar
 from .notification_categories import (
@@ -133,6 +134,7 @@ from .public_content import (
     public_events_queryset,
     public_posts_queryset as _public_posts_queryset,
 )
+from .usernames import is_taken
 
 
 logger = logging.getLogger(__name__)
@@ -162,6 +164,20 @@ def _with_vote_status(queryset, request, relation):
             )
         )
     )
+
+
+class DayIsFull(APIException):
+    """The day's limit from the settings; „Throttled“ is for too many requests at once."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+
+
+def _refuse_too_many(model, sent_at, user, limit, things):
+    """What was accepted in the last day is counted, so a wrong link or a big file costs nothing."""
+    User.objects.select_for_update().get(pk=user.pk)  # two at once do not both fit in the last place
+    recent = model.objects.filter(user=user, **{f'{sent_at}__gte': timezone.now() - timedelta(days=1)})
+    if recent.count() >= limit:
+        raise DayIsFull(f'За един ден може да изпратите до {limit} {things}. Опитайте пак утре.')
 
 
 class PostViewSet(viewsets.ModelViewSet):
@@ -392,7 +408,7 @@ class MemeOfWeekViewSet(viewsets.ModelViewSet):
 
     def get_throttles(self):
         self.throttle_scope = (
-            'meme_submit' if self.action == 'create' else None
+            'submit' if self.action == 'create' else None
         )
         return super().get_throttles()
 
@@ -400,7 +416,9 @@ class MemeOfWeekViewSet(viewsets.ModelViewSet):
         site_settings, created = SiteSettings.objects.get_or_create(pk=1)
         if not site_settings.enable_meme_of_the_week:
             raise PermissionDenied("„Меме на седмицата“ в момента е изключено.")
-        serializer.save(user=self.request.user)
+        with transaction.atomic():
+            _refuse_too_many(MemeOfWeek, 'created_at', self.request.user, site_settings.memes_per_day, 'мемета')
+            serializer.save(user=self.request.user)
 class RegisterView(generics.CreateAPIView):
     permission_classes = [SiteIsAvailable, AllowAny]
     throttle_scope = 'register'
@@ -1111,7 +1129,8 @@ class UsernameChangeView(generics.UpdateAPIView):
                     self.object = User.objects.select_for_update().get(
                         pk=request.user.pk
                     )
-                    if not self.object.check_password(
+                    # Who signs in with Google has no password to type.
+                    if self.object.has_usable_password() and not self.object.check_password(
                         serializer.validated_data["current_password"]
                     ):
                         return Response(
@@ -1119,9 +1138,7 @@ class UsernameChangeView(generics.UpdateAPIView):
                             status=status.HTTP_400_BAD_REQUEST,
                         )
                     new_username = serializer.validated_data["new_username"]
-                    if User.objects.exclude(pk=self.object.pk).filter(
-                        username__iexact=new_username
-                    ).exists():
+                    if is_taken(new_username, except_user=self.object):
                         return Response(
                             {
                                 "new_username": [
@@ -1162,6 +1179,13 @@ class AccountDeactivateView(APIView):
             instance = User.objects.select_for_update().get(
                 pk=request.user.pk
             )
+            if instance.is_superuser and not User.objects.filter(
+                is_superuser=True, is_active=True,
+            ).exclude(pk=instance.pk).exists():
+                raise PermissionDenied('Вие сте единственият с пълен достъп до админ панела. Първо дайте такъв достъп на друг човек.')
+            # A phone left unlocked must not be enough.
+            if instance.has_usable_password() and not instance.check_password(request.data.get('current_password') or ''):
+                raise RestValidationError({'current_password': ['Грешна парола.']})
             profile, _ = UserProfile.objects.get_or_create(user=instance)
             profile = UserProfile.objects.select_for_update().get(pk=profile.pk)
             reset_profile_avatar(profile, user_selected=True)
@@ -1469,6 +1493,7 @@ class BlogSessionRevokeOthersView(APIView):
                     BlogLoginSession.REVOKED_USER,
                 ):
                     revoked_count += 1
+            close_other_admins(request, request.user)
 
         return Response(
             {
@@ -1588,7 +1613,7 @@ class MyCommentsView(generics.ListAPIView):
     def get_queryset(self):
         return (
             Comments.objects.filter(user=self.request.user)
-            .select_related('user', 'post', 'parent__user')
+            .select_related('user', 'post', 'parent__user', 'reply_to__user')
             .annotate(reply_count_value=Count('replies'))
         )
 
@@ -1638,12 +1663,14 @@ class BellSongSuggestionCreateAPIView(generics.CreateAPIView):
     queryset = BellSongSuggestion.objects.all()
     serializer_class = BellSongSuggestionSerializer
     permission_classes = [SiteIsAvailable, IsAuthenticated]
-    throttle_scope = 'song_submit'
+    throttle_scope = 'submit'
     def perform_create(self, serializer):
         site_settings, created = SiteSettings.objects.get_or_create(pk=1)
         if not site_settings.enable_bell_suggestions:
             raise PermissionDenied("Предложенията за звънеца в момента са изключени.")
-        serializer.save(user=self.request.user, status='pending')
+        with transaction.atomic():
+            _refuse_too_many(BellSongSuggestion, 'submitted_at', self.request.user, site_settings.songs_per_day, 'песни')
+            serializer.save(user=self.request.user, status='pending')
 class ApprovedBellSongListView(generics.ListAPIView):
     serializer_class = BellSongSuggestionSerializer
     permission_classes = [SiteIsAvailable, AllowAny]
@@ -1750,6 +1777,7 @@ class CommentList(generics.ListAPIView):
                 'user__userprofile',
                 'parent__user',
                 'parent__user__userprofile',
+                'reply_to__user',
             )
             .annotate(reply_count_value=Count('replies'))
             .order_by('created_at')
@@ -1770,17 +1798,24 @@ class AddCommentAPIView(APIView):
         if post.published_at and post.published_at > timezone.now():
             raise Http404
 
+        site_settings, _ = SiteSettings.objects.get_or_create(pk=1)
+        if not site_settings.enable_comments:
+            raise PermissionDenied('Коментарите са спрени за момента.')
+        limit = site_settings.comments_per_half_hour
+
         with transaction.atomic():
             # Locking the user serializes cooldown/count checks for this author.
             locked_user = User.objects.select_for_update().get(pk=user.pk)
             now = timezone.now()
 
             # Cooldown: 60 seconds between comments
-            last_comment = Comments.objects.filter(
-                user=locked_user
-            ).order_by('-created_at').first()
+            # From the history, where deleted comments stay: „write and delete“ must not go around the limit.
+            written = LifetimeProfileActivity.objects.filter(
+                user=locked_user, activity=LifetimeProfileActivity.Activity.COMMENT,
+            )
+            last_comment = written.order_by('-recorded_at').first()
             if last_comment:
-                time_since_last_comment = now - last_comment.created_at
+                time_since_last_comment = now - last_comment.recorded_at
                 if time_since_last_comment < timedelta(seconds=60):
                     wait_time = 60 - int(time_since_last_comment.total_seconds())
                     return Response(
@@ -1788,15 +1823,12 @@ class AddCommentAPIView(APIView):
                         status=status.HTTP_429_TOO_MANY_REQUESTS
                     )
 
-            # Rate Limit: 5 comments per 30 minutes
+            # „Коментари от един човек за 30 минути“ in the settings
             thirty_minutes_ago = now - timedelta(minutes=30)
-            comment_count = Comments.objects.filter(
-                user=locked_user,
-                created_at__gte=thirty_minutes_ago,
-            ).count()
-            if comment_count >= 5:
+            comment_count = written.filter(recorded_at__gte=thirty_minutes_ago).count()
+            if comment_count >= limit:
                 return Response(
-                    {"detail": "Може да пишете най-много 5 коментара за 30 минути. Опитайте пак по-късно."},
+                    {"detail": f"Може да пишете най-много {limit} коментара за 30 минути. Опитайте пак по-късно."},
                     status=status.HTTP_429_TOO_MANY_REQUESTS
                 )
 
@@ -2514,9 +2546,13 @@ class GlobalSearchView(APIView):
                 'meta': meta,
             })
 
-        events = public_events_queryset().filter(
-            event_search_q(query)
-        ).order_by('start_datetime')[:5]
+        # What is coming first, then the past from the newest.
+        found_events = public_events_queryset().filter(event_search_q(query)).annotate(
+            ends=Coalesce('end_datetime', 'start_datetime'),
+        )
+        now = timezone.now()
+        events = list(found_events.filter(ends__gte=now).order_by('start_datetime')[:5])
+        events += found_events.filter(ends__lt=now).order_by('-start_datetime')[:5 - len(events)]
         for event in events:
             results.append({
                 'kind': 'event',
@@ -2748,7 +2784,7 @@ class CheckUsernameView(APIView):
                 {'is_available': False, 'errors': exc.messages},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        is_available = not User.objects.filter(username__iexact=username).exists()
+        is_available = not is_taken(username, except_user=request.user if request.user.is_authenticated else None)
         return Response({'is_available': is_available})
 class ValidatePasswordView(APIView):
     permission_classes = [SiteIsAvailable, AllowAny]
@@ -2756,8 +2792,12 @@ class ValidatePasswordView(APIView):
 
     def post(self, request, *args, **kwargs):
         password = request.data.get('password', '')
+        # The same check as at the end: a password like the name or the e-mail is refused.
+        person = request.user if request.user.is_authenticated else User(**{
+            name: str(request.data.get(name) or '')[:150] for name in ('username', 'email', 'first_name', 'last_name')
+        })
         try:
-            password_validation.validate_password(password)
+            password_validation.validate_password(password, user=person)
             return Response({'is_valid': True})
         except ValidationError as e:
             return Response({'is_valid': False, 'errors': e.messages}, status=status.HTTP_400_BAD_REQUEST)

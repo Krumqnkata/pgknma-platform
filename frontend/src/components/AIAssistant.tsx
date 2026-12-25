@@ -20,15 +20,12 @@ import {
 import type { AssistantAnswerSource, AssistantSource, AssistantTurn } from "@/lib/api";
 import { formatSiteDateTime } from "@/lib/date-time";
 import { cn } from "@/lib/utils";
+import { SiteText } from "@/components/pencil/SiteText";
+import { useHiddenOnScroll } from "@/hooks/use-hidden-on-scroll";
+import { useSiteContent } from "@/hooks/use-site-content";
 
 const MAX_QUESTION_LENGTH = 500;
 const HISTORY_TURNS = 6;
-const EXAMPLE_QUESTIONS = [
-  "Какво имаме утре в 11б?",
-  "Какви събития предстоят?",
-  "Колко точки имам?",
-  "Кое меме води тази седмица?",
-];
 const TURNSTILE_CODES = new Set(["turnstile_required", "turnstile_failed"]);
 const BUBBLE_SESSION_KEY = "pgknma-ai-bubble-shown-v1";
 const BUBBLE_DELAY_MS = 4000;
@@ -84,7 +81,38 @@ const SOURCE_LABELS: Partial<Record<AssistantAnswerSource, string>> = {
  * the site, or a ready answer when the AI is off. Logged-in users get their
  * conversations saved on the server; anonymous visitors keep them in this browser.
  */
+/** How the assistant introduces itself; the words are in „Поздрав на ИИ асистента“ in the admin. */
+export const AssistantGreeting = ({ name }: { name?: string }) => (
+  <div className="mb-3 flex items-end gap-2">
+    <SiteArt name="robot" className="h-9 w-9" />
+    <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">
+      <p className="font-semibold">{name ? `Здравейте, ${name}! 👋` : "Здравейте! 👋"}</p>
+      <p className="mt-1"><SiteText doc="assistant" at="greeting" long /></p>
+    </div>
+  </div>
+);
+
+export const AssistantExamples = ({ onChoose }: { onChoose: (question: string) => void }) => (
+  <div className="space-y-2 pl-11 text-sm">
+    <p className="text-xs font-semibold text-muted-foreground">Можете да започнете с:</p>
+    <div className="flex flex-col gap-2">
+      {useSiteContent().assistant.examples.map((example) => (
+        <button
+          key={example}
+          type="button"
+          onClick={() => onChoose(example)}
+          className="rounded-xl border border-border bg-background px-3 py-2 text-left text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {example}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
 const AIAssistant = () => {
+  // On a phone it would cover what is being read.
+  const isAway = useHiddenOnScroll();
   const { isAuthenticated, user } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -103,7 +131,6 @@ const AIAssistant = () => {
   const listEndRef = useRef<HTMLDivElement>(null);
 
   const username = isAuthenticated ? user?.username?.trim() : "";
-  const greetingTitle = username ? `Здравейте, ${username}! 👋` : "Здравейте! 👋";
   const needsTurnstile = !isAuthenticated && !aiSession;
   const trimmed = question.trim();
   const canSend = Boolean(trimmed) && !isSending && !isLoadingConversation && (!needsTurnstile || Boolean(turnstileToken));
@@ -284,7 +311,7 @@ const AIAssistant = () => {
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      {showBubble && !open && (
+      {showBubble && !open && !isAway && (
         <div className="ai-assistant-bubble fixed bottom-[calc(var(--site-bottom-clearance)+4.5rem)] left-4 z-40 flex max-w-[15rem] items-start gap-1 rounded-2xl rounded-bl-md border border-primary/25 bg-card px-3 py-2.5 text-sm shadow-xl md:left-8">
           <button
             type="button"
@@ -292,7 +319,7 @@ const AIAssistant = () => {
             className="text-left leading-snug text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="font-semibold">Здравейте! 👋</span>{" "}
-            Имате въпрос за училището? Питайте ме!
+            <SiteText doc="assistant" at="bubble" />
           </button>
           <button
             type="button"
@@ -308,7 +335,7 @@ const AIAssistant = () => {
         {/* Bottom left, mirroring the "back to top" rocket on the right. */}
         <Button
           size="icon"
-          className="ai-assistant-fab fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-4 z-40 h-12 w-12 rounded-full shadow-lg transition-transform duration-300 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100 md:left-8 [&_svg]:size-9"
+          className={cn("ai-assistant-fab fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-4 z-40 h-12 w-12 rounded-full shadow-lg transition-transform duration-300 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100 md:left-8 [&_svg]:size-9", isAway && "max-lg:pointer-events-none max-lg:translate-y-24")}
           aria-label="Отвори ИИ асистента"
           title="ИИ асистент"
         >
@@ -390,36 +417,13 @@ const AIAssistant = () => {
         ) : (
           <div className="-mx-1 flex-1 overflow-y-auto px-1" aria-live="polite">
             {/* The greeting is only shown; it is never sent to the model as history. */}
-            <div className="mb-3 flex items-end gap-2">
-              <SiteArt name="robot" className="h-9 w-9" />
-              <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-4 py-3 text-sm leading-relaxed text-foreground">
-                <p className="font-semibold">{greetingTitle}</p>
-                <p className="mt-1">
-                  Аз съм ИИ асистентът на ПГКНМА Блог. Мога да помогна с програмата, събитията, новините,
-                  точките и мисиите, правилата и как работи сайтът. Какво ви интересува?
-                </p>
-              </div>
-            </div>
+            <AssistantGreeting name={username} />
             {isLoadingConversation ? (
               <p className="flex items-center gap-2 pl-11 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Зареждане на разговора…
               </p>
             ) : messages.length === 0 ? (
-              <div className="space-y-2 pl-11 text-sm">
-                <p className="text-xs font-semibold text-muted-foreground">Можете да започнете с:</p>
-                <div className="flex flex-col gap-2">
-                  {EXAMPLE_QUESTIONS.map((example) => (
-                    <button
-                      key={example}
-                      type="button"
-                      onClick={() => setQuestion(example)}
-                      className="rounded-xl border border-border bg-background px-3 py-2 text-left text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {example}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <AssistantExamples onChoose={setQuestion} />
             ) : (
               <ul className="space-y-3">
                 {messages.map((message) => (

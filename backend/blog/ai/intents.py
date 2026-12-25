@@ -23,6 +23,8 @@ from blog.models import (
 )
 from blog.public_content import public_events_queryset, public_posts_queryset
 
+from blog.school_calendar import day_off
+
 from .summaries import markdown_to_text
 from .text import WEEKDAY_NAMES, contains_stem, find_class, find_day, find_lesson, is_personal, normalize, stems
 
@@ -199,6 +201,11 @@ def schedule(ctx):
     school_day, moved = _school_day(requested_day)
     field_name = DAY_FIELDS[school_day.weekday()]
     day_name = WEEKDAY_NAMES[school_day.weekday()]
+    reason = day_off(school_day, class_name)
+    if reason:
+        return RuleAnswer(
+            f'На {_date(school_day)} ({day_name}) {class_name} няма учебни часове: {reason}.', 'schedule', [_source('Училищен календар', '/events'), *sources],
+        )
     prefix = 'В събота и неделя няма часове. ' if moved and day is not None else ''
 
     if lesson is not None:

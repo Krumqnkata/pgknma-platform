@@ -14,6 +14,10 @@ export interface AuthContextValue {
   loginWithGoogle: (credential: string) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<RegistrationResponse>;
   logout: () => Promise<void>;
+  /** Out of a session that the server has already ended, for example after a new password. */
+  leave: (goodbye?: boolean) => void;
+  /** Signed out on purpose: a page for signed-in people then goes home and not to the sign-in form. */
+  saidGoodbye: boolean;
   loading: boolean;
   isLoading: boolean;
   /** The session ended while the visitor was on a page: ask them to sign in without leaving it. */

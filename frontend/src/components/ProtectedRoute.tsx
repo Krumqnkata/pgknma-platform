@@ -9,7 +9,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, saidGoodbye, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -20,7 +20,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && saidGoodbye) return <Navigate to="/" replace />;
+
+  // While the window „Сесията приключи“ is open the page stays under it with what was typed.
+  if (!isAuthenticated && !sessionExpired) {
     return <Navigate to={loginPath(`${location.pathname}${location.search}${location.hash}`)} replace />;
   }
 

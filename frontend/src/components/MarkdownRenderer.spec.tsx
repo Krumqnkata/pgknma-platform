@@ -15,9 +15,27 @@ describe("MarkdownRenderer", () => {
     ].join("\n\n")} />);
 
     expect(container.querySelector('iframe[title="Видео"]')).toHaveAttribute("src", "https://www.youtube.com/embed/x");
-    expect(container.querySelector('iframe[title="Лошо"]')).not.toHaveAttribute("srcdoc");
+    expect(container.querySelector('iframe[title="Лошо"]')).toBeNull(); // nothing is left of it without srcdoc
     expect(container.querySelector("script")).toBeNull();
     expect(container.innerHTML).not.toContain("javascript:");
+  });
+
+  it("keeps the frames that the posts have and leaves out what could act instead of the reader", () => {
+    const { container } = render(<MarkdownRenderer content={[
+      '<iframe src="https://www.facebook.com/plugins/post.php?href=x" width="500"></iframe>',
+      '<img src="x" onerror="alert(1)" alt="снимка">',
+      '<div style="position:fixed;inset:0">Влезте отново</div>',
+      '<form action="https://bad.example"><input name="password"></form>',
+      '<blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/reel/DhPd12dydy6/">Виж</blockquote>',
+    ].join("\n\n")} />);
+
+    const frame = container.querySelector("iframe");
+    expect(frame).toHaveAttribute("title", "Публикация от Facebook");
+    expect(frame?.getAttribute("sandbox")).not.toContain("allow-top-navigation");
+    expect(container.querySelector("img")).not.toHaveAttribute("onerror");
+    expect(screen.getByText("Влезте отново")).not.toHaveAttribute("style");
+    expect(container.querySelector("form, input")).toBeNull();
+    expect(screen.getByRole("button", { name: "Покажи видеото от Instagram" })).toBeVisible();
   });
 
   it("shows what the text editor puts between the paragraphs", async () => {

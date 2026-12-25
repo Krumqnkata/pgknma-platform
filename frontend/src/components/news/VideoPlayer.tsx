@@ -35,7 +35,7 @@ const STYLE = {
   "--media-border-radius": "1rem",
   "--media-border-color": "hsl(var(--border) / 0.6)",
   "--media-focus-ring-color": "hsl(var(--ring))",
-  "--media-font-family": "'Sofia Sans', sans-serif",
+  "--media-font-family": "'Sofia Sans Variable', sans-serif",
 } as CSSProperties;
 
 interface VideoPlayerProps {

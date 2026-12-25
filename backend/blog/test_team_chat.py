@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 
 from django.contrib import admin
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -581,3 +581,41 @@ class TeamChatSharingTests(TestCase):
         self.assertEqual(payload['messages'][0]['text'], dangerous)
         self.assertNotContains(page, dangerous)
         self.assertContains(page, 'static/admin/js/team_chat.js')
+
+
+class DiscussionDoorTests(TestCase):
+    def setUp(self):
+        self.boss = User.objects.create_superuser('chat-boss')
+        self.colleague = User.objects.create_superuser('chat-colleague')
+
+    def test_a_discussion_stays_when_its_record_is_deleted(self):
+        category = Category.objects.create(short_name='robotika', full_name='Роботика')
+        request = RequestFactory().get('/')
+        request.user = self.boss
+        discussion = create_discussion(author=self.boss, title='Новата категория', source_object=category)
+        page = reverse('team-chat-discussion-detail', args=(discussion.pk,))
+        reader = User.objects.create_user('chat-reader', is_staff=True)
+        reader.user_permissions.add(Permission.objects.get(codename='view_category'))
+
+        self.client.force_login(reader)
+        self.assertEqual(self.client.get(page).status_code, 200)
+        category.delete()
+        self.assertEqual(self.client.get(page).status_code, 404)
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get(page), 'Записът вече не е наличен')
+
+    def test_nobody_locks_themselves_out(self):
+        category = Category.objects.create(short_name='robotika', full_name='Роботика')
+        request = RequestFactory().get('/')
+        request.user = self.boss
+        discussion = create_discussion(author=self.boss, title='Планове', source_object=category)
+        helper = User.objects.create_user('chat-helper', is_staff=True)
+        helper.user_permissions.set(Permission.objects.filter(codename__in=('view_category', 'change_category')))
+        self.client.force_login(helper)
+        access = reverse('team-chat-discussion-access', args=(discussion.pk,))
+        self.assertContains(self.client.post(access, {'visibility': 'private', 'allowed_users': [self.colleague.pk]}), 'ще изгубите достъпа си')
+        discussion.refresh_from_db()
+        self.assertEqual(discussion.visibility, 'team')
+        self.client.post(access, {'visibility': 'private', 'allowed_users': [helper.pk]})
+        discussion.refresh_from_db()
+        self.assertEqual(discussion.visibility, 'private')

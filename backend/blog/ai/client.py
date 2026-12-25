@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 # Cloudflare answers with one of these error codes when the free daily
 # allocation of neurons is used up.
 QUOTA_ERROR_CODES = {3036, 4006}
+BUSY_ERROR_CODES = {3040}  # too many people at once; the daily limit is not reached
 # Reasoning models count their thinking in the token limit; without extra room
 # they stop before the answer.
 THINKING_ROOM = 1200
@@ -33,6 +34,10 @@ class AIError(Exception):
 
 class AIUnavailable(AIError):
     """No key, no network, an error from the provider or an empty answer."""
+
+
+class AINoConnection(AIUnavailable):
+    """The provider does not answer at all. It says nothing about the text: try the same again later."""
 
 
 class AIQuotaExceeded(AIError):
@@ -74,7 +79,7 @@ def _post_json(provider, url, body, headers):
             timeout=(5, settings.AI_REQUEST_TIMEOUT_SECONDS),
         )
     except requests.RequestException as exc:
-        raise AIUnavailable(f'Няма връзка с {provider}.') from exc
+        raise AINoConnection(f'Няма връзка с {provider}.') from exc
     try:
         payload = response.json()
     except ValueError:
@@ -87,7 +92,8 @@ def _http_error(provider, status):
         return AIUnavailable(f'{provider} не приема ключа или няма достъп до модела (HTTP {status}).')
     if status == 404:
         return AIUnavailable(f'{provider} няма такъв модел или адресът на API е грешен (HTTP 404).')
-    return AIUnavailable(f'{provider} върна грешка (HTTP {status}).')
+    kind = AINoConnection if status >= 500 else AIUnavailable
+    return kind(f'{provider} върна грешка (HTTP {status}).')
 
 
 # --- Cloudflare ------------------------------------------------------------------
@@ -126,6 +132,8 @@ def _cloudflare(provider, model_id, body):
     url = f'{settings.AI_API_BASE_URL}/accounts/{provider.cloudflare_account}/ai/run/{model_id}'
     status, payload = _post_json(provider, url, body, {'Authorization': f'Bearer {provider.api_key}'})
     codes = _error_codes(payload)
+    if codes & BUSY_ERROR_CODES:
+        raise AINoConnection('Cloudflare е претоварен в момента. Опитайте пак след минута.')
     if status == 429 or codes & QUOTA_ERROR_CODES:
         raise AIQuotaExceeded('Безплатният лимит на Cloudflare за днес е изчерпан. Нулира се в 02:00 (през лятото в 03:00).')
     if status >= 300 or not payload.get('success', False):
@@ -200,7 +208,7 @@ def _anthropic_chat(provider, model_id, messages, max_tokens, temperature):
         logger.warning('AI request failed: provider=%s status=%s model=%s', provider.pk, exc.status_code, model_id)
         raise _http_error(provider, exc.status_code) from exc
     except anthropic.APIError as exc:
-        raise AIUnavailable(f'Няма връзка с {provider}.') from exc
+        raise AINoConnection(f'Няма връзка с {provider}.') from exc
     if response.stop_reason == 'refusal':
         raise AIUnavailable('Моделът отказа да отговори на този текст.')
     text = ''.join(block.text for block in response.content if block.type == 'text').strip()

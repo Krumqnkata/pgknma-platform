@@ -30,11 +30,8 @@ import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { QueryEmptyState, QueryErrorState } from '@/components/query/QueryStates';
 
-const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_OUTPUT_SIZE = 512;
 const DEFAULT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-const formatMegabytes = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
 const ProfileAvatarSettings = () => {
   const { user, updateUser } = useAuth();
@@ -62,7 +59,6 @@ const ProfileAvatarSettings = () => {
   }, [cropSource]);
 
   const options = profileQuery.data?.avatar_options;
-  const maxBytes = options?.max_upload_bytes || DEFAULT_MAX_BYTES;
   const outputSize = options?.output_size || DEFAULT_OUTPUT_SIZE;
   const allowedTypes = options?.allowed_mime_types || DEFAULT_TYPES;
 
@@ -125,15 +121,6 @@ const ProfileAvatarSettings = () => {
       toast({
         title: 'Неподдържан формат',
         description: 'Изберете JPEG, PNG или WebP изображение.',
-        variant: 'destructive',
-      });
-      if (inputRef.current) inputRef.current.value = '';
-      return;
-    }
-    if (file.size > maxBytes) {
-      toast({
-        title: 'Файлът е прекалено голям',
-        description: `Максималният размер е ${formatMegabytes(maxBytes)}.`,
         variant: 'destructive',
       });
       if (inputRef.current) inputRef.current.value = '';
@@ -217,7 +204,7 @@ const ProfileAvatarSettings = () => {
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              JPEG, PNG или WebP, до {formatMegabytes(maxBytes)}. Оригиналът не се запазва.
+              JPEG, PNG или WebP. Качва се само изрязаното квадратче, не цялата снимка.
             </p>
           </div>
         </div>
@@ -296,20 +283,22 @@ const ProfileAvatarSettings = () => {
             ) : null}
           </div>
           <div className="space-y-4">
-            <label className="block space-y-2 text-sm font-medium">
+            <div className="space-y-2 text-sm font-medium">
               <span>Увеличение</span>
               <Slider
+                aria-label="Увеличение"
                 value={[zoom]}
                 min={1}
                 max={3}
                 step={0.01}
                 onValueChange={([value]) => setZoom(value)}
               />
-            </label>
-            <label className="block space-y-2 text-sm font-medium">
+            </div>
+            <div className="space-y-2 text-sm font-medium">
               <span>Завъртане: {rotation}°</span>
               <div className="flex items-center gap-3">
                 <Slider
+                  aria-label="Завъртане"
                   value={[rotation]}
                   min={-180}
                   max={180}
@@ -328,7 +317,7 @@ const ProfileAvatarSettings = () => {
                   <RotateCcw className="h-4 w-4" />
                 </Button>
               </div>
-            </label>
+            </div>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={closeCropper} disabled={uploadMutation.isPending}>

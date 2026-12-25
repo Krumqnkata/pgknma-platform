@@ -774,6 +774,13 @@ summary:focus-visible {
     opacity: 0;
 }
 
+.audience-option:has(input:focus-visible),
+.theme-chip:has(input:focus-visible),
+.privacy-toggle > input:focus-visible + .toggle-track {
+    outline: 3px solid var(--wine);
+    outline-offset: 2px;
+}
+
 .audience-option:has(input:checked) {
     border-color: var(--wine);
     background: #fdf0f4;
@@ -1006,7 +1013,7 @@ summary:focus-visible {
 .received-card.theme-sunset {
     --card-bg: linear-gradient(145deg, #ffd6a8, #e75a78);
     --card-ink: #651735;
-    --card-accent: #fff6e8;
+    --card-accent: #6b1436;
 }
 
 .valentine-preview.theme-midnight,

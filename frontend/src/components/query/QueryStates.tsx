@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 
 import { SiteArt, type SiteArtName } from "@/components/art/SiteArt";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ERROR_JOKES, pickRandom } from "@/lib/playful-messages";
+import { useJoke } from "@/hooks/use-joke";
 
 /** Visible caption naming exactly what a skeleton is waiting for. */
 export const LoadingCaption = ({ label, className = "" }: { label: string; className?: string }) => (
@@ -54,7 +54,7 @@ interface QueryErrorStateProps {
 }
 
 export function QueryErrorState({ title = "Съдържанието не можа да се зареди", message, onRetry, className = "" }: QueryErrorStateProps) {
-  const [joke] = useState(() => pickRandom(ERROR_JOKES));
+  const { joke } = useJoke("errors");
 
   return (
     <div role="alert" className={`rounded-2xl border border-destructive/35 bg-destructive/5 p-7 text-center shadow-sm ${className}`}>

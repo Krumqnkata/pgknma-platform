@@ -1,6 +1,14 @@
 from django.contrib.sitemaps import Sitemap
 from django.conf import settings
-from .models import Posts, SitePage
+from . import site_content
+from .models import SitePage, SiteSettings
+from .public_content import public_posts_queryset
+
+# The pages with a switch in the settings (frontend: hooks/use-shown-links.ts).
+PAGE_SWITCHES = {
+    '/bell-suggest': 'enable_bell_suggestions', '/weekly-poll': 'enable_weekly_poll',
+    '/meme-of-the-week': 'enable_meme_of_the_week', '/program': 'enable_program_page',
+}
 
 
 class CanonicalSitemap(Sitemap):
@@ -14,20 +22,30 @@ class CanonicalSitemap(Sitemap):
 
 
 class PostSitemap(CanonicalSitemap):
-    changefreq = "daily"
+    changefreq = 'weekly'
     priority = 0.9
 
     def items(self):
-        return Posts.objects.filter(
-            published=True,
-            allowed=True,
-        ).order_by("pk")
+        return public_posts_queryset().order_by('pk')  # without the drafts and the ones for later
 
-    def location(self, obj):
-        return f'/post/{obj.id}'
+    def location(self, post):
+        return f'/post/{post.pk}'
 
-    def lastmod(self, obj):
-        return obj.created_at
+    def lastmod(self, post):
+        return post.published_at or post.created_at
+
+
+class AlbumSitemap(CanonicalSitemap):
+    """A post with photos is an album in „Галерия“, too."""
+
+    changefreq = 'monthly'
+    priority = 0.6
+
+    def items(self):
+        return public_posts_queryset().filter(images__isnull=False).distinct().order_by('pk')
+
+    def location(self, post):
+        return f'/gallery/{post.pk}'
 
 
 class SitePageSitemap(CanonicalSitemap):
@@ -47,37 +65,20 @@ class SitePageSitemap(CanonicalSitemap):
 
 
 class StaticSitemap(CanonicalSitemap):
+    """The pages of the site itself, without what is switched off and what is not for search engines."""
+
+    IMPORTANT = {'/': 1.0, '/news': 1.0, '/events': 0.8, '/program': 0.8, '/gallery': 0.8, '/privacy-policy': 0.3, '/terms-of-service': 0.3}
 
     def items(self):
-        return [
-            '/',
-            '/news',
-            '/events',
-            '/program',
-            '/faq',
-            '/contact',
-            '/developers',
-            '/privacy-policy',
-            '/terms-of-service',
-        ]
+        settings_record = SiteSettings.objects.filter(pk=1).first()
+        off = {path for path, switch in PAGE_SWITCHES.items() if settings_record and not getattr(settings_record, switch)}
+        return [path for path in site_content.DEFAULTS['pages'] if path not in site_content.PRIVATE_PAGES and path not in off]
 
-    def location(self, item):
-        return item
+    def location(self, path):
+        return path
 
-    def priority(self, item):
-        if item in ['/', '/news']:
-            return 1.0
-        if item in ['/events', '/program']:
-            return 0.8
-        if item in ['/faq', '/contact', '/developers']:
-            return 0.7
-        return 0.5
+    def priority(self, path):
+        return self.IMPORTANT.get(path, 0.6)
 
-    def changefreq(self, item):
-        if item in ['/', '/news']:
-            return 'daily'
-        if item in ['/events', '/program']:
-            return 'weekly'
-        if item in ['/privacy-policy', '/terms-of-service']:
-            return 'yearly'
-        return 'monthly'
+    def changefreq(self, path):
+        return 'daily' if path in ('/', '/news') else 'weekly' if path in ('/events', '/program', '/gallery') else 'monthly'

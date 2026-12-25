@@ -1,12 +1,10 @@
 // Change the number together with WORKER in index.html.
-const CACHE_NAME = "pgknma-cache-v6";
+const CACHE_NAME = "pgknma-cache-v7";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/favicon.ico",
   "/icon-192.png",
-  "/icon-512.png",
-  "/apple-touch-icon.png",
   "/logo-light.png",
   "/logo-dark.png"
 ];
@@ -192,6 +190,9 @@ const sendNow = async (request) => {
 
 const isPage = (response) => (response.headers.get("Content-Type") || "").includes("text/html");
 
+/** The admin, the valentines and the files are not the site: their pages must not become its offline page. */
+const isSitePage = (url) => !/^\/(admin|api|valentines|files|static|hqs)(\/|$)/.test(url.pathname);
+
 const cacheCompleteResponse = async (request, response) => {
   const cacheControl = response.headers.get("Cache-Control") || "";
   if (response.status !== 200 || cacheControl.includes("no-store")) return;
@@ -218,13 +219,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** The same answer for everybody, signed in or not, so it is kept without the person who asked. */
 const networkFirstPublicApi = async (request) => {
   try {
     const response = await load(request);
-    await cacheCompleteResponse(request, response);
+    await cacheCompleteResponse(request.url, response);
     return response;
   } catch {
-    return (await caches.match(request)) || offlineJson();
+    return (await caches.match(request.url, { ignoreVary: true })) || offlineJson();
   }
 };
 
@@ -259,8 +261,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/api/")) {
     // Searches are not kept for offline use: every typed word would be one more copy.
-    const isPublicCacheable = !request.headers.has("Authorization")
-      && !url.searchParams.has("search")
+    const isPublicCacheable = !url.searchParams.has("search")
       && PUBLIC_API_PATHS.some((pattern) => pattern.test(url.pathname));
     event.respondWith(
       isPublicCacheable
@@ -274,15 +275,20 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       load(request)
         .then(async (response) => {
-          if (isPage(response)) await cacheCompleteResponse("/index.html", response);
+          if (isPage(response) && isSitePage(url)) await cacheCompleteResponse("/index.html", response);
           return response;
         })
         .catch(async () => (
-          (await caches.match("/index.html"))
-          || (await caches.match("/"))
+          (isSitePage(url) && ((await caches.match("/index.html")) || (await caches.match("/"))))
           || offlinePage()
         ))
     );
+    return;
+  }
+
+  // Photos stay in the ordinary memory of the browser, which cleans itself. Ours would only grow.
+  if (url.pathname.startsWith("/files/")) {
+    event.respondWith(load(request));
     return;
   }
 
@@ -326,11 +332,10 @@ self.addEventListener("notificationclick", (event) => {
   const targetUrl = requestedUrl.origin === self.location.origin ? requestedUrl.href : self.location.origin;
 
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
-      for (const client of clients) {
-        if ("navigate" in client) await client.navigate(targetUrl);
-        if ("focus" in client) return client.focus();
-      }
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      // An open page may hold something half-written, so only the same page is shown again.
+      const same = clients.find((client) => client.url === targetUrl);
+      if (same && "focus" in same) return same.focus();
       return self.clients.openWindow ? self.clients.openWindow(targetUrl) : undefined;
     })
   );
@@ -344,6 +349,7 @@ const saveOfflineFiles = async () => {
 };
 
 self.addEventListener("message", (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
   if (event.data?.type === "SAVE_OFFLINE_FILES") event.waitUntil(saveOfflineFiles().catch(() => undefined));
 });

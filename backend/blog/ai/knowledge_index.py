@@ -384,6 +384,6 @@ def embed_missing(limit=600):
             logger.warning('Embeddings failed: %s', exc)
             break
         for (pk, _title, _text), vector in zip(batch, vectors):
-            KnowledgeChunk.objects.filter(pk=pk).update(embedding=pack(vector), embedding_model=EMBEDDING_MODEL)
+            KnowledgeChunk.objects.filter(pk=pk).update(embedding=pack(vector), embedding_model=EMBEDDING_MODEL, updated_at=timezone.now())
             done += 1
     return done

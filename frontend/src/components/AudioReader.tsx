@@ -3,6 +3,7 @@ import { Play, Pause, Square, Volume2, AlertTriangle, ChevronDown, ChevronUp, Mo
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { plainText } from "@/lib/plain-text";
 import {
   Select,
   SelectContent,
@@ -26,23 +27,7 @@ const AudioReader: React.FC<AudioReaderProps> = ({ content, title }) => {
   const [showInstructions, setShowInstructions] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  const cleanMarkdown = (text: string) => {
-    return text
-      .replace(/!\[.*?\]\(.*?\)/g, '')
-      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
-      .replace(/#{1,6}\s?/g, '')
-      .replace(/(\*\*|__)(.*?)\1/g, '$2')
-      .replace(/(\*|_)(.*?)\1/g, '$2')
-      .replace(/`{3}[\s\S]*?``{3}/g, '')
-      .replace(/`(.+?)`/g, '$1')
-      .replace(/>\s?/g, '')
-      .replace(/- \s?/g, '')
-      .replace(/\d+\.\s?/g, '')
-      .replace(/\n+/g, ' ')
-      .trim();
-  };
-
-  const fullText = `${title}. ${cleanMarkdown(content)}`;
+  const fullText = `${title}. ${plainText(content)}`;
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) {
@@ -149,7 +134,7 @@ const AudioReader: React.FC<AudioReaderProps> = ({ content, title }) => {
             </div>
 
             <Select value={rate.toString()} onValueChange={handleRateChange}>
-              <SelectTrigger className="w-[100px] h-10">
+              <SelectTrigger className="w-[100px] h-10" aria-label="Скорост на четене">
                 <SelectValue placeholder="1x" />
               </SelectTrigger>
               <SelectContent>

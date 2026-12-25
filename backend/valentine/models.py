@@ -13,6 +13,10 @@ from django.utils import timezone
 
 
 ACCESS_CODE_ALPHABET = string.ascii_uppercase + string.digits
+# New codes leave out what is read wrongly from paper: O and 0, I and 1.
+NEW_CODE_ALPHABET = "".join(sorted(set(ACCESS_CODE_ALPHABET) - set("O0I1")))
+# The same letter on a Bulgarian keyboard.
+CODE_TRANSLATION = str.maketrans("АВСЕНКМОРТУХ", "ABCEHKMOPTYX")
 CLASS_CODE_TRANSLATION = str.maketrans(
     {
         "А": "A",
@@ -51,10 +55,15 @@ def validate_class_code(value):
         )
 
 
+def normalize_access_code(value):
+    """The code as it is stored, also when it was typed with Bulgarian letters or with a space."""
+    return "".join(str(value or "").upper().translate(CODE_TRANSLATION).split())
+
+
 def generate_unique_code():
     """Generate a human-friendly, cryptographically secure access code."""
     while True:
-        code = "".join(secrets.choice(ACCESS_CODE_ALPHABET) for _ in range(6))
+        code = "".join(secrets.choice(NEW_CODE_ALPHABET) for _ in range(6))
         if not Profile.objects.filter(code=code).exists():
             return code
 
@@ -152,6 +161,23 @@ class Profile(models.Model):
 
     def check_pin(self, pin):
         return bool(self.pin_hash) and check_password(pin, self.pin_hash)
+
+    def try_pin(self, pin, *, limit, lock_seconds):
+        """Check a PIN and remember the mistakes: "ok", "locked" or "wrong". The row must be locked by the caller."""
+        now = timezone.now()
+        if self.pin_locked_until and self.pin_locked_until > now:
+            return "locked"
+        if self.pin_locked_until:
+            # The wait is over, so the person gets all their tries again.
+            self.pin_failed_attempts, self.pin_locked_until = 0, None
+        if self.check_pin(pin):
+            self.pin_failed_attempts, self.pin_locked_until, answer = 0, None, "ok"
+        else:
+            self.pin_failed_attempts, answer = self.pin_failed_attempts + 1, "wrong"
+            if self.pin_failed_attempts >= limit:
+                self.pin_locked_until = now + timedelta(seconds=lock_seconds)
+        self.save(update_fields=("pin_failed_attempts", "pin_locked_until"))
+        return answer
 
     def reset_pin(self):
         self.pin_hash = ""

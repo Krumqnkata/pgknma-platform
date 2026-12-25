@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 
 import { formatSiteDate } from "@/lib/date-time";
+import { mapAddress, type Place } from "@/lib/maps";
 
 const MINUTE = 60_000;
 const named = (count: number, one: string, many: string) => ({ count, name: count === 1 ? one : many });
@@ -39,11 +40,11 @@ export const Countdown = ({ title, date, after }: { title: string; date: string;
 };
 
 /** „Карта“ from OpenStreetMap, as in „Контакти“. */
-export const PlaceMap = ({ place: { address, lat, lon } }: { place: { address: string; lat: number; lon: number } }) => (
+export const PlaceMap = ({ place: { address, lat, lon } }: { place: Place }) => (
   <figure className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
     <iframe
       title={`Карта: ${address}`}
-      src={`https://www.openstreetmap.org/export/embed.html?bbox=${(lon - 0.006).toFixed(5)},${(lat - 0.0032).toFixed(5)},${(lon + 0.006).toFixed(5)},${(lat + 0.0032).toFixed(5)}&layer=mapnik&marker=${lat},${lon}`}
+      src={mapAddress({ address, lat, lon })}
       loading="lazy"
       referrerPolicy="no-referrer-when-downgrade"
       className="block aspect-[4/3] w-full border-0 dark:invert-[90%] sm:aspect-[21/9]"

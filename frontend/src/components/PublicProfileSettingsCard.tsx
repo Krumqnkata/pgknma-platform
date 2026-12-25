@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, Eye, Loader2, LockKeyhole, Mail, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -9,7 +9,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -36,27 +35,19 @@ export default function PublicProfileSettingsCard() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [settings, setSettings] = useState<PublicProfileSettings>(emptySettings);
+  /** What is typed and not saved yet. */
+  const [draft, setDraft] = useState<string | null>(null);
   const profileQuery = useQuery({
     queryKey: ['current-profile'],
     queryFn: getCurrentProfile,
   });
 
-  useEffect(() => {
-    if (profileQuery.data?.public_profile) {
-      setSettings(profileQuery.data.public_profile);
-    }
-  }, [profileQuery.data?.public_profile]);
-
   const mutation = useMutation({
     mutationFn: updatePublicProfileSettings,
-    onSuccess: async (updated) => {
-      setSettings(updated);
+    onSuccess: async (_, change) => {
+      if ('bio' in change) setDraft(null);
+      toast({ title: 'Публичният профил е обновен' });
       await queryClient.invalidateQueries({ queryKey: ['current-profile'] });
-      toast({
-        title: 'Публичният профил е обновен',
-        description: 'Настройките за видимост са запазени.',
-      });
     },
     onError: (error: Error) => toast({
       title: 'Настройките не са запазени',
@@ -79,10 +70,10 @@ export default function PublicProfileSettingsCard() {
     );
   }
 
-  const updateSetting = <Key extends keyof PublicProfileSettings,>(
-    key: Key,
-    value: PublicProfileSettings[Key],
-  ) => setSettings((current) => ({ ...current, [key]: value }));
+  const saved = profileQuery.data?.public_profile ?? emptySettings;
+  // A switch is saved with the press; until the answer comes it already stands where it was put.
+  const settings: PublicProfileSettings = { ...saved, ...(mutation.isPending ? mutation.variables : {}) };
+  const bio = draft ?? settings.bio;
 
   return (
     <Card className="overflow-hidden transition-[box-shadow,border-color] duration-300 hover:border-primary/25 hover:shadow-lg">
@@ -93,7 +84,7 @@ export default function PublicProfileSettingsCard() {
             Публичен профил
           </CardTitle>
           <CardDescription className="mt-1 max-w-2xl">
-            Изберете какво да виждат останалите. Имейлът е скрит по подразбиране.
+            Изберете какво да виждат останалите. Ключовете се запазват веднага. Имейлът е скрит по подразбиране.
           </CardDescription>
         </div>
         {user?.username && (
@@ -109,19 +100,29 @@ export default function PublicProfileSettingsCard() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="public-profile-bio" className="text-sm font-bold">За мен</label>
-            <span className="text-xs tabular-nums text-muted-foreground">{settings.bio.length}/500</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{bio.length}/500</span>
           </div>
           <Textarea
             id="public-profile-bio"
-            value={settings.bio}
+            value={bio}
             maxLength={500}
             rows={4}
             placeholder="Разкажете накратко за интересите и участието си в училищния живот."
-            onChange={(event) => updateSetting('bio', event.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
           />
           <p className="text-xs leading-relaxed text-muted-foreground">
             Не публикувайте телефон, адрес или друга чувствителна информация.
           </p>
+          <div className="flex justify-end">
+            <Button
+              className="w-full sm:w-auto"
+              disabled={mutation.isPending || bio === saved.bio}
+              onClick={() => mutation.mutate({ bio })}
+            >
+              {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              Запази „За мен“
+            </Button>
+          </div>
         </div>
 
         <div className="divide-y divide-border/60 rounded-2xl border border-border/70">
@@ -135,7 +136,8 @@ export default function PublicProfileSettingsCard() {
             </span>
             <Switch
               checked={settings.public_profile_enabled}
-              onCheckedChange={(checked) => updateSetting('public_profile_enabled', checked)}
+              disabled={mutation.isPending}
+              onCheckedChange={(checked) => mutation.mutate({ public_profile_enabled: checked })}
               aria-label="Публична профилна страница"
             />
           </label>
@@ -150,8 +152,8 @@ export default function PublicProfileSettingsCard() {
             </span>
             <Switch
               checked={settings.show_email_on_profile}
-              disabled={!settings.public_profile_enabled}
-              onCheckedChange={(checked) => updateSetting('show_email_on_profile', checked)}
+              disabled={mutation.isPending || !settings.public_profile_enabled}
+              onCheckedChange={(checked) => mutation.mutate({ show_email_on_profile: checked })}
               aria-label="Показвай имейла ми публично"
             />
           </label>
@@ -166,8 +168,8 @@ export default function PublicProfileSettingsCard() {
             </span>
             <Switch
               checked={settings.show_comments_on_profile}
-              disabled={!settings.public_profile_enabled}
-              onCheckedChange={(checked) => updateSetting('show_comments_on_profile', checked)}
+              disabled={mutation.isPending || !settings.public_profile_enabled}
+              onCheckedChange={(checked) => mutation.mutate({ show_comments_on_profile: checked })}
               aria-label="Показвай последните ми коментари"
             />
           </label>
@@ -180,16 +182,6 @@ export default function PublicProfileSettingsCard() {
           </div>
         )}
       </CardContent>
-      <CardFooter className="justify-end border-t border-border/60 bg-muted/20 pt-5 sm:pt-6">
-        <Button
-          className="w-full sm:w-auto"
-          disabled={mutation.isPending}
-          onClick={() => mutation.mutate(settings)}
-        >
-          {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-          Запази публичния профил
-        </Button>
-      </CardFooter>
     </Card>
   );
 }

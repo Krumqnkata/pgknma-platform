@@ -6,14 +6,14 @@ import { useQuery } from "@tanstack/react-query"; // Import useQuery
 import { getEvents, Event as EventType } from "@/lib/api"; // Import getEvents and EventType
 import { parseISO } from 'date-fns';
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
-import { formatSiteDate, formatSiteDateTime } from "@/lib/date-time";
-import { isCurrentOrUpcoming } from "@/lib/event-dates";
+import { formatSiteDate, shortMonth } from "@/lib/date-time";
+import { eventDates, eventHours, isCurrentOrUpcoming } from "@/lib/event-dates";
 import { SiteArt } from "@/components/art/SiteArt";
 import { SiteText } from "@/components/pencil/SiteText";
 
 const Events = () => {
   const { data: events, isLoading, isError, error, refetch } = useQuery<EventType[]>({
-    queryKey: ["homepageEvents"], // Unique query key
+    queryKey: ["events"], // the same list as on /events
     queryFn: getEvents,
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
@@ -95,7 +95,7 @@ const Events = () => {
                   <div className="flex items-center gap-4">
                     <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-transform group-hover:scale-110 group-hover:rotate-3">
                       <span className="text-2xl font-black leading-none">{formatSiteDate(event.start_datetime, { day: '2-digit' })}</span>
-                      <span className="text-xs font-bold uppercase tracking-wider opacity-80">{formatSiteDate(event.start_datetime, { month: 'short' })}</span>
+                      <span className="text-xs font-bold uppercase tracking-wider opacity-80">{shortMonth(event.start_datetime)}</span>
                     </div>
                     <div className="h-px flex-1 bg-border group-hover:bg-primary/20 transition-colors" />
                   </div>
@@ -110,8 +110,8 @@ const Events = () => {
                            <Clock className="h-4 w-4" />
                         </div>
                         <span>
-                           {formatSiteDateTime(event.start_datetime)}
-                           {event.end_datetime && <span className="block text-xs opacity-60">до {formatSiteDateTime(event.end_datetime)}</span>}
+                           {eventDates(event)}
+                           <span className="block text-xs">{eventHours(event)}</span>
                         </span>
                       </div>
                       <div className="flex items-center gap-3">

@@ -114,7 +114,12 @@ class PostImageModelTests(GalleryTestMixin, TestCase):
         )
 
         with image.image.open('rb') as stored_original:
-            self.assertEqual(stored_original.read(), original_bytes)
+            kept = stored_original.read()
+        # Every pixel stays; what the camera wrote about itself and the place does not (photo_privacy.py).
+        with Image.open(BytesIO(kept)) as after, Image.open(BytesIO(original_bytes)) as before:
+            self.assertEqual(after.tobytes(), before.tobytes())
+            self.assertEqual(after.getexif().get(274), 6)
+        self.assertNotIn(b'private camera metadata', kept)
         with image.display_image.open('rb') as stored_display:
             with Image.open(stored_display) as display:
                 self.assertEqual(display.format, 'WEBP')

@@ -85,6 +85,8 @@ def finalize_week(week_start, *, announce=True):
     """Close one finished week. Returns the result, or None if it was already closed."""
     memes = ranked(approved_memes(week_start))
     winner = memes.first()
+    if winner and not winner.votes:
+        winner = None  # nobody has voted, so nobody has won
     try:
         with transaction.atomic():
             result = MemeWeekResult.objects.create(
@@ -97,12 +99,16 @@ def finalize_week(week_start, *, announce=True):
         return None  # Another run closed this week first.
 
     if announce and winner:
-        try:
-            _award_points(result)
-            _announce(result)
-        except Exception:  # The result stays; a missing bonus must not block other weeks.
-            logger.exception('Could not reward or announce meme week %s', week_start)
+        _reward_and_announce(result)
     return result
+
+
+def _reward_and_announce(result):
+    try:
+        _award_points(result)
+        _announce(result)
+    except Exception:  # The result stays; a missing bonus must not block other weeks.
+        logger.exception('Could not reward or announce meme week %s', result.week_start)
 
 
 def finalize_meme_weeks(now=None):
@@ -123,6 +129,9 @@ def finalize_meme_weeks(now=None):
             .values_list('week_start', flat=True)
         ) - closed
     )
+    # A stop of the server between closing the week and telling about it: finish it now. The points are given once.
+    for result in MemeWeekResult.objects.filter(week_start=previous, winner__isnull=False, announced_at__isnull=True):
+        _reward_and_announce(result)
     results = []
     for week in weeks:
         result = finalize_week(week, announce=week >= previous)

@@ -3,7 +3,7 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import Min
+from django.db.models import F, Min
 from django.utils import timezone
 from django.utils.text import Truncator
 from pywebpush import WebPushException, webpush
@@ -19,6 +19,7 @@ from .notification_retention import (
     expired_notification_q,
 )
 from .push_endpoints import (
+    PushProviderNotFound,
     NoRedirectWebPushSession,
     UnsafePushEndpoint,
     validate_web_push_endpoint,
@@ -214,6 +215,10 @@ def send_notification_push(notification_id):
             result['throttled'] += 1
             continue
 
+        # Two timers can reach the same row; only the one that changes it sends.
+        if not PushDelivery.objects.filter(pk=delivery.pk, attempts=delivery.attempts).update(attempts=F('attempts') + 1, last_attempt_at=now):
+            result['skipped'] += 1
+            continue
         delivery.attempts += 1
         delivery.last_attempt_at = now
         try:
@@ -250,6 +255,12 @@ def send_notification_push(notification_id):
                 'Disabled unsafe Web Push subscription %s.',
                 subscription.pk,
             )
+        except PushProviderNotFound:
+            # The network of our server, not the device: the subscription stays and is tried again.
+            delivery.status = PushDelivery.Status.FAILED
+            delivery.save(update_fields=('status', 'attempts', 'last_attempt_at'))
+            result['failed'] += 1
+            logger.warning('Web Push provider of subscription %s was not found (DNS).', subscription.pk)
         except WebPushException as exc:
             status_code = _response_status(exc)
             if status_code in (404, 410):

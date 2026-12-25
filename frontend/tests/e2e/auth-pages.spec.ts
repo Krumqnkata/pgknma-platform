@@ -203,11 +203,15 @@ test("an expired session asks to sign in without leaving the page or losing text
   await expect(page.getByPlaceholder("Напишете коментар...")).toHaveValue(draft);
 });
 
-test("an expired session on a protected page goes to the login page without a second form", async ({ page }) => {
+test("an expired session on the profile asks there first and then leads to the login page", async ({ page }) => {
   await setup(page);
   await signedInBefore(page);
   await page.goto("/profile");
+  await expect(page.getByRole("heading", { name: "Моят профил" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("auth:session-ended", { detail: { message: "Сесията изтече." } })));
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Сесията приключи" })).toBeVisible();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/login\?next=%2Fprofile$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 

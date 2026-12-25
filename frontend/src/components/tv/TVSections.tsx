@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import { AlertTriangle, Calendar, Clock, LoaderCircle, MapPin, RefreshCw, Users } from "lucide-react";
 
 import MarkdownRenderer from "@/components/MarkdownRenderer";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { getEventCategoryLabel } from "@/lib/event-categories";
-import { formatSiteDate, formatSiteDateTime, siteDateKey } from "@/lib/date-time";
+import type { TVSection } from "@/lib/site-content";
+import { siteDateKey } from "@/lib/date-time";
+import { eventCoversDay, eventDates, eventHours } from "@/lib/event-dates";
 
 export interface ApprovedSong {
   id: number;
@@ -84,17 +87,19 @@ function InfoLink({ children }: { children: ReactNode }) {
   return (
     <p className="mt-6 max-w-4xl text-center text-base italic text-gray-300 md:mt-8 md:text-2xl">
       <span className="text-yellow-500">ℹ️</span> {children}{" "}
-      <a href="https://pgknma.space" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline hover:text-blue-200">pgknma.space</a>
+      <a href="/" target="_blank" rel="noopener noreferrer" className="text-blue-300 underline hover:text-blue-200">{window.location.host}</a>
     </p>
   );
 }
 
-function SectionShell({ title, titleClassName, children, info }: { title: string; titleClassName: string; children: ReactNode; info: ReactNode }) {
+/** The title and the invitation of each part are in „Екранът в училище“ in the admin. */
+function SectionShell({ part, titleClassName, children }: { part: TVSection; titleClassName: string; children: ReactNode }) {
+  const { tv } = useSiteContent();
   return (
     <section className="flex min-h-screen flex-col items-center justify-center px-4 pb-16 pt-24 text-white md:p-8 md:pb-20 md:pt-28">
-      <h2 className={`mb-6 text-center text-3xl font-extrabold drop-shadow-lg md:mb-12 md:text-6xl ${titleClassName}`}>{title}</h2>
+      <h2 className={`mb-6 text-center text-3xl font-extrabold drop-shadow-lg md:mb-12 md:text-6xl ${titleClassName}`}>{tv[`${part}_title`]}</h2>
       {children}
-      <InfoLink>{info}</InfoLink>
+      <InfoLink>{tv[`${part}_text`]}</InfoLink>
     </section>
   );
 }
@@ -115,7 +120,7 @@ function PodiumGrid<T extends { id: number }>({ items, emptyText, renderItem }: 
 
 export function SongsSection({ songs }: { songs: ApprovedSong[] }) {
   return (
-    <SectionShell title="🎵 Топ Песни" titleClassName="text-blue-400" info="За да видите песента и да направите предложение, посетете:">
+    <SectionShell part="songs" titleClassName="text-blue-400">
       <PodiumGrid items={songs} emptyText="Все още няма одобрени песни." renderItem={(song) => <><span className="mb-2 text-2xl font-bold leading-tight md:text-4xl">{song.title}</span><span className="mb-4 text-lg text-gray-300 md:text-2xl">({song.user_username})</span><span className="mt-auto text-2xl text-blue-300 md:text-3xl">{song.votes} гласа</span></>} />
     </SectionShell>
   );
@@ -123,7 +128,7 @@ export function SongsSection({ songs }: { songs: ApprovedSong[] }) {
 
 export function MemesSection({ memes, winner = null }: { memes: Meme[]; winner?: MemeWinner | null }) {
   return (
-    <SectionShell title="😂 Мемета на седмицата" titleClassName="text-purple-400" info="За да разгледате, гласувате и качите меме, посетете:">
+    <SectionShell part="memes" titleClassName="text-purple-400">
       {winner ? (
         <p className="mx-auto mb-6 max-w-5xl rounded-lg border-2 border-yellow-400/70 bg-yellow-400/10 px-6 py-3 text-center text-2xl font-bold text-yellow-200 md:text-3xl">
           🏆 Меме на миналата седмица: „{winner.winner.title}“ ({winner.winner.user_username ?? "изтрит потребител"}) — {winner.winner_votes} гласа
@@ -136,7 +141,7 @@ export function MemesSection({ memes, winner = null }: { memes: Meme[]; winner?:
 
 export function PollUsersSection({ users }: { users: LeaderboardEntry[] }) {
   return (
-    <SectionShell title="🏆 Топ Майстори на Анкети" titleClassName="text-yellow-400" info="За да участвате в анкетите и да спечелите награди, посетете:">
+    <SectionShell part="poll" titleClassName="text-yellow-400">
       <PodiumGrid items={users} emptyText="Все още няма участници в анкетите." renderItem={(user) => <><span className="mb-2 text-2xl font-bold leading-tight md:text-4xl">{user.username}</span><span className="mt-auto text-2xl text-blue-300 md:text-3xl">{user.correct_answers} верни отговора</span></>} />
     </SectionShell>
   );
@@ -145,20 +150,18 @@ export function PollUsersSection({ users }: { users: LeaderboardEntry[] }) {
 export function EventsSection({ events }: { events: TVEvent[] }) {
   const today = siteDateKey(new Date());
   return (
-    <SectionShell title="📅 Предстоящи Събития" titleClassName="text-green-400" info="За да видите всички събития и да участвате, посетете:">
+    <SectionShell part="events" titleClassName="text-green-400">
       {events.length ? (
         <div className="grid w-full max-w-7xl grid-cols-1 gap-6 px-2 md:grid-cols-2 lg:grid-cols-3 lg:px-4">
           {events.map((event, index) => {
-            const startDate = event.start_datetime;
-            const endDate = event.end_datetime;
-            const isToday = siteDateKey(startDate) === today;
+            const isToday = eventCoversDay(event, today);
             return (
               <article key={event.id} className={`relative flex flex-col items-start rounded-xl bg-gradient-to-br from-gray-900/90 to-gray-800/90 p-5 text-left shadow-2xl backdrop-blur-sm md:p-6 ${isToday ? "border-4 border-green-400" : "border-2 border-gray-700"} ${index === 0 ? "lg:scale-105 lg:z-10" : ""}`}>
                 <span className={`mb-4 rounded-full px-3 py-1 text-sm font-semibold ${CATEGORY_STYLES[event.category] ?? "bg-gray-500 text-gray-100"}`}>{getEventCategoryLabel(event.category)}</span>
                 <h3 className="mb-4 text-2xl font-bold leading-tight text-white md:text-3xl">{event.title}</h3>
                 <div className="mb-4 w-full space-y-3 text-lg text-gray-300 md:text-xl">
-                  <p className="flex items-center gap-3"><Calendar className="h-6 w-6 shrink-0 text-green-400" /><span>{formatSiteDate(startDate)}{endDate && ` - ${formatSiteDate(endDate)}`}</span></p>
-                  <p className="flex items-center gap-3"><Clock className="h-6 w-6 shrink-0 text-green-400" /><span>{formatSiteDateTime(startDate, { hour: "2-digit", minute: "2-digit" })}{endDate && ` - ${formatSiteDateTime(endDate, { hour: "2-digit", minute: "2-digit" })}`}</span></p>
+                  <p className="flex items-center gap-3"><Calendar className="h-6 w-6 shrink-0 text-green-400" /><span>{eventDates(event)}</span></p>
+                  <p className="flex items-center gap-3"><Clock className="h-6 w-6 shrink-0 text-green-400" /><span>{eventHours(event)}</span></p>
                   <p className="flex items-center gap-3"><MapPin className="h-6 w-6 shrink-0 text-green-400" /><span className="break-words">{event.location}</span></p>
                   {event.attendees_text && <p className="flex items-center gap-3"><Users className="h-6 w-6 shrink-0 text-green-400" /><span>{event.attendees_text}</span></p>}
                 </div>

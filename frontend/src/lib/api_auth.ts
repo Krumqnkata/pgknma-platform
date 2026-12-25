@@ -1,14 +1,7 @@
 const ACCESS_TOKEN_KEY = "accessToken";
 const REFRESH_TOKEN_KEY = "refreshToken";
-
-let isRefreshing = false;
-
-interface QueueItem {
-  resolve: () => void;
-  reject: (reason?: unknown) => void;
-}
-
-let failedQueue: QueueItem[] = [];
+/** When the access token came, by the clock of this device: the clock may be wrong, but it is wrong evenly. */
+const RECEIVED_AT_KEY = "accessTokenReceivedAt";
 
 export const getAccessToken = () => localStorage.getItem(ACCESS_TOKEN_KEY);
 export const getRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
@@ -27,6 +20,11 @@ export const resolveApiUrl = (url: string | null | undefined) => {
 export const setTokens = (accessToken: string, refreshToken: string) => {
   localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  localStorage.setItem(RECEIVED_AT_KEY, String(Date.now()));
+};
+
+export const forgetTokens = () => {
+  [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, RECEIVED_AT_KEY, "user"].forEach((key) => localStorage.removeItem(key));
 };
 
 /** Written by the admin (static/admin/js/admin_frame.js) while somebody is signed in there. */
@@ -47,17 +45,10 @@ export const signInFromAdmin = async <T>(): Promise<T | null> => {
 };
 
 const clearAuth = (message: string) => {
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem("user");
+  forgetTokens();
   window.dispatchEvent(new CustomEvent("auth:session-ended", {
     detail: { message },
   }));
-};
-
-const processQueue = (error?: unknown) => {
-  failedQueue.forEach(({ resolve, reject }) => (error ? reject(error) : resolve()));
-  failedQueue = [];
 };
 
 const requestHeaders = (init: RequestInit | undefined, token: string | null): Headers => {
@@ -101,49 +92,69 @@ export const siteFetch = async (input: RequestInfo | URL, init?: RequestInit): P
   return response;
 };
 
+const SESSION_ENDED = "Сесията изтече или е прекратена от друго устройство. Влезте отново.";
+
+/** Whether the token is at its end. It is asked about before a request, so the request is not sent twice. */
+const isExpiring = (token: string) => {
+  const receivedAt = Number(localStorage.getItem(RECEIVED_AT_KEY));
+  if (!receivedAt) return false;
+  try {
+    const { exp, iat } = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { exp: number; iat: number };
+    return Date.now() - receivedAt > (exp - iat) * 1000 - 20_000;
+  } catch {
+    return false;
+  }
+};
+
+/** Only one tab at a time: the server accepts each refresh token once. */
+const oneTabAtATime = <T>(work: () => Promise<T>): Promise<T> => (
+  navigator.locks ? navigator.locks.request("pgknma-refresh", work) as Promise<T> : work()
+);
+
+let refreshing: Promise<void> | null = null;
+
+/** New tokens in place of `used`. Throws when the session is over or the site did not answer. */
+const refreshTokens = (used: string): Promise<void> => {
+  refreshing ??= oneTabAtATime(async () => {
+    if (getAccessToken() !== used) return; // another tab has done it, or the person has signed out, while this one waited
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) {
+      clearAuth(SESSION_ENDED);
+      throw new Error(SESSION_ENDED);
+    }
+    const response = await siteFetch(apiUrl("/api/auth/token/refresh/"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: refreshToken }),
+    });
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      clearAuth(SESSION_ENDED);
+      throw new Error(SESSION_ENDED);
+    }
+    // The site is busy or has a problem: the session is still good and is tried again with the next request.
+    if (!response.ok) throw new Error("Сайтът не отговори. Опитайте пак след малко.");
+    const { access, refresh } = await response.json();
+    setTokens(access, refresh || refreshToken);
+  }).finally(() => { refreshing = null; });
+  return refreshing;
+};
+
 export const authFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const performRequest = (token: string | null) => siteFetch(input, {
     ...init,
     headers: requestHeaders(init, token),
   });
 
-  const token = getAccessToken();
-  let response = await performRequest(token);
-
+  let token = getAccessToken();
+  if (token && isExpiring(token)) {
+    await refreshTokens(token);
+    token = getAccessToken();
+  }
+  const response = await performRequest(token);
   if (response.status !== 401 || !token) return response;
 
-  if (isRefreshing) {
-    await new Promise<void>((resolve, reject) => failedQueue.push({ resolve, reject }));
-    return performRequest(getAccessToken());
-  }
-
-  isRefreshing = true;
-  try {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) throw new Error("Сесията изтече. Влезте отново.");
-
-    const refreshResponse = await siteFetch(apiUrl("/api/auth/token/refresh/"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh: refreshToken }),
-    });
-    if (!refreshResponse.ok) {
-      const message = "Сесията изтече или е прекратена от друго устройство. Влезте отново.";
-      clearAuth(message);
-      throw new Error(message);
-    }
-
-    const { access, refresh } = await refreshResponse.json();
-    setTokens(access, refresh || refreshToken);
-    processQueue();
-    response = await performRequest(access);
-    return response;
-  } catch (error) {
-    processQueue(error);
-    throw error;
-  } finally {
-    isRefreshing = false;
-  }
+  await refreshTokens(token);
+  return performRequest(getAccessToken());
 };
 
 export const apiRequest = (url: string, options: RequestInit = {}) => authFetch(apiUrl(url), options);

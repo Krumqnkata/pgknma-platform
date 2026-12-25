@@ -56,9 +56,8 @@ def notify_first_changelog_publication(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Comments, dispatch_uid='blog.notify_comment_reply')
 def notify_comment_reply(sender, instance, created, **kwargs):
-    if not created or not instance.parent_id or not instance.parent.user_id:
-        return
-    if instance.user_id and instance.user_id == instance.parent.user_id:
+    answered = instance.reply_to or instance.parent
+    if not created or answered is None or not answered.user_id or answered.user_id == instance.user_id:
         return
     author = instance.user.username if instance.user_id else 'Посетител'
     create_notification_once(
@@ -66,10 +65,19 @@ def notify_comment_reply(sender, instance, created, **kwargs):
         text=f'{author} отговори на Ваш коментар.',
         category=COMMENT_REPLY,
         action_url=f'/post/{instance.post_id}#comment-{instance.pk}',
-        user=instance.parent.user,
+        user=answered.user,
         source=instance,
         source_policy=Notification.SourcePolicy.DETACH,
     )
+
+
+@receiver(pre_save, sender=Event, dispatch_uid='blog.remind_again_for_a_moved_event')
+def remind_again_for_a_moved_event(sender, instance, **kwargs):
+    if not instance.pk or not instance.reminder_notified_at or instance.auto_key:
+        return
+    before = Event.objects.filter(pk=instance.pk).values_list('start_datetime', flat=True).first()
+    if before and before != instance.start_datetime:
+        instance.reminder_notified_at = None
 
 
 def _remember_previous_status(sender, instance, **kwargs):

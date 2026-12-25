@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 
-from .models import ACCESS_CODE_ALPHABET, Profile, normalize_class_code
+from .models import ACCESS_CODE_ALPHABET, Profile, normalize_access_code, normalize_class_code
 
 
 MAX_CSV_BYTES = 2 * 1024 * 1024
@@ -148,13 +148,18 @@ def _clean_name(value):
 def parse_profile_csv(uploaded_file):
     text = _decode_csv(uploaded_file)
     delimiter = _detect_delimiter(text)
-    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
-    header_map = _canonical_headers(reader.fieldnames)
+    # newline=None: a file from an old Mac ends its lines with CR only.
+    reader = csv.DictReader(io.StringIO(text, newline=None), delimiter=delimiter)
+    try:
+        header_map = _canonical_headers(reader.fieldnames)
+        raw_rows = list(reader)
+    except csv.Error as error:
+        raise ProfileImportError(["Файлът не може да се прочете като таблица. Запиши го отново като „CSV UTF-8“."]) from error
 
     rows = []
     errors = []
     seen_codes = {}
-    for row_number, raw_row in enumerate(reader, start=2):
+    for row_number, raw_row in enumerate(raw_rows, start=2):
         values = {
             canonical: str(raw_row.get(raw_header) or "").strip()
             for raw_header, canonical in header_map.items()
@@ -171,7 +176,7 @@ def parse_profile_csv(uploaded_file):
         last_name = _clean_name(values.get("last_name"))
         class_code = normalize_class_code(values.get("clas"))
         email = values.get("email", "").strip().lower()
-        code = values.get("code", "").strip().upper()
+        code = normalize_access_code(values.get("code"))
         row_errors = []
 
         if not first_name:
@@ -186,7 +191,9 @@ def parse_profile_csv(uploaded_file):
             row_errors.append(
                 "класът трябва да е между 1А и 12Г"
             )
-        if email:
+        if len(email) > 254:
+            row_errors.append("имейлът е по-дълъг от 254 знака")
+        elif email:
             try:
                 validate_email(email)
             except ValidationError:
@@ -237,12 +244,28 @@ def _profile_lookup(profiles):
     return by_code, by_email
 
 
+def _name_key(first_name, last_name, class_code):
+    return first_name.casefold(), last_name.casefold(), normalize_class_code(class_code)
+
+
+def _import_warning(row, profile, by_name):
+    """What a person should look at before saving; empty when there is nothing strange."""
+    if profile is None:
+        if _name_key(row["first_name"], row["last_name"], row["clas"]) in by_name:
+            return "Вече има активен профил със същото име и клас. Ако е същият човек, добави кода или имейла му."
+        return ""
+    if (profile.first_name.casefold(), profile.last_name.casefold()) != (row["first_name"].casefold(), row["last_name"].casefold()):
+        return f"Сега профилът е на {profile.full_name}, {profile.clas_bg}. Ще получи новото име, а валентинките и PIN кодът остават."
+    return ""
+
+
 def build_profile_import_plan(rows, *, lock=False):
     queryset = Profile.objects.all()
     if lock:
         queryset = queryset.select_for_update()
     profiles = list(queryset)
     by_code, by_email = _profile_lookup(profiles)
+    by_name = {_name_key(profile.first_name, profile.last_name, profile.clas) for profile in profiles if profile.is_active}
     plans = []
     errors = []
     targeted_profiles = {}
@@ -297,6 +320,7 @@ def build_profile_import_plan(rows, *, lock=False):
                 "row": row,
                 "action": action,
                 "profile": profile,
+                "warning": _import_warning(row, profile, by_name),
                 "display_code": profile.code if profile else (code or "автоматичен"),
                 "display_email": (
                     row["email"]

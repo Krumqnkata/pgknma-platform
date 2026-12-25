@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatSiteDateTime, siteDateKey } from "./date-time";
+import { shortMonth, formatSiteDateTime, siteDateKey } from "./date-time";
+
+describe("shortMonth", () => {
+  it("is a word and follows the clock of the school", () => {
+    expect(shortMonth("2026-12-31T22:30:00Z")).toBe("яну");
+    expect(shortMonth("2026-12-24T10:00:00Z")).toBe("дек");
+  });
+});
 
 describe("Bulgarian site time", () => {
   it("uses winter daylight offset", () => {

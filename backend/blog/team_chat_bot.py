@@ -138,7 +138,7 @@ def calendar_page_unreachable():
         '📅 Сайтът не успя да прочете страницата на МОН с ваканциите (МОН не позволява достъп от сървъра). '
         'Отворете mon.bg/dyasno-menyu/vakantsii, копирайте текста и го поставете в „Ваканции от МОН → Добави“.'
     )
-    return post(text, switch=AI_DRAFTS, once_since=timezone.now() - timedelta(days=7))
+    return post(text, switch=AI_DRAFTS, once_since=timezone.now() - timedelta(days=60))
 
 
 def calendar_published_automatically(calendar_import):
@@ -183,12 +183,19 @@ def ai_flagged(obj, check):
 
 
 def contact_received(submission):
-    text = f'✉️ Ново съобщение от формата за контакт ({submission.get_reason_display()}).'
+    text = f'✉️ Ново съобщение от формата за контакт ({submission.reason}).'
     return post(text, switch=CONTACT, attach=submission)
+
+
+def valentine_reported():
+    # Without the text and the names: the whole team reads the chat, and few people may see the valentines.
+    text = '💌 Докладвана е валентинка и е скрита, докато някой я прегледа. Прегледът е в „Валентинки“ и е за хората с права за тях.'
+    return post(text, switch=CONTACT)
 
 
 def pending_counts():
     """Things waiting for a person, as (label, count) pairs."""
+    from valentine.models import Valenitines
     from .models import (
         AIContentCheck,
         AssistantUnansweredQuestion,
@@ -205,6 +212,10 @@ def pending_counts():
         (
             'коментари, маркирани от ИИ',
             Comments.objects.filter(ai_checks__verdict=AIContentCheck.VERDICT_FLAGGED).distinct().count(),
+        ),
+        (
+            'докладвани валентинки',
+            Valenitines.objects.filter(moderation_status=Valenitines.ModerationStatus.PENDING).values('dispatch_id').distinct().count(),
         ),
         (
             'въпроси без отговор към ИИ асистента',

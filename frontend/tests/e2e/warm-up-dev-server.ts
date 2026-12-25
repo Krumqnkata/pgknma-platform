@@ -8,7 +8,7 @@ const routes = ["/", "/news", "/events", "/program", "/gallery", "/faq", "/conta
  */
 export default async function warmUpDevServer(config: FullConfig) {
   const { baseURL } = config.projects[0].use;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
   const page = await browser.newPage({ baseURL, serviceWorkers: "block" });
   await page.route("**/api/**", (route) => route.fulfill({ json: [] }));
   // Only the compiling matters here: a page that fails to settle must not stop the test run.

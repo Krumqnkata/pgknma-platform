@@ -427,8 +427,8 @@ sudo systemctl restart waitress.service
 и в production `.env`:
 
 ```dotenv
-THROTTLE_SESSION_MANAGEMENT=30/hour
-THROTTLE_PERSONAL_DATA_EXPORT=3/day
+LIMIT_SESSION_MANAGEMENT=30/hour
+LIMIT_PERSONAL_DATA_EXPORT=3/day
 BLOG_SESSION_LAST_SEEN_UPDATE_SECONDS=900
 BLOG_SESSION_RETENTION_DAYS=90
 PERSONAL_DATA_RETENTION_DAYS=90
@@ -512,7 +512,7 @@ superuser на `/api/docs/`, а ReDoc — на `/api/redoc/`.
 
 ```dotenv
 MAX_AVATAR_UPLOAD_SIZE=5242880
-THROTTLE_PROFILE_AVATAR=10/hour
+LIMIT_PROFILE_AVATAR=10/hour
 ```
 
 След качване на backend файловете изпълни:
@@ -574,8 +574,8 @@ WEB_PUSH_ENABLED=True
 VAPID_PUBLIC_KEY=публичният_application_server_key
 VAPID_PRIVATE_KEY=/var/www/blog/cms/cms/private_key.pem
 VAPID_SUBJECT=mailto:support@pgknma.space
-THROTTLE_PUSH_SUBSCRIPTION=30/hour
-THROTTLE_SEARCH=60/minute
+LIMIT_PUSH_SUBSCRIPTION=300/hour
+LIMIT_SEARCH=300/minute
 ```
 
 Не публикувай и не копирай `private_key.pem` във frontend-а. Направи

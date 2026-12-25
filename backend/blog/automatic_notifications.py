@@ -109,7 +109,7 @@ def notify_event_reminder_if_due(event_id, *, now=None, reminder_hours=24):
         ):
             return None
         notification, _ = create_notification_once(
-            key=f'event-reminder:{event.pk}',
+            key=f'event-reminder:{event.pk}:{event.start_datetime:%Y%m%d%H%M}',  # a moved event has a new reminder
             text=f'Напомняне: „{event.title}“ започва скоро.',
             category=EVENT_REMINDER,
             action_url=f'/events?event={event.pk}',

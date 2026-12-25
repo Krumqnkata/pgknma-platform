@@ -69,7 +69,7 @@ const NewsGrid = () => {
               <div className="col-span-12 lg:col-span-8">
                 <Link to={`/post/${posts[0].id}`} className="group block">
                   <article className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-sm transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10">
-                    <div className="relative aspect-[16/9] w-full overflow-hidden flex flex-col justify-end p-5 sm:p-8 lg:p-12">
+                    <div className="relative flex min-h-[21rem] w-full flex-col justify-end overflow-hidden p-5 sm:aspect-[16/9] sm:min-h-0 sm:p-8 lg:p-12">
 
                       <FittedImage
                         src={posts[0].banner || '/logo-light.png'}
@@ -99,7 +99,7 @@ const NewsGrid = () => {
                           <span className="opacity-80 whitespace-nowrap">{posts[0].read_time} мин. четене</span>
                         </div>
                         
-                        <h3 className="mb-2 sm:mb-4 text-xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tighter group-hover:text-primary transition-colors">
+                        <h3 className="mb-2 sm:mb-4 text-xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tighter transition-colors [overflow-wrap:anywhere] group-hover:text-teal-200">
                           {posts[0].title}
                         </h3>
                         

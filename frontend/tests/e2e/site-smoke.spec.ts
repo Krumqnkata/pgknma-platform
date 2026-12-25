@@ -237,6 +237,7 @@ test('a sent contact message gets a lasting thank-you and the form can be used a
 });
 
 test('the 404 page offers a new excuse and a way back', async ({ page }) => {
+  await page.route('**/api/pages/**', (route) => route.fulfill({ status: 404, json: { detail: 'Няма такава страница.' } }));
   await page.goto('/nyama-takava');
   await expect(page.getByRole('heading', { name: 'Тази страница отсъства' })).toBeVisible();
   const excuse = page.locator('main [aria-live="polite"]');
@@ -273,10 +274,10 @@ test('losing the connection is announced with what stops working', async ({ page
   await page.goto('/faq');
   await expect(page.getByRole('heading', { name: /Често задавани въпроси/i })).toBeVisible();
   await context.setOffline(true);
-  await expect(page.getByRole('heading', { name: 'Някой извади щепсела' })).toBeVisible();
-  await expect(page.getByText(/гласуването, коментирането и изпращането на форми са временно недостъпни/)).toBeVisible();
+  await expect(page.getByText('Някой извади щепсела')).toBeVisible();
+  await expect(page.getByText(/гласуването, коментарите и формите чакат връзката/)).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByRole('heading', { name: 'Връзката е възстановена!' })).toBeVisible();
+  await expect(page.getByText('Връзката е възстановена!')).toBeVisible();
 });
 
 test('the rocket button goes back to the top of the page', async ({ page }) => {
@@ -302,26 +303,26 @@ test('contact form requires a reason before sending', async ({ page }) => {
 });
 
 test('program recovers from a loading error and remembers the selected class', async ({ page }) => {
-  let attempts = 0;
+  let isDown = true; // one refused request is asked again without a word
   await page.route('**/api/program/', (route) => {
-    attempts += 1;
-    if (attempts === 1) return route.fulfill({ status: 503, json: { detail: 'Временно недостъпна' } });
+    if (isDown) return route.fulfill({ status: 503, json: { detail: 'Временно недостъпна' } });
     return route.fulfill({ json: {
-      headers: ['Клас', 'Понеделник'],
+      headers: ['Час', 'Понеделник'],
       classes: ['9А', '10Б'],
       rows: [
-        { 'Клас': '9А', 'Понеделник': 'Математика' },
-        { 'Клас': '10Б', 'Понеделник': 'Физика' },
+        { 'Клас': '9А', 'Час': '1', 'Понеделник': 'Математика' },
+        { 'Клас': '10Б', 'Час': '1', 'Понеделник': 'Физика' },
       ],
     } });
   });
 
   await page.goto('/program');
   await expect(page.getByRole('heading', { name: 'Програмата не може да се зареди' })).toBeVisible();
+  isDown = false;
   await page.getByRole('button', { name: 'Опитай отново' }).click();
   await page.getByRole('combobox', { name: 'Изберете клас' }).click();
   await page.getByRole('option', { name: '10Б' }).click();
-  await expect(page.getByRole('cell', { name: 'Физика' })).toBeVisible();
+  await expect(page.getByText('Физика').filter({ visible: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Изберете клас' })).toContainText('10Б');
 });

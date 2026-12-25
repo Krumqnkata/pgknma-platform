@@ -165,7 +165,7 @@ class PublishDraftTests(TestCase):
         draft = make_draft()
         other = make_draft(title='Друг въпрос')
 
-        poll = polls.publish_draft(draft)
+        poll = polls.publish_draft(draft, today=draft.week_start)
 
         start, end = polls.week_bounds(MONDAY)
         self.assertEqual((poll.start_date, poll.end_date), (start, end))
@@ -182,11 +182,11 @@ class PublishDraftTests(TestCase):
 
     def test_cannot_publish_twice_or_over_existing_poll(self):
         draft = make_draft()
-        polls.publish_draft(draft)
+        polls.publish_draft(draft, today=draft.week_start)
         with self.assertRaises(polls.PollPublishError):
-            polls.publish_draft(draft)
+            polls.publish_draft(draft, today=draft.week_start)
         with self.assertRaises(polls.PollPublishError):
-            polls.publish_draft(make_draft())
+            polls.publish_draft(make_draft(), today=MONDAY)
         self.assertEqual(PollQuestion.objects.count(), 1)
 
     def test_auto_publish_picks_first_confirmed_draft(self):
@@ -277,7 +277,7 @@ class PollDraftAdminTests(TestCase):
         self.assertContains(response, 'Запази и избери тази анкета')
 
     def test_publish_button_saves_edits_and_schedules_poll(self):
-        draft = make_draft()
+        draft = make_draft(week_start=polls.next_week_start())
         data = self._form(draft, title='Поправено заглавие', correct_key='b')
         data['blog_polldraft_publish_this_draft'] = '1'
 
@@ -288,9 +288,13 @@ class PollDraftAdminTests(TestCase):
         self.assertEqual(poll.title, 'Поправено заглавие')
         self.assertEqual(PollOption.objects.get(question=poll, is_correct=True).key, 'b')
 
+    def test_a_draft_for_a_past_week_is_not_published(self):
+        with self.assertRaisesMessage(polls.PollPublishError, 'вече мина'):
+            polls.publish_draft(make_draft())
+
     def test_published_draft_is_read_only(self):
         draft = make_draft()
-        polls.publish_draft(draft)
+        polls.publish_draft(draft, today=draft.week_start)
         response = self.client.get(reverse('admin:blog_polldraft_change', args=[draft.pk]))
         self.assertNotContains(response, 'Запази и избери тази анкета')
         self.assertNotContains(response, 'id="id_title"')

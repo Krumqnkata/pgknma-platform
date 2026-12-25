@@ -31,6 +31,7 @@ from .text import normalize, stems
 
 logger = logging.getLogger(__name__)
 
+_DATE = re.compile(r'\b\d{1,2}\s*(\.\s*\d{1,2}\b|\.?\s*(януари|февруари|март|април|май|юни|юли|август|септември|октомври|ноември|декември))', re.IGNORECASE)
 RETRY_AFTER = timedelta(days=7)
 MAX_PER_RUN = 3
 GROUP_SIMILARITY = 0.86
@@ -251,6 +252,10 @@ def draft_for(lead, site_settings, *, now=None):
     link_url = parsed['link_url'] if parsed['link_url'] in titles else ''
     phrases = _clean_phrases(parsed['phrases'], group, site_settings)
     days = max(1, site_settings.ai_drafts_auto_publish_days or 7)
+    # An answer with a date is right only until the date passes, so a person decides about it.
+    waits = not verified or bool(_DATE.search(parsed['answer']))
+    if verified and waits:
+        note = f'{note} В отговора има дата, затова не се пуска сам.'.strip()
     with transaction.atomic():
         rule = AssistantRule.objects.create(
             title=parsed['title'],
@@ -263,7 +268,7 @@ def draft_for(lead, site_settings, *, now=None):
             review_status=AssistantRule.Review.PENDING,
             verified=verified,
             ai_note=note,
-            auto_publish_at=now + timedelta(days=days) if verified else None,
+            auto_publish_at=None if waits else now + timedelta(days=days),
         )
         AssistantUnansweredQuestion.objects.filter(pk__in=ids).update(draft_rule=rule, draft_checked_at=now)
     return rule

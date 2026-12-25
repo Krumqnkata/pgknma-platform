@@ -106,7 +106,7 @@ describe('NotificationBell', () => {
     const user = userEvent.setup();
     renderWithProviders(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Известия' }));
+    await user.click(screen.getByRole('button', { name: /^Известия/ }));
     await user.click(screen.getByRole('tab', { name: /Постижения/ }));
     const notification = await screen.findByRole('link', { name: /Нова значка/ });
     await user.click(notification);
@@ -121,7 +121,7 @@ describe('NotificationBell', () => {
     const user = userEvent.setup();
     renderWithProviders(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Известия' }));
+    await user.click(screen.getByRole('button', { name: /^Известия/ }));
     await user.click(screen.getByRole('tab', { name: /Постижения/ }));
     await user.click(await screen.findByRole('button', { name: 'Архивирай известието' }));
 
@@ -135,7 +135,7 @@ describe('NotificationBell', () => {
     const user = userEvent.setup();
     renderWithProviders(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Известия' }));
+    await user.click(screen.getByRole('button', { name: /^Известия/ }));
     expect(screen.getByRole('tab', { name: 'Официални: 2 общо, 1 непрочетени' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('2 общо')).toBeInTheDocument();
     expect(screen.getByText('Официално съобщение')).toBeInTheDocument();

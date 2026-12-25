@@ -245,6 +245,28 @@ class MonImportTests(TestCase):
         self.assertEqual(old.status, SchoolCalendarImport.Status.REPLACED)
         self.assertFalse(old.events.exists())
 
+    def test_what_a_person_changed_stays_when_the_dates_are_the_same(self):
+        from django.contrib.admin.models import CHANGE, LogEntry
+        from django.contrib.auth import get_user_model
+
+        old, _ = self._check()
+        publish_import(old)
+        editor = get_user_model().objects.create_superuser('kalendar')
+        edited, hidden, untouched = old.events.exclude(start_datetime__month=5).order_by('pk')[:3]
+        edited.title = 'Ваканция с урок по ски'
+        edited.save()
+        hidden.published = False
+        hidden.save()
+        LogEntry.objects.log_actions(editor.pk, [edited, hidden], CHANGE, change_message='x')
+        total = old.events.count()
+        with patch('blog.ai.client.run_chat', return_value=ai_answer()):
+            new = check_mon_page(self.site_settings, now=self.now, fetch=lambda url: MON_HTML.replace('25.05.2027 г. – неучебен ден', '25.05.2027 г. – неучебен ден за всички'))
+        publish_import(new)
+        self.assertEqual(new.events.count(), total)
+        self.assertEqual(new.events.get(pk=edited.pk).title, 'Ваканция с урок по ски')
+        self.assertFalse(new.events.get(pk=hidden.pk).published)
+        self.assertFalse(new.events.filter(pk=untouched.pk).exists())
+
     def test_reject_deletes_events(self):
         calendar_import, _ = self._check()
         reject_import(calendar_import)

@@ -1,0 +1,20 @@
+/** Markdown or HTML as ordinary words: for reading aloud and for short previews. Numbers and dates stay as they are. */
+export const plainText = (markdown: string) => markdown
+  .replace(/(```|~~~)[\s\S]*?(\1|$)/g, " ")
+  .replace(/<!--[\s\S]*?(-->|$)/g, " ")
+  .replace(/<(script|style|iframe)\b[\s\S]*?(<\/\1\s*>|$)/gi, " ")
+  .replace(/<\/?[a-z][^>]*(>|$)/gi, " ")
+  .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+  .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+  .replace(/https?:\/\/\S+/g, " ")
+  .replace(/^[ \t]*(#{1,6}|>|[-*+]|\d+[.)])[ \t]+/gm, "")
+  .replace(/^[ \t]*([-*_][ \t]*){3,}$/gm, " ")
+  .replace(/^[ \t]*\|?([ \t]*:?-+:?[ \t]*\|)+[ \t]*:?-*:?[ \t]*$/gm, " ")
+  .replace(/\|/g, " ")
+  .replace(/(\*\*|__|~~)(?=\S)([\s\S]*?\S)\1/g, "$2")
+  .replace(/(^|[^\p{L}\p{N}*_])([*_])(?=\S)([^*_\n]*\S)\2(?![\p{L}\p{N}])/gu, "$1$3")
+  .replace(/`([^`]+)`/g, "$1")
+  .replace(/\\([\\`*_{}[\]()#+\-.!|>~])/g, "$1")
+  .replace(/&nbsp;/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();

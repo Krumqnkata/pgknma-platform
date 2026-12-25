@@ -115,6 +115,7 @@ class ContentTests(TestCase):
             self.assertContains(page, 'site-editor-config', msg_prefix=name)
         self.assertContains(self.client.get(reverse('admin:blog_sitecontent_changelist')), 'Често задавани въпроси')
         self.assertEqual(self.client.get('/admin/blog/sitecontent/nyama/').status_code, 404)
+        self.assertEqual(self.client.get('/admin/blog/sitecontent/faq/edit/', follow=True).status_code, 404)
         self.client.force_login(person('editor', 'Редактори'))
         self.assertEqual(self.client.get(reverse('admin:blog_sitecontent_changelist')).status_code, 403)
         self.assertEqual(self.edit('home', site_content.load('home')).status_code, 403)
@@ -386,7 +387,7 @@ class OneLoginTests(TestCase):
     def sign_in_on_site(self, name='boss'):
         answer = Mock()
         answer.json.return_value = {'success': True}
-        with patch('blog.serializer.requests.post', return_value=answer):
+        with patch('blog.turnstile.requests.post', return_value=answer):
             return self.client.post(
                 reverse('token_obtain_pair'), {'username': name, 'password': 'A-strong-test-password-2026', 'captcha_answer': 'x'}, content_type='application/json',
             )

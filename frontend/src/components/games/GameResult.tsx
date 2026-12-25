@@ -1,8 +1,6 @@
-import { useState } from "react";
-
 import { SiteArt, type SiteArtName } from "@/components/art/SiteArt";
+import { useJoke } from "@/hooks/use-joke";
 import type { GameSession } from "@/lib/games-api";
-import { GAME_LINES, pickRandom } from "@/lib/playful-messages";
 
 type FinishedStatus = Exclude<GameSession["status"], "active">;
 
@@ -26,8 +24,7 @@ const pointsLine = ({ points_awarded: points, status }: GameSession) => {
 export default function GameResult({ session }: { session: GameSession }) {
   const status = session.status as FinishedStatus;
   const { art, title } = RESULTS[status];
-  // Chosen once, so the joke does not change every time the board refreshes.
-  const [joke] = useState(() => pickRandom(GAME_LINES[status]));
+  const { joke } = useJoke(`game_${status}`);
 
   return (
     <div role="status" className="relative overflow-hidden rounded-2xl bg-primary/10 p-5 text-center sm:p-6">

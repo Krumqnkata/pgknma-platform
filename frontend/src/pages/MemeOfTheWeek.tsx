@@ -21,6 +21,8 @@ import { formatMemeWeek, votingDeadlineText } from '@/lib/meme-weeks';
 import { publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDate } from '@/lib/date-time';
 import { cn } from '@/lib/utils';
+import { SiteText } from '@/components/pencil/SiteText';
+import { useSettings } from '@/hooks/use-settings';
 
 const Author = ({ username }: { username: string | null | undefined }) => (
   username
@@ -157,6 +159,7 @@ const MemeOfTheWeek: React.FC = () => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
+  const maxMegabytes = useSettings().settings.meme_max_mb;
   const goToLogin = useGoToLogin();
 
   const winnerQuery = useQuery({ queryKey: ['memes', 'winner'], queryFn: getMemeWinner, staleTime: 5 * 60 * 1000 });
@@ -189,9 +192,14 @@ const MemeOfTheWeek: React.FC = () => {
   }, [toast]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files.length > 0) {
-      setSelectedFile(event.target.files[0]);
+    const file = event.target.files?.[0] ?? null;
+    if (file && file.size > maxMegabytes * 1024 * 1024) {
+      event.target.value = "";
+      setSelectedFile(null);
+      toast({ title: "Картинката е твърде голяма", description: `Изберете файл до ${maxMegabytes} MB.`, variant: "destructive" });
+      return;
     }
+    setSelectedFile(file);
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -311,7 +319,7 @@ const MemeOfTheWeek: React.FC = () => {
               <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
                 <div className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><UploadCloud className="h-5 w-5" aria-hidden="true" /></div>
                 <CardTitle>Качи твоето меме</CardTitle>
-                <CardDescription>Попълни формата, за да изпратиш меме за одобрение. Новото меме участва в седмицата, в която бъде одобрено.</CardDescription>
+                <CardDescription>Попълни формата, за да изпратиш меме за одобрение. <SiteText doc="rules" at="meme_note" /></CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -320,7 +328,7 @@ const MemeOfTheWeek: React.FC = () => {
                     <Input id="title" type="text" placeholder="Например: Когато учителят по математика..." value={title} onChange={(e) => setTitle(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="meme-file">Файл с меме</Label>
+                    <Label htmlFor="meme-file">Файл с меме (до {maxMegabytes} MB)</Label>
                     <Input id="meme-file" type="file" accept="image/*" onChange={handleFileChange} required />
                   </div>
                   <Button type="submit" className="w-full" disabled={isSubmitting}>

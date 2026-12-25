@@ -1,9 +1,11 @@
+import logging
+
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from blog.ai import config
-from blog.ai.client import AIQuotaExceeded
+from blog.ai.client import AINoConnection, AIQuotaExceeded
 from blog.ai.knowledge_index import sync_knowledge
 from blog.ai.polls import run_weekly_poll_tasks
 from blog.ai.rule_drafts import run_rule_drafts
@@ -13,11 +15,15 @@ from blog.models import PostVideo
 from blog.school_calendar import run_school_calendar
 from blog.videos import delete_unused, process_queue
 
+logger = logging.getLogger(__name__)
+
 # videos first: normally there are none, it only finishes what an interrupted
-# process_videos left behind. Then polls and calendar: their automatic
-# publishing needs no AI and must not wait behind a used-up quota.
-# rule_drafts last: it searches the fresh index.
+# process_videos left behind. rule_drafts last: it searches the fresh index.
 TASKS = ('videos', 'polls', 'calendar', 'summaries', 'moderation', 'knowledge', 'rule_drafts')
+QUOTA_TEXT = (
+    'Лимитът на ИИ доставчика е изчерпан. Опитва пак при следващите пускания '
+    '(безплатният лимит на Cloudflare се подновява в 00:00 UTC).'
+)
 
 
 class Command(BaseCommand):
@@ -48,116 +54,94 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        site_settings = config.get_site_settings()
-        if not options['dry_run']:
-            # Shown in „Състояние на системата“ on the admin start page.
-            type(site_settings).objects.filter(pk=site_settings.pk).update(ai_tasks_last_run_at=timezone.now())
-        limit = max(1, options['limit'])
-        tasks = [options['only']] if options['only'] else list(TASKS)
-
-        for task in tasks:
-            if task == 'videos':
-                if options['dry_run']:
-                    waiting = PostVideo.objects.filter(status=PostVideo.Status.QUEUED).count()
-                    self.stdout.write(f'videos: чакащи {waiting}.')
-                    continue
-                self.stdout.write(f'videos: обработени {process_queue()}, изтрити неизползвани {delete_unused()}.')
-                continue
-            if task == 'polls':
-                if options['dry_run']:
-                    self.stdout.write('polls: черновите се правят от четвъртък, публикуването е в понеделник.')
-                    continue
-                try:
-                    report = run_weekly_poll_tasks(site_settings)
-                except AIQuotaExceeded:
-                    self._quota_warning()
-                    return
-                published = report['published']
-                self.stdout.write(
-                    'polls: нови чернови {created}, неуспешни {failed}{published}.'.format(
-                        created=report['created'],
-                        failed=report['failed'],
-                        published=f', публикувана „{published.title}“' if published else '',
-                    )
-                )
-                continue
-            if task == 'calendar':
-                if options['dry_run']:
-                    self.stdout.write('calendar: празниците се добавят при всяко пускане, МОН се проверява веднъж дневно.')
-                    continue
-                try:
-                    report = run_school_calendar(site_settings, force=options['only'] == 'calendar')
-                except AIQuotaExceeded:
-                    self._quota_warning()
-                    return
-                imported = report['imported']
-                self.stdout.write(
-                    'calendar: нови празници {holidays}, нови отбелязвани дни {observances}{imported}{published}.'.format(
-                        holidays=report['holidays'],
-                        observances=report['observances'],
-                        imported=f', нов график на МОН {imported.school_year} ({imported.get_status_display()})' if imported else '',
-                        published=f', публикувани автоматично {len(report["published"])}' if report['published'] else '',
-                    )
-                )
-                continue
-            if task == 'rule_drafts':
-                if options['dry_run']:
-                    self.stdout.write('rule_drafts: черновите се правят за въпросите без отговор.')
-                    continue
-                try:
-                    report = run_rule_drafts(site_settings)
-                except AIQuotaExceeded:
-                    self._quota_warning()
-                    return
-                self.stdout.write(
-                    'rule_drafts: проверени въпроси {checked}, нови чернови {drafts}, пуснати автоматично {published}.'.format(**report)
-                )
-                continue
-            if task == 'knowledge':
-                if not config.assistant_visible(site_settings):
-                    self.stdout.write('knowledge: асистентът е изключен в админа.')
-                    continue
-                if options['dry_run']:
-                    self.stdout.write('knowledge: знанията се обновяват при всяко пускане.')
-                    continue
-                try:
-                    stats = sync_knowledge(
-                        embed=config.assistant_ai_enabled(site_settings),
-                        site_settings=site_settings,
-                    )
-                except AIQuotaExceeded:
-                    self._quota_warning()
-                    return
-                self.stdout.write(
-                    'knowledge: нови {created}, променени {updated}, изтрити {deleted}, embeddings {embedded}.'.format(**stats)
-                )
-                continue
-
-            feature = config.SUMMARIES if task == 'summaries' else config.MODERATION
-            if not config.ai_feature_enabled(feature, site_settings):
-                self.stdout.write(f'{task}: изключено (копче в админа или липсващи ключове).')
-                continue
+        """Every task by itself: when one fails, or the limit of the AI is used up, the rest still run."""
+        self.site_settings = config.get_site_settings()
+        self.limit = max(1, options['limit'])
+        self.forced = bool(options['only'])
+        self.no_ai = False
+        errors = []
+        for task in [options['only']] if options['only'] else TASKS:
             if options['dry_run']:
-                self.stdout.write(f'{task}: чакащи записи — {self._pending_count(task)}.')
+                self.stdout.write(f'{task}: {self.waiting(task)}')
                 continue
             try:
-                if task == 'summaries':
-                    done, failed = summarize_pending_posts(limit)
-                    self.stdout.write(f'summaries: готови {done}, неуспешни {failed}.')
-                else:
-                    checked, flagged = check_pending_content(limit)
-                    self.stdout.write(f'moderation: проверени {checked}, маркирани {flagged}.')
+                self.stdout.write(f'{task}: {getattr(self, task)()}')
             except AIQuotaExceeded:
-                self._quota_warning()
-                return
+                self.no_ai = True
+                self.stdout.write(self.style.WARNING(f'{task}: {QUOTA_TEXT}'))
+            except AINoConnection as exc:
+                self.stdout.write(self.style.WARNING(f'{task}: {exc} Опитва пак при следващото пускане.'))
+            except Exception as exc:
+                logger.exception('AI task %s failed', task)
+                errors.append(f'{task}: {type(exc).__name__}')
+        if options['dry_run']:
+            return
+        # Shown in „Състояние на системата“ on the admin start page.
+        type(self.site_settings).objects.filter(pk=self.site_settings.pk).update(
+            ai_tasks_last_run_at=timezone.now(), ai_tasks_error=', '.join(errors)[:200],
+        )
+        if errors:
+            raise CommandError(f"Неуспешни задачи: {', '.join(errors)}. Подробности има в дневника на сървъра.")
 
-    def _quota_warning(self):
-        self.stdout.write(self.style.WARNING(
-            'Лимитът на ИИ доставчика е изчерпан. Опитва пак при следващите пускания '
-            '(безплатният лимит на Cloudflare се подновява в 00:00 UTC).'
-        ))
+    # ---------- the tasks; each answers with what it did ----------
 
-    def _pending_count(self, task):
+    def videos(self):
+        return f'обработени {process_queue()}, изтрити неизползвани {delete_unused()}.'
+
+    def polls(self):
+        report = run_weekly_poll_tasks(self.site_settings)
+        published = f', публикувана „{report["published"].title}“' if report['published'] else ''
+        return f'нови чернови {report["created"]}, неуспешни {report["failed"]}{published}.'
+
+    def calendar(self):
+        report = run_school_calendar(self.site_settings, force=self.forced)
+        text = f'нови празници {report["holidays"]}, нови отбелязвани дни {report["observances"]}'
+        if imported := report['imported']:
+            text += f', нов график на МОН {imported.school_year} ({imported.get_status_display()})'
+        if report['published']:
+            text += f', публикувани автоматично {len(report["published"])}'
+        return f'{text}.'
+
+    def summaries(self):
+        if not config.ai_feature_enabled(config.SUMMARIES, self.site_settings):
+            return self.OFF
+        done, failed = summarize_pending_posts(self.limit)
+        return f'готови {done}, неуспешни {failed}.'
+
+    def moderation(self):
+        if not config.ai_feature_enabled(config.MODERATION, self.site_settings):
+            return self.OFF
+        checked, flagged = check_pending_content(self.limit)
+        return f'проверени {checked}, маркирани {flagged}.'
+
+    def knowledge(self):
+        if not config.assistant_visible(self.site_settings):
+            return 'асистентът е изключен в админа.'
+        # Without the AI the search by meaning waits, but a hidden post leaves the answers at once.
+        stats = sync_knowledge(
+            embed=config.assistant_ai_enabled(self.site_settings) and not self.no_ai, site_settings=self.site_settings,
+        )
+        return 'нови {created}, променени {updated}, изтрити {deleted}, embeddings {embedded}.'.format(**stats)
+
+    def rule_drafts(self):
+        return 'проверени въпроси {checked}, нови чернови {drafts}, пуснати автоматично {published}.'.format(
+            **run_rule_drafts(self.site_settings)
+        )
+
+    OFF = 'изключено (копче в админа или липсващи ключове).'
+
+    # ---------- --dry-run ----------
+
+    def waiting(self, task):
+        if task == 'videos':
+            return f'чакащи {PostVideo.objects.filter(status=PostVideo.Status.QUEUED).count()}.'
         if task == 'summaries':
-            return sum(1 for post in public_posts_needing_summary().iterator() if post_needs_summary(post))
-        return sum(pending_objects(model, date_field).count() for model, date_field, _ in CHECKED_MODELS)
+            return f'чакащи записи — {sum(1 for post in public_posts_needing_summary().iterator() if post_needs_summary(post))}.'
+        if task == 'moderation':
+            return f'чакащи записи — {sum(pending_objects(model, field).count() for model, field, _ in CHECKED_MODELS)}.'
+        return {
+            'polls': 'черновите се правят от четвъртък, публикуването е в понеделник.',
+            'calendar': 'празниците се добавят при всяко пускане, МОН се проверява веднъж дневно.',
+            'knowledge': 'знанията се обновяват при всяко пускане.',
+            'rule_drafts': 'черновите се правят за въпросите без отговор.',
+        }[task]

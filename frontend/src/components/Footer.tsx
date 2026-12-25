@@ -6,7 +6,8 @@ import DevicePushSettingsDialog from "@/components/DevicePushSettingsDialog";
 import { SiteText } from "@/components/pencil/SiteText";
 import { SiteLink } from "@/components/SiteLink";
 import { useSiteContent } from "@/hooks/use-site-content";
-import { phoneLink, shownLinks } from "@/lib/site-content";
+import { useShownLinks } from "@/hooks/use-shown-links";
+import { phoneLink } from "@/lib/site-content";
 
 const TikTokIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -27,6 +28,8 @@ const TikTokIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 const Footer: React.FC = () => {
   const { contact, menus } = useSiteContent();
+  const quick = useShownLinks(menus.quick);
+  const resources = useShownLinks(menus.resources);
   const socialLinks = [
     { label: "Facebook", href: contact.facebook, icon: Facebook },
     { label: "TikTok", href: contact.tiktok, icon: TikTokIcon },
@@ -55,8 +58,8 @@ const Footer: React.FC = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Бързи връзки</h3>
             <ul className="space-y-2">
-              {shownLinks(menus.quick).map(({ link, index }) => (
-                <li key={`${link}-${index}`}><SiteLink to={link} className={`${textClass} transition-colors hover:text-primary`}><SiteText doc="menus" at={["quick", index, "label"]} /></SiteLink></li>
+              {quick.map(({ link, index }) => (
+                <li key={`${link}-${index}`}><SiteLink to={link} className={`${textClass} transition-colors hover:text-white`}><SiteText doc="menus" at={["quick", index, "label"]} /></SiteLink></li>
               ))}
             </ul>
             <DevicePushSettingsDialog />
@@ -66,8 +69,8 @@ const Footer: React.FC = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Ресурси</h3>
             <ul className="space-y-2">
-              {shownLinks(menus.resources).map(({ link, index }) => (
-                <li key={`${link}-${index}`}><SiteLink to={link} className={`${textClass} transition-colors hover:text-primary`}><SiteText doc="menus" at={["resources", index, "label"]} /></SiteLink></li>
+              {resources.map(({ link, index }) => (
+                <li key={`${link}-${index}`}><SiteLink to={link} className={`${textClass} transition-colors hover:text-white`}><SiteText doc="menus" at={["resources", index, "label"]} /></SiteLink></li>
               ))}
             </ul>
           </div>
@@ -77,19 +80,19 @@ const Footer: React.FC = () => {
             <h3 className="text-lg font-semibold">Контактна информация</h3>
             <ul className="space-y-3">
               <li className="flex items-start gap-3 text-sm text-[hsl(var(--footer-foreground))]/80">
-                <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+                <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-teal-300" />
                 <span><SiteText doc="contact" at="address" /></span>
               </li>
-              <li><a href={phoneLink(contact.phone)} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
-                <Phone className="h-5 w-5 flex-shrink-0 text-primary" />
+              <li><a href={phoneLink(contact.phone)} className="flex min-h-6 items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-white hover:underline cursor-pointer">
+                <Phone className="h-5 w-5 flex-shrink-0 text-teal-300" />
                 <span><SiteText doc="contact" at="phone" /></span>
               </a></li>
-              <li><a href={`mailto:${contact.school_email}`} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
-                <Mail className="h-5 w-5 flex-shrink-0 text-primary" />
+              <li><a href={`mailto:${contact.school_email}`} className="flex min-h-6 items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-white hover:underline cursor-pointer">
+                <Mail className="h-5 w-5 flex-shrink-0 text-teal-300" />
                 <span className="break-all"><SiteText doc="contact" at="school_email" /></span>
               </a></li>
-              <li><a href={`mailto:${contact.support_email}`} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
-                <Mail className="h-5 w-5 flex-shrink-0 text-primary" />
+              <li><a href={`mailto:${contact.support_email}`} className="flex min-h-6 items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-white hover:underline cursor-pointer">
+                <Mail className="h-5 w-5 flex-shrink-0 text-teal-300" />
                 <span className="break-all"><SiteText doc="contact" at="support_email" /></span>
               </a></li>
             </ul>
@@ -98,9 +101,10 @@ const Footer: React.FC = () => {
 
         <div className="mt-8 lg:col-span-4">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <img src="/global_school.png" alt="Глобално училище" className="max-h-16 w-auto object-contain" />
-            <img src="/innovative_school.png" alt="Иновативно училище" className="max-h-16 w-auto object-contain" />
-            <img src="/ZaednoVChas.png" alt="Заедно в час" className="max-h-16 w-auto object-contain" />
+            {contact.logos.map(({ name, picture, link }) => {
+              const logo = <img src={picture} alt={name} loading="lazy" className="h-16 w-auto max-w-[14rem] rounded-xl bg-white px-3 py-2 object-contain" />;
+              return link ? <SiteLink key={picture} to={link} aria-label={name}>{logo}</SiteLink> : <span key={picture}>{logo}</span>;
+            })}
           </div>
         </div>
 
@@ -108,17 +112,17 @@ const Footer: React.FC = () => {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
           <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-4 sm:text-left">
             <p className="text-sm text-[hsl(var(--footer-foreground))]/80">
-            © {new Date().getFullYear()} ПГКНМА Блог. Всички права запазени.
+            © {new Date().getFullYear()} <SiteText doc="contact" at="rights" />
             </p>
             <span className="hidden sm:inline text-[hsl(var(--footer-foreground))]/80">|</span>
-            <Link to="/developers" className="flex items-center gap-2 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary">
+            <Link to="/developers" className="flex min-h-6 items-center gap-2 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-white">
               <Code className="h-4 w-4" />
-              <span>Разработка от учениците на ПГКНМА "Проф. Минко Балкански"</span>
+              <span><SiteText doc="contact" at="made_by" /></span>
             </Link>
             {/* Even more discrete Easter Egg Button */}
             <span className="hidden sm:inline text-[hsl(var(--footer-foreground))]/80">|</span> {/* Separator */}                                            
           {/* Easter Egg Button */}                                                                                                                        
-              <Link to="/easter-egg" className="flex items-center gap-1 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary" aria-label="Easter Egg"> 
+              <Link to="/easter-egg" className="flex min-h-6 items-center gap-1 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-white" aria-label="Easter Egg"> 
               <Sparkles className="h-4 w-4" />
               <span>Тайна функция</span>
             </Link>
@@ -131,7 +135,7 @@ const Footer: React.FC = () => {
                 key={social.label}
                 href={social.href}
                 aria-label={social.label}
-              className="rounded-lg p-2 text-[hsl(var(--footer-foreground))]/80 transition-all hover:bg-accent hover:text-primary"
+              className="rounded-lg p-2 text-[hsl(var(--footer-foreground))]/80 transition-all hover:bg-white/10 hover:text-white"
             >
               <social.icon className="h-5 w-5" />
             </a>

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import GameResult from "./GameResult";
 import type { GameSession } from "@/lib/games-api";
-import { GAME_LINES } from "@/lib/playful-messages";
+import { DEFAULT_CONTENT } from "@/lib/site-content";
 
 const session = (status: GameSession["status"], points = 0) => ({ id: "1", status, points_awarded: points }) as GameSession;
 
@@ -16,7 +16,7 @@ describe("GameResult", () => {
     render(<GameResult session={session(status)} />);
     const result = screen.getByRole("status");
     expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-    expect(GAME_LINES[status].some((line) => result.textContent?.includes(line))).toBe(true);
+    expect(DEFAULT_CONTENT.jokes[`game_${status}`].some((line) => result.textContent?.includes(line))).toBe(true);
   });
 
   it("still states the points that were won", () => {

@@ -1,35 +1,17 @@
 import { useLocation, Link, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dices, Home, MoveLeft } from "lucide-react";
 import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
 import { SiteArt } from "@/components/art/SiteArt";
+import { useJoke } from "@/hooks/use-joke";
 import { useSEO } from "@/hooks/use-seo";
 import { recordAction } from "@/lib/visit-stats";
-
-const EXCUSES = [
-  "Тази страница излезе в междучасието и още не се е върнала.",
-  "Страницата е освободена от час. Има бележка от родител.",
-  "Търсихме я в кабинета, в столовата и зад физкултурния салон. Няма я.",
-  "Кучето изяде тази страница. Честно.",
-  "Звънецът би, а страницата така и не дойде на час.",
-  "Отсъства по уважителни причини. Или поне така твърди.",
-  "Излезе до тоалетната преди 40 минути.",
-  "Каза, че си е забравила тетрадката, и се прибра до вкъщи.",
-  "Днес е на олимпиада. Коя точно, никой не знае.",
-];
-
-const pickExcuse = (current?: number) => {
-  // Skips the current one, so asking for another always changes the text.
-  const offset = current === undefined ? 0 : 1;
-  const index = Math.floor(Math.random() * (EXCUSES.length - offset));
-  return current !== undefined && index >= current ? index + 1 : index;
-};
 
 const NotFound = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [excuse, setExcuse] = useState(() => pickExcuse());
+  const { joke, another } = useJoke("not_found");
   useSEO({ title: "Страницата не е намерена" });
 
   useEffect(() => {
@@ -46,8 +28,8 @@ const NotFound = () => {
             <SiteArt name="map" className="art-wiggle mx-auto block h-24 w-24 sm:h-28 sm:w-28" />
             <p className="mt-6 text-sm font-black uppercase tracking-[0.25em] text-primary">Грешка 404</p>
             <h1 className="mt-3 text-balance text-4xl font-black tracking-[-0.04em] sm:text-6xl">Тази страница отсъства</h1>
-            <p aria-live="polite" className="mx-auto mt-5 max-w-xl text-pretty text-lg font-semibold leading-relaxed sm:text-xl">{EXCUSES[excuse]}</p>
-            <Button type="button" variant="ghost" size="sm" className="mt-2 gap-2 text-muted-foreground" onClick={() => setExcuse(pickExcuse(excuse))}>
+            <p aria-live="polite" className="mx-auto mt-5 max-w-xl text-pretty text-lg font-semibold leading-relaxed sm:text-xl">{joke}</p>
+            <Button type="button" variant="ghost" size="sm" className="mt-2 gap-2 text-muted-foreground" onClick={another}>
               <Dices className="h-4 w-4" aria-hidden="true" />
               Друго оправдание
             </Button>

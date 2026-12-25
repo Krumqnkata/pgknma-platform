@@ -169,7 +169,8 @@ def award_tracked_activity(user, action, reference_type, reference_id):
     if not user or not user.is_authenticated:
         return None, False
 
-    base_key = f'activity:{action}:{reference_type}:{reference_id}'
+    # With the person: everybody gets points for reading the same post, not only the first one.
+    base_key = f'activity:{user.pk}:{action}:{reference_type}:{reference_id}'
     prior_awards = PointTransaction.objects.filter(
         user=user,
         action=action,

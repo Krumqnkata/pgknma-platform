@@ -10,6 +10,10 @@ class UnsafePushEndpoint(ValueError):
     """Raised when a Web Push endpoint is not safe to contact."""
 
 
+class PushProviderNotFound(OSError):
+    """DNS did not answer. A problem of the moment, not of the endpoint."""
+
+
 class NoRedirectWebPushSession(requests.Session):
     """A requests session that cannot follow redirects or environment proxies."""
 
@@ -53,9 +57,7 @@ def _assert_public_dns(host, port):
             type=socket.SOCK_STREAM,
         )
     except OSError as exc:
-        raise UnsafePushEndpoint(
-            'Web Push доставчикът не може да бъде намерен.'
-        ) from exc
+        raise PushProviderNotFound('Web Push доставчикът не може да бъде намерен.') from exc
 
     addresses = {row[4][0].split('%', 1)[0] for row in address_info if row[4]}
     if not addresses:

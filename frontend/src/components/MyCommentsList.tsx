@@ -26,7 +26,8 @@ const MyCommentsList: React.FC = () => {
         title: "Успех",
         description: "Коментарът беше изтрит.",
       });
-      queryClient.invalidateQueries({ queryKey: ['my-comments'] });
+      void queryClient.invalidateQueries({ queryKey: ['my-comments'] });
+      void queryClient.invalidateQueries({ queryKey: ['comments'] });
     },
     onError: (error: Error) => {
       toast({

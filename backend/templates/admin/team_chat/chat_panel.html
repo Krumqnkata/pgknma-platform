@@ -53,7 +53,7 @@
                         {% endif %}
                         {% if discussion.source %}
                             <dt>{{ discussion.source.label }}</dt>
-                            <dd><a href="{{ discussion.source.url }}">{{ discussion.source.title }}</a></dd>
+                            <dd>{% if discussion.source.url %}<a href="{{ discussion.source.url }}">{{ discussion.source.title }}</a>{% else %}{{ discussion.source.title }}{% endif %}</dd>
                         {% endif %}
                         {% if discussion.origin_message %}
                             <dt>Започна от съобщение</dt>

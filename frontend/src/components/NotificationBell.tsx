@@ -19,7 +19,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import MarkdownRenderer from '@/components/MarkdownRenderer';
+import NotificationText from '@/components/NotificationText';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
@@ -397,14 +397,14 @@ const NotificationBell: React.FC = () => {
             variant="ghost" 
             size="icon" 
             className="relative rounded-full text-white/85 hover:text-white hover:bg-white/10 transition-all duration-300 hover:scale-105 active:scale-95"
-            aria-label="Известия"
+            aria-label={unreadCount > 0 ? `Известия, ${unreadCount} непрочетени` : "Известия"}
           >
             {/* The drawn bell swings while there is something unread. */}
             <SiteArt name="chime" className={`!size-7 drop-shadow-sm ${unreadCount > 0 ? "animate-bell-ring" : ""}`} />
             {totalCount > 0 && (
               <span 
                 className={`absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white ring-2 ring-[#0a2e2e] transition-colors animate-in zoom-in ${
-                  unreadCount > 0 ? 'bg-destructive' : 'bg-emerald-500'
+                  unreadCount > 0 ? 'bg-red-600' : 'bg-emerald-700'
                 }`}
               >
                 {unreadCount > 0 ? unreadCount : totalCount}
@@ -547,6 +547,7 @@ const NotificationBell: React.FC = () => {
                       key={notification.id} 
                       onClick={() => notification.action_url ? openNotificationAction(notification) : handleMarkOneAsRead(notification)}
                       onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return; // the key was for a button inside
                         if ((event.key === 'Enter' || event.key === ' ') && notification.action_url) {
                           event.preventDefault();
                           openNotificationAction(notification);
@@ -560,8 +561,8 @@ const NotificationBell: React.FC = () => {
                         <span className="absolute left-1.5 top-5 w-2 h-2 bg-primary rounded-full shadow-[0_0_8px_rgba(var(--primary),0.8)] animate-pulse" />
                       )}
                       <div className="flex-1 space-y-1 pl-1">
-                        <MarkdownRenderer 
-                          content={notification.html_text || notification.text || ''} 
+                        <NotificationText
+                          notification={notification}
                           className="text-sm leading-relaxed prose prose-sm dark:prose-invert break-words max-w-full [&_p]:my-1 [&_ul]:my-1 [&_li]:my-0.5 [&_a]:text-primary [&_a]:underline [&_a]:hover:text-primary/80"
                         />
                         {notification.created_at && (

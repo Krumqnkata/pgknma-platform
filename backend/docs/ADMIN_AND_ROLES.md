@@ -73,8 +73,12 @@ permission промени. Режимът `--reset` възстановява т�
 
 - `TermsOfService` и `PrivacyPolicy` са versioned content модели, управлявани
   от редактор/site-manager permissions.
-- `SiteSettings` управлява maintenance и feature switches. Frontend read-ва
-  site status и не трябва да предполага, че feature винаги е включен.
+- `SiteSettings` управлява maintenance, feature switches, лимитите за
+  посетителите и регламента за звънеца (`bell_rules`). Frontend read-ва site
+  status и не трябва да предполага, че feature винаги е включен. Връзка към
+  изключена страница се маха от менютата (`use-shown-links.ts`).
+- Редакция на одобрена публикация от човек без `can_allow_posts` сваля
+  одобрението (`_ask_again_for_approval`).
 
 ## Team chat
 

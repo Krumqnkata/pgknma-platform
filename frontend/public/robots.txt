@@ -12,6 +12,9 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /preview/
+
+Sitemap: https://pgknma.space/sitemap/
 
 
                                                                                       

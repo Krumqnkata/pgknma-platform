@@ -7,6 +7,8 @@ export interface AccessibilityPreferences {
   highContrast: boolean;
   monochrome: boolean;
   reduceMotion: boolean;
+  /** Chosen here by hand; otherwise the setting of the device counts, also when it changes later. */
+  motionChosen?: boolean;
   dyslexiaFont: boolean;
   highlightLinks: boolean;
   enhancedFocus: boolean;

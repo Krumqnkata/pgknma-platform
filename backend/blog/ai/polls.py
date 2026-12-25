@@ -21,7 +21,7 @@ from blog import team_chat_bot
 from blog.models import PollDraft, PollOption, PollQuestion
 
 from . import config, prompts
-from .client import AIQuotaExceeded, AIUnavailable, model_name, run_chat
+from .client import AINoConnection, AIQuotaExceeded, AIUnavailable, model_name, run_chat
 
 logger = logging.getLogger(__name__)
 
@@ -199,8 +199,8 @@ def generate_draft(monday, *, topic, model):
             temperature=0.9,
         )
         parsed = parse_poll_draft(result.text)
-    except AIQuotaExceeded:
-        raise
+    except (AIQuotaExceeded, AINoConnection):
+        raise  # not an attempt: nothing was written
     except (AIUnavailable, PollDraftParseError) as exc:
         logger.warning('AI poll draft failed for week %s: %s', monday, exc)
         return PollDraft.objects.create(
@@ -226,7 +226,9 @@ def generate_draft(monday, *, topic, model):
         explanation=parsed['explanation'],
         ai_model=model_name(result.model)[:120],
     )
-    return verify_draft(draft, model)
+    # Another model checks, when there is one: the same one agrees with its own mistakes.
+    second = config.student_text_model()
+    return verify_draft(draft, second if second and second != model and config.model_ready(second) else model)
 
 
 def generate_drafts_for_week(monday, site_settings=None):
@@ -253,7 +255,7 @@ def generate_drafts_for_week(monday, site_settings=None):
 
 # --- Publishing ------------------------------------------------------------
 
-def publish_draft(draft):
+def publish_draft(draft, *, today=None):
     """Turn the draft into the poll of its week. Raises PollPublishError."""
     with transaction.atomic():
         draft = PollDraft.objects.select_for_update().get(pk=draft.pk)
@@ -268,6 +270,8 @@ def publish_draft(draft):
                 'ако искате да пуснете тази чернова.'
             )
         start, end = week_bounds(draft.week_start)
+        if draft.week_start + timedelta(days=6) < (today or timezone.localdate()):
+            raise PollPublishError('Тази чернова е за седмица, която вече мина. Направете нова за следващата.')
         poll = PollQuestion.objects.create(
             title=draft.title,
             task_description=draft.task_description,
@@ -307,7 +311,7 @@ def auto_publish_week(monday):
     if draft is None:
         return None
     try:
-        return publish_draft(draft)
+        return publish_draft(draft, today=monday)
     except PollPublishError as exc:
         logger.warning('Auto-publish of poll draft %s failed: %s', draft.pk, exc)
         return None

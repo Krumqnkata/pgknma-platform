@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'admin/css/post_bin.css' %}?v=20261225c">
+<section class="bin-ask is-danger">
+    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+    <h2>{{ title }}: {{ profiles|length }} {% if profiles|length == 1 %}профил{% else %}профила{% endif %}</h2>
+    <p>{{ about }}</p>
+    <ul>
+        {% for profile in profiles|slice:":30" %}<li>{{ profile.full_name }}, {{ profile.clas_bg }}</li>{% endfor %}
+        {% if profiles|length > 30 %}<li>и още {{ profiles|length|add:"-30" }}</li>{% endif %}
+    </ul>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{{ action }}">
+        <input type="hidden" name="apply" value="yes">
+        <input type="hidden" name="select_across" value="0">
+        {% for profile in profiles %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ profile.pk }}">{% endfor %}
+        <a href="{% url opts|admin_urlname:'changelist' %}" class="bin-button">Отказ</a>
+        <button type="submit" class="bin-button is-danger">{{ button }}</button>
+    </form>
+</section>
+{% endblock %}

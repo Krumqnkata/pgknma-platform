@@ -4,8 +4,8 @@ import { useLocation } from "react-router-dom";
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SiteLink } from "@/components/SiteLink";
+import { useShownLinks } from "@/hooks/use-shown-links";
 import { useSiteContent } from "@/hooks/use-site-content";
-import { shownLinks } from "@/lib/site-content";
 import { HOME_ICON, isNavLinkActive, menuIcon } from "@/lib/site-navigation";
 import { cn } from "@/lib/utils";
 import { SiteArt } from "@/components/art/SiteArt";
@@ -13,7 +13,7 @@ import { SiteArt } from "@/components/art/SiteArt";
 const BottomNavigation = () => {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const main = shownLinks(useSiteContent().menus.main);
+  const main = useShownLinks(useSiteContent().menus.main);
   const visibleLinks = [
     { label: "Начало", link: "/", icon: HOME_ICON },
     ...main.filter(({ phone }) => phone).map((item) => ({ ...item, icon: menuIcon(item) })),

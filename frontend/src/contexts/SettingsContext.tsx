@@ -14,6 +14,10 @@ const SAFE_DEFAULT_SETTINGS: SiteStatus = {
   enable_meme_of_the_week: true,
   enable_user_registration: true,
   enable_program_page: true,
+  enable_comments: true,
+  enable_push_prompt: true,
+  enable_install_prompt: true,
+  meme_max_mb: 5,
   header_logo: null,
   ai_summaries_enabled: false,
   ai_assistant_enabled: false,
@@ -43,7 +47,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
     initialData: cached?.settings ?? SAFE_DEFAULT_SETTINGS,
     initialDataUpdatedAt: cached?.savedAt ?? 0,
     refetchInterval: 30_000,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false, // a hidden tab asks when it is opened again
     retry: 3,
     retryDelay: (attempt) => Math.min(1_000 * (2 ** attempt), 10_000),
   });
@@ -61,7 +65,8 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   }, [query.data, query.isError, query.isFetchedAfterMount]);
 
   const value = useMemo<SettingsContextValue>(() => ({
-    settings: query.data ?? SAFE_DEFAULT_SETTINGS,
+    // Over the defaults: an answer kept from an older version does not have the new settings.
+    settings: { ...SAFE_DEFAULT_SETTINGS, ...query.data },
     isLoading: false,
     error: query.error?.message ?? null,
   }), [query.data, query.error]);

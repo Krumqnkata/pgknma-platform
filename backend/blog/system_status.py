@@ -134,7 +134,10 @@ def _timer(label, last_run, now, allowed=timedelta(minutes=30)):
 
 
 def ai_timer(site_settings, now):
-    return _timer('Таймер за ИИ задачи (на 5 мин.)', site_settings.ai_tasks_last_run_at, now)
+    label = 'Таймер за ИИ задачи (на 5 мин.)'
+    if site_settings.ai_tasks_error:
+        return row(label, f'Последно пускане: {ago(site_settings.ai_tasks_last_run_at, now)}. Не мина: {site_settings.ai_tasks_error}', WARN)
+    return _timer(label, site_settings.ai_tasks_last_run_at, now)
 
 
 def notifications_timer(site_settings, now):

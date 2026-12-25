@@ -70,7 +70,7 @@ const AppContent = () => {
   // A transient status request failure must never replace the whole site.
   // Maintenance is shown only when a successful or cached response explicitly enables it.
   if (!isTVRoute && settingsData?.maintenance_mode) {
-    return <div id="main-content" tabIndex={-1} className="outline-none"><MaintenancePage isBackendError={false} /></div>;
+    return <div id="main-content" tabIndex={-1} className="outline-none"><MaintenancePage /></div>;
   }
 
   return (

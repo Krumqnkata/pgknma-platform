@@ -12,8 +12,10 @@ import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
 import { submitBellSongSuggestion } from '@/lib/api';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import PDFViewer from "./PDFViewer";
+import { SiteText } from "@/components/pencil/SiteText";
+import { useSettings } from "@/hooks/use-settings";
+import { resolveApiUrl } from "@/lib/api_auth";
+import PDFViewerDialog from "./PDFViewerDialog";
 import { SiteArt } from "@/components/art/SiteArt";
 
 type BellSongFormValues = {
@@ -27,6 +29,8 @@ const BellSongForm = () => {
   const { isAuthenticated } = useAuth(); // Use AuthContext
   const goToLogin = useGoToLogin();
   const [sentTitle, setSentTitle] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const { settings } = useSettings();
 
   const {
     register,
@@ -75,37 +79,17 @@ const BellSongForm = () => {
       <div className="container mx-auto px-4">
         <div className="mb-10 text-center">
           <SiteArt name="bell" className="art-wiggle mx-auto mb-3 block h-14 w-14 drop-shadow-sm sm:h-20 sm:w-20" />
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Твоят избор в междучасието</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-5xl">Предложи песен за звънеца</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary"><SiteText doc="pages" at={["/bell-suggest", "label"]} /></p>
+          <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-5xl"><SiteText doc="pages" at={["/bell-suggest", "title"]} colour="text-primary" /></h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Споделете любимата си песен за междучасието. Ще я разгледаме и ще ви уведомим при одобрение.
+            <SiteText doc="pages" at={["/bell-suggest", "text"]} long />
           </p>
           <div className="mt-8">
-            <Dialog onOpenChange={(open) => {
-              if (!open) {
-                // Fallback cleanup for scroll lock
-                document.body.style.overflow = 'auto';
-                document.body.style.pointerEvents = 'auto';
-              }
-            }}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="lg" className="gap-2 bg-background/70 px-8 backdrop-blur">
-                  <FileText className="h-5 w-5" />
-                  Регламент за избор на звънец
-                </Button>
-              </DialogTrigger>
-              <DialogContent 
-                className="max-w-4xl w-[95vw] h-[90vh] flex flex-col p-0 overflow-hidden"
-                onCloseAutoFocus={(e) => e.preventDefault()}
-              >
-                <DialogHeader className="p-6 border-b">
-                  <DialogTitle>Регламент за избор на звънец</DialogTitle>
-                </DialogHeader>
-                <div className="flex-grow w-full h-full overflow-hidden">
-                  <PDFViewer fileUrl="/bell.pdf" />
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button type="button" variant="outline" size="lg" className="gap-2 bg-background/70 px-8 backdrop-blur" onClick={() => setRulesOpen(true)}>
+              <FileText className="h-5 w-5" aria-hidden="true" />
+              Регламент за избор на звънец
+            </Button>
+            <PDFViewerDialog fileUrl={resolveApiUrl(settings.bell_rules) || "/bell.pdf"} isOpen={rulesOpen} onOpenChange={setRulesOpen} title="Регламент за избор на звънец" />
           </div>
         </div>
 
@@ -133,20 +117,25 @@ const BellSongForm = () => {
                   <Label htmlFor="link">Линк към песента (YouTube/Spotify)</Label>
                   <Input
                     id="link"
+                    inputMode="url"
+                    aria-invalid={Boolean(errors.link)}
+                    aria-describedby={errors.link ? "link-error" : undefined}
                     placeholder="https://www.youtube.com/watch?v=..."
                     {...register("link", { required: "Липсва линкът към песента. Постави го тук." })}
                   />
-                  {errors.link && <p className="text-sm text-destructive">{errors.link.message}</p>}
+                  {errors.link && <p id="link-error" className="text-sm text-destructive">{errors.link.message}</p>}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="title">Заглавие на песента</Label>
                   <Input
                     id="title"
+                    aria-invalid={Boolean(errors.title)}
+                    aria-describedby={errors.title ? "title-error" : undefined}
                     placeholder="Въведете заглавие на песента"
                     {...register("title", { required: "Как се казва песента? Напиши заглавието." })}
                   />
-                  {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
+                  {errors.title && <p id="title-error" className="text-sm text-destructive">{errors.title.message}</p>}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -188,7 +177,7 @@ const BellSongForm = () => {
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-muted-foreground">
-                    С изпращане потвърждавате, че песента е подходяща за училищна среда.
+                    <SiteText doc="rules" at="song_note" />
                   </p>
                   <Button type="submit" className="gap-2" disabled={isSubmitting}>
                     {isSubmitting ? "Изчакайте..." : "Изпрати"}

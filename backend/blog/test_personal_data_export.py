@@ -74,7 +74,7 @@ class PersonalDataExportTests(APITestCase):
             user=self.user,
             name='Експорт Потребител',
             email='export@example.com',
-            reason='technical_issue',
+            reason='Технически проблем',
             message='Тестово съобщение',
         )
         self.session = BlogLoginSession.objects.create(

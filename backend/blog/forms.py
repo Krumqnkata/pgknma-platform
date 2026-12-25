@@ -112,6 +112,8 @@ class BadgeAdminForm(forms.ModelForm):
             }
         else:
             cleaned['requirement'] = {'type': condition_type, 'target': target}
+        # Not a field on the page, so the form does not put it in the badge by itself.
+        self.instance.requirement = cleaned['requirement']
         return cleaned
 
 
@@ -178,6 +180,7 @@ class DigitalRewardAdminForm(forms.ModelForm):
             'text': (cleaned.get('display_text') or '').strip(),
             'icon': (cleaned.get('display_icon') or 'sparkles').strip(),
         }
+        self.instance.config = cleaned['config']
         return cleaned
 
 
@@ -466,6 +469,9 @@ class ScheduleCsvImportForm(forms.Form):
         entries = []
         seen_entries = set()
         for line_number, row in enumerate(reader, start=2):
+            # Cells after the last column: a „;“ at the end is harmless, a word there is a shifted row.
+            if any(cell.strip() for cell in row.pop(None, None) or ()):
+                raise ValidationError(f'Ред {line_number}: има повече клетки от колоните. Проверете дали не е разместен.')
             normalized_row = {
                 (key or '').strip(): (value or '').strip()
                 for key, value in row.items()
@@ -490,7 +496,7 @@ class ScheduleCsvImportForm(forms.Form):
                     f"Ред {line_number}: клас {class_name} има повторен {lesson_number}. час."
                 )
             seen_entries.add(entry_key)
-            entries.append(ScheduleEntry(
+            entry = ScheduleEntry(
                 class_name=class_name,
                 lesson_number=lesson_number,
                 monday=normalized_row['Понеделник'],
@@ -498,7 +504,12 @@ class ScheduleCsvImportForm(forms.Form):
                 wednesday=normalized_row['Сряда'],
                 thursday=normalized_row['Четвъртък'],
                 friday=normalized_row['Петък'],
-            ))
+            )
+            try:
+                entry.clean_fields()
+            except ValidationError as exc:
+                raise ValidationError(f"Ред {line_number}: {' '.join(exc.messages)}") from exc
+            entries.append(entry)
 
         if not entries:
             raise ValidationError("CSV файлът не съдържа редове с програма.")
@@ -801,7 +812,7 @@ class MemeSelectionForm(forms.Form):
             username = meme.user.username if meme.user else "неизвестен потребител"
             title = meme.title or f"Meme by {username}"
             status_text = meme.get_status_display()
-            date_text = meme.created_at.strftime('%d.%m.%Y') if meme.created_at else "Без дата"
+            date_text = timezone.localtime(meme.created_at).strftime('%d.%m.%Y') if meme.created_at else "Без дата"
             votes_text = f" | Гласове: {meme.votes}" if meme.votes else ""
             status_class = meme.status
 
@@ -852,7 +863,7 @@ class SongSuggestionSelectionForm(forms.Form):
             field_name = f'suggestion_{suggestion.id}'
             title = suggestion.title
             status_text = suggestion.get_status_display()
-            date_text = suggestion.submitted_at.strftime('%d.%m.%Y') if suggestion.submitted_at else "Без дата"
+            date_text = timezone.localtime(suggestion.submitted_at).strftime('%d.%m.%Y') if suggestion.submitted_at else "Без дата"
             votes_text = f" | Гласове: {suggestion.votes}" if suggestion.votes else ""
             slot_text = f" | Слот: {suggestion.get_slot_display()}"
 
@@ -886,8 +897,8 @@ class PollQuestionSelectionForm(forms.Form):
         for poll in polls:
             field_name = f'poll_{poll.id}'
             title = poll.title
-            start_date = poll.start_date.strftime('%d.%m.%Y') if poll.start_date else "Без дата"
-            end_date = poll.end_date.strftime('%d.%m.%Y') if poll.end_date else "Без дата"
+            start_date = timezone.localtime(poll.start_date).strftime('%d.%m.%Y') if poll.start_date else "Без дата"
+            end_date = timezone.localtime(poll.end_date).strftime('%d.%m.%Y') if poll.end_date else "Без дата"
 
             self.fields[field_name] = forms.BooleanField(
                 required=False,

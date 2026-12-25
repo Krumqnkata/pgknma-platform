@@ -26,7 +26,7 @@ from .models import (
     TeamChatSharedObject,
 )
 from .team_chat_bot import BOT_NAME
-from .team_chat_images import create_message_attachments
+from .team_chat_images import create_message_attachments, prepare_message_images
 
 
 MESSAGE_MAX_LENGTH = 4000
@@ -289,7 +289,19 @@ def discussion_is_accessible(request, discussion):
         return False
     if discussion.source_content_type_id is None:
         return True
-    return _discussion_source_object(request, discussion) is not None
+    if _discussion_source_object(request, discussion) is not None:
+        return True
+    # The record was deleted: what was decided about it stays for the person who opened the discussion and for
+    # those who see all of them. Nobody can check any more whether the others were allowed to see the record.
+    return (
+        user.is_superuser or discussion.created_by_id == user.pk or user.has_perm(MANAGE_DISCUSSION_ACCESS_PERMISSION)
+    ) and _discussion_source_is_gone(discussion)
+
+
+def _discussion_source_is_gone(discussion):
+    model = discussion.source_content_type.model_class()
+    pk = _prepared_pk(model, discussion.source_object_id) if model is not None else None
+    return pk is None or not model._default_manager.filter(pk=pk).exists()
 
 
 def discussion_is_accessible_to_user(request, discussion, user):
@@ -325,7 +337,8 @@ def _discussion_source_payload(discussion, request):
     model = discussion.source_content_type.model_class()
     obj = _discussion_source_object(request, discussion)
     if obj is None:
-        return None
+        name = str(model._meta.verbose_name).strip().capitalize() if model is not None else 'Запис'
+        return {'label': name, 'title': 'Записът вече не е наличен', 'url': ''}
     try:
         url = reverse(
             f'admin:{model._meta.app_label}_{model._meta.model_name}_change',
@@ -610,7 +623,7 @@ def serialize_message(message, request, *, now=None):
                     args=(origin_discussion.pk,),
                 ),
             }
-            if origin_discussion is not None else None
+            if origin_discussion is not None and discussion_is_accessible(request, origin_discussion) else None
         ),
     }
 
@@ -694,6 +707,9 @@ def create_message(
         text,
         required=not shared_objects and not uploaded_files,
     )
+    # A message gets its number when it is written. Pictures take seconds, and a later message would pass it and hide it
+    # from the open chats, so they are made ready first.
+    uploaded_files = prepare_message_images(uploaded_files)
     if uploaded_files:
         # Lock before inserting the message so concurrent uploads from one
         # account cannot race the hourly image limit.
@@ -1097,6 +1113,8 @@ def update_discussion_access(
     locked.save(update_fields=('visibility', 'updated_at'))
     locked.allowed_users.set(allowed_users)
     locked.allowed_groups.set(allowed_groups)
+    if not discussion_is_accessible(request, locked):
+        raise TeamChatValidationError('Така и вие ще изгубите достъпа си. Добавете и себе си или своята роля.')
     return locked
 
 
@@ -1120,6 +1138,7 @@ def accessible_discussions(request, *, status=None, limit=100):
         active_message_count=Count(
             'messages',
             filter=Q(messages__deleted_at__isnull=True),
+            distinct=True,  # the filter by people and roles below repeats the rows
         ),
     )
     if status in TeamChatDiscussion.Status.values:

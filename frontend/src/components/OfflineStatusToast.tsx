@@ -1,77 +1,50 @@
-import React, { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useEffect, useState } from "react";
 import { Wifi, X } from "lucide-react";
+
 import { SiteArt } from "@/components/art/SiteArt";
 
-export const OfflineStatusToast: React.FC = () => {
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [showStatus, setShowStatus] = useState(false);
-  const [statusType, setStatusType] = useState<"online" | "offline">("online");
+export const OfflineStatusToast = () => {
+  const [status, setStatus] = useState<"online" | "offline" | null>(navigator.onLine ? null : "offline");
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      setStatusType("online");
-      setShowStatus(true);
-      // Automatically hide the green "back online" toast after 2 seconds
-      const timer = setTimeout(() => {
-        setShowStatus(false);
-      }, 2000);
-      return () => clearTimeout(timer);
+    let timer = 0;
+    const online = () => {
+      setStatus("online");
+      timer = window.setTimeout(() => setStatus(null), 2000);
     };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-      setStatusType("offline");
-      setShowStatus(true);
+    const offline = () => {
+      window.clearTimeout(timer); // the connection fell again before „възстановена“ was gone
+      setStatus("offline");
     };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.clearTimeout(timer);
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
     };
   }, []);
 
-  if (!showStatus) return null;
-
   return (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[200] w-[calc(100%-2rem)] max-w-sm animate-in fade-in slide-in-from-top-4 duration-500 ease-out">
-      {statusType === "offline" ? (
-        <div className="relative overflow-hidden rounded-2xl border border-red-500/20 bg-red-950/95 p-4 text-red-100 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <SiteArt name="plug" className="art-wiggle h-12 w-12" />
-              <div className="flex flex-col gap-0.5">
-                <h5 className="text-sm font-bold tracking-tight text-white">Някой извади щепсела</h5>
-                <p className="text-xs font-medium leading-snug text-red-100">
-                  Няма връзка с интернет. Можете да разглеждате кеширано съдържание, но гласуването, коментирането и изпращането на форми са временно недостъпни.
-                </p>
-              </div>
-            </div>
-            <button 
-              onClick={() => setShowStatus(false)} 
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-red-300 transition-all hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
+    <div role="status" className="pointer-events-none fixed left-1/2 top-4 z-[200] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2">
+      {status === "offline" && (
+        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-red-500/20 bg-red-950/95 p-4 text-red-100 shadow-2xl backdrop-blur-xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-4">
+          <SiteArt name="plug" className="art-wiggle h-12 w-12 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-white">Някой извади щепсела</p>
+            <p className="mt-0.5 text-xs font-medium leading-snug">
+              Няма интернет. Вече отворените страници се виждат, но гласуването, коментарите и формите чакат връзката.
+            </p>
           </div>
+          <button type="button" onClick={() => setStatus(null)} aria-label="Затвори" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-      ) : (
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/40 p-4 text-emerald-100 shadow-2xl backdrop-blur-xl transition-all">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/20">
-              <Wifi className="h-5 w-5 text-emerald-400 animate-bounce" />
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <h5 className="text-sm font-bold tracking-tight text-white">Връзката е възстановена!</h5>
-              <p className="text-[11px] font-medium text-emerald-200/70">
-                Отново сте онлайн. Данните се синхронизират...
-              </p>
-            </div>
-          </div>
+      )}
+      {status === "online" && (
+        <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/95 p-4 text-emerald-100 shadow-2xl backdrop-blur-xl motion-safe:animate-in motion-safe:fade-in">
+          <Wifi className="h-6 w-6 shrink-0 text-emerald-400" aria-hidden="true" />
+          <p className="text-sm font-bold text-white">Връзката е възстановена!</p>
         </div>
       )}
     </div>

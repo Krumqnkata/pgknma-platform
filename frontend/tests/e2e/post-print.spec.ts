@@ -77,7 +77,7 @@ test("article text uses the reading font and headings use the heading font", asy
   await openArticle(page);
   const family = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).fontFamily);
   expect(await family("main h1")).toContain("Commissioner");
-  expect(await family("main .prose p")).toContain("Source Serif 4");
+  expect(await family("main .prose p")).toContain("Source Serif 4 Variable");
   expect(await family("main .prose h2")).toContain("Commissioner");
   expect(await family("main time")).toContain("Sofia Sans");
 });
@@ -115,7 +115,7 @@ test("print media shows only the article, on white, in every theme", async ({ pa
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".post-print-view")).toBeVisible();
     await expect(page.locator("#root")).toBeHidden();
-    await expect(page.locator(".post-print-view figure")).toHaveCount(article.gallery.length);
+    await expect(page.locator(".post-print-view figure[data-featured], .post-print-view figure:not(.my-6)")).toHaveCount(article.gallery.length);
 
     const colors = await page.locator(".post-print-title").evaluate((element) => ({
       text: getComputedStyle(element).color,

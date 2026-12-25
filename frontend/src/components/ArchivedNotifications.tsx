@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, BellOff, RefreshCw } from 'lucide-react';
 
-import MarkdownRenderer from '@/components/MarkdownRenderer';
+import NotificationText from '@/components/NotificationText';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/use-auth';
@@ -94,8 +94,8 @@ export default function ArchivedNotifications() {
           {data.map((notification) => (
             <article key={notification.id} className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-muted/20 sm:flex-row sm:items-start sm:px-7">
               <div className="min-w-0 flex-1">
-                <MarkdownRenderer
-                  content={notification.html_text || notification.text}
+                <NotificationText
+                  notification={notification}
                   className="prose prose-sm max-w-none break-words dark:prose-invert [&_p]:my-0"
                 />
                 <p className="mt-2 text-xs text-muted-foreground">

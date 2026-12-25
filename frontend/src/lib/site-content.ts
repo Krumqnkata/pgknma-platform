@@ -24,11 +24,13 @@ export interface PageTexts {
 }
 export type NoticeTone = "info" | "good" | "warn" | "urgent";
 export type HomeSection = "news" | "events" | "meme" | "gallery" | "benefits" | "final";
+export type TVSection = "songs" | "memes" | "poll" | "events";
+export type JokeKind = keyof File["jokes"];
 
 type File = typeof file;
 type WithArt<T> = Omit<T, "art"> & { art: SiteArtName };
 
-export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "faq" | "team" | "pages"> {
+export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "faq" | "team" | "tv" | "pages"> {
   notice: Omit<File["notice"], "tone"> & { tone: NoticeTone };
   home: Omit<File["home"], "sections" | "benefits" | "welcome_steps"> & {
     sections: { key: HomeSection; visible: boolean }[];
@@ -38,6 +40,7 @@ export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "f
   menus: { main: MainMenuLink[]; quick: MenuLink[]; resources: MenuLink[] };
   faq: Omit<File["faq"], "questions"> & { questions: FaqEntry[] };
   team: Omit<File["team"], "members"> & { members: TeamMember[] };
+  tv: Omit<File["tv"], "sections"> & { sections: { key: TVSection; visible: boolean }[] };
   pages: Record<string, PageTexts>;
 }
 

@@ -64,6 +64,7 @@
         serverTime: null,
         replyTo: null,
         editing: null,
+        draft: null,
         pollTimer: null,
         readTimer: null,
         inboxTimer: null,
@@ -282,6 +283,17 @@
     };
 
     const setMode = ({ reply = null, edit = null } = {}) => {
+        // What was being written waits while an old message is edited, and comes back after it.
+        if (edit && !state.editing) {
+            state.draft = { text: elements.text.value, files: [...state.attachments] };
+        } else if (!edit && state.editing && state.draft) {
+            elements.text.value = state.draft.text;
+            state.attachments = state.draft.files;
+            state.draft = null;
+            renderAttachmentPreviews();
+            look.grow(elements.text);
+            updateCharacterCount();
+        }
         state.replyTo = reply;
         state.editing = edit;
         if (!reply && !edit) {
@@ -782,8 +794,9 @@
             }
             state.messages.set(payload.message.id, payload.message);
             const writtenMeanwhile = elements.text.value.trim() === text ? "" : elements.text.value;
+            const wasEditing = Boolean(state.editing);
             resetComposer();
-            elements.text.value = writtenMeanwhile;
+            if (!wasEditing) elements.text.value = writtenMeanwhile;
             updateCharacterCount();
             renderMessages({ forceBottom: true });
             setStatus("");
@@ -908,7 +921,6 @@
         }
     });
     elements.modeCancel.addEventListener("click", () => {
-        if (state.editing) elements.text.value = "";
         setMode();
         updateCharacterCount();
         elements.text.focus();

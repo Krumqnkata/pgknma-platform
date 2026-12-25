@@ -21,6 +21,7 @@ from .admin import (
     ValentineCampaignAdmin,
     ValentinesAdmin,
 )
+from .forms import ProfilePromotionForm
 from .models import (
     ArchivedValentine,
     Profile,
@@ -266,7 +267,7 @@ class ValentinePlatformTests(TestCase):
             email="pin-admin@example.com",
             password="test-password",
         )
-        request = RequestFactory().post("/admin/valentine/profile/")
+        request = RequestFactory().post("/admin/valentine/profile/", {"apply": "yes"})
         request.user = admin_user
         model_admin = ProfileAdmin(Profile, AdminSite())
 
@@ -2135,8 +2136,9 @@ class ValentinePlatformTests(TestCase):
         self.assertEqual(pdf.status_code, 200)
 
     def test_class_promotion_cannot_repeat_for_same_target_year(self):
-        source_year = self.recipient.academic_year_start
-        target_year = source_year + 1
+        target_year = ProfilePromotionForm.latest_year()
+        self.recipient.academic_year_start = target_year - 1
+        self.recipient.save(update_fields=("academic_year_start",))
         admin_user = get_user_model().objects.create_superuser(
             username="repeat-promotion-admin",
             email="repeat-promotion@example.com",
@@ -2305,6 +2307,7 @@ class ValentinePlatformTests(TestCase):
         self.assertEqual(_client_ip(untrusted), "203.0.113.20")
         self.assertEqual(_client_ip(trusted_chain), "198.51.100.40")
 
+    @override_settings(VALENTINE_LOGIN_MAX_ATTEMPTS=5)
     def test_login_throttle_blocks_after_the_configured_failures(self):
         for _index in range(5):
             response = self.client.post(
@@ -2324,6 +2327,7 @@ class ValentinePlatformTests(TestCase):
         self.assertContains(blocked, "твърде много опити")
         self.assertNotIn("authv", blocked.cookies)
 
+    @override_settings(VALENTINE_LOGIN_MAX_ATTEMPTS=5)
     def test_successful_login_does_not_reset_ip_failure_counter(self):
         remote_addr = "192.0.2.11"
         self.sender.set_pin("123456")

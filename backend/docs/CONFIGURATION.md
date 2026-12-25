@@ -30,13 +30,13 @@
 | Public URLs | `PUBLIC_SITE_URL`, `FRONTEND_URL`, `SITEMAP_DOMAIN`, `SITEMAP_PROTOCOL`, `FRONTEND_INDEX_PATH` | Canonical links, email return links, sitemap и server-side social preview fallback. |
 | Login и anti-bot | `ENABLE_GOOGLE_AUTH`, `GOOGLE_CLIENT_ID`, `TURNSTILE_SECRET_KEY`, email verification settings | OAuth, Turnstile и lifecycle на email verification. |
 | Email | `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL`, `EMAIL_VERIFICATION_REPLY_TO` | Resend API sender и reply-to адрес. |
-| ИИ (по избор) | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `AI_REQUEST_TIMEOUT_SECONDS`, `AI_BATCH_SIZE`, `THROTTLE_AI_ASSISTANT_*` | Cloudflare Workers AI. Копчетата, моделите, дневният лимит и ключовете на другите доставчици са в админа (ключовете се шифроват с `DJANGO_SECRET_KEY`; при смяната му се въвеждат отново). Виж [AI.md](AI.md). |
+| ИИ (по избор) | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `AI_REQUEST_TIMEOUT_SECONDS`, `AI_BATCH_SIZE`, `LIMIT_*` (лимити на заявките, виж `cms/settings.py`) | Cloudflare Workers AI. Копчетата, моделите, дневният лимит и ключовете на другите доставчици са в админа (ключовете се шифроват с `DJANGO_SECRET_KEY`; при смяната му се въвеждат отново). Виж [AI.md](AI.md). |
 | Видеа (по избор) | `FFMPEG_PATH` | Друг ffmpeg вместо този от пакета `imageio-ffmpeg`. Ограниченията са в админа. Виж [VIDEOS.md](VIDEOS.md). |
 | Web Push | `WEB_PUSH_ENABLED`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `WEB_PUSH_*` | Push capability, allowlist, rate limit, timeout и event reminders. |
 | Upload-и | `FILE_UPLOAD_MAX_MEMORY_SIZE`, `DATA_UPLOAD_*`, `MAX_*_UPLOAD_SIZE`, `TEAM_CHAT_MAX_IMAGE_UPLOAD_SIZE` | Глобални и domain-specific upload лимити. |
 | Browser security | `CORS_ALLOWED_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_*` | Allowed browser origins, CSRF и HTTPS/HSTS cookies. |
 | Cache | `CACHE_BACKEND`, `CACHE_LOCATION`, `CACHE_DEFAULT_TIMEOUT`, `CACHE_MAX_ENTRIES`, `CACHE_CULL_FREQUENCY` | Django cache backend и eviction behavior. |
-| Abuse control | `THROTTLE_*` | DRF rate limits за anonymous/user/login/register/contact/search/push и други рискови actions. |
+| Abuse control | `LIMIT_<SCOPE>` | DRF rate limits. Стойностите по подразбиране са в `DEFAULT_THROTTLE_RATES` (`cms/settings.py`); `LIMIT_LOGIN=40/minute` сменя една. Цялото училище е зад един IP адрес, затова лимитите без профил са високи. Старите `THROTTLE_*` вече не се четат. Колко мемета, песни и коментари приемаме от един човек е в админа („Лимити за посетителите“). |
 | Retention | `BLOG_SESSION_LAST_SEEN_UPDATE_SECONDS`, `BLOG_SESSION_RETENTION_DAYS`, `PERSONAL_DATA_RETENTION_DAYS` | Session activity writes и cleanup срокове. |
 | Optional network data | `MAXMIND_ASN_DATABASE` | Локален MaxMind ASN database за network/operator functions, когато е конфигуриран. |
 | Valentine module | `VALENTINE_TRUSTED_PROXY_IPS`, `VALENTINE_LOGIN_*`, `VALENTINE_PIN_*` | Отделни proxy и brute-force ограничения за Valentine module. |

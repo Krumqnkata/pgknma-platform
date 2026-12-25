@@ -207,6 +207,8 @@ class AvatarApiTests(APITestCase):
         profile.avatar_user_selected = True
         profile.save()
 
+        self.user.set_unusable_password()  # as with Google; a password is asked for (test_accounts_safety.py)
+        self.user.save()
         response = self.client.put('/api/auth/profile/deactivate/')
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)

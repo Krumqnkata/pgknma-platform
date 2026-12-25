@@ -871,7 +871,7 @@ class AuthenticationHardeningTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn('database password', str(response.data))
 
-    @patch('blog.serializer.requests.post')
+    @patch('blog.turnstile.requests.post')
     def test_custom_login_uses_configured_turnstile(self, post):
         user = make_user()
         verify_response = Mock()
@@ -974,7 +974,7 @@ class AuthenticationHardeningTests(TestCase):
     TURNSTILE_VERIFY_URL='https://turnstile.test/verify',
 )
 class RegistrationAndUploadValidationTests(TestCase):
-    @patch('blog.serializer.requests.post')
+    @patch('blog.turnstile.requests.post')
     def test_registration_normalizes_data_and_rejects_case_duplicate(self, post):
         verify_response = Mock()
         verify_response.raise_for_status.return_value = None
@@ -1052,7 +1052,7 @@ class RegistrationAndUploadValidationTests(TestCase):
         self.assertFalse(serializer.is_valid())
         self.assertIn('new_password', serializer.errors)
 
-    @patch('blog.serializer.requests.post')
+    @patch('blog.turnstile.requests.post')
     def test_registration_rechecks_username_inside_transaction(self, post):
         verify_response = Mock()
         verify_response.raise_for_status.return_value = None
@@ -1084,16 +1084,16 @@ class RegistrationAndUploadValidationTests(TestCase):
         self.assertIn('title', serializer.errors)
         self.assertIn('image', serializer.errors)
 
-    @override_settings(MAX_MEME_UPLOAD_SIZE=10)
     def test_meme_size_validator_runs(self):
-        # A valid tiny PNG is still over the deliberately tiny test limit.
+        # A valid tiny PNG with a long tail: over the limit from the settings.
+        SiteSettings.objects.update_or_create(pk=1, defaults={'meme_max_mb': 1})
         png = base64.b64decode(
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC'
             'AAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
         )
         image = SimpleUploadedFile(
             'tiny.png',
-            png,
+            png + b'0' * 1024 * 1024,
             content_type='image/png',
         )
         serializer = MemeOfWeekSerializer(
@@ -1143,7 +1143,7 @@ class RegistrationAndUploadValidationTests(TestCase):
         contact = ContactSubmissionSerializer(data={
             'name': 'Student',
             'email': 'student@example.com',
-            'reason': 'general',
+            'reason': 'Общо запитване',
             'message': 'x' * 5001,
         })
         song = BellSongSuggestionSerializer(data={

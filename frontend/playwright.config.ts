@@ -10,6 +10,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://127.0.0.1:5173',
+    // PW_CHANNEL=chrome uses the Chrome of this computer in place of the downloaded browser.
+    channel: process.env.PW_CHANNEL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     serviceWorkers: 'block',

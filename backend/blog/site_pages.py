@@ -15,7 +15,7 @@ from .models import MediaItem, OldPageAddress, PostVideo, SiteContent, SitePage
 from .site_content import ART, DEFAULTS, choice, clean, link, long, markdown, moment, picture, read_moment, rows, text
 
 MOST_BLOCKS = 60
-SCHOOL = {'address': 'ПГКНМА „Проф. Минко Балкански“, Стара Загора', 'lat': 42.42642, 'lon': 25.64575}
+SCHOOL = DEFAULTS['contact']['map']
 
 
 def _media(kind, count, words, empty):
@@ -95,18 +95,7 @@ def _clean_media(field, value):
     return [{'id': row['id'], 'text': ' '.join(str(row.get('text') or '').split())[:200]} for row in value]
 
 
-def _clean_place(value):
-    try:
-        address = ' '.join(str(value['address']).split())[:160]
-        lat, lon = round(float(value['lat']), 6), round(float(value['lon']), 6)
-    except (KeyError, TypeError, ValueError):
-        address = ''
-    if not address or not -90 <= lat <= 90 or not -180 <= lon <= 180:
-        raise ValidationError('Напиши мястото и натисни „Намери“.')
-    return {'address': address, 'lat': lat, 'lon': lon}
-
-
-OWN_KINDS = {'media': _clean_media, 'place': lambda field, value: _clean_place(value)}
+OWN_KINDS = {'media': _clean_media}
 
 
 def clean_blocks(value, errors):

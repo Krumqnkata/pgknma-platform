@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  Play,
-  RefreshCw,
   Sparkles,
 } from "lucide-react";
 
@@ -13,109 +11,17 @@ import { SiteArt } from "@/components/art/SiteArt";
 import { PageEyebrow } from "@/components/InteriorPage";
 import { SiteText } from "@/components/pencil/SiteText";
 import { SiteLink } from "@/components/SiteLink";
+import HeroVideo from "@/components/home/HeroVideo";
 import { Button } from "@/components/ui/button";
-import { useAccessibility } from "@/hooks/use-accessibility";
 import { useAuth } from "@/hooks/use-auth";
 import { useSiteContent } from "@/hooks/use-site-content";
 import { greetingFor } from "@/lib/playful-messages";
 
-const VIDEO_RETRY_DELAYS = [1_000, 3_000, 8_000];
-
 export default function Hero() {
-  const { reduceMotion } = useAccessibility();
   const { user } = useAuth();
   const { home } = useSiteContent();
   // Picked once, so the greeting does not flip while the page is open across an hour boundary.
   const [greeting] = useState(() => greetingFor(new Date().getHours()));
-  const [videoAttempt, setVideoAttempt] = useState(0);
-  const [videoLoadFailed, setVideoLoadFailed] = useState(false);
-  const [videoPlaybackBlocked, setVideoPlaybackBlocked] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const videoRetryCountRef = useRef(0);
-  const videoRetryTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    if (reduceMotion) {
-      if (!video.paused) video.pause();
-      return;
-    }
-
-    let active = true;
-    void video.play()
-      .then(() => {
-        if (active) setVideoPlaybackBlocked(false);
-      })
-      .catch(() => {
-        if (active) setVideoPlaybackBlocked(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [reduceMotion, videoAttempt]);
-
-  useEffect(() => () => {
-    if (videoRetryTimerRef.current !== null) {
-      window.clearTimeout(videoRetryTimerRef.current);
-    }
-  }, []);
-
-  const retryVideo = () => {
-    if (videoRetryTimerRef.current !== null) return;
-    setVideoPlaybackBlocked(false);
-    const retryIndex = videoRetryCountRef.current;
-    if (retryIndex >= VIDEO_RETRY_DELAYS.length) {
-      setVideoLoadFailed(true);
-      return;
-    }
-
-    videoRetryCountRef.current += 1;
-    videoRetryTimerRef.current = window.setTimeout(() => {
-      videoRetryTimerRef.current = null;
-      setVideoLoadFailed(false);
-      setVideoAttempt((current) => current + 1);
-    }, VIDEO_RETRY_DELAYS[retryIndex]);
-  };
-
-  const confirmVideoAvailable = () => {
-    videoRetryCountRef.current = 0;
-    setVideoLoadFailed(false);
-    if (videoRetryTimerRef.current !== null) {
-      window.clearTimeout(videoRetryTimerRef.current);
-      videoRetryTimerRef.current = null;
-    }
-    if (!reduceMotion) {
-      void videoRef.current?.play()
-        .then(() => setVideoPlaybackBlocked(false))
-        .catch(() => setVideoPlaybackBlocked(true));
-    } else {
-      const video = videoRef.current;
-      if (video && !video.paused) video.pause();
-    }
-  };
-
-  const playVideoManually = () => {
-    void videoRef.current?.play()
-      .then(() => setVideoPlaybackBlocked(false))
-      .catch(() => setVideoPlaybackBlocked(true));
-  };
-
-  const retryVideoManually = () => {
-    if (videoRetryTimerRef.current !== null) {
-      window.clearTimeout(videoRetryTimerRef.current);
-      videoRetryTimerRef.current = null;
-    }
-    videoRetryCountRef.current = 0;
-    setVideoLoadFailed(false);
-    setVideoPlaybackBlocked(false);
-    setVideoAttempt((current) => current + 1);
-  };
-
-  const videoSource = videoAttempt === 0
-    ? "/front-page-loop.webm"
-    : `/front-page-loop.webm?retry=${videoAttempt}`;
 
   return (
     <section
@@ -157,7 +63,7 @@ export default function Hero() {
             <Button
               asChild
               size="lg"
-              className="home-primary-cta group h-14 rounded-2xl bg-gradient-to-r from-primary via-teal-500 to-sky-500 px-8 text-lg font-black text-white shadow-2xl shadow-primary/30 hover:brightness-110 sm:h-16 sm:px-10"
+              className="home-primary-cta group h-14 rounded-2xl bg-gradient-to-r from-teal-700 via-teal-600 to-sky-600 px-8 text-lg font-black text-white shadow-2xl shadow-primary/30 hover:brightness-110 sm:h-16 sm:px-10"
             >
               <SiteLink to={home.hero_button_link}>
                 <SiteText doc="home" at="hero_button" />
@@ -188,42 +94,7 @@ export default function Hero() {
           <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-br from-primary/30 via-sky-500/10 to-violet-500/20 blur-3xl" aria-hidden="true" />
 
           <div className="relative aspect-video overflow-hidden rounded-[1.5rem] border border-white/15 bg-slate-950 shadow-2xl shadow-slate-950/25 sm:aspect-[4/3] sm:rounded-[2rem] lg:aspect-square">
-            <video
-              key={videoAttempt}
-              ref={videoRef}
-              autoPlay={!reduceMotion}
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              className="h-full w-full object-cover"
-              aria-hidden="true"
-              tabIndex={-1}
-              onCanPlay={confirmVideoAvailable}
-              onError={retryVideo}
-              onPlaying={() => setVideoPlaybackBlocked(false)}
-            >
-              <source src={videoSource} type="video/webm" />
-            </video>
-
-            {(videoLoadFailed || (!reduceMotion && videoPlaybackBlocked)) && (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/95 px-5 text-slate-950 shadow-xl hover:bg-white"
-                onClick={videoLoadFailed ? retryVideoManually : playVideoManually}
-              >
-                {videoLoadFailed
-                  ? <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  : <Play className="h-4 w-4" aria-hidden="true" />}
-                {videoLoadFailed
-                  ? reduceMotion
-                    ? "Зареди кадъра отново"
-                    : "Опитай видеото отново"
-                  : "Пусни видеото"}
-              </Button>
-            )}
+            <HeroVideo />
 
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-slate-950/5" aria-hidden="true" />
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Clock, Instagram } from "lucide-react";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { formatSiteDate, formatSiteDateTime } from "@/lib/date-time";
 
 const BACKGROUND_CHANGE_DURATION = 8_000;
@@ -58,21 +59,24 @@ export function TVBackground() {
 }
 
 export function TVScreenHeader() {
+  const { tv } = useSiteContent();
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-20 border-b border-gray-800 bg-gray-900/30 px-3 py-3 shadow-lg backdrop-blur-sm md:h-24 md:p-4">
       <div className="mx-auto flex h-full w-full max-w-7xl items-center gap-3 md:px-4">
         <img src="/logo-dark.png" alt="Лого на ПГКНМА" className="h-12 w-auto object-contain md:h-16" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold text-blue-400 drop-shadow md:text-3xl">TV Екран на ПГКНМА Блог</h1>
-          <p className="hidden text-lg text-gray-300 md:block">Най-популярното съдържание и резултати от анкетите</p>
+          <h1 className="truncate text-lg font-bold text-blue-400 drop-shadow md:text-3xl">{tv.title}</h1>
+          <p className="hidden text-lg text-gray-300 md:block">{tv.line}</p>
         </div>
-        <a href="https://pgknma.space" target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm text-blue-300 underline hover:text-blue-200 md:text-lg">pgknma.space</a>
+        <a href="/" target="_blank" rel="noopener noreferrer" className="shrink-0 text-sm text-blue-300 underline hover:text-blue-200 md:text-lg">{window.location.host}</a>
       </div>
     </header>
   );
 }
 
 export function TVScreenFooter() {
+  const { contact } = useSiteContent();
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
   useEffect(() => {
@@ -99,9 +103,9 @@ export function TVScreenFooter() {
           </div>
         </div>
         <div className="flex items-center gap-4 md:gap-6">
-          <span className="hidden text-gray-500 md:inline">Последвайте ни:</span>
-          <a href="https://www.instagram.com/pgknma.prof.minko.balkanski" target="_blank" rel="noopener noreferrer" className="hover:text-pink-500" aria-label="Instagram"><Instagram className="h-5 w-5" /></a>
-          <a href="https://www.tiktok.com/@pgknma.proffbalkanski" target="_blank" rel="noopener noreferrer" className="hover:text-white" aria-label="TikTok"><TikTokIcon className="h-5 w-5" /></a>
+          {(contact.instagram || contact.tiktok) && <span className="hidden text-gray-400 md:inline">Последвайте ни:</span>}
+          {contact.instagram && <a href={contact.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-pink-500" aria-label="Instagram"><Instagram className="h-5 w-5" /></a>}
+          {contact.tiktok && <a href={contact.tiktok} target="_blank" rel="noopener noreferrer" className="hover:text-white" aria-label="TikTok"><TikTokIcon className="h-5 w-5" /></a>}
         </div>
       </div>
     </footer>

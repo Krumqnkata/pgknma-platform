@@ -10,6 +10,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import get_md5_hash_password
 from rest_framework_simplejwt.token_blacklist.models import (
     BlacklistedToken,
     OutstandingToken,
@@ -273,8 +274,13 @@ class SessionTokenRefreshSerializer(TokenRefreshSerializer):
                     )
 
                 now = timezone.now()
+                # After a new password the old tokens are refused everywhere, so a renewed one would be, too.
+                password_changed = settings.SIMPLE_JWT.get('CHECK_REVOKE_TOKEN') and refresh.get(
+                    settings.SIMPLE_JWT['REVOKE_TOKEN_CLAIM']
+                ) != get_md5_hash_password(login_session.user.password)
                 if (
                     login_session.revoked_at is not None
+                    or password_changed
                     or login_session.expires_at <= now
                     or login_session.refresh_jti != str(refresh['jti'])
                 ):
