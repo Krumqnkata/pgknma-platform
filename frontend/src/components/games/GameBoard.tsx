@@ -98,6 +98,6 @@ export default function GameBoard({ session, busy, onAction }: Props) {
 }
 
 /** The mathematics tasks came with a lesson about Python as their source. */
-const isUnrelated = (source: string) => source.includes('docs.python.org');
+const isUnrelated = (source: string) => /^https:\/\/docs\.python\.org\//.test(source);
 
 const А_CODE = 'А'.charCodeAt(0);

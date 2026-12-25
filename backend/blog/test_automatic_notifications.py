@@ -93,13 +93,13 @@ class AutomaticContentNotificationTests(APITestCase):
         Event.objects.filter(pk=event.pk).update(
             publication_notified_at=self.now - timedelta(hours=2),
         )
-        call_command('dispatch_scheduled_notifications', reminder_hours=24)
+        call_command('dispatch_scheduled_notifications', reminder_hours=24, any_hour=True)
         reminder_notification = Notification.objects.get(category=EVENT_REMINDER)
         self.assertEqual(
             reminder_notification.expires_at,
             event.start_datetime + timedelta(days=2),
         )
-        call_command('dispatch_scheduled_notifications', reminder_hours=24)
+        call_command('dispatch_scheduled_notifications', reminder_hours=24, any_hour=True)
         self.assertEqual(Notification.objects.filter(category=EVENT_REMINDER).count(), 1)
 
         event.end_datetime = self.now + timedelta(hours=5)
@@ -130,7 +130,7 @@ class AutomaticContentNotificationTests(APITestCase):
 
         PollQuestion.objects.filter(pk=poll.pk).update(start_date=self.now - timedelta(minutes=1))
         Mission.objects.filter(pk=mission.pk).update(start_date=self.now - timedelta(minutes=1))
-        call_command('dispatch_scheduled_notifications')
+        call_command('dispatch_scheduled_notifications', any_hour=True)
 
         self.assertEqual(Notification.objects.filter(category=CONTENT_POLL).count(), 1)
         mission_notification = Notification.objects.get(category=MISSION_AVAILABLE)
