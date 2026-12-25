@@ -701,7 +701,7 @@ UNFOLD = {
         ),
         lambda request: static("admin/css/team_chat_floating.css") + "?v=20261225c",
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
-        lambda request: static("admin/css/admin_ux.css") + "?v=20261225c",
+        lambda request: static("admin/css/admin_ux.css") + "?v=20261225d",
         lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
         lambda request: static("admin/css/admin_look.css") + "?v=20261225c",
         # The rail, the panel, the top bar and the title of the page.

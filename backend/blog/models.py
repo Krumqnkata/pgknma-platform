@@ -4197,6 +4197,23 @@ class SiteContent(models.Model):
         return DOCUMENTS[self.name]['title'] if self.name in DOCUMENTS else self.name
 
 
+class GuideVideo(models.Model):
+    """The film of one topic in the admin guide (blog/guide_videos.py). It is kept in the library."""
+
+    topic = models.CharField(max_length=30, unique=True, verbose_name='Тема')
+    video = models.ForeignKey(PostVideo, on_delete=models.CASCADE, related_name='guide_topics', verbose_name='Видео')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Сменено на')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Сменено от')
+
+    class Meta:
+        verbose_name = 'Видео в ръководството'
+        verbose_name_plural = 'Видеа в ръководството'
+        default_permissions = ('change',)
+
+    def __str__(self):
+        return self.topic
+
+
 class SitePages(models.QuerySet):
     def made(self):
         """Without what was added to the pages of the site itself."""

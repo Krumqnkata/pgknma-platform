@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from . import site_forms
-from .models import MediaItem, OldPageAddress, PostVideo, SiteContent, SitePage
+from .models import GuideVideo, MediaItem, OldPageAddress, PostVideo, SiteContent, SitePage
 from .site_content import ART, DEFAULTS, choice, clean, link, long, markdown, moment, picture, read_moment, rows, text
 
 MOST_BLOCKS = 60
@@ -326,6 +326,9 @@ class UsedMedia:
                 ids['video' if block['type'] == 'video' else 'file'].update(row['id'] for row in block.get('items', ()))
             self.places.append((f'на страницата „{page.title}“', ids['file'], ids['video'], f'{page.picture} {page.blocks}'))
         self.places += [(f'в „{row}“', set(), set(), str(row.changes)) for row in SiteContent.objects.all()]
+        guide = set(GuideVideo.objects.values_list('video_id', flat=True))
+        if guide:
+            self.places.append(('в „Ръководство“', set(), guide, ''))
         # A picture put between two paragraphs with the text editor.
         for model, name, field in WRITTEN_WITH_EDITOR:
             rows_ = apps.get_model(model)

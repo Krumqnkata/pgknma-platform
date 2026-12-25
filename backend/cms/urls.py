@@ -52,6 +52,7 @@ from blog.admin_chat import (
 from django.contrib.sitemaps.views import sitemap
 from blog.admin_calendar import content_calendar, content_calendar_move
 from blog.admin_help import admin_help_page
+from blog.guide_videos import choose_video
 from blog.text_editor import assist as text_editor_assist, links as text_editor_links
 from blog.sitemaps import AlbumSitemap, PostSitemap, SitePageSitemap, StaticSitemap
 
@@ -69,6 +70,7 @@ urlpatterns = [
         admin.site.admin_view(admin_help_page),
         name='admin-help',
     ),
+    path('admin/help/video/<slug:topic>/', admin.site.admin_view(choose_video), name='admin-help-video'),
     path('admin/shortcuts/', admin.site.admin_view(shortcut_save), name='admin-shortcut-save'),
     path('admin/shortcuts/order/', admin.site.admin_view(shortcut_order), name='admin-shortcut-order'),
     path('admin/shortcuts/<int:pk>/remove/', admin.site.admin_view(shortcut_remove), name='admin-shortcut-remove'),

@@ -1,0 +1,14 @@
+{# The film of a topic in „Ръководство“ (blog/guide_videos.py); chosen with guide_videos.js. #}
+<div class="gv{% if not video %} is-empty{% endif %}" data-guide-video="{{ topic }}">
+    {% if video %}
+        <video controls preload="none" playsinline width="1920" height="1080" poster="{{ video.poster.url }}" aria-label="Видео: {{ title }}"><source src="{{ video.video.url }}" type="video/mp4"></video>
+        <p class="gv-name"><span class="material-symbols-outlined" aria-hidden="true">play_circle</span><strong>{{ title }}</strong><span>{{ length }} мин., без звук</span></p>
+    {% endif %}
+    {% if may_change %}
+        <div class="gv-buttons">
+            <button type="button" data-guide-choose><span class="material-symbols-outlined" aria-hidden="true">{% if video %}swap_horiz{% else %}video_call{% endif %}</span>{% if video %}Смени видеото{% else %}Добави видео: {{ title }}{% endif %}</button>
+            {% if video %}<button type="button" data-guide-remove><span class="material-symbols-outlined" aria-hidden="true">close</span>Махни го</button>{% endif %}
+            <span role="status"></span>
+        </div>
+    {% endif %}
+</div>

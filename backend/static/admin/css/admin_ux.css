@@ -756,6 +756,86 @@ html.dark .ux-quick-no {
     font-size: 0.85rem;
 }
 
+/* The films in the guide. */
+.gv {
+    max-width: 46rem;
+    margin: 0.25rem 0 1.5rem;
+}
+
+.gv.is-empty {
+    margin-bottom: 0.75rem;
+}
+
+h3 + .gv,
+* + .gv {
+    margin-top: 1.5rem;
+}
+
+.gv:first-child {
+    margin-top: 0;
+}
+
+.gv video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--ux-border);
+    border-radius: 14px;
+    background: #0d3b38;
+}
+
+.gv-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.5rem;
+    margin: 0.6rem 0 0;
+    color: var(--ux-muted);
+}
+
+.gv-name strong {
+    color: var(--ux-text);
+}
+
+.gv-name .material-symbols-outlined {
+    color: var(--ux-accent);
+}
+
+.gv-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.gv-buttons button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    color: var(--ux-muted);
+    font-weight: 600;
+}
+
+.gv-buttons button:hover,
+.gv-buttons button:focus-visible {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.gv-buttons button:disabled {
+    opacity: 0.55;
+}
+
+.gv-buttons .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
 mark.ux-hit {
     padding: 0 0.1em;
     border-radius: 3px;

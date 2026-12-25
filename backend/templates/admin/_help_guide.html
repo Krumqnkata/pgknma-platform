@@ -1,9 +1,9 @@
-<section class="mt-10" aria-labelledby="admin-guide-title">
+{% load guide_videos %}<section class="mt-10" aria-labelledby="admin-guide-title">
     <div class="overflow-hidden rounded-lg border border-border-subtle bg-card-background shadow-sm">
         <div class="flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-3xl">
                 <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-font-subtle">
-                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v2.6</span>
+                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v2.7</span>
                     <span>Актуализиран на 25.12.2026 г.</span>
                     <span aria-hidden="true">•</span>
                     <span>Търсете с полето най-горе; бутонът „?“ на всеки екран отваря неговия раздел</span>
@@ -15,6 +15,9 @@
                     Подробни инструкции за ежедневната работа с блога, учебната програма,
                     потребителите, модерацията, геймификацията, платформата „Валентинки“ и техническата
                     поддръжка на production средата.
+                </p>
+                <p class="mt-3 text-base leading-7 text-font-default">
+                    В повечето теми има кратко видео с надписи, което показва стъпките в самия админ панел.
                 </p>
                 <p class="mt-3 text-sm leading-6 text-font-subtle">
                     Всички служебни профили виждат ръководството. Това не предоставя нови
@@ -57,6 +60,7 @@
                 1. Започни оттук — основни правила и безопасна работа
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'tour' %}
                 <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
                     <div>
                         <h3 class="font-semibold text-font-important">Как се работи със списъците</h3>
@@ -138,6 +142,7 @@
                 2. Статистика — какво се чете, откъде идват хората и работи ли всичко
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'stats' %}
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'admin:blog_pageview_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Статистика</a>
                     <a href="{% url 'admin:blog_pageview_live' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">На живо</a>
@@ -195,6 +200,7 @@
                     <a href="{% url 'admin:blog_category_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Категории</a>
                 </div>
 
+                {% guide_video 'post' %}
                 <h3 class="mt-5 font-semibold text-font-important">Създаване на публикация</h3>
                 <ol class="mt-2 list-decimal space-y-2 pl-5">
                     <li>Създай категория, ако подходяща още не съществува.</li>
@@ -257,6 +263,7 @@
                     „Запис“: на друг компютър текстът го няма, докато не го запишеш поне като чернова.
                 </p>
 
+                {% guide_video 'photos' %}
                 <h3 class="mt-5 font-semibold text-font-important">Галерия със снимки</h3>
                 <ul class="mt-2 list-disc space-y-2 pl-5">
                     <li>В „Снимки и файлове“ натисни „Добави снимки“ или пусни няколко наведнъж върху полето: до 20 нови, общо до 95 MB. За повече запиши и добави останалите.</li>
@@ -272,6 +279,7 @@
                     <li>Отбележи няколко с кръгчето в ъгъла и натисни „Нова публикация с тях“. Или във формата на публикацията натисни <strong>„Вземи от библиотеката“</strong>.</li>
                     <li>Публикацията получава свое копие на снимката или файла, затова изтриването от едното място не разваля другото. Едно видео може да е само в една публикация.</li>
                     <li>Изтриване и преименуване: на своите файлове, а редакторите на всички. Това, което вече е в публикация, се маха от нея.</li>
+                    <li>И видеата в това ръководство са оттук. Който управлява сайта, качва ново и го избира с <strong>„Смени видеото“</strong> под старото. Докато видеото е в ръководството, не може да се изтрие от библиотеката.</li>
                 </ul>
 
                 <h3 class="mt-5 font-semibold text-font-important">Описания на снимките наведнъж</h3>
@@ -309,6 +317,7 @@
                     сайтът пита веднъж, но не забранява.
                 </p>
 
+                {% guide_video 'preview' %}
                 <h3 class="mt-5 font-semibold text-font-important">Преглед, докато пишеш</h3>
                 <p class="mt-2">
                     До формата е <strong>самият сайт</strong> с това, което пишеш в момента: на телефон, на компютър и като картичка в новините.
@@ -398,6 +407,7 @@
                     промяната, докато пишеш. Другите я виждат чак след „Запази“. Разделът е за роля <strong>„Управление на сайта“</strong>.
                 </p>
 
+                {% guide_video 'page' %}
                 <h3 class="mt-5 font-semibold text-font-important">Нова страница, например „Прием 2027“</h3>
                 <ol class="mt-2 list-decimal space-y-2 pl-5">
                     <li>„Сайт“ → „Страници“ → „Нова страница“ (или „+ Ново“ → „Страница“).</li>
@@ -437,6 +447,7 @@
                     <li>„Направи копие“ прави чернова със същите блокове. От „Прием 2027“ става „Прием 2028“. Датите за показване не се копират.</li>
                 </ul>
 
+                {% guide_video 'forms' %}
                 <h3 class="mt-5 font-semibold text-font-important">Форма за записване и отговорите</h3>
                 <ol class="mt-2 list-decimal space-y-2 pl-5">
                     <li>Добави блока „Форма за записване“ и напиши въпросите. За всеки избираш как се отговаря: кратко, дълго, имейл, телефон, избор или отметка.</li>
@@ -450,6 +461,7 @@
                     Изтриеш ли страницата, изтриват се и отговорите от нейната форма.
                 </div>
 
+                {% guide_video 'texts' %}
                 <h3 class="mt-5 font-semibold text-font-important">Съобщение най-горе</h3>
                 <ul class="mt-2 list-disc space-y-2 pl-5">
                     <li>Лента на всяка страница, например „Утре няма учебни занятия“. Напиши текста, избери вида и включи „Показва се на сайта“.</li>
@@ -517,6 +529,8 @@
                 5. Събития, известия и дневник на промените
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'events' %}
+                {% guide_video 'notify' %}
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'admin:blog_event_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Събития</a>
                     <a href="{% url 'admin:blog_notification_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Известия</a>
@@ -606,6 +620,7 @@
                 7. Коментари, контактни форми, песни и мемета
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'review' %}
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'admin:blog_comments_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Коментари</a>
                     <a href="{% url 'admin:blog_contactsubmission_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Контактни форми</a>
@@ -681,6 +696,7 @@
                 9. Потребители, групи, права и блог сесии
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'users' %}
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'admin:auth_user_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Потребители</a>
                     <a href="{% url 'admin:auth_group_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Групи</a>
@@ -737,6 +753,7 @@
                 10. Екипен чат, дискусии и споделяне
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'chat' %}
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'team-chat-index' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Отвори екипния чат</a>
                     <a href="{% url 'team-chat-discussions' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Отвори дискусиите</a>
@@ -866,6 +883,7 @@
                 13. Valentine профили, CSV импорт, PDF кодове и PIN
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                {% guide_video 'valentines' %}
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'admin:valentine_profile_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Профили (валентинки)</a>
                     <a href="{% url 'admin:valentine_profile_import_csv' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Импорт от CSV</a>
