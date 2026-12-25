@@ -2809,6 +2809,10 @@ class PostVideo(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='uploaded_post_videos', verbose_name='Качено от',
     )
+    in_library = models.BooleanField(
+        default=False, db_default=False, verbose_name='Качено в библиотеката',
+        help_text='Чака в „Медийна библиотека“, докато някой го сложи в публикация. Не се изтрива само.',
+    )
     attempts = models.PositiveSmallIntegerField(default=0, editable=False, verbose_name='Опити за обработка')
     heartbeat_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последен знак от обработката')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Качено на')
@@ -2820,6 +2824,42 @@ class PostVideo(models.Model):
 
     def __str__(self):
         return self.title or self.original_name or f'Видео {self.pk}'
+
+
+def media_item_upload_path(instance, filename):
+    # The random part keeps files that are not on the site yet from being guessed.
+    return f'library/{uuid.uuid4().hex}/{filename}'
+
+
+class MediaItem(models.Model):
+    """A picture or a file in „Медийна библиотека“ that waits to be used in a post.
+
+    A post gets its own copy, so removing one of the two never breaks the other.
+    """
+
+    class Kind(models.TextChoices):
+        IMAGE = 'image', 'Снимка'
+        FILE = 'file', 'Файл'
+
+    kind = models.CharField(max_length=5, choices=Kind.choices, verbose_name='Вид')
+    file = models.FileField(upload_to=media_item_upload_path, max_length=255, verbose_name='Файл')
+    thumbnail = models.FileField(upload_to=media_item_upload_path, max_length=255, blank=True, verbose_name='Миниатюра')
+    title = models.CharField(max_length=150, blank=True, verbose_name='Име', help_text='По него се намира в търсенето.')
+    original_name = models.CharField(max_length=200, verbose_name='Име на файла')
+    size = models.PositiveBigIntegerField(default=0, verbose_name='Размер')
+    file_hash = models.CharField(max_length=64, db_index=True, verbose_name='SHA-256 отпечатък')
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='library_items', verbose_name='Качен от',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Качен на')
+
+    class Meta:
+        verbose_name = 'Файл в библиотеката'
+        verbose_name_plural = 'Медийна библиотека'
+        ordering = ('-created_at', '-pk')
+
+    def __str__(self):
+        return self.title or self.original_name
 
 
 class Event(models.Model):

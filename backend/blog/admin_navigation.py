@@ -111,6 +111,7 @@ ADMIN_NAVIGATION = (
         "area": "write",
         "title": "Медия",
         "items": (
+            _item("Медийна библиотека", "/admin/blog/mediaitem/", "perm_media", *_permissions("blog", "mediaitem")),
             _item("Снимки към публикации", "/admin/blog/postimage/", "image", *_permissions("blog", "postimage")),
             _item("Видеа към публикации", "/admin/blog/postvideo/", "movie", *_permissions("blog", "postvideo")),
             _item("Файлове към публикации", "/admin/blog/postdocument/", "book", *_permissions("blog", "postdocument")),

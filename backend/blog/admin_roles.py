@@ -26,7 +26,7 @@ AUTHOR_PERMISSIONS = (
     | _model_permissions("blog", ("category",), ("view",))
     | _model_permissions(
         "blog",
-        ("postimage", "postdocument", "postvideo"),
+        ("postimage", "postdocument", "postvideo", "mediaitem"),
         ("view", "add", "change", "delete"),
     )
     | {"blog.view_only_posts"}
@@ -41,6 +41,7 @@ EDITOR_PERMISSIONS = (
             "postimage",
             "postdocument",
             "postvideo",
+            "mediaitem",
             "event",
             "scheduleentry",
             "notification",

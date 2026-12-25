@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django import forms
 from django.forms.models import BaseInlineFormSet
-from django.http import Http404, HttpResponseNotAllowed
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.urls import path, reverse
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
@@ -27,6 +27,7 @@ from .forms import (
     SongSuggestionSelectionForm,
     ScheduleCsvImportForm,
     UserDigitalRewardAdminForm,
+    QuickPostForm,
     post_version,
 )
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
@@ -54,6 +55,7 @@ from .gamification.services import award_badge, change_points, evaluate_badge_fo
 from .games import admin as games_admin  # noqa: F401
 from . import admin_header_logos  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
+from .admin_library import visible_posts
 from .admin_videos import PostVideoUploadMixin, save_field as save_video_field
 from .admin_permissions import PermissionTableWidget, RoleCardsWidget
 from .admin_roles import ADMIN_ROLE_BY_NAME, role_difference
@@ -1226,6 +1228,38 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
 
     actions_detail = ('make_copy', 'open_statistics')
 
+    # ---------- „Бърза промяна“: title, date and categories right in the list ----------
+
+    def get_list_display(self, request):
+        @admin.display(description='Бърза промяна')
+        def quick(obj):
+            if not self.has_change_permission(request, obj):
+                return ''
+            return format_html(
+                '<button type="button" class="pl-quick" data-quick="{}" aria-label="Бърза промяна: {}">'
+                '<span class="material-symbols-outlined" aria-hidden="true">bolt</span>Бързо</button>',
+                reverse('admin:blog_posts_quick', args=(obj.pk,)), obj.title,
+            )
+
+        columns = list(super().get_list_display(request))
+        columns.insert(columns.index('title') + 1, quick)
+        return columns
+
+    def quick_view(self, request, pk):
+        post = get_object_or_404(self.get_queryset(request), pk=pk)
+        if not self.has_change_permission(request, post):
+            raise PermissionDenied
+        form = QuickPostForm(request.POST or None, instance=post)
+        if request.method == 'POST' and form.is_valid():
+            if form.has_changed():
+                form.save()
+                self.log_change(request, post, self.construct_change_message(request, form, []))
+                self.message_user(request, f'„{post.title}“ е променена.', messages.SUCCESS)
+            return HttpResponse(status=204)
+        return TemplateResponse(request, 'admin/blog/posts/quick.html', {
+            'form': form, 'post': post, 'version': post_version(pk),
+        }, status=400 if form.errors else 200)
+
     @unfold_action(description='Анализ', icon='monitoring', permissions=['open_statistics'])
     def open_statistics(self, request, object_id):
         return redirect('admin:blog_pageview_post', object_id)
@@ -1253,6 +1287,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
         view = self.admin_site.admin_view
         return [
             path('bin/', view(self.bin_view), name='blog_posts_bin'),
+            path('<int:pk>/quick/', view(self.quick_view), name='blog_posts_quick'),
             path('bin/<int:pk>/restore/', view(require_POST(self.bin_restore)), name='blog_posts_bin_restore'),
             path('bin/<int:pk>/delete/', view(require_POST(self.bin_delete)), name='blog_posts_bin_delete'),
         ] + super().get_urls()
@@ -1551,16 +1586,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
                 filter=models.Q(page_views__created_at__gte=timezone.now() - timedelta(days=30)),
             ),
         )
-        user = request.user
-        if user.is_superuser:
-            return qs
-        if user.has_perm('blog.can_view_all_pnp_posts'):
-            return qs
-        if user.has_perm('blog.can_view_all_posts'):
-            return qs.filter(published=True)
-        if user.has_perm('blog.view_only_posts'):
-            return qs.filter(author=user)
-        return qs.filter(author=user, published=True)
+        return visible_posts(request.user, qs)
 
     def has_change_permission(self, request, obj=None):
         if not super().has_change_permission(request, obj):

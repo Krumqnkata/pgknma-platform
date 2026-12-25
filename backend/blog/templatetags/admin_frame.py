@@ -4,6 +4,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.text import Truncator
 
 from blog.admin_navigation import build_areas, new_links
+from blog.admin_titles import add_label
 from blog.admin_shortcuts import clean_link, page_title, recent_records
 from blog.models import AdminShortcut
 
@@ -16,6 +17,8 @@ OWN_HEADING = ('/admin/', '/admin/content-calendar/', '/admin/team-chat/')
 def _heading(context, cl):
     if cl is not None:
         return str(cl.opts.verbose_name_plural)
+    if context.get('add') and context.get('opts'):
+        return add_label(context['opts'])
     original = context.get('original')
     if original is not None and not isinstance(original, str):
         return Truncator(str(original)).chars(110)

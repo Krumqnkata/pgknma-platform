@@ -95,6 +95,7 @@ from .session_auth import (
     revoke_login_session,
 )
 from .site_roles import get_site_role
+from .team_bar import team_bar
 from .notification_categories import (
     CONTENT_CHANGELOG,
     CONTENT_EVENT,
@@ -2691,6 +2692,18 @@ class PageProgressView(APIView):
             data['token'], seconds=data['seconds'], read_percent=data.get('read_percent'), stage=data['stage'], load_ms=data.get('load_ms'),
         )
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(exclude=True)
+class TeamBarView(APIView):
+    """Links to the admin for the page a staff member has open on the site."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if not (request.user.is_active and request.user.is_staff):
+            raise PermissionDenied('Лентата е само за екипа на сайта.')
+        return Response(team_bar(request._request, request.query_params.get('path', '/')[:255]))
 
 
 class SiteActionView(APIView):

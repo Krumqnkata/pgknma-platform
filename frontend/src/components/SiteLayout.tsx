@@ -10,11 +10,14 @@ import Header from "@/components/Header";
 import BottomNavigation from "@/components/BottomNavigation";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
 import PushOptInPrompt from "@/components/PushOptInPrompt";
+import TeamBar from "@/components/TeamBar";
+import { useAuth } from "@/hooks/use-auth";
 import { useSettings } from "@/hooks/use-settings";
 
 const SiteLayout = () => {
   const location = useLocation();
   const { settings } = useSettings();
+  const { user } = useAuth();
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-[var(--site-bottom-clearance)]">
@@ -33,6 +36,7 @@ const SiteLayout = () => {
       <Footer />
       <BackToTop />
       {settings?.ai_assistant_enabled ? <AIAssistant /> : null}
+      {user?.can_access_admin ? <TeamBar /> : null}
       <CookieConsent />
       <PushOptInPrompt />
     </div>

@@ -13,7 +13,7 @@ from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.template.defaultfilters import filesizeformat
 from django.urls import path, reverse
@@ -112,6 +112,11 @@ def setup_field(form, user):
     })
 
 
+def _usable_by(user):
+    """Videos that are not in a post yet: the user's own and those in the library."""
+    return PostVideo.objects.filter(Q(uploaded_by=user) | Q(in_library=True), post__isnull=True)
+
+
 def validate_field(value, *, post, user):
     """The user may add only their own unsaved uploads and remove only with permission."""
     limits = site_settings()
@@ -119,9 +124,7 @@ def validate_field(value, *, post, user):
     ids = [item['id'] for item in value['items']]
     new = [pk for pk in ids if pk not in saved]
     if new:
-        usable = PostVideo.objects.filter(pk__in=new, post__isnull=True, uploaded_by=user).exclude(
-            status=PostVideo.Status.UPLOADING,
-        ).count()
+        usable = _usable_by(user).filter(pk__in=new).exclude(status=PostVideo.Status.UPLOADING).count()
         if usable != len(set(new)):
             raise ValidationError('Някое от видеата вече не е на сървъра. Премахнете го от списъка и го качете пак.')
         if len(saved - set(value['removed'])) + len(new) > limits.video_max_per_post:
@@ -145,7 +148,7 @@ def save_field(value, *, post, user):
         attached = PostVideo.objects.filter(pk=item['id'], post=post).exclude(title=item['title'])
         if attached.update(title=item['title']):
             continue
-        fresh = PostVideo.objects.filter(pk=item['id'], post__isnull=True, uploaded_by=user)
+        fresh = _usable_by(user).filter(pk=item['id'])
         position += fresh.update(post=post, title=item['title'], position=position)
     for video in post.videos.filter(pk__in=value['removed']):
         video.delete()
@@ -186,13 +189,15 @@ class PostVideoUploadMixin:
             return _refuse(f'Файлът е {filesizeformat(size)}, а ограничението е {limits.video_max_mb} MB.')
         if videos.free_bytes() < videos.MIN_FREE_BYTES + 2 * size:
             return _refuse('На сървъра няма достатъчно свободно място за видеото.', 507)
-        unsaved = PostVideo.objects.filter(uploaded_by=request.user, post__isnull=True)
+        unsaved = PostVideo.objects.filter(uploaded_by=request.user, post__isnull=True, in_library=False)
         if unsaved.count() >= MAX_UNSAVED_PER_USER:
             return _refuse(
                 f'Имате {MAX_UNSAVED_PER_USER} качени видеа, които не са записани в публикация. '
                 'Изтрийте ги от „Видеа към публикации“ или изчакайте — изтриват се сами след 24 часа.'
             )
-        video = PostVideo.objects.create(uploaded_by=request.user, original_name=name, original_size=size)
+        video = PostVideo.objects.create(
+            uploaded_by=request.user, original_name=name, original_size=size, in_library=request.POST.get('library') == '1',
+        )
         video.source.save('original', ContentFile(b''))
         base = {'pk': video.pk}
         return JsonResponse({
@@ -247,13 +252,14 @@ class PostVideoUploadMixin:
     def video_cancel(self, request, pk):
         """Drop an upload that is not in a post."""
         video = self._own_upload(request, pk)
-        if video is not None:
+        # Taking a video of the library out of the form leaves it in the library.
+        if video is not None and (not video.in_library or video.status == PostVideo.Status.UPLOADING):
             video.delete()
         return JsonResponse({'ok': True})
 
     def _can_see(self, request, video):
         if video.post_id is None:
-            return video.uploaded_by_id == request.user.pk or request.user.is_superuser
+            return video.in_library or video.uploaded_by_id == request.user.pk or request.user.is_superuser
         return self.has_view_or_change_permission(request) and self.get_queryset(request).filter(pk=video.post_id).exists()
 
     def video_status(self, request):

@@ -435,3 +435,185 @@ body:not(.pl-cards) .field-cover img {
         transform: none;
     }
 }
+
+/* ---------- „Бърза промяна“ ---------- */
+
+.pl-quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-height: 2.1rem;
+    padding: 0 0.75rem 0 0.5rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pl-quick .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 1.1rem;
+}
+
+.pl-quick:hover {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.pl-cards #result_list tbody .field-quick {
+    z-index: 1;
+    grid-row: 1;
+    align-self: end;
+    justify-self: end;
+    width: auto;
+    margin-bottom: 1.2rem;
+    padding: 0 0.6rem;
+}
+
+.pl-cards .pl-quick {
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.pl-cards #result_list thead .column-quick,
+.pl-cards #result_list tbody .field-quick:empty {
+    display: none;
+}
+
+.pl-quick-dialog {
+    width: min(34rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    padding: 1.3rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.pl-quick-dialog::backdrop {
+    background: rgb(3 18 22 / 0.65);
+}
+
+.pl-quick-dialog form {
+    display: grid;
+    gap: 1.1rem;
+}
+
+.pl-quick-dialog :is(header, footer) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.pl-quick-dialog h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.pl-quick-close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.pl-quick-close:hover {
+    background: var(--ux-hover);
+}
+
+.pl-quick-dialog :is(form > div > label, legend) {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+}
+
+.pl-quick-dialog :is(textarea, input[type="datetime-local"]) {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-page);
+    color: var(--ux-text);
+    font: inherit;
+}
+
+.pl-quick-dialog small {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--ux-muted);
+}
+
+.pl-quick-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.pl-quick-categories label {
+    cursor: pointer;
+}
+
+.pl-quick-categories input {
+    position: absolute;
+    opacity: 0;
+}
+
+.pl-quick-categories span {
+    display: block;
+    padding: 0.55rem 0.95rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+}
+
+.pl-quick-categories :checked + span {
+    border-color: transparent;
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.pl-quick-categories :focus-visible + span {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.pl-quick-dialog .errorlist,
+.pl-quick-problem:not(:empty) {
+    margin-top: 0.4rem;
+    color: #b91c1c;
+}
+
+.dark .pl-quick-dialog :is(.errorlist, .pl-quick-problem) {
+    color: #fca5a5;
+}
+
+.pl-quick-dialog footer a {
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.pl-quick-save {
+    min-height: 2.75rem;
+    padding: 0 1.5rem;
+    border-radius: 0.9rem;
+    background: var(--color-primary-600);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pl-quick-save:hover {
+    background: var(--color-primary-700);
+}
+
+.pl-quick-save[disabled] {
+    opacity: 0.5;
+}
