@@ -50,7 +50,7 @@ const cookieDetails = [
     icon: Info,
     iconClassName: "bg-muted text-foreground",
     points: [
-      "Google и Cloudflare могат да ползват свои бисквитки, когато отвориш вход или форма. YouTube и Spotify могат да го правят при вградените клипове.",
+      "Google и Cloudflare могат да ползват свои бисквитки, когато отвориш вход или форма. YouTube, Spotify, Instagram, Facebook и TikTok могат да го правят при вградените видеа.",
     ],
   },
 ];

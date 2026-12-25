@@ -3,7 +3,7 @@
         <div class="flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-3xl">
                 <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-font-subtle">
-                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v2.2</span>
+                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v2.4</span>
                     <span>Актуализиран на 25.12.2026 г.</span>
                     <span aria-hidden="true">•</span>
                     <span>Търсете с полето най-горе; бутонът „?“ на всеки екран отваря неговия раздел</span>
@@ -81,8 +81,8 @@
 
 <h3 class="mt-5 font-semibold text-font-important">Менюто</h3>
                 <ul class="mt-2 list-disc space-y-2 pl-5">
-                    <li>Най-вляво са <strong>разделите</strong> с икона и име: Начало, Съдържание, Преглед, Участие, Чат, Статистика, Хора, Настройки. Натисни раздел и до него се показват страниците му. Виждаш само това, до което имаш достъп.</li>
-                    <li><strong>„+ Ново“</strong> горе в менюто създава публикация, събитие, анкета и др. от всяка страница.</li>
+                    <li>Най-вляво са <strong>разделите</strong> с икона и име: Начало, Съдържание, Сайт, Преглед, Участие, Чат, Статистика, Хора, Настройки. Натисни раздел и до него се показват страниците му. Виждаш само това, до което имаш достъп.</li>
+                    <li><strong>„+ Ново“</strong> горе в менюто създава публикация, събитие, страница, анкета и др. от всяка страница.</li>
                     <li><strong>Звездичката</strong> горе вдясно пази страницата в „Любими“. Ако преди това си филтрирал списък, пази го заедно с филтъра, например „Чернови без снимка“. Любимите са само твои и се подреждат с влачене.</li>
                     <li><strong>„Последно променяни“</strong> са последните неща, които ти си записал. От там продължаваш оттам, докъдето си стигнал.</li>
                     <li>Числото в жълто показва колко чака преглед. Обновява се до минута.</li>
@@ -101,11 +101,24 @@
                     <li>Статусът е с цвят: зелено — активно/публикувано, жълто — чака действие, синьо — предстои, сиво — минало или чернова.</li>
                 </ul>
 
-                <h3 class="mt-5 font-semibold text-font-important">Лентата за екипа в самия сайт</h3>
+                <h3 class="mt-5 font-semibold text-font-important">Един вход за сайта и за админ панела</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Влизаш веднъж. Който от екипа влезе в <strong>сайта</strong>, е влязъл и тук, а който влезе тук, е влязъл и в сайта.</li>
+                    <li><strong>„Изход“</strong> на едното място затваря и двете. На чужд компютър винаги излизай.</li>
+                    <li>Ако прекратиш устройство от „Моят профил“ → „Активни сесии“ в сайта, то излиза и от админ панела.</li>
+                    <li>За хората без роля в екипа нищо не е различно: те влизат само в сайта.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Лентата за екипа и моливът в самия сайт</h3>
                 <p class="mt-2">
-                    Когато си влязъл в <strong>сайта</strong> с профил от екипа, долу в средата има тъмна лента. „Редактирай“ отваря публикацията,
-                    която четеш, „Анализ“ показва числата ѝ, а „Ново“ създава. На другите страници бутонът е „Управлявай“, например събитията от
+                    Докато си влязъл, долу в средата на сайта има тъмна лента. „Редактирай“ отваря публикацията или страницата, която
+                    гледаш, „Анализ“ показва числата ѝ, а „Ново“ създава. На другите страници бутонът е „Управлявай“, например събитията от
                     календара. Стрелката я скрива в малко кръгче. Посетителите и учениците не я виждат.
+                </p>
+                <p class="mt-2">
+                    <strong>„Молив“</strong> огражда с пунктир текстовете, които имаш право да променяш. Натисни някой, поправи го и „Запази“: новият
+                    текст веднага е на сайта. „Готово“ прибира молива. Авторите поправят така своите публикации, а менютата, страниците и
+                    общите текстове са за „Управление на сайта“.
                 </p>
 
                 <div class="mt-5 rounded-lg border-l-4 border-yellow-500 bg-yellow-500/10 p-4">
@@ -188,7 +201,7 @@
                     <li>Създай категория, ако подходяща още не съществува.</li>
                     <li>Въведи заглавие до 100 символа и кратък текст „кукичка“ до 100 символа.</li>
                     <li>Избери до 2 категории („Общи“ се добавя сама) и сложи корица.</li>
-                    <li>Напиши съдържанието с Markdown. Използвай ясни заглавия, кратки абзаци и описателни връзки.</li>
+                    <li>Напиши текста (виж „Редакторът на текст“ по-долу). Използвай ясни заглавия, кратки абзаци и описателни връзки.</li>
                     <li>
                         Добави галерийни изображения и документи направо във формата на публикацията.
                         При първото записване системата автоматично създава ID и подрежда всички файлове
@@ -201,6 +214,31 @@
                     <li>Настрой публикуването и одобрението според статусната таблица по-долу.</li>
                     <li>Запази и отвори публикацията в публичния сайт за финална проверка.</li>
                 </ol>
+
+                <h3 class="mt-5 font-semibold text-font-important">Редакторът на текст</h3>
+                <p class="mt-2">
+                    Пише се като в Word: удебеленото се вижда удебелено, а заглавието е голямо. Същият редактор е навсякъде, където има дълъг
+                    текст: публикации, страници, събития, дневника, политиката и молива в сайта. Известията имат по-кратък, само с най-нужното.
+                </p>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Първото меню сменя вида на абзаца: Текст, Заглавие, Подзаглавие, Цитат или списък.</li>
+                    <li><strong>„Добави“</strong> слага снимка, видео от линк, бутон, таблица, цветно каре („Важно“, „Срок“, „Съвет“) или линия.</li>
+                    <li><strong>Видео от линк:</strong> копирай адреса от YouTube, Instagram, Facebook или TikTok. Може и направо: постави го сам на празен ред. За TikTok отвори видеото в браузъра и вземи дългия адрес с <code>/video/</code>.</li>
+                    <li><strong>Снимка:</strong> избери я от библиотеката, пусни я с мишката в текста или я постави с Ctrl+V. Напиши какво се вижда на нея. Отметката „и под снимката“ показва същото изречение отдолу.</li>
+                    <li>Като застанеш в таблица, връзка или каре, под лентата излизат бутоните за тях, например нов ред или колона.</li>
+                    <li>Текст от Word и Google Docs се поставя изчистен: заглавията, списъците и таблиците остават, шрифтовете и цветовете отпадат. Снимките от Word не идват, добави ги отделно.</li>
+                    <li>Бързи клавиши: Ctrl+B удебелява, Ctrl+I накланя, Ctrl+K прави връзка, Ctrl+Z връща назад, Shift+Enter е нов ред в същия абзац.</li>
+                    <li>Бутонът <strong>„&lt;/&gt;“</strong> показва текста със знаците му (Markdown). Нужен е рядко. Стар вграден код се вижда като каре „Вградено от …“ и не се променя, ако не го пипнеш.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">ИИ помощникът в редактора</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Маркирай текст и натисни <strong>„ИИ“</strong>: „Поправи грешките“, „Скъси“ или „Направи го по-ясно“. Без маркиране взима абзаца, в който си.</li>
+                    <li>Първо виждаш промяната: зачертаното отпада, оцветеното е ново. Нищо не се сменя, докато не натиснеш „Приеми“.</li>
+                    <li>Прочети я. ИИ може да сбърка име, дата или смисъл, а публикацията е твоя.</li>
+                    <li>Към ИИ отива само маркираният текст, без снимките и видеата. Не му давай лични данни на ученици.</li>
+                    <li>До 40 питания на час за човек. Изключва се от „Настройки“ → „Изкуствен интелект“.</li>
+                </ul>
 
                 <h3 class="mt-5 font-semibold text-font-important">Списъкът като картички или таблица</h3>
                 <ul class="mt-2 list-disc space-y-2 pl-5">
@@ -273,9 +311,18 @@
 
                 <h3 class="mt-5 font-semibold text-font-important">Преглед, докато пишеш</h3>
                 <p class="mt-2">
-                    До формата се вижда как ще изглежда публикацията: на телефон, на компютър и като картичка в новините.
+                    До формата е <strong>самият сайт</strong> с това, което пишеш в момента: на телефон, на компютър и като картичка в новините.
                     Обновява се сам и не записва нищо. На малък екран се отваря с бутона „Преглед“.
                 </p>
+
+                <h3 class="mt-5 font-semibold text-font-important">Таен линк за одобрение</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Запази черновата и натисни <strong>„Таен линк“</strong> под прегледа. Който има линка, вижда публикацията на сайта, преди да е излязла, без профил и парола.</li>
+                    <li>Вижда се запазеното. Ако поправиш нещо и запазиш, същият линк показва новото.</li>
+                    <li>Работи 7 дни. <strong>„Спри линка“</strong> го изключва веднага.</li>
+                    <li>Ако човекът е влязъл и има право да одобрява, вижда и бутон <strong>„Одобри“</strong>.</li>
+                    <li>Не слагай линка на публично място: всеки, който го види, ще прочете черновата.</li>
+                </ul>
 
                 <h3 class="mt-5 font-semibold text-font-important">Календар на съдържанието</h3>
                 <p class="mt-2">
@@ -332,9 +379,110 @@
             </div>
         </details>
 
+        <details id="guide-site" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
+            <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
+                4. Сайт — страници, форми, съобщение най-горе, менюта и текстове
+            </summary>
+            <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
+                <div class="flex flex-wrap gap-3">
+                    <a href="{% url 'admin:blog_sitepage_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Страници</a>
+                    <a href="{% url 'admin:blog_formanswer_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Отговори от форми</a>
+                    <a href="{% url 'admin:blog_sitecontent_edit' 'notice' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Съобщение най-горе</a>
+                    <a href="{% url 'admin:blog_sitecontent_edit' 'home' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Начална страница</a>
+                    <a href="{% url 'admin:blog_sitecontent_edit' 'menus' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Менюта</a>
+                    <a href="{% url 'admin:blog_sitecontent_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Текстове на сайта</a>
+                    <a href="{% url 'admin:blog_sitecontent_edit' 'pages' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Заглавия и споделяне</a>
+                </div>
+                <p class="mt-5">
+                    Тук се сменя всичко, което пише на сайта извън публикациите. Не трябва програмист. До всяка форма е самият сайт и показва
+                    промяната, докато пишеш. Другите я виждат чак след „Запази“. Разделът е за роля <strong>„Управление на сайта“</strong>.
+                </p>
+
+                <h3 class="mt-5 font-semibold text-font-important">Нова страница, например „Прием 2027“</h3>
+                <ol class="mt-2 list-decimal space-y-2 pl-5">
+                    <li>„Сайт“ → „Страници“ → „Нова страница“ (или „+ Ново“ → „Страница“).</li>
+                    <li>Избери откъде да започнеш: празна, готов шаблон (<strong>Прием, Клуб, Проект, Събитие</strong>) или копие на друга страница. В шаблона има примерен текст, смени го целия.</li>
+                    <li>Напиши заглавието. Адресът се прави сам: „Прием 2027“ става <code>/priem-2027</code>.</li>
+                    <li>Подреди блоковете с влачене за шестте точки или със стрелките. Нов блок се добавя от картичките отдолу.</li>
+                    <li>„Запази чернова“ я пази само за екипа. С „Таен линк“ я показваш на някого преди това.</li>
+                    <li>Включи <strong>„На сайта“</strong> и натисни „Пусни на сайта“. После я добави в „Менюта“, за да я намират хората. Търсачката на сайта я намира веднага.</li>
+                </ol>
+                <p class="mt-2">За да скриеш страница, изключи „На сайта“ и запази. Връзката към нея в менюто изчезва сама и се връща, щом пак я пуснеш.</p>
+
+                <h3 class="mt-5 font-semibold text-font-important">Блоковете</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li><strong>Текст, Снимки, Видео, Файлове, Бутон.</strong> Снимките, видеата и файловете са от „Медийна библиотека“ или се качват направо.</li>
+                    <li><strong>Колони:</strong> две или три неща едно до друго. <strong>Въпроси:</strong> отговорът се отваря с натискане.</li>
+                    <li><strong>Хронология:</strong> срокове или стъпки по ред. <strong>Хора:</strong> учители, отбор или екип. Без снимка излиза първата буква.</li>
+                    <li><strong>Отброяване:</strong> колко остава до избран ден. След него остава само изречението „след като дойде“.</li>
+                    <li><strong>Карта:</strong> напиши улица и град и натисни „Намери“. Провери точката в прегледа. Ако не я намира, постави координати.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Насрочване, нов адрес и копие</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>В „Кога да се вижда“ избираш кога страницата да излезе и кога да се скрие. Скритата не се изтрива.</li>
+                    <li>Смениш ли адреса на пусната страница, старият води към новия. Връзките, които хората вече имат, работят.</li>
+                    <li>„Направи копие“ прави чернова със същите блокове. От „Прием 2027“ става „Прием 2028“. Датите за показване не се копират.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Форма за записване и отговорите</h3>
+                <ol class="mt-2 list-decimal space-y-2 pl-5">
+                    <li>Добави блока „Форма за записване“ и напиши въпросите. За всеки избираш как се отговаря: кратко, дълго, имейл, телефон, избор или отметка.</li>
+                    <li>Питай само каквото наистина ти трябва. ЕГН, пароли, здравни и банкови данни не се приемат като въпрос.</li>
+                    <li>По избор: до кога се приемат отговори, най-много колко души и дали е само за хора с профил.</li>
+                    <li>Избери колко да се пазят отговорите. След това се изтриват сами. Срокът пише под формата.</li>
+                    <li>Отговорите са в <strong>„Отговори от форми“</strong>. Числото до менюто показва новите. „Свали за Excel“ дава таблица.</li>
+                </ol>
+                <div class="mt-3 rounded-lg border-l-4 border-yellow-500 bg-yellow-500/10 p-4">
+                    Отговорите са лични данни на ученици. Не ги пращай в общи чатове, а сваления файл изтрий, щом свърши работа.
+                    Изтриеш ли страницата, изтриват се и отговорите от нейната форма.
+                </div>
+
+                <h3 class="mt-5 font-semibold text-font-important">Съобщение най-горе</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Лента на всяка страница, например „Утре няма учебни занятия“. Напиши текста, избери вида и включи „Показва се на сайта“.</li>
+                    <li>Сложи ден в „Скрива се само на“, за да не я забравиш. Червеното е само за спешни неща.</li>
+                    <li>Всеки може да я затвори за себе си. Смениш ли текста, пак я виждат всички.</li>
+                    <li>Отворените страници я показват до половин минута след „Запази“.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Менюта</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Всяка страница от главното меню е или <strong>„Най-горе“</strong> (до 5), или <strong>„В „Още““</strong>. Редът е същият като в списъка.</li>
+                    <li>„Долу на телефона“ я слага в долната лента на телефона: „Начало“, до 3 избрани и „Още“.</li>
+                    <li>„Води към“ е страница от сайта (<code>/news</code>) или друг сайт (<code>https://…</code>). Докато пишеш, излизат страниците за избор.</li>
+                    <li>„Бързи връзки“ и „Ресурси“ са колоните най-долу на сайта.</li>
+                    <li>Връзка към изтрита или скрита страница не се вижда на сайта. Тук до нея пише защо.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Начална страница</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>В „Подредба“ местиш частите и скриваш ненужните. Текстовете на скритата част се пазят.</li>
+                    <li>Думите между *звездички* в заглавията са в цвета на сайта: Последни *новини*.</li>
+                    <li>Новините, събитията и албумите излизат сами. Тук се сменят само текстовете около тях.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Текстове на сайта</h3>
+                <ul class="mt-2 list-disc space-y-2 pl-5">
+                    <li>Там са въпросите, контактите и долната част, екипът, правилата, обясненията за точките и текстът за патрона.</li>
+                    <li>До променено поле има <strong>„Първоначалното“</strong>: връща текста, с който е направен сайтът.</li>
+                    <li>ИИ асистентът отговаря по същите текстове. Научава промяната до няколко минути.</li>
+                    <li>Политиката и условията не са тук, а в „Настройки“, защото се пазят всичките им версии.</li>
+                    <li>Ако двама променяте едно и също, вторият вижда кой е записал преди него и нищо не се губи без избор.</li>
+                </ul>
+
+                <h3 class="mt-5 font-semibold text-font-important">Заглавия и споделяне</h3>
+                <p class="mt-2">
+                    За всяка страница: какво пише в раздела на браузъра и в Google, описанието и картинката, която излиза, когато някой я сподели
+                    във Facebook или Viber. Там са и заглавието и изречението най-горе в самата страница. Facebook помни старото: нова картинка
+                    може да се появи след ден.
+                </p>
+            </div>
+        </details>
+
         <details id="guide-events" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                4. Събития, известия и дневник на промените
+                5. Събития, известия и дневник на промените
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -348,7 +496,7 @@
                         <ol class="mt-2 list-decimal space-y-2 pl-5">
                             <li>Въведи заглавие, начало, място, категория и участници.</li>
                             <li>Ако зададеш край, той трябва да бъде след началото.</li>
-                            <li>Описанието поддържа Markdown.</li>
+                            <li>В описанието може да има списъци, връзки, снимки и бутон.</li>
                             <li>Изключи „Публикувано“, ако събитието още не е готово.</li>
                         </ol>
                     </div>
@@ -356,7 +504,7 @@
                         <h3 class="font-semibold text-font-important">Известия</h3>
                         <ul class="mt-2 list-disc space-y-2 pl-5">
                             <li>Напиши кратък текст с ясно действие или срок.</li>
-                            <li>Използвай Markdown само когато подобрява четимостта.</li>
+                            <li>Удебелявай само най-важното. На телефона известието идва като обикновен текст.</li>
                             <li>Само записите с „Активирано“ се показват.</li>
                             <li>Официалното известие се архивира автоматично след 30 дни, освен ако зададеш друга дата.</li>
                             <li>Използвай „Важно / без автоматично архивиране“ само за съобщение, което наистина трябва да остане без срок.</li>
@@ -366,7 +514,7 @@
                         <h3 class="font-semibold text-font-important">Дневник</h3>
                         <ul class="mt-2 list-disc space-y-2 pl-5">
                             <li>Опиши промените разбираемо за обикновен потребител.</li>
-                            <li>Записът поддържа Markdown.</li>
+                            <li>Пише се в същия редактор като публикациите.</li>
                             <li>Неактивните записи не участват в публичния списък.</li>
                         </ul>
                     </div>
@@ -376,7 +524,7 @@
 
         <details id="guide-polls" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                5. Анкети, отговори и класация
+                6. Анкети, отговори и класация
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -422,7 +570,7 @@
 
         <details id="guide-moderation" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                6. Коментари, контактни форми, песни и мемета
+                7. Коментари, контактни форми, песни и мемета
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -463,7 +611,7 @@
 
         <details id="guide-schedule" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                7. Учебна програма — CSV импорт и възстановяване
+                8. Учебна програма — CSV импорт и възстановяване
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -494,7 +642,7 @@
 
         <details id="guide-users" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                8. Потребители, групи, права и блог сесии
+                9. Потребители, групи, права и блог сесии
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -550,7 +698,7 @@
 
         <details id="guide-team-chat" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                9. Екипен чат, дискусии и споделяне
+                10. Екипен чат, дискусии и споделяне
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -605,7 +753,7 @@
 
         <details id="guide-gamification" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                10. Геймификация — точки, мисии, значки и дигитални награди
+                11. Геймификация — точки, мисии, значки и дигитални награди
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -652,7 +800,7 @@
 
         <details id="guide-governance" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                11. Настройки, правни документи, съгласия и GDPR
+                12. Настройки, правни документи, съгласия и GDPR
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -678,7 +826,7 @@
 
         <details id="guide-valentine-profiles" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                12. Valentine профили, CSV импорт, PDF кодове и PIN
+                13. Valentine профили, CSV импорт, PDF кодове и PIN
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -729,7 +877,7 @@
 
         <details id="guide-valentine-year" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                13. Преминаване към следваща учебна година
+                14. Преминаване към следваща учебна година
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <ol class="list-decimal space-y-2 pl-5">
@@ -752,7 +900,7 @@
 
         <details id="guide-valentine-campaigns" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                14. Valentine кампании, периоди и ограничения
+                15. Valentine кампании, периоди и ограничения
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -788,7 +936,7 @@
 
         <details id="guide-system-valentines" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                15. Системни валентинки
+                16. Системни валентинки
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <a href="{% url 'admin:valentine_profile_send_system_valentine' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Отвори персонализираната страница</a>
@@ -821,7 +969,7 @@
 
         <details id="guide-valentine-moderation" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                16. Valentine сигнали, архив, модерация и сесии
+                17. Valentine сигнали, архив, модерация и сесии
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
@@ -846,7 +994,7 @@
 
         <details id="guide-runbook" class="rounded-lg border border-red-500/40 bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-red-600 dark:text-red-400">
-                17. Технически runbook — deploy, backup и rollback
+                18. Технически runbook — deploy, backup и rollback
             </summary>
             <div class="border-t border-red-500/30 p-5 text-sm leading-6 text-font-default">
                 <div class="rounded-lg border-l-4 border-red-500 bg-red-500/10 p-4">
@@ -864,6 +1012,13 @@
                     <li>Докъде е стигнало се вижда в GitHub, в таба Actions. За връщане на промяна натисни Revert в GitHub и слей.</li>
                 </ol>
                 <p class="mt-2">Командите по-долу са само за случаите, когато автоматичното качване не стига: промени в Apache, systemd или <code>.env</code>, или възстановяване след авария. Подробностите са в <code>deploy/README.md</code>.</p>
+
+                <h3 class="mt-6 font-semibold text-font-important">Страниците минават през Django</h3>
+                <p class="mt-2">
+                    За да има всяка страница свое заглавие при споделяне, Apache подава страниците на Django, а снимките и скриптовете дава сам.
+                    Включва се веднъж със <code>sudo bash site-pages.sh</code> и се изключва със <code>sudo bash site-pages.sh --off</code>
+                    (файлът е в <code>deploy/</code>). Скриптът прави копие и при грешка сам връща старата настройка.
+                </p>
 
                 <h3 class="mt-6 font-semibold text-font-important">Подготовка на backend shell</h3>
                 <pre class="mt-2 overflow-x-auto rounded-lg bg-base-900 p-4 text-sm text-base-100"><code>cd /var/www/blog/cms/cms
@@ -944,7 +1099,7 @@ curl -fsSI https://love.pgknma.space/</code></pre>
 
         <details id="guide-cleanup" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                18. Автоматично почистване и MaxMind ASN база
+                19. Автоматично почистване и MaxMind ASN база
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <h3 class="font-semibold text-font-important">Безопасен dry-run</h3>
@@ -980,7 +1135,7 @@ file /var/www/blog/cms/data/GeoLite2-ASN.mmdb</code></pre>
 
         <details id="guide-diagnostics" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                19. Диагностика и често срещани проблеми
+                20. Диагностика и често срещани проблеми
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <h3 class="font-semibold text-font-important">Основни проверки</h3>
@@ -1022,7 +1177,7 @@ python manage.py showmigrations</code></pre>
 
         <details id="guide-incident" class="rounded-lg border border-yellow-500/50 bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-yellow-700 dark:text-yellow-400">
-                20. Инцидент, компрометиран профил или загуба на данни
+                21. Инцидент, компрометиран профил или загуба на данни
             </summary>
             <div class="border-t border-yellow-500/30 p-5 text-sm leading-6 text-font-default">
                 <ol class="list-decimal space-y-2 pl-5">

@@ -26,13 +26,14 @@
 
 ```text
 SettingsProvider
-  AccessibilityProvider
-    SkipToContent / SVG color filters / ReadingGuide / SelectionReader
-      ThemeProvider
-        visual/PWA helpers
-          AuthProvider
-            Tooltip + toast providers + BrowserRouter
-              tracking/SEO/scroll + lazy routes
+  SiteContentProvider
+    AccessibilityProvider
+      SkipToContent / SVG color filters / ReadingGuide / SelectionReader
+        ThemeProvider
+          visual/PWA helpers
+            AuthProvider
+              Tooltip + toast providers + BrowserRouter
+                tracking/SEO/scroll + PencilProvider + lazy routes
 ```
 
 Този ред е важен: `AuthProvider` използва Query Client, а accessibility helpers
@@ -129,22 +130,14 @@ status връща вече изчислените `ai_summaries_enabled` и `ai_
 (по-стар backend), фронтът ги приема за `false`. Подробности за backend частта:
 `docs/AI.md` в backend repository-то.
 
-## Текстове на сайта и знанията на ИИ асистента (`src/content/`)
+## Текстове на сайта
 
-Информационните текстове, които съществуват само във фронтенда, са в
-`src/content/*.ts` като обикновени данни (без React и иконки):
-`faq.ts`, `rules.ts`, `contact.ts`, `team.ts`, `minko-balkanski.ts`,
-`gamification.ts`, `home.ts` и `pages.ts` (заглавия и описания на страниците).
-Страниците ги импортират, така че текстът е на едно място.
+Публичните текстове, менютата, редът на началната страница и заглавията не са в React, а в
+`backend/blog/site_content.json` (alias `@site-content`), и се сменят от „Сайт“ в админ панела.
+Четат се с `useSiteContent()` и се показват със `<SiteText>`, за да работи и моливът на екипа.
+Страница с обичайното начало ползва `<PageHero path="/faq" art="help" />`.
 
-`site-knowledge.ts` (`buildSiteKnowledge()`) ги събира в раздели със заглавие,
-текст и адрес. Vite плъгинът `siteKnowledge()` във `vite.config.ts` записва
-`dist/site-knowledge.json` при `npm run build` и го сервира на
-`/site-knowledge.json` в `npm run dev`. Backend-ът го чете, за да може
-асистентът да отговаря и за тези текстове.
-
-- Промяна на текст в `src/content/` → новият build обновява и знанията.
-- Нова страница → добави я в `PAGE_DESCRIPTIONS` в `pages.ts` (или в
-  `PAGES_WITHOUT_DESCRIPTION`); `pages.spec.ts` пада, ако маршрут от `App.tsx`
-  няма описание.
-- Гатанката от великденското яйце нарочно не влиза в знанията.
+- Нов текст: виж `backend/docs/SITE_CONTENT.md`.
+- Нова страница в `App.tsx` → добави я в `pages` в `site_content.json`; `site-content.spec.ts` пада, ако липсва.
+- Връзка, написана в админ панела, е `<SiteLink>`: страница от сайта или външен адрес.
+- `/:slug` са страниците от блокове (`pages/SitePage.tsx`), а `/preview/:key` е прегледът.

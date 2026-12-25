@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from .models import GoogleIdentity, SiteSettings, UserProfile
 from .avatars import AvatarImportError, import_google_avatar_once
 from .email_verification import mark_google_email_verified
+from .one_login import open_admin
 from .permissions import SiteIsAvailable
 from .serializer import CurrentUserSerializer
 from .session_auth import issue_session_tokens
@@ -216,12 +217,13 @@ class GoogleAuthView(APIView):
                 user.pk,
             )
 
-        _, refresh = issue_session_tokens(
+        login_session, refresh = issue_session_tokens(
             user,
             request,
             auth_method='google',
         )
         user = User.objects.select_related('userprofile').get(pk=user.pk)
+        open_admin(request, user, login_session)
         return Response(
             {
                 'access': str(refresh.access_token),

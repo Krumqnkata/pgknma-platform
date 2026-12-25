@@ -12,6 +12,7 @@ SUMMARIES = 'summaries'
 MODERATION = 'moderation'
 ASSISTANT = 'assistant'
 POLLS = 'polls'
+EDITOR = 'editor'
 
 
 def get_site_settings():
@@ -25,7 +26,7 @@ def default_model(model_id):
 
 
 def public_model(site_settings=None):
-    """Model for public content: summaries, polls, the MON calendar."""
+    """Model for public content: summaries, polls, the MON calendar, the text editor."""
     site_settings = site_settings or get_site_settings()
     return site_settings.ai_public_model or default_model(DEFAULT_PUBLIC_MODEL)
 
@@ -55,6 +56,7 @@ _FEATURES = {
     MODERATION: ('enable_ai_moderation', student_text_model, True),
     ASSISTANT: ('enable_ai_assistant', assistant_model, True),
     POLLS: ('enable_ai_poll_drafts', public_model, False),
+    EDITOR: ('enable_ai_editor', public_model, False),
 }
 
 

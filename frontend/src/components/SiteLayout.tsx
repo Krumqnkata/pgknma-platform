@@ -9,10 +9,12 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import BottomNavigation from "@/components/BottomNavigation";
 import PageErrorBoundary from "@/components/PageErrorBoundary";
+import SiteNotice from "@/components/SiteNotice";
 import PushOptInPrompt from "@/components/PushOptInPrompt";
 import TeamBar from "@/components/TeamBar";
 import { useAuth } from "@/hooks/use-auth";
 import { useSettings } from "@/hooks/use-settings";
+import { isPreviewFrame } from "@/lib/preview-frame";
 
 const SiteLayout = () => {
   const location = useLocation();
@@ -21,6 +23,7 @@ const SiteLayout = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-[var(--site-bottom-clearance)]">
+      <SiteNotice />
       <Header />
       <BottomNavigation />
       <div id="main-content" tabIndex={-1} className="flex-1 outline-none">
@@ -34,11 +37,15 @@ const SiteLayout = () => {
         </PageErrorBoundary>
       </div>
       <Footer />
-      <BackToTop />
-      {settings?.ai_assistant_enabled ? <AIAssistant /> : null}
-      {user?.can_access_admin ? <TeamBar /> : null}
-      <CookieConsent />
-      <PushOptInPrompt />
+      {!isPreviewFrame && (
+        <>
+          <BackToTop />
+          {settings?.ai_assistant_enabled ? <AIAssistant /> : null}
+          {user?.can_access_admin ? <TeamBar /> : null}
+          <CookieConsent />
+          <PushOptInPrompt />
+        </>
+      )}
     </div>
   );
 };

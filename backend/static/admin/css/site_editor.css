@@ -1,0 +1,1320 @@
+/* The forms of „Сайт“ (site_editor.js) and the list of texts. */
+
+.se {
+    display: grid;
+    gap: 1rem;
+    max-width: 56rem;
+    padding-block: 1rem 2rem;
+}
+
+.se .material-symbols-outlined {
+    font-size: 1.25rem;
+}
+
+.se-form {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.se-lead {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--ux-muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.se-note {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.8rem 1rem;
+    border-radius: 1rem;
+    background: var(--ux-accent-soft);
+    color: var(--ux-text);
+}
+
+.se-note[hidden] {
+    display: none;
+}
+
+.se-note a {
+    color: var(--ux-accent);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.se-card {
+    display: grid;
+    gap: 1.1rem;
+    min-width: 0;
+    padding: 1.35rem;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    box-shadow: var(--ux-shadow);
+    color: var(--ux-text);
+}
+
+.se-card > h2,
+.se-content > h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.se-about {
+    margin: -0.8rem 0 0;
+    color: var(--ux-muted);
+}
+
+.se-inside {
+    display: grid;
+    gap: 1.1rem;
+    min-width: 0;
+}
+
+/* ---------- Folded parts ---------- */
+
+.se summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.se summary::-webkit-details-marker {
+    display: none;
+}
+
+.se details[open] > summary > .material-symbols-outlined:last-child {
+    transform: rotate(180deg);
+}
+
+.se :is(summary, button, a, input, textarea, select):focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.se-closed {
+    display: block;
+    padding: 0;
+}
+
+.se-closed > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 1.35rem;
+}
+
+.se-closed > summary small {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ux-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.se-closed > .se-inside {
+    padding: 0.4rem 1.35rem 1.35rem;
+}
+
+.se-more > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.se-more[open] > .se-inside {
+    margin-top: 0.6rem;
+}
+
+/* ---------- Fields ---------- */
+
+.se-field {
+    position: relative;
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.se-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 1.5rem;
+}
+
+.se-head:not(:has(.se-label)):has(.se-reset[hidden]) {
+    display: none;
+}
+
+.se-label {
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.se-label small {
+    margin-left: 0.4rem;
+    color: var(--ux-muted);
+    font-weight: 400;
+}
+
+.se :is(input:not([type="checkbox"]), textarea, select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-page);
+    color: var(--ux-text);
+    font-size: 0.95rem;
+    line-height: 1.45;
+}
+
+.se textarea {
+    min-height: 4.6rem;
+    overflow: hidden;
+    resize: none;
+}
+
+.se textarea.is-line {
+    min-height: 2.75rem;
+}
+
+.se :is(.se-field, .se-row-body) select {
+    padding-right: 2.4rem;
+    background: var(--ux-page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d9391' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1.15rem;
+    appearance: none;
+}
+
+.se :disabled {
+    cursor: not-allowed;
+}
+
+.se-help,
+.se-count {
+    margin: 0;
+    color: var(--ux-muted);
+    font-size: 0.84rem;
+    line-height: 1.4;
+}
+
+.se-count {
+    position: absolute;
+    right: 0.7rem;
+    bottom: -0.55rem;
+    padding: 0 0.35rem;
+    border-radius: 0.4rem;
+    background: var(--ux-surface);
+    font-size: 0.75rem;
+}
+
+.se-count:empty,
+.se-problem:empty {
+    display: none;
+}
+
+.se-count.is-over,
+.se-problem {
+    color: #b91c1c;
+}
+
+.dark :is(.se-count.is-over, .se-problem) {
+    color: #fca5a5;
+}
+
+.se-problem {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.is-wrong > :is(input, textarea, select, .se-picture, .se-art, .se-slug) {
+    border-color: #dc2626;
+}
+
+.se-reset,
+.se-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 1.75rem;
+    color: var(--ux-accent);
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.se-reset .material-symbols-outlined,
+.se-add .material-symbols-outlined {
+    font-size: 1.05rem;
+}
+
+.se [hidden] {
+    display: none;
+}
+
+.se-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.se-switch input {
+    position: relative;
+    flex: none;
+    width: 2.6rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ux-muted) 55%, transparent);
+    appearance: none;
+    transition: background 0.15s ease;
+    cursor: pointer;
+}
+
+.se-switch input::after {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: #fff;
+    content: "";
+    transition: transform 0.15s ease;
+}
+
+.se-switch input:checked {
+    background: var(--color-primary-600);
+}
+
+.se-switch input:checked::after {
+    transform: translateX(1.1rem);
+}
+
+.se-slug {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-page);
+}
+
+.se-slug span {
+    padding-left: 0.85rem;
+    color: var(--ux-muted);
+    font-size: 0.95rem;
+}
+
+.se .se-slug input {
+    flex: 1;
+    padding-left: 0.1rem;
+    border: 0;
+    background: none;
+    outline-offset: 0;
+}
+
+.se-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.se-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: fit-content;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.se-button:hover,
+.se-icon:hover {
+    background: var(--ux-accent-soft);
+}
+
+.se-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.75rem;
+    border-radius: 0.7rem;
+    color: var(--ux-muted);
+    cursor: pointer;
+}
+
+.se-remove:hover {
+    background: rgb(220 38 38 / 0.12);
+    color: #b91c1c;
+}
+
+.dark .se-remove:hover {
+    color: #fca5a5;
+}
+
+.se-handle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2.75rem;
+    color: var(--ux-muted);
+    cursor: grab;
+    touch-action: none;
+}
+
+.se-handle:active {
+    cursor: grabbing;
+}
+
+li:first-child > .se-up,
+li:last-child > .se-down,
+li:first-child > .se-block-head > .se-up,
+li:last-child > .se-block-head > .se-down {
+    opacity: 0.25;
+}
+
+/* ---------- Lists ---------- */
+
+.se :is(.se-order, .se-rows, .se-words, .se-media) {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.se :is(.se-order, .se-rows, .se-media) > li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.4rem 0.5rem 0.4rem 0.25rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.95rem;
+    background: var(--ux-surface);
+}
+
+.se-order strong {
+    flex: 1;
+    min-width: 0;
+}
+
+.se-order .is-off strong {
+    color: var(--ux-muted);
+    text-decoration: line-through;
+}
+
+.se-rows + .se-buttons,
+.se-words + .se-add,
+.se-media + * {
+    margin-top: 0.6rem;
+}
+
+.se-words > li {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.se-words .se-field {
+    flex: 1;
+}
+
+.se-row-body {
+    display: grid;
+    flex: 1;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+}
+
+.se-rows:not(.is-folded) .se-row-body {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    align-items: start;
+}
+
+.se-rows.is-folded > li {
+    align-items: flex-start;
+}
+
+.se-rows.is-folded > li > details {
+    flex: 1;
+    min-width: 0;
+}
+
+.se-rows details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+}
+
+.se-face {
+    display: grid;
+    flex: none;
+}
+
+.se-face img {
+    width: 1.9rem;
+    height: 1.9rem;
+}
+
+.se-tags {
+    display: flex;
+    flex: none;
+    gap: 0.3rem;
+}
+
+.se-tags small {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: var(--ux-hover);
+    color: var(--ux-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.se-tags .is-first {
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+}
+
+.se-row-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.se-rows details[open] > .se-row-body {
+    gap: 0.9rem;
+    padding: 0.4rem 0 0.7rem;
+}
+
+.sortable-ghost,
+.se .sortable-chosen.sortable-ghost {
+    opacity: 0.45;
+}
+
+/* ---------- Drawings and pictures ---------- */
+
+.se-art {
+    position: relative;
+}
+
+.se-art > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 12rem;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    background: var(--ux-page);
+}
+
+.se-art > summary img {
+    width: 1.9rem;
+    height: 1.9rem;
+}
+
+.se-art > summary > span:last-child {
+    margin-left: auto;
+}
+
+.se-art-list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.2rem;
+    width: min(21rem, calc(100vw - 5rem));
+    padding: 0.6rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1rem;
+    background: var(--ux-surface);
+    box-shadow: 0 16px 40px rgb(3 18 22 / 0.28);
+}
+
+.se-art-list button {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 0.8rem;
+    cursor: pointer;
+}
+
+.se-art-list button:hover {
+    background: var(--ux-hover);
+}
+
+.se-art-list button[aria-pressed="true"] {
+    background: var(--ux-accent-soft);
+    box-shadow: inset 0 0 0 2px var(--ux-accent);
+}
+
+.se-art-list img {
+    width: 2.2rem;
+    height: 2.2rem;
+}
+
+.se-picture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.8rem;
+}
+
+.se-picture > img {
+    width: 7.5rem;
+    height: 5rem;
+    border-radius: 0.8rem;
+    background: var(--ux-hover);
+    object-fit: cover;
+}
+
+.se-picture > div {
+    display: grid;
+    flex: 1 1 15rem;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.se-thumb {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4.5rem;
+    height: 3.5rem;
+    overflow: hidden;
+    border-radius: 0.7rem;
+    background: var(--ux-hover);
+    color: var(--ux-muted);
+}
+
+.se-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.se-media > li > div {
+    display: grid;
+    flex: 1;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.se-media small {
+    overflow: hidden;
+    color: var(--ux-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Blocks ---------- */
+
+.se-content {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+    color: var(--ux-text);
+}
+
+.se-blocks {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.se-block {
+    min-width: 0;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    box-shadow: var(--ux-shadow);
+}
+
+.se-block-head {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.6rem 0 0.35rem;
+}
+
+.se-block-head > .material-symbols-outlined {
+    color: var(--ux-accent);
+}
+
+.se-block-head strong {
+    flex: 1;
+}
+
+.se-block > .se-inside {
+    padding: 0.4rem 1.1rem 1.1rem;
+}
+
+.se-block.is-button > .se-inside {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.se-empty {
+    margin: 0;
+    padding: 1.6rem;
+    border: 2px dashed var(--ux-border);
+    border-radius: var(--ux-radius);
+    color: var(--ux-muted);
+    text-align: center;
+}
+
+.se-adding {
+    display: grid;
+    gap: 0.7rem;
+    padding: 1.1rem;
+    border: 2px dashed var(--ux-border);
+    border-radius: var(--ux-radius);
+    text-align: center;
+}
+
+.se-adding > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.se-adding button {
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    min-width: 5.6rem;
+    padding: 0.7rem 0.6rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.se-adding button:hover {
+    border-color: var(--ux-accent);
+    background: var(--ux-accent-soft);
+}
+
+.se-adding .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 1.6rem;
+}
+
+/* ---------- Saving ---------- */
+
+.se-bar {
+    position: sticky;
+    z-index: 25;
+    bottom: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.15rem;
+    background: var(--ux-surface);
+    box-shadow: 0 12px 34px rgb(3 18 22 / 0.18);
+    color: var(--ux-text);
+}
+
+.se-bar p {
+    flex: 1 1 10rem;
+    margin: 0;
+    color: var(--ux-muted);
+    font-size: 0.92rem;
+}
+
+.is-dirty .se-bar p {
+    color: var(--ux-warn);
+    font-weight: 600;
+}
+
+.se-bar p.is-wrong {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.dark .se-bar p.is-wrong {
+    color: #fca5a5;
+}
+
+.se-save,
+.se-look,
+.se-delete {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1.2rem;
+    border-radius: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.se-look {
+    border: 1px solid var(--ux-border);
+}
+
+@media (min-width: 1280px) {
+    .se-look {
+        display: none;
+    }
+}
+
+.se-save {
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.se-save:hover {
+    background: var(--color-primary-700);
+}
+
+.se-save:disabled {
+    background: var(--ux-hover);
+    color: var(--ux-muted);
+    cursor: default;
+}
+
+.se-delete {
+    justify-self: end;
+    padding: 0 0.6rem;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+.dark .se-delete {
+    color: #fca5a5;
+}
+
+.se-undo {
+    position: fixed;
+    z-index: 60;
+    bottom: 5.5rem;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.5rem 0.6rem 0.5rem 1.1rem;
+    border-radius: 1rem;
+    background: #0f2221;
+    box-shadow: 0 12px 34px rgb(3 18 22 / 0.35);
+    color: #fff;
+    transform: translateX(-50%);
+}
+
+.se-undo[hidden] {
+    display: none;
+}
+
+.se-undo button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.5rem;
+    padding: 0 0.8rem;
+    border-radius: 0.7rem;
+    background: rgb(255 255 255 / 0.14);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ---------- „Текстове на сайта“ ---------- */
+
+.se-texts {
+    max-width: 72rem;
+    padding-block: 1rem 2rem;
+}
+
+.se-texts ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 0.9rem;
+    margin-top: 1.1rem;
+}
+
+.se-texts li > a {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    box-shadow: var(--ux-shadow);
+    color: var(--ux-text);
+    transition: border-color 0.15s ease;
+}
+
+.se-texts li > a:is(:hover, :focus-visible) {
+    border-color: var(--ux-accent);
+}
+
+.se-texts li > a > span:nth-child(2) {
+    display: grid;
+    flex: 1;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.se-texts strong {
+    font-size: 1rem;
+}
+
+.se-texts small {
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.se-texts .se-when {
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    .se-card {
+        padding: 1rem;
+    }
+
+    /* A finger drags by the dots; the arrows are for the keyboard. */
+    .se :is(.se-order, .se-rows, .se-media) > li > :is(.se-up, .se-down) {
+        display: none;
+    }
+
+    .se-rows details > summary {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 0.1rem 0.6rem;
+        padding-block: 0.35rem;
+    }
+
+    .se-rows details > summary:not(:has(.se-face)) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .se-rows .se-row-name {
+        white-space: normal;
+    }
+
+    .se-face,
+    .se-rows summary > .material-symbols-outlined {
+        grid-row: 1 / span 2;
+    }
+
+    .se-rows summary > .material-symbols-outlined {
+        grid-column: -2;
+    }
+
+    .se-tags {
+        flex-wrap: wrap;
+        grid-row: 2;
+    }
+
+    .se-tags:empty {
+        display: none;
+    }
+
+    .se-rows summary:has(.se-tags:empty) > .material-symbols-outlined {
+        grid-row: 1;
+    }
+
+    /* Three things in one row: the switch, the preview and saving. */
+    .se-bar:has(.se-switch) .se-look span:last-child {
+        display: none;
+    }
+
+    .se-bar:has(.se-switch) .se-look {
+        padding: 0 0.8rem;
+    }
+
+    .se-save {
+        padding: 0 0.95rem;
+    }
+
+    .se-order .se-switch span {
+        display: none;
+    }
+
+    .se-closed {
+        padding: 0;
+    }
+
+    .se-rows:not(.is-folded) > li {
+        flex-wrap: wrap;
+    }
+
+    .se-media .se-thumb {
+        width: 3.4rem;
+        height: 3rem;
+    }
+
+    /* The fields take the whole width and the buttons come above them. */
+    .se-rows:not(.is-folded) .se-row-body {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .se-rows:not(.is-folded) > li > .se-remove {
+        margin-left: auto;
+    }
+
+    .se-bar {
+        padding-left: 0.8rem;
+    }
+
+    .se-bar p {
+        flex-basis: 100%;
+        order: -1;
+    }
+
+    .se-save {
+        margin-left: auto;
+    }
+
+    .se-adding button {
+        min-width: 5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .se-switch input,
+    .se-switch input::after {
+        transition: none;
+    }
+}
+
+/* ---------- Dates, places, small names of blocks ---------- */
+
+.se-block-head small {
+    flex: 1;
+    overflow: hidden;
+    color: var(--ux-muted);
+    font-size: 0.82rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.se-block-head:has(small) strong {
+    flex: none;
+}
+
+.se-markdown {
+    min-width: 0;
+}
+
+.se-moment,
+.se-place {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.se-moment input {
+    max-width: 16rem;
+}
+
+.se-place input {
+    flex: 1;
+    min-width: 0;
+}
+
+.se-field.is-number input {
+    max-width: 9rem;
+}
+
+.dark .se :is(input[type="datetime-local"], input[type="number"]) {
+    color-scheme: dark;
+}
+
+.se-more-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.se-more-actions .se-delete {
+    margin-left: auto;
+}
+
+/* ---------- „Нова страница“ ---------- */
+
+.se-new {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 66rem;
+    padding-block: 1rem 2rem;
+}
+
+.se-new > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.2rem), 1fr));
+    gap: 0.9rem;
+}
+
+.se-new > ul a {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 0.8rem 0.8rem 1.1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    box-shadow: var(--ux-shadow);
+    color: var(--ux-text);
+    transition: border-color 0.15s ease;
+}
+
+.se-new > ul a:is(:hover, :focus-visible) {
+    border-color: var(--ux-accent);
+}
+
+.se-new-art {
+    display: grid;
+    place-items: center;
+    height: 7rem;
+    margin-bottom: 0.6rem;
+    border-radius: 0.75rem;
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+}
+
+.se-new-art.is-empty {
+    border: 2px dashed var(--ux-border);
+    background: none;
+}
+
+.se-new-art img {
+    width: 4.5rem;
+    height: 4.5rem;
+}
+
+.se-new-art .material-symbols-outlined {
+    font-size: 2.4rem;
+}
+
+.se-new small,
+.fa small {
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.se-copies {
+    display: grid;
+}
+
+.se-copies form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--ux-border);
+}
+
+.se-copies form > span {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- „Отговори от форми“ ---------- */
+
+.fa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a wide table is scrolled in its frame */
+    gap: 1rem;
+    padding-block: 1rem 2rem;
+    color: var(--ux-text);
+}
+
+.fa .material-symbols-outlined {
+    font-size: 1.25rem;
+}
+
+.fa-none {
+    justify-items: center;
+    padding-block: 3rem;
+    text-align: center;
+}
+
+.fa-none > .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 3rem;
+}
+
+.fa-none p {
+    max-width: 30rem;
+    color: var(--ux-muted);
+}
+
+.fa-list {
+    display: grid;
+    gap: 0.6rem;
+    max-width: 56rem;
+}
+
+.fa-list a {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.fa-list a:is(:hover, :focus-visible) {
+    border-color: var(--ux-accent);
+}
+
+.fa-list a > span:nth-child(2) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fa-new {
+    padding: 0.2rem 0.65rem;
+    border-radius: 99px;
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.fa-count {
+    min-width: 2rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+    text-align: right;
+}
+
+.fa-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+}
+
+.fa-bar p {
+    flex: 1;
+    min-width: 12rem;
+    color: var(--ux-muted);
+}
+
+.fa-bar p a {
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.se-button.is-main {
+    border-color: transparent;
+    background: var(--ux-accent);
+    color: var(--ux-surface);
+}
+
+.fa-table {
+    overflow-x: auto;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+}
+
+.fa-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.fa-table :is(th, td) {
+    min-width: 8rem;
+    max-width: 24rem;
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--ux-border);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.fa-table tr:last-child > td {
+    border-bottom: 0;
+}
+
+.fa-table th {
+    background: var(--ux-hover);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.fa-table :is(th, td):last-child:has(form, .sr-only) {
+    min-width: 0;
+    width: 3rem;
+}
+
+.fa-table td small {
+    display: block;
+    white-space: nowrap;
+}
+
+.fa-table tr.is-new > td:first-child {
+    box-shadow: inset 3px 0 0 var(--ux-accent);
+}
+
+.fa-all {
+    justify-self: end;
+}
+
+.se-tags .is-gone {
+    background: var(--ux-warn-soft);
+    color: var(--ux-warn);
+    white-space: normal;
+}

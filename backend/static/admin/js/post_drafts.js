@@ -17,7 +17,6 @@ window.addEventListener("load", () => {
     const FIELDS = ["title", "hook", "content", "categories", "published", "published_at_0", "published_at_1", "ai_summary"];
     const post = panel.dataset.post || "new";
     const note = document.getElementById("pp-kept");
-    const editor = () => form.querySelector("textarea[name=content]")?.easymde;
     const inputs = (name) => [...form.querySelectorAll(`[name="${name}"]`)];
 
     // ---------- The form ----------
@@ -27,8 +26,7 @@ window.addEventListener("load", () => {
         FIELDS.forEach((name) => {
             const [first] = inputs(name);
             if (!first) return;
-            if (name === "content") values[name] = editor()?.value() ?? first.value;
-            else if (first.type === "checkbox") values[name] = inputs(name).filter((box) => box.checked).map((box) => box.value);
+            if (first.type === "checkbox") values[name] = inputs(name).filter((box) => box.checked).map((box) => box.value);
             else values[name] = first.value;
         });
         return values;
@@ -40,7 +38,6 @@ window.addEventListener("load", () => {
             if (!fields.length) return;
             if (Array.isArray(value)) fields.forEach((box) => { box.checked = value.includes(box.value); });
             else fields[0].value = value;
-            if (name === "content") editor()?.value(value);
             fields[0].dispatchEvent(new Event("input", { bubbles: true }));
         });
     }
@@ -111,7 +108,6 @@ window.addEventListener("load", () => {
     };
     form.addEventListener("input", soon);
     form.addEventListener("change", soon);
-    editor()?.codemirror.on("change", soon);
     if (refused) keep();
     // Closing the page right after the last letter.
     window.addEventListener("pagehide", () => { if (timer) keep(); });

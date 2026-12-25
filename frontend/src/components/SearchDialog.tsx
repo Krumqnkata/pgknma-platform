@@ -50,6 +50,7 @@ const pages = [
 ] as const;
 
 const resultDetails: Record<GlobalSearchResultKind, { label: string; icon: typeof FileText }> = {
+  page: { label: "Страница", icon: FileText },
   post: { label: "Публикация", icon: Newspaper },
   event: { label: "Събитие", icon: Calendar },
   song: { label: "Песен", icon: Music2 },

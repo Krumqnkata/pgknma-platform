@@ -1,19 +1,18 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
 
-import { SiteArt, type SiteArtName } from "@/components/art/SiteArt";
+import { SiteArt } from "@/components/art/SiteArt";
+import { SiteText } from "@/components/pencil/SiteText";
+import { SiteLink } from "@/components/SiteLink";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { clearWelcome, isWelcomePending } from "@/lib/welcome";
-import { HOME_FIRST_STEPS } from "@/content/home";
-
-// Texts live in src/content/home.ts (also used by the AI assistant).
-const FIRST_STEPS = HOME_FIRST_STEPS.map((step) => ({ ...step, art: step.art as SiteArtName }));
 
 /** Shown once on the home page after someone registers in this browser (see lib/welcome.ts). */
 export default function WelcomeCard() {
   const { user } = useAuth();
+  const { welcome_steps: steps } = useSiteContent().home;
   const [pending, setPending] = useState(isWelcomePending);
 
   if (!user || !pending) return null;
@@ -34,16 +33,16 @@ export default function WelcomeCard() {
                 Добре дошли в блога, <span className="text-primary">{user.username}</span>!
               </h2>
               <p className="mt-2 text-pretty text-muted-foreground">
-                Профилът ти е готов. Ето три неща, с които да започнеш:
+                <SiteText doc="home" at="welcome_text" />
               </p>
             </div>
           </div>
 
           <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-            {FIRST_STEPS.map((step) => (
-              <li key={step.to}>
-                <Link
-                  to={step.to}
+            {steps.map((step, index) => (
+              <li key={`${step.link}-${index}`}>
+                <SiteLink
+                  to={step.link}
                   onClick={dismiss}
                   className="group flex h-full items-center gap-3 rounded-2xl border border-border/80 bg-background/70 p-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0"
                 >
@@ -53,7 +52,7 @@ export default function WelcomeCard() {
                     <span className="block text-sm text-muted-foreground">{step.hint}</span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </Link>
+                </SiteLink>
               </li>
             ))}
           </ul>

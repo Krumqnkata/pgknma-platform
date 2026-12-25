@@ -4,8 +4,7 @@ searchable chunks (KnowledgeChunk), with embeddings for semantic search.
 Sources:
 - the database: articles, events, timetable, active poll, approved songs,
   changelog, terms of use, privacy policy, games, levels, point rules, badges;
-- the frontend: ``site-knowledge.json`` (FAQ, rules, contacts, team, page map…),
-  built by ``npm run build`` from ``frontend/src/content``;
+- „Сайт“ in the admin (FAQ, rules, contacts, team, menus, page map and the pages made from blocks);
 - ``knowledge.md``: a few core facts that are true regardless of the above.
 
 ``sync_knowledge()`` is idempotent and cheap: only new or changed chunks get a
@@ -13,7 +12,6 @@ new embedding. It runs from ``run_ai_tasks``.
 """
 
 import hashlib
-import json
 import logging
 import re
 from array import array
@@ -21,8 +19,6 @@ from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
-import requests
-from django.conf import settings
 from django.utils import timezone
 
 from blog.models import (
@@ -33,9 +29,12 @@ from blog.models import (
     PollQuestion,
     PrivacyPolicy,
     ScheduleEntry,
+    SitePage,
     SiteSettings,
     TermsOfService,
 )
+from blog import site_content
+from blog.site_pages import written
 from blog.public_content import public_events_queryset, public_posts_queryset
 
 from .client import EMBEDDING_MODEL, AIQuotaExceeded, AIUnavailable, run_embeddings
@@ -47,7 +46,6 @@ logger = logging.getLogger(__name__)
 CORE_FILE = Path(__file__).with_name('knowledge.md')
 CHUNK_CHARS = 1100
 EMBED_BATCH = 24
-SITE_KNOWLEDGE_MAX_BYTES = 2_000_000
 DAY_LABELS = (('monday', 'Понеделник'), ('tuesday', 'Вторник'), ('wednesday', 'Сряда'), ('thursday', 'Четвъртък'), ('friday', 'Петък'))
 
 
@@ -234,42 +232,69 @@ def _core():
     return pieces
 
 
-def load_site_knowledge():
-    """Sections from the frontend's site-knowledge.json, or None if unavailable."""
-    raw = None
-    path = getattr(settings, 'AI_SITE_KNOWLEDGE_PATH', '')
-    try:
-        if path:
-            file_path = Path(path)
-            if file_path.stat().st_size > SITE_KNOWLEDGE_MAX_BYTES:
-                raise ValueError('site-knowledge.json is too large')
-            raw = file_path.read_text(encoding='utf-8')
-        else:
-            url = getattr(settings, 'AI_SITE_KNOWLEDGE_URL', '') or f'{settings.PUBLIC_SITE_URL}/site-knowledge.json'
-            response = requests.get(url, timeout=(5, 20), headers={'Accept': 'application/json'})
-            response.raise_for_status()
-            if len(response.content) > SITE_KNOWLEDGE_MAX_BYTES:
-                raise ValueError('site-knowledge.json is too large')
-            raw = response.text
-        data = json.loads(raw)
-    except (OSError, ValueError, requests.RequestException) as exc:
-        logger.warning('Could not load site-knowledge.json: %s', exc)
-        return None
-    sections = data.get('sections') if isinstance(data, dict) else None
-    if not isinstance(sections, list):
-        return None
-    pieces = []
-    for section in sections[:500]:
-        if not isinstance(section, dict):
-            continue
-        section_id = str(section.get('id') or '')[:60]
-        title = str(section.get('title') or '')[:200]
-        url = str(section.get('url') or '')[:300]
-        text = str(section.get('text') or '')[:20000]
-        if not section_id or not title or not text or not (url.startswith('/') or url.startswith('https://') or not url):
-            continue
-        pieces.extend(_pieces('page', section_id, title, url, text))
-    return pieces
+def _lines(*parts):
+    return '\n'.join(part for part in parts if part)
+
+
+def _site_texts():
+    """The texts, menus and pages of the site from „Сайт“ in the admin (blog/site_content.py)."""
+    texts = site_content.load_all()
+    faq, rules, contact, team, points, patron, home, menus = (texts[name] for name in ('faq', 'rules', 'contact', 'team', 'points', 'patron', 'home', 'menus'))
+    plain = site_content.without_colour
+
+    def questions(rows, prefix, url):
+        return [(row.get('id') or f'{prefix}-{index}', row['question'], url, f'Въпрос: {row["question"]}\nОтговор: {row["answer"]}') for index, row in enumerate(rows, 1)]
+
+    socials = ', '.join(f'{name}: {contact[key]}' for key, name in (('facebook', 'Facebook'), ('tiktok', 'TikTok'), ('instagram', 'Instagram'), ('youtube', 'YouTube')) if contact[key])
+    links = lambda rows: ', '.join(f'{row["label"]} ({row["link"]})' for row in rows)  # noqa: E731
+    pages = {path: page for path, page in texts['pages'].items() if path != '/easter-egg'}
+    sections = [
+        *questions(faq['questions'], 'faq', '/faq'),
+        ('community-rules', rules['title'], '/profile', _lines(
+            'Позволено:', *(f'• {row["title"]}: {row["text"]}' for row in rules['allowed']), 'Забранено:', *(f'• {row["title"]}: {row["text"]}' for row in rules['forbidden']),
+            f'Последици от нарушения: {rules["consequences"]}', rules['contact_note'], 'Правилата се виждат и в профила на потребителя.',
+        )),
+        ('contact', 'Контакти', '/contact', _lines(
+            'Контакти на ПГКНМА „Проф. Минко Балкански“:', f'• Адрес: {contact["address"]}', f'• Телефон: {contact["phone"]}',
+            f'• Имейл на училището: {contact["school_email"]}', f'• Техническа поддръжка на блога: {contact["support_email"]}',
+            f'• Уебсайт на гимназията: {contact["school_site"]}', socials and f'• Социални мрежи: {socials}',
+            'Съобщение до екипа на блога може да се изпрати и през формата на страницата „Контакти“ (/contact).',
+        )),
+        ('footer-links', 'Полезни връзки', '/', _lines(
+            f'ПГКНМА Блог: {contact["footer_text"]}', f'Бързи връзки: {links(menus["quick"])}', f'Ресурси: {links(menus["resources"])}',
+        )),
+        ('team', 'Екипът на ПГКНМА Блог', '/developers', _lines(
+            texts['pages']['/developers']['text'],
+            *(f'• {person["name"]} — {person["role"]} ({", ".join(person["skills"])}).' + (f' GitHub: {person["github"]}' if person['github'] else '') for person in team['members']),
+            f'{team["join_title"]} {team["join_text"]} За целта пишете през страницата „Контакти“ (/contact).', team['note'],
+        )),
+        ('minko-balkanski', patron['title'], '/easter-egg', _lines(
+            'Професор Минко Балкански е патронът на училището (ПГКНМА „Проф. Минко Балкански“).', patron['intro'],
+            f'{patron["career_title"]}: {patron["career"]}', f'{patron["charity_title"]}: {patron["charity"]}',
+        )),
+        *questions(points['questions'], 'gamification', '/gamification'),
+        ('games-points', points['games_title'], '/games', f'{points["games_title"]} в игрите: {points["games_text"]}'),
+        ('home', 'Начална страница', '/', _lines(
+            f'{home["hero_label"]}. {plain(home["hero_title"])}', home['hero_text'], f'Акценти: {", ".join(home["hero_points"])}.', home['benefits_title'],
+            *(f'• {row["title"]}: {row["text"]} ({row["link"]})' for row in home['benefits']),
+            'Първи стъпки за нови потребители: ' + '; '.join(f'{row["label"]} {row["hint"]} ({row["link"]})' for row in home['welcome_steps']) + '.',
+        )),
+        *(
+            (f'page{path.replace("/", "-") if path != "/" else "-home"}', f'Страница „{page["name"]}“', path, f'Страница „{page["name"]}“ на адрес {path}: {page["description"]}')
+            for path, page in pages.items()
+        ),
+    ]
+    own = SitePage.objects.live()
+    sections += [
+        ('site-map', 'Карта на сайта', '/', 'Страниците на ПГКНМА Блог и адресите им:\n' + '\n'.join(
+            f'• {name} — {path}' for path, name in [*((path, page['name']) for path, page in pages.items()), *((page.path, page.title) for page in own)]
+        )),
+        *(
+            (f'own-page-{page.pk}', page.title, page.path, '\n\n'.join(markdown_to_text(part) for part in written(page)))
+            for page in own
+        ),
+    ]
+    return [piece for section_id, title, url, text in sections for piece in _pieces('page', section_id, title, url, text)]
 
 
 # ------------------------------------------------------------------ sync
@@ -296,12 +321,9 @@ def collect_pieces(site_settings=None):
         *_songs(site_settings), *_changelog(), *_games(), *_gamification(),
         *_legal(TermsOfService, 'terms', 'Условия за ползване', '/terms-of-service'),
         *_legal(PrivacyPolicy, 'privacy', 'Политика за поверителност', '/privacy-policy'),
+        *_site_texts(),
     ]
-    rebuilt = {'core', 'post', 'event', 'schedule', 'poll', 'songs', 'changelog', 'game', 'gamification', 'terms', 'privacy'}
-    site_pieces = load_site_knowledge()
-    if site_pieces is not None:
-        pieces.extend(site_pieces)
-        rebuilt.add('page')
+    rebuilt = {'core', 'post', 'event', 'schedule', 'poll', 'songs', 'changelog', 'game', 'gamification', 'terms', 'privacy', 'page'}
     return pieces, rebuilt
 
 

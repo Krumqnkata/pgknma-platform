@@ -614,3 +614,40 @@
         transition: none;
     }
 }
+
+.ml-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ml-upload:hover {
+    background: var(--ux-accent-soft);
+}
+
+.ml-upload:not([hidden]) ~ .ml-primary {
+    margin-left: 0;
+}
+
+.ml-upload[disabled] {
+    opacity: 0.5;
+}
+
+@media (max-width: 767px) {
+    .ml-pick-foot {
+        flex-wrap: wrap;
+    }
+
+    .ml-pick-foot .ml-note {
+        flex-basis: 100%;
+    }
+}

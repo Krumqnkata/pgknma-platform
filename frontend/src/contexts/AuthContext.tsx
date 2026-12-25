@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { login as apiLogin, register as apiRegister, loginWithGoogle as apiLoginWithGoogle, logoutCurrentBlogSession, getCurrentProfile, LoginCredentials, RegisterCredentials, RegistrationResponse, User } from '@/lib/api';
+import { login as apiLogin, register as apiRegister, loginWithGoogle as apiLoginWithGoogle, logoutCurrentBlogSession, getCurrentProfile, GoogleLoginResponse, LoginCredentials, RegisterCredentials, RegistrationResponse, User } from '@/lib/api';
+import { setTokens, signInFromAdmin } from '@/lib/api_auth';
+import { isPreviewFrame } from '@/lib/preview-frame';
 import { useToast } from '@/components/ui/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { AuthContext } from '@/contexts/auth-context';
@@ -22,7 +24,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const token = localStorage.getItem('accessToken');
             const storedUser = localStorage.getItem('user');
             if (!token) {
-                if (!cancelled) setLoading(false);
+                try {
+                    const found = isPreviewFrame ? null : await signInFromAdmin<GoogleLoginResponse>();
+                    if (found) {
+                        setTokens(found.access, found.refresh);
+                        localStorage.setItem('user', JSON.stringify(found.user));
+                        if (!cancelled) {
+                            setAccessToken(found.access);
+                            setUser(found.user);
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Входът от админ панела не можа да се пренесе:', error);
+                } finally {
+                    if (!cancelled) setLoading(false);
+                }
                 return;
             }
 

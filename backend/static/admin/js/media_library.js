@@ -152,31 +152,10 @@
         return close;
     };
 
-    // ---------- The page ----------
+    // ---------- Uploading ----------
 
-    function startPage(page) {
-        const csrf = page.querySelector('[name="csrfmiddlewaretoken"]').value;
-        const { uploadUrl, videoUrl, postUrl } = page.dataset;
-        const videoExtensions = (page.dataset.videoExtensions || "").split(",").filter(Boolean);
-        const chosen = new Map();
-        const tabs = [...page.querySelector("[data-kinds]").content.children].map((tab) => tab.cloneNode(true));
-
-        const queue = make("ul", "ml-queue");
-        const drop = make("div", "ml-drop");
-        if (uploadUrl) {
-            const picker = make("input");
-            picker.type = "file";
-            picker.multiple = true;
-            picker.hidden = true;
-            picker.hasChangeListener = true; // Unfold must not write the file name in a field next to it
-            const choose = button("ml-choose", "Качи файлове", "upload");
-            choose.addEventListener("click", () => picker.click());
-            picker.addEventListener("change", () => { [...picker.files].forEach(add); picker.value = ""; });
-            drop.append(icon("cloud_upload"), make("p", "", "Пусни тук снимки, видеа и файлове от компютъра"), choose, picker);
-            page.append(drop);
-        }
-        page.append(queue);
-
+    /** `upload(file, onProgress)` gives the new thing of the library; a video goes in parts. */
+    function uploader({ uploadUrl, videoUrl, videoExtensions = "" }, csrf) {
         const send = (url, fields, onProgress) => new Promise((resolve, reject) => {
             const body = new FormData();
             Object.entries(fields).forEach(([name, value]) => body.append(name, value));
@@ -219,6 +198,44 @@
             return items[0];
         }
 
+        const isVideo = (file) => videoExtensions.split(",").includes(file.name.split(".").pop().toLowerCase());
+        const upload = async (file, onProgress) => {
+            if (isVideo(file)) {
+                if (!videoUrl) throw new Error("Нямаш право да качваш видеа.");
+                return sendVideo(file, onProgress);
+            }
+            if (file.size > 95 * 1024 * 1024) throw new Error("Файлът е над 95 MB.");
+            return (await send(uploadUrl, { file }, onProgress)).item;
+        };
+        return { send, upload };
+    }
+
+    // ---------- The page ----------
+
+    function startPage(page) {
+        const csrf = page.querySelector('[name="csrfmiddlewaretoken"]').value;
+        const { uploadUrl, postUrl } = page.dataset;
+        const chosen = new Map();
+        const tabs = [...page.querySelector("[data-kinds]").content.children].map((tab) => tab.cloneNode(true));
+
+        const queue = make("ul", "ml-queue");
+        const drop = make("div", "ml-drop");
+        if (uploadUrl) {
+            const picker = make("input");
+            picker.type = "file";
+            picker.multiple = true;
+            picker.hidden = true;
+            picker.hasChangeListener = true; // Unfold must not write the file name in a field next to it
+            const choose = button("ml-choose", "Качи файлове", "upload");
+            choose.addEventListener("click", () => picker.click());
+            picker.addEventListener("change", () => { [...picker.files].forEach(add); picker.value = ""; });
+            drop.append(icon("cloud_upload"), make("p", "", "Пусни тук снимки, видеа и файлове от компютъра"), choose, picker);
+            page.append(drop);
+        }
+        page.append(queue);
+
+        const { send, upload } = uploader(page.dataset, csrf);
+
         let running = Promise.resolve();
         let waiting = 0;
         function add(file) {
@@ -235,11 +252,8 @@
             };
             waiting += 1;
             running = running.then(async () => {
-                const isVideo = videoExtensions.includes(file.name.split(".").pop().toLowerCase());
                 try {
-                    if (isVideo && !videoUrl) throw new Error("Нямаш право да качваш видеа.");
-                    if (!isVideo && file.size > 95 * 1024 * 1024) throw new Error("Файлът е над 95 MB.");
-                    const item = isVideo ? await sendVideo(file, onProgress) : (await send(uploadUrl, { file }, onProgress)).item;
+                    const item = await upload(file, onProgress);
                     if (item) grid.replace(item);
                     row.remove();
                 } catch (error) {
@@ -485,6 +499,90 @@
             history.replaceState(null, "", location.pathname); // a refresh must not add them twice
         }
     }
+
+    // ---------- The forms of the site (site_editor.js) ----------
+
+    /**
+     * Opens the library and gives the chosen things: [{ key, kind, url, thumb, name, title }].
+     * `source` is the element with the addresses for uploading, as on the page of the library.
+     */
+    window.pickFromLibrary = ({ kind, many = true, source, csrf }) => new Promise((resolve) => {
+        const { send, upload } = uploader(source.dataset, csrf);
+        const names = { image: ["Избери снимки", "Избери снимка", "image/*"], video: ["Избери видеа", "Избери видео", "video/*"], file: ["Избери файлове", "Избери файл", ""] }[kind];
+        const dialog = makeDialog("ml-pick", "Медийна библиотека");
+        const chosen = new Map();
+        const head = make("div", "ml-pick-head");
+        head.append(make("h2", "", names[many ? 0 : 1]), closeButton(dialog));
+        const body = make("div", "ml ml-pick-body");
+        const foot = make("div", "ml-pick-foot");
+        const note = make("p", "ml-note");
+        note.setAttribute("role", "status");
+        const add = button("ml-primary", "Избери", "check");
+        let answer = [];
+
+        const grid = library(body, {
+            kind, chosen, mayChoose: () => true,
+            onOpen: (item) => {
+                if (!many) [...chosen.values()].filter(({ key }) => key !== item.key).forEach(grid.toggle);
+                grid.toggle(item);
+            },
+            empty: () => "Още няма нищо. Качи от компютъра.",
+        });
+        const refresh = () => {
+            add.disabled = !chosen.size;
+            add.lastChild.textContent = chosen.size > 1 ? `Избери ${chosen.size}` : "Избери";
+        };
+        body.addEventListener("library:chosen", refresh);
+        refresh();
+
+        foot.append(note);
+        if (source.dataset.uploadUrl && (kind !== "video" || source.dataset.videoUrl)) {
+            const input = make("input");
+            input.type = "file";
+            input.multiple = many;
+            input.accept = names[2];
+            input.hidden = true;
+            input.hasChangeListener = true; // Unfold must not write the file name in a field next to it
+            const open = button("ml-upload", "Качи от компютъра", "upload");
+            open.addEventListener("click", () => input.click());
+            input.addEventListener("change", async () => {
+                open.disabled = true;
+                const problems = [];
+                for (const file of input.files) {
+                    try {
+                        const item = await upload(file, (sent) => { note.textContent = `${file.name}: ${sent >= file.size ? "подготвям…" : `${Math.round((100 * sent) / file.size)}%`}`; });
+                        if (item.kind !== kind) throw new Error({ image: "Това не е снимка.", video: "Това не е видео.", file: "Това не е документ." }[kind]);
+                        grid.replace(item);
+                        if (!many) [...chosen.values()].forEach(grid.toggle);
+                        if (!chosen.has(item.key)) grid.toggle(item);
+                    } catch (error) { problems.push(`${file.name}: ${error.message}`); }
+                }
+                note.textContent = problems.join(" ");
+                input.value = "";
+                open.disabled = false;
+            });
+            foot.append(open, input);
+        }
+        foot.append(add);
+        add.addEventListener("click", async () => {
+            add.disabled = true;
+            try {
+                // What belongs to a post is copied, so that the page does not depend on the post.
+                for (const item of chosen.values()) {
+                    const own = /^[mv]/.test(item.key) ? item : (await send(itemsUrl.replace(/items\/$/, `${item.key}/keep/`), {})).item;
+                    answer.push(own);
+                }
+                dialog.close();
+            } catch (error) {
+                answer = [];
+                note.textContent = error.message;
+                add.disabled = false;
+            }
+        });
+        dialog.addEventListener("close", () => { dialog.remove(); resolve(answer); });
+        dialog.append(head, body, foot);
+        dialog.showModal();
+    });
 
     document.addEventListener("DOMContentLoaded", () => {
         const page = document.querySelector("[data-library-page]");

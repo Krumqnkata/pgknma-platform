@@ -1,4 +1,4 @@
-/* The live preview next to the post form. The article itself is styled in post_preview_frame.css. */
+/* The site next to a form: of a post, a page or the texts (site_preview.js), and the window „Таен линк“. */
 
 .pp-bar {
     display: flex;
@@ -54,7 +54,7 @@
     overflow: hidden;
     border: 1px solid var(--ux-border);
     border-radius: 14px;
-    background: #eef6f6;
+    background: var(--ux-page);
 }
 
 .pp-stage[data-view="phone"] {
@@ -74,6 +74,124 @@ html.dark .pp-stage[data-view="phone"] {
     transform-origin: 0 0;
 }
 
+.pp-problem {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.8rem;
+    padding: 1.5rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    text-align: center;
+}
+
+.pp-problem[hidden] {
+    display: none;
+}
+
+.pp-problem button,
+.pp-links :is(a, button),
+.pl-dialog :is(button, input) {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-text);
+    font-weight: 600;
+}
+
+.pp-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.pp-links small {
+    color: var(--ux-muted);
+    text-align: center;
+}
+
+.pp-links :is(a, button),
+.pl-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.pp-links .material-symbols-outlined,
+.pl-main .material-symbols-outlined {
+    font-size: 1.2rem;
+}
+
+.pp-links :is(a, button):hover,
+.pl-dialog button:hover {
+    background: var(--ux-hover);
+}
+
+.pl-dialog {
+    width: min(34rem, calc(100vw - 1.5rem));
+    max-width: none;
+    margin: auto;
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.pl-dialog::backdrop {
+    background: rgb(3 18 22 / 0.65);
+}
+
+.pl-dialog h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.2rem;
+}
+
+.pl-dialog p {
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+.pl-row,
+.pl-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.pl-row input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    background: var(--ux-page);
+    font-weight: 400;
+}
+
+.pl-dialog .pl-main {
+    border-color: transparent;
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.pl-dialog .pl-main:hover {
+    background: var(--color-primary-700);
+}
+
+.pl-dialog .pl-note {
+    min-height: 1.4rem;
+    margin-top: 0.6rem;
+    font-size: 0.9rem;
+}
+
+.pl-buttons {
+    justify-content: space-between;
+}
+
 .pp-note {
     margin: 0.6rem 0 0;
     color: var(--ux-muted);
@@ -86,19 +204,19 @@ html.dark .pp-stage[data-view="phone"] {
 }
 
 @media (min-width: 1280px) {
-    .model-posts #content-main {
+    :is(.model-posts, .se-page) #content-main {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
         align-items: start;
         column-gap: 1.75rem;
     }
 
-    .model-posts #content-main > * {
+    :is(.model-posts, .se-page) #content-main > * {
         grid-column: 1;
         min-width: 0;
     }
 
-    .model-posts #content-main > .pp {
+    :is(.model-posts, .se-page) #content-main > .pp {
         position: sticky;
         top: calc(var(--fr-top-height) + 1rem);
         grid-column: 2;

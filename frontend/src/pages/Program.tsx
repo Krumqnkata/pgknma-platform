@@ -23,7 +23,7 @@ import { getProgramSchedule, getSiteStatus, SiteStatus } from '@/lib/api';
 // Import layout components
 import FeatureDisabledPage from './FeatureDisabledPage'; // Import the new component
 import { ContentSkeleton, QueryErrorState } from '@/components/query/QueryStates';
-import { InteriorPage, InteriorPageHero, InteriorSection } from '@/components/InteriorPage';
+import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
 
 // Define the structure of a schedule row
 interface ScheduleRow {
@@ -168,7 +168,7 @@ const Program: React.FC = () => {
 
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Организирай учебната седмица" title={<>Учебна <span className="text-primary">програма</span></>} description="Изберете клас и проверете часовете в ясен, удобен за мобилни устройства формат." art="schedule" />
+      <PageHero path="/program" art="schedule" />
       <InteriorSection>{renderContent()}</InteriorSection>
     </InteriorPage>
   );

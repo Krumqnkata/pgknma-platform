@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { SiteText } from "@/components/pencil/SiteText";
+import { SiteLink } from "@/components/SiteLink";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { Button } from "@/components/ui/button";
 import { NavLink } from "@/components/NavLink";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,57 +20,58 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { loginPath } from "@/lib/auth-paths";
-import { isNavLinkActive, siteNavLinks } from "@/lib/site-navigation";
+import { shownLinks } from "@/lib/site-content";
+import { isNavLinkActive } from "@/lib/site-navigation";
 import { cn } from "@/lib/utils";
 import { SiteArt } from "@/components/art/SiteArt";
-
-const headerLinks = siteNavLinks.filter(({ header }) => header);
-const headerMoreLinks = siteNavLinks.filter(({ header, path }) => !header && path !== "/");
 
 const desktopLinkClass = "relative inline-flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
 
 const DesktopNavigation = () => {
   const { pathname } = useLocation();
-  const moreActive = headerMoreLinks.some(({ path }) => isNavLinkActive(path, pathname));
+  const links = shownLinks(useSiteContent().menus.main);
+  const headerLinks = links.filter(({ place }) => place === "top");
+  const headerMoreLinks = links.filter(({ place }) => place !== "top");
+  const moreActive = headerMoreLinks.some(({ link }) => isNavLinkActive(link, pathname));
 
   return (
     <ul className="hidden min-w-0 items-center gap-0.5 lg:flex">
-      {headerLinks.map(({ name, path }) => {
-        const active = isNavLinkActive(path, pathname);
+      {headerLinks.map(({ link, index }) => {
+        const active = isNavLinkActive(link, pathname);
         return (
-          <li key={path}>
-            <Link
-              to={path}
+          <li key={link}>
+            <SiteLink
+              to={link}
               aria-current={active ? "page" : undefined}
               className={cn(desktopLinkClass, active && "bg-white/15 text-white")}
             >
-              {name}
-            </Link>
+              <SiteText doc="menus" at={["main", index, "label"]} />
+            </SiteLink>
           </li>
         );
       })}
-      <li>
+      {headerMoreLinks.length > 0 && <li>
         <DropdownMenu>
           <DropdownMenuTrigger className={cn(desktopLinkClass, "gap-1 data-[state=open]:bg-white/15", moreActive && "bg-white/15 text-white")}>
             Още
             <ChevronDown className="h-4 w-4 opacity-80" aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" sideOffset={10} className="grid w-[30rem] grid-cols-2 gap-1 rounded-2xl p-2">
-            {headerMoreLinks.map(({ name, path, art }) => (
-              <DropdownMenuItem key={path} asChild className="cursor-pointer rounded-xl p-0">
-                <Link
-                  to={path}
-                  aria-current={isNavLinkActive(path, pathname) ? "page" : undefined}
-                  className={cn("flex items-center gap-3 px-3 py-2.5 text-sm font-medium", isNavLinkActive(path, pathname) && "bg-accent text-primary")}
+            {headerMoreLinks.map(({ label, link, art }) => (
+              <DropdownMenuItem key={link} asChild className="cursor-pointer rounded-xl p-0">
+                <SiteLink
+                  to={link}
+                  aria-current={isNavLinkActive(link, pathname) ? "page" : undefined}
+                  className={cn("flex items-center gap-3 px-3 py-2.5 text-sm font-medium", isNavLinkActive(link, pathname) && "bg-accent text-primary")}
                 >
                   <SiteArt name={art} className="h-9 w-9" />
-                  {name}
-                </Link>
+                  {label}
+                </SiteLink>
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-      </li>
+      </li>}
     </ul>
   );
 };

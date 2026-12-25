@@ -24,6 +24,8 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.response import Response
 from rest_framework import status
 from .network import get_client_ip
+from . import site_content
+from .one_login import open_admin
 from .session_auth import issue_session_tokens
 from .site_roles import get_site_role
 from .visit_stats import counted_path
@@ -1180,13 +1182,17 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
     header_logo = serializers.SerializerMethodField()
     ai_summaries_enabled = serializers.SerializerMethodField()
     ai_assistant_enabled = serializers.SerializerMethodField()
+    content_version = serializers.SerializerMethodField(help_text='Сменя се, щом някой промени текстовете на сайта.')
 
     class Meta:
         model = SiteSettings
-        fields = ['maintenance_mode', 'enable_bell_suggestions', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_user_registration', 'enable_program_page', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled']
+        fields = ['maintenance_mode', 'enable_bell_suggestions', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_user_registration', 'enable_program_page', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled', 'content_version']
 
     def get_header_logo(self, obj):
         return current_header_logo()
+
+    def get_content_version(self, obj) -> str:
+        return site_content.version()
 
     # Effective values: main switch + feature switch + configured credentials.
     def get_ai_summaries_enabled(self, obj) -> bool:
@@ -1326,7 +1332,7 @@ class BlogTokenObtainPairSerializer(TokenObtainPairSerializer):
                 ),
                 'code': 'email_not_verified',
             })
-        _, refresh = issue_session_tokens(
+        login_session, refresh = issue_session_tokens(
             self.user,
             self.context['request'],
             auth_method='password',
@@ -1339,6 +1345,7 @@ class BlogTokenObtainPairSerializer(TokenObtainPairSerializer):
         ).data
         if settings.SIMPLE_JWT.get('UPDATE_LAST_LOGIN', False):
             update_last_login(None, self.user)
+        open_admin(self.context['request'], self.user, login_session)
         return data
 
 

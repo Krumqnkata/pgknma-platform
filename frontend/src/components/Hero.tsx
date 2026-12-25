@@ -8,24 +8,23 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 
 import { SiteArt } from "@/components/art/SiteArt";
 import { PageEyebrow } from "@/components/InteriorPage";
+import { SiteText } from "@/components/pencil/SiteText";
+import { SiteLink } from "@/components/SiteLink";
 import { Button } from "@/components/ui/button";
 import { useAccessibility } from "@/hooks/use-accessibility";
 import { useAuth } from "@/hooks/use-auth";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { greetingFor } from "@/lib/playful-messages";
-import { HOME_HERO, HOME_HERO_SIGNALS } from "@/content/home";
-
-// Texts live in src/content/home.ts (also used by the AI assistant).
-const HERO_SIGNALS = HOME_HERO_SIGNALS;
 
 const VIDEO_RETRY_DELAYS = [1_000, 3_000, 8_000];
 
 export default function Hero() {
   const { reduceMotion } = useAccessibility();
   const { user } = useAuth();
+  const { home } = useSiteContent();
   // Picked once, so the greeting does not flip while the page is open across an hour boundary.
   const [greeting] = useState(() => greetingFor(new Date().getHours()));
   const [videoAttempt, setVideoAttempt] = useState(0);
@@ -139,7 +138,7 @@ export default function Hero() {
             </p>
           ) : (
             <PageEyebrow icon={Sparkles} className="home-hero-enter">
-              {HOME_HERO.eyebrow}
+              <SiteText doc="home" at="hero_label" />
             </PageEyebrow>
           )}
 
@@ -147,14 +146,11 @@ export default function Hero() {
             id="home-hero-title"
             className="home-hero-enter home-hero-enter-delay-1 mt-4 text-balance text-[clamp(2.25rem,7vw,5rem)] font-black lg:text-[clamp(2.75rem,4.6vw,5rem)] leading-[1] tracking-[-0.05em] sm:mt-6"
           >
-            {HOME_HERO.headlineStart}{" "}
-            <span className="mt-2 block bg-gradient-to-r from-primary via-teal-500 to-sky-500 bg-clip-text pb-2 text-transparent">
-              {HOME_HERO.headlineEnd}
-            </span>
+            <SiteText doc="home" at="hero_title" colour="mt-2 block bg-gradient-to-r from-primary via-teal-500 to-sky-500 bg-clip-text pb-2 text-transparent" />
           </h1>
 
           <p className="home-hero-enter home-hero-enter-delay-2 mx-auto mt-5 max-w-2xl text-pretty text-base font-medium leading-relaxed text-muted-foreground sm:mt-6 sm:text-xl lg:mx-0 lg:text-2xl">
-            {HOME_HERO.description}
+            <SiteText doc="home" at="hero_text" long />
           </p>
 
           <div className="home-hero-enter home-hero-enter-delay-3 mt-7 flex flex-col items-stretch justify-center gap-3 sm:mt-9 sm:flex-row sm:items-center sm:gap-4 lg:justify-start">
@@ -163,26 +159,26 @@ export default function Hero() {
               size="lg"
               className="home-primary-cta group h-14 rounded-2xl bg-gradient-to-r from-primary via-teal-500 to-sky-500 px-8 text-lg font-black text-white shadow-2xl shadow-primary/30 hover:brightness-110 sm:h-16 sm:px-10"
             >
-              <Link to="/news">
-                Виж какво е новото
+              <SiteLink to={home.hero_button_link}>
+                <SiteText doc="home" at="hero_button" />
                 <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
+              </SiteLink>
             </Button>
 
-            <Link
-              to="/events"
+            <SiteLink
+              to={home.hero_second_link}
               className="group inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-border/80 bg-card/75 px-6 text-base font-bold shadow-sm backdrop-blur-md transition-[transform,box-shadow,border-color,background-color] duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-card hover:shadow-lg active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" />
-              Провери календара
-            </Link>
+              <SiteText doc="home" at="hero_second" />
+            </SiteLink>
           </div>
 
           <ul className="home-hero-enter home-hero-enter-delay-4 mx-auto mt-6 hidden sm:mt-8 sm:flex max-w-2xl flex-wrap justify-center gap-x-5 gap-y-3 text-sm font-semibold text-muted-foreground lg:mx-0 lg:justify-start">
-            {HERO_SIGNALS.map((signal) => (
-              <li key={signal} className="inline-flex items-center gap-2">
+            {home.hero_points.map((point, index) => (
+              <li key={point} className="inline-flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                {signal}
+                <SiteText doc="home" at={["hero_points", index]} />
               </li>
             ))}
           </ul>
@@ -232,21 +228,19 @@ export default function Hero() {
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-slate-950/5" aria-hidden="true" />
 
             <div className="absolute left-4 top-4 hidden rounded-full border border-white/20 bg-slate-950/55 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.18em] text-white shadow-lg backdrop-blur-md sm:left-5 sm:top-5 sm:block">
-              Официалният блог
+              <SiteText doc="home" at="video_label" />
             </div>
 
             <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-7 lg:p-8">
               <p className="text-[0.68rem] font-black uppercase tracking-[0.24em] text-teal-200 sm:text-sm">
-                Твоето училище. Твоят ритъм.
+                <SiteText doc="home" at="video_line" />
               </p>
               <p className="mt-1.5 max-w-md text-xl font-black leading-tight tracking-tight sm:mt-3 sm:text-3xl lg:text-4xl">
-                Важното започва оттук.
+                <SiteText doc="home" at="video_title" />
               </p>
 
               <div className="mt-5 hidden grid-cols-3 gap-2 border-t border-white/20 pt-5 text-center text-[0.68rem] font-bold text-white/80 sm:grid sm:gap-3 sm:text-xs">
-                <span>Новини</span>
-                <span>Календар</span>
-                <span>Общност</span>
+                {home.video_points.map((point, index) => <span key={point}><SiteText doc="home" at={["video_points", index]} /></span>)}
               </div>
             </div>
           </div>
@@ -254,8 +248,8 @@ export default function Hero() {
       </div>
 
       <a
-        href="#home-news"
-        aria-label="Към последните новини"
+        href="#home-parts"
+        aria-label="Надолу по страницата"
         className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 rounded-full border border-border/80 bg-background/80 p-2.5 text-muted-foreground shadow-md backdrop-blur transition-[transform,color,box-shadow] hover:-translate-y-1 hover:text-primary hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:block"
       >
         <ArrowDown className="h-5 w-5 motion-safe:animate-bounce" aria-hidden="true" />

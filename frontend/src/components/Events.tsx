@@ -9,6 +9,7 @@ import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/
 import { formatSiteDate, formatSiteDateTime } from "@/lib/date-time";
 import { isCurrentOrUpcoming } from "@/lib/event-dates";
 import { SiteArt } from "@/components/art/SiteArt";
+import { SiteText } from "@/components/pencil/SiteText";
 
 const Events = () => {
   const { data: events, isLoading, isError, error, refetch } = useQuery<EventType[]>({
@@ -47,7 +48,7 @@ const Events = () => {
       <section className="relative overflow-hidden border-b border-border py-10 lg:py-24 bg-primary/5">
 
         <div className="container mx-auto px-4 text-center">
-          <h2 className="mb-6 text-4xl font-black tracking-tighter sm:text-5xl lg:text-6xl uppercase">Календар на <span className="text-primary italic">училището</span></h2>
+          <h2 className="mb-6 text-4xl font-black tracking-tighter sm:text-5xl lg:text-6xl uppercase"><SiteText doc="home" at="events_title" colour="text-primary italic" /></h2>
           <QueryEmptyState art="calendar" title="Няма предстоящи събития" description="Новите дати ще се появят тук веднага след публикуването им." />
         </div>
       </section>
@@ -63,10 +64,10 @@ const Events = () => {
           <div className="lg:col-span-8">
             <SiteArt name="calendar" className="mb-3 block h-14 w-14 drop-shadow-sm" />
             <h2 className="mb-4 text-4xl font-black tracking-tighter sm:text-5xl lg:text-6xl uppercase">
-              Училищен <span className="text-primary italic">Календар</span>
+              <SiteText doc="home" at="events_title" colour="text-primary italic" />
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl">
-              Следете всички важни дати, събития и ваканции. Организирайте своето време и не пропускайте нищо важно от училищния живот.
+              <SiteText doc="home" at="events_text" long />
             </p>
           </div>
           <div className="lg:col-span-4 lg:text-right">
@@ -74,7 +75,7 @@ const Events = () => {
                 to="/events"
                 className="group inline-flex items-center gap-2 text-lg font-bold uppercase tracking-widest text-primary transition-all hover:gap-4"
               >
-                Целият календар
+                <SiteText doc="home" at="events_button" />
                 <Calendar className="h-5 w-5" />
               </Link>
           </div>

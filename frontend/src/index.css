@@ -1046,3 +1046,21 @@ html[data-accessibility-motion="reduce"] :is(
     scrollbar-color: hsl(var(--primary) / 0.3) transparent;
   }
 }
+
+/* The pencil of the staff (components/pencil): what can be changed on the open page. */
+.pencil-text {
+  cursor: text;
+  border-radius: 0.3em;
+  outline: 2px dashed rgb(245 158 11 / 0.75);
+  outline-offset: 0.15em;
+  transition: background-color 0.15s ease;
+}
+
+.pencil-text:is(:hover, :focus-visible) {
+  background-color: rgb(251 191 36 / 0.22);
+  outline-style: solid;
+}
+
+.pencil-text-block {
+  outline-offset: 0.75rem;
+}

@@ -23,6 +23,7 @@ def admin_help_page(request):
 _SECTIONS = {
     'guide-posts': ('blog', ('posts', 'category', 'postimage', 'postdocument', 'postvideo', 'mediaitem')),
     'guide-stats': ('blog', ('pageview',)),
+    'guide-site': ('blog', ('sitecontent', 'sitepage', 'formanswer', 'headerlogo')),
     'guide-events': ('blog', ('event', 'notification', 'changelog')),
     'guide-polls': ('blog', ('pollquestion', 'pollanswer', 'polldraft')),
     'guide-moderation': ('blog', ('comments', 'contactsubmission', 'bellsongsuggestion', 'memeofweek', 'memeweekresult')),
@@ -33,7 +34,7 @@ _SECTIONS = {
         'gamepuzzle', 'userprofile', 'userbadge', 'pointtransaction', 'usermissionprogress', 'missionactivity',
         'userdigitalreward', 'gamesession', 'gamificationnotification',
     )),
-    'guide-governance': ('blog', ('sitesettings', 'privacypolicy', 'termsofservice', 'consentrecord', 'headerlogo')),
+    'guide-governance': ('blog', ('sitesettings', 'privacypolicy', 'termsofservice', 'consentrecord')),
     'guide-cleanup': ('blog', ('personaldatacleanuprun',)),
 }
 

@@ -1,29 +1,26 @@
 import { LogIn, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { InteriorPage, InteriorPageHero, InteriorSection, SectionHeading } from '@/components/InteriorPage';
+import { InteriorPage, InteriorSection, PageHero, SectionHeading } from '@/components/InteriorPage';
 import GamificationStatistics from '@/components/GamificationStatistics';
 import GamificationCatalog from '@/components/GamificationCatalog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
-import { GAMIFICATION_QUESTIONS } from '@/content/gamification';
-
-// Texts live in src/content/gamification.ts (also used by the AI assistant).
-const questions = GAMIFICATION_QUESTIONS;
+import { SiteText } from '@/components/pencil/SiteText';
+import { useSiteContent } from '@/hooks/use-site-content';
 
 export default function Gamification() {
   const { user, isLoading } = useAuth();
   const goToLogin = useGoToLogin();
+  const { questions } = useSiteContent().points;
 
   return (
     <InteriorPage>
-      <InteriorPageHero
-        eyebrow="Всяко участие има значение"
+      <PageHero
+        path="/gamification"
         art="trophy"
-        title={<>Мисии, награди и <span className="text-primary">твоят следващ успех.</span></>}
-        description="Чети, споделяй идеи и участвай в училищния живот. Събирай точки, откривай значки и направи профила си още по-твой."
         actions={(
           <>
             {user ? (
@@ -37,7 +34,7 @@ export default function Gamification() {
         )}
       >
         <p className="mt-5 text-sm text-muted-foreground">Твоето темпо. Твоите постижения. Класацията е по желание.</p>
-      </InteriorPageHero>
+      </PageHero>
 
       <InteriorSection>
         <div id="leaderboard" className="scroll-mt-24">
@@ -51,10 +48,10 @@ export default function Gamification() {
       <InteriorSection className="border-t border-border/60" containerClassName="max-w-3xl">
         <SectionHeading title="Преди да започнеш" description="Няколко полезни отговора за точките и наградите." />
         <Accordion type="single" collapsible>
-          {questions.map(({ question, answer }, index) => (
-            <AccordionItem key={question} value={`question-${index}`}>
-              <AccordionTrigger className="text-left">{question}</AccordionTrigger>
-              <AccordionContent className="leading-relaxed text-muted-foreground">{answer}</AccordionContent>
+          {questions.map((_, index) => (
+            <AccordionItem key={index} value={`question-${index}`}>
+              <AccordionTrigger className="text-left"><SiteText doc="points" at={["questions", index, "question"]} /></AccordionTrigger>
+              <AccordionContent className="leading-relaxed text-muted-foreground"><SiteText doc="points" at={["questions", index, "answer"]} long /></AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { getTermsOfService, TermsOfServiceContent } from "../lib/api";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
-import { InteriorPage, InteriorPageHero, InteriorSection } from "@/components/InteriorPage";
+import { InteriorPage, PageHero, InteriorSection } from "@/components/InteriorPage";
 import { Card, CardContent } from "@/components/ui/card";
 import { ContentSkeleton, QueryErrorState } from "@/components/query/QueryStates";
 import { formatSiteDate } from "@/lib/date-time";
@@ -50,7 +50,7 @@ const TermsOfService = () => {
 
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Правна информация" title={<>Условия за <span className="text-primary">ползване</span></>} description="Правилата за отговорно и сигурно използване на училищната платформа." art="document" />
+      <PageHero path="/terms-of-service" art="document" />
       <InteriorSection containerClassName="max-w-4xl">
         <Card className="overflow-hidden">
           {terms && <div className="border-b border-border/60 bg-muted/35 px-5 py-3 text-center text-sm font-semibold text-muted-foreground">Последна актуализация: {formatDate(terms.date)}</div>}

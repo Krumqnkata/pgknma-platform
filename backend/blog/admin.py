@@ -16,7 +16,6 @@ from django.utils.text import Truncator, capfirst
 from django.utils import timezone
 import re
 from datetime import datetime, time, timedelta
-from unfold_markdown.widgets import MarkdownWidget
 from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget, UnfoldAdminTextareaWidget, UnfoldBooleanSwitchWidget
 from .forms import (
     MemeSelectionForm,
@@ -47,6 +46,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from io import StringIO
 from types import SimpleNamespace
 import csv
+import json
+
+from rest_framework.renderers import JSONRenderer
+
 from .session_auth import revoke_login_session
 from .admin_navigation import build_admin_navigation
 from .admin_people import PersonColumnMixin, ago, avatar, date_tile, full_name, person, tile, user_avatar
@@ -57,10 +60,12 @@ from .games import admin as games_admin  # noqa: F401
 from . import admin_header_logos  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
 from .admin_library import visible_posts
+from .admin_site import PreviewLinkMixin
 from .admin_videos import PostVideoUploadMixin, save_field as save_video_field
 from .admin_permissions import PermissionTableWidget, RoleCardsWidget
 from .admin_roles import ADMIN_ROLE_BY_NAME, role_difference
 from .notification_categories import GENERAL
+from .text_editor import TextEditorWidget
 
 try:
     admin.site.unregister(Group)
@@ -495,6 +500,7 @@ class PersonalDataCleanupRunAdmin(ModelAdmin):
     fields = readonly_fields
 
     RESULT_LABELS = {
+        'form_answers': 'Отговори от форми с изтекъл срок',
         'deleted_posts': 'Публикации от кошчето',
         'consent_records': 'Съгласия за бисквитки',
         'blog_login_sessions': 'Сесии в блога',
@@ -1189,7 +1195,7 @@ class PostImageInline(StackedInline):
         )
 
 @admin.register(Posts)
-class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
+class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMixin, GroupedFieldsetsMixin, ModelAdmin):
     form = PostAdminForm
     # Tabs instead of one long page. The gallery list shows only with
     # „Снимки и файлове“ (admin_ux.js, see `classes` on PostImageInline).
@@ -1457,10 +1463,9 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
         form.request_user = request.user
         return form
 
-    # V V V ДОБАВЯНЕ НА MARKDOWN ВИДЖЕТ V V V
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "content":
-            kwargs["widget"] = MarkdownWidget(attrs={"rows": 25})
+            kwargs["widget"] = TextEditorWidget(attrs={"rows": 25})
         formfield = super().formfield_for_dbfield(db_field, request, **kwargs)
         if db_field.name == "hook" and formfield is not None:
             # Up to 100 characters: three rows are enough and keep the form short.
@@ -1557,12 +1562,26 @@ class PostsAdmin(CardsListMixin, CopyMixin, PostVideoUploadMixin, GroupedFieldse
         from .ai import config
 
         general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).values_list('pk', flat=True).first()
+        post = self.get_queryset(request).filter(pk=object_id).first() if str(object_id).isdigit() else None
         return super().changeform_view(request, object_id, form_url, {
             'ai_writes_summary': config.ai_feature_enabled(config.SUMMARIES),
+            'preview_post': self._preview_post(request, post),
             'general_category': general or '',
             'post_version': post_version(object_id) if str(object_id).isdigit() else '',
             **(extra_context or {}),
         })
+
+    @staticmethod
+    def _preview_post(request, post):
+        """The post as the site gets it; the preview puts over it what is being written."""
+        from .serializer import PostSerializer
+
+        data = PostSerializer(post, context={'request': request}).data if post else {
+            'id': 0, 'author': request.user.pk, 'author_username': request.user.get_username(), 'author_avatar_url': None, 'author_site_role': None,
+            'author_equipped_rewards': [], 'category_name': None, 'created_at': timezone.now(), 'published_at': None, 'published': False, 'allowed': False,
+            'images': [], 'gallery': [], 'documents': [], 'videos': [], 'views_this_month': 0, 'ai_summary': '',
+        }
+        return json.loads(JSONRenderer().render(data))
 
     @staticmethod
     def _saved(request, response):
@@ -1861,9 +1880,11 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
     image_preview.short_description = "Преглед на изображението"
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
         if db_field.name == "task_description":
-            kwargs["widget"] = MarkdownWidget(attrs={"rows": 10})
-        return super().formfield_for_dbfield(db_field, request, **kwargs)
+            # The site shows it as program code, exactly as it is typed.
+            field.widget.attrs.update(rows=8, spellcheck="false", style="font-family: ui-monospace, Consolas, monospace")
+        return field
 
     def save_formset(self, request, form, formset, change):
         # Populate deleted_objects/save_m2m without persisting partial changes.
@@ -2283,7 +2304,7 @@ class NotificationAdmin(ModelAdmin):
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == 'text':
-            kwargs['widget'] = MarkdownWidget(attrs={'rows': 3})
+            kwargs['widget'] = TextEditorWidget(attrs={'rows': 3, 'data-text-editor': 'simple'})
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 
@@ -2493,7 +2514,7 @@ class TermsOfServiceAdmin(ModelAdmin):
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "content":
-            kwargs["widget"] = MarkdownWidget()
+            kwargs["widget"] = TextEditorWidget()
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def save_model(self, request, obj, form, change):
@@ -2518,7 +2539,7 @@ class PrivacyPolicyAdmin(ModelAdmin):
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "content":
-            kwargs["widget"] = MarkdownWidget()
+            kwargs["widget"] = TextEditorWidget()
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     def save_model(self, request, obj, form, change):
@@ -2626,7 +2647,7 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "description":
-            kwargs["widget"] = MarkdownWidget(attrs={"rows": 10})
+            kwargs["widget"] = TextEditorWidget(attrs={"rows": 10})
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 @admin.register(Changelog)
@@ -2638,7 +2659,7 @@ class ChangelogAdmin(ModelAdmin):
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
         if db_field.name == "content":
-            kwargs["widget"] = MarkdownWidget(attrs={"rows": 15})
+            kwargs["widget"] = TextEditorWidget(attrs={"rows": 15})
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 @admin.register(PostImage)
@@ -2976,6 +2997,11 @@ class CalendarObservanceAdmin(ModelAdmin):
             'fields': ('rule', 'month', 'day', 'weekday', 'nth', 'day_of_year', 'duration_days', 'move_off_weekend'),
         }),
     )
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == 'description':
+            kwargs['widget'] = TextEditorWidget(attrs={'rows': 6})
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     @admin.display(description='Следваща дата')
     def next_date(self, obj):
@@ -3440,6 +3466,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
                 'enable_ai',
                 'enable_ai_summaries',
                 'enable_ai_moderation',
+                'enable_ai_editor',
                 'ai_public_model',
                 'ai_student_model',
                 'ai_connection_status',
@@ -3564,10 +3591,9 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         if not stats['total']:
             return 'Още няма индекс. Създава се автоматично от `run_ai_tasks` (на всеки 5 минути).'
         updated = timezone.localtime(stats['updated']).strftime('%d.%m.%Y %H:%M') if stats['updated'] else '—'
-        pages_note = '' if stats['pages'] else ' ⚠️ Няма текстове от фронтенда (site-knowledge.json) — проверете AI_SITE_KNOWLEDGE_PATH/URL.'
         return (
             f"{stats['total']} части ({stats['embedded']} със семантично търсене, "
-            f"{stats['pages']} от страниците на фронтенда). Последна промяна: {updated}.{pages_note}"
+            f"{stats['pages']} от „Текстове на сайта“ и „Страници“). Последна промяна: {updated}."
         )
 
     def get_urls(self):

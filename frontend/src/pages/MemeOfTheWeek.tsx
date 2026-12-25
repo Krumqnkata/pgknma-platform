@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SuccessMoment } from '@/components/art/SuccessMoment';
 import { FittedImage } from '@/components/FittedImage';
 import { QueryEmptyState } from '@/components/query/QueryStates';
-import { InteriorPage, InteriorPageHero, InteriorSection, SectionHeading } from '@/components/InteriorPage';
+import { InteriorPage, PageHero, InteriorSection, SectionHeading } from '@/components/InteriorPage';
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
@@ -281,7 +281,7 @@ const MemeOfTheWeek: React.FC = () => {
 
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Забавната страна на училището" title={<>Меме на <span className="text-primary">седмицата</span></>} description="Всяка седмица от понеделник до неделя общността гласува, а мемето с най-много гласове става „Меме на седмицата“." art="meme" />
+      <PageHero path="/meme-of-the-week" art="meme" />
       <InteriorSection>
 
           {winner && (

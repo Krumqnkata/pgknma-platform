@@ -44,12 +44,15 @@ def _model_items(app_label, rows):
     )
 
 
+_SITE_TEXTS = _permissions("blog", "sitecontent", ("view", "change"))
+
 # The rail on the left: one icon with a name for every kind of work. Inside an area the
 # sections of ADMIN_NAVIGATION with the same key are shown one below the other. An area with
 # a "link" opens that page at once; the others open their list next to the rail.
 AREAS = (
     {"key": "home", "title": "Начало", "icon": "home", "link": "/admin/"},
     {"key": "write", "title": "Съдържание", "icon": "edit_square"},
+    {"key": "site", "title": "Сайт", "icon": "web"},
     {"key": "review", "title": "Преглед", "icon": "fact_check"},
     {"key": "play", "title": "Участие", "icon": "emoji_events"},
     {"key": "chat", "title": "Чат", "icon": "forum", "link": "/admin/team-chat/"},
@@ -126,7 +129,28 @@ ADMIN_NAVIGATION = (
             _item("Учебна програма", "/admin/blog/scheduleentry/", "calendar_month", *_permissions("blog", "scheduleentry")),
             _item("Ваканции от МОН", "/admin/blog/schoolcalendarimport/", "beach_access", *_permissions("blog", "schoolcalendarimport"), badge="blog.admin_badges.calendar_imports_pending", badge_variant="warning"),
             _item("Отбелязвани дни", "/admin/blog/calendarobservance/", "celebration", *_permissions("blog", "calendarobservance")),
+        ),
+    },
+    {
+        "area": "site",
+        "title": "Страници и вид",
+        "items": (
+            _item("Страници", "/admin/blog/sitepage/", "web_stories", *_permissions("blog", "sitepage")),
+            _item("Отговори от форми", "/admin/blog/formanswer/", "assignment", *_permissions("blog", "formanswer", ("view", "delete")), badge="blog.admin_badges.form_answers_new", badge_variant="info"),
+            _item("Съобщение най-горе", "/admin/blog/sitecontent/notice/", "campaign", *_SITE_TEXTS),
+            _item("Начална страница", "/admin/blog/sitecontent/home/", "home", *_SITE_TEXTS),
+            _item("Менюта", "/admin/blog/sitecontent/menus/", "menu", *_SITE_TEXTS),
             _item("Празнични логота", "/admin/blog/headerlogo/", "palette", *_permissions("blog", "headerlogo")),
+        ),
+    },
+    {
+        "area": "site",
+        "title": "Текстове",
+        "items": (
+            _item("Текстове на сайта", "/admin/blog/sitecontent/", "text_fields", *_SITE_TEXTS),
+            _item("Често задавани въпроси", "/admin/blog/sitecontent/faq/", "help", *_SITE_TEXTS),
+            _item("Контакти и долна част", "/admin/blog/sitecontent/contact/", "call", *_SITE_TEXTS),
+            _item("Заглавия и споделяне", "/admin/blog/sitecontent/pages/", "share", *_SITE_TEXTS),
         ),
     },
     {
@@ -251,6 +275,7 @@ ADMIN_NAVIGATION = (
 NEW = (
     ("Публикация", "blog", "posts", "article"),
     ("Събитие", "blog", "event", "event"),
+    ("Страница", "blog", "sitepage", "web_stories"),
     ("Анкета", "blog", "pollquestion", "ballot"),
     ("Официално известие", "blog", "notification", "notifications"),
     ("Мисия", "blog", "mission", "flag"),

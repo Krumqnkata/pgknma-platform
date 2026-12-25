@@ -8,6 +8,7 @@ from .models import (
     Comments,
     ConsentRecord,
     ContactSubmission,
+    FormAnswer,
     GoogleIdentity,
     LifetimeProfileActivity,
     MemeOfWeek,
@@ -165,6 +166,11 @@ def build_personal_data_export(user):
             'submitted_at',
             'pk',
         )
+    ]
+
+    form_answers = [
+        {'form': row.title, 'answers': row.answers, 'submitted_at': _iso(row.created_at), 'deleted_on': row.delete_on.isoformat()}
+        for row in FormAnswer.objects.filter(user=user).order_by('created_at', 'pk')
     ]
 
     song_votes = [
@@ -332,6 +338,7 @@ def build_personal_data_export(user):
             'song_suggestions': song_suggestions,
             'memes': memes,
             'contact_submissions': contact_submissions,
+            'form_answers': form_answers,
         },
         'activity': {
             'game_sessions': [

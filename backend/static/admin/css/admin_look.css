@@ -858,24 +858,6 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     color-scheme: dark;
 }
 
-/* The text editor in the dark theme was black with purple buttons. */
-html.dark .markdown-widget-wrapper .EasyMDEContainer .CodeMirror,
-html.dark .markdown-widget-wrapper .editor-toolbar button,
-html.dark :is(.editor-toolbar.fullscreen, .CodeMirror-fullscreen) {
-    border-color: var(--ux-border);
-    background: var(--ux-page);
-    color: var(--ux-text);
-}
-
-html.dark .markdown-widget-wrapper .editor-toolbar {
-    border-color: var(--ux-border);
-}
-
-html .markdown-widget-wrapper .editor-toolbar button:is(:hover, .active) {
-    border-color: var(--ux-accent);
-    color: var(--ux-accent);
-}
-
 .dark :is(label.required > span, th.required span > span > span) {
     color: #f87171;
 }
@@ -901,4 +883,13 @@ html .markdown-widget-wrapper .editor-toolbar button:is(:hover, .active) {
 
 #changelist-search kbd span {
     color: var(--ux-muted);
+}
+
+/* The bar of the text editor stays under the top bar while a long text is scrolled. */
+.te {
+    --te-top: var(--fr-top-height, 0px);
+}
+
+.form-rows:has(.te) {
+    overflow: clip; /* „hidden“ would hold the bar in its place */
 }

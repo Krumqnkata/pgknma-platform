@@ -9,7 +9,8 @@
 Cloudflare ──► Apache :8443
                  ├─ /api/, /admin, /valentines, /hqs, /sitemap → Django/Waitress :8000
                  ├─ /files/ → Apache static media (с изключения за memes)
-                 └─ останалите пътища → React/Vite build: dist/index.html
+                 ├─ файловете от React/Vite build → dist/
+                 └─ страниците → Django: dist/index.html със заглавие за адреса
                                               │
                                               ▼
                                         Django REST API
@@ -28,7 +29,8 @@ Frontend: `frontend/`. Backend: `backend/`. Двете са в едно reposito
 
 ### Публична страница
 
-1. Apache връща React `dist` за SPA route, например `/news`.
+1. Apache подава страницата, например `/news`, на Django, който връща `dist/index.html` със
+   заглавие, описание и променените текстове ([SITE_CONTENT.md](SITE_CONTENT.md)). Файловете дава сам Apache.
 2. `BrowserRouter` избира lazy-loaded React page.
 3. Page/component използва `src/lib/api.tsx` и `apiRequest()`.
 4. Django route от `blog/urls.py` достига view/viewset/serializer/queryset.

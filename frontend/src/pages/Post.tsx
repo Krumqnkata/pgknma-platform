@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import MarkdownRenderer from '@/components/MarkdownRenderer';
+import { Pencil } from '@/components/pencil/Pencil';
 import AudioReader from '@/components/AudioReader';
 import AISummaryBox from '@/components/AISummaryBox';
 import UserAvatar from '@/components/UserAvatar';
@@ -41,30 +42,27 @@ const getReadTime = (content: string, hook: string) => {
     return Math.max(1, Math.ceil(wordCount / 200));
 };
 
-const Post = () => {
+interface PostViewProps {
+    post: PostType | null;
+    loading?: boolean;
+    error?: string | null;
+    onRetry?: () => void;
+    /** A draft: it is not counted, commented or continued with other posts. */
+    preview?: boolean;
+}
+
+export const PostView = ({ post, loading = false, error = null, onRetry, preview = false }: PostViewProps) => {
     const { user } = useAuth();
-    const { id } = useParams<{ id: string }>();
     const [lightboxOpen, setLightboxOpen] = useState(false);
     const [lightboxIndex, setLightboxIndex] = useState(0);
     const [scrollProgress, setScrollProgress] = useState(0);
     const [pdfUrl, setPdfUrl] = useState<string | null>(null);
     const [pdfOpen, setPdfOpen] = useState(false);
     const contentRef = useRef<HTMLDivElement>(null);
-    const { data: postData, isLoading: loading, error: postError, refetch } = useQuery({
-        queryKey: ['post', id],
-        queryFn: () => getPost(id!),
-        enabled: Boolean(id),
-        staleTime: 5 * 60 * 1000,
-    });
-    const post: PostType | null = postData ?? null;
     const { data: allPosts = [] } = usePosts();
-    const error = !id ? 'Липсва идентификатор на публикацията.' : postError instanceof Error ? postError.message : null;
-    useEffect(() => {
-        if (postData === null) recordAction({ kind: 'not_found', detail: `/post/${id}` });
-    }, [postData, id]);
     const countedGallery = useRef<number | null>(null);
     const countGallery = (postId: number) => {
-        if (countedGallery.current === postId) return; // once per visit, not once per picture
+        if (preview || countedGallery.current === postId) return; // once per visit, not once per picture
         countedGallery.current = postId;
         recordAction({ kind: 'gallery', post: postId });
     };
@@ -78,7 +76,7 @@ const Post = () => {
     const { viewRef: printViewRef, isMounted: isPrintViewMounted, isPreparing: isPreparingPrint, startPrint } = usePostPrint(post?.id);
 
     useEffect(() => {
-        if (!user || !post?.id) return undefined;
+        if (preview || !user || !post?.id) return undefined;
         let visibleSeconds = 0;
         let recorded = false;
         const intervalId = window.setInterval(() => {
@@ -94,7 +92,7 @@ const Post = () => {
             }
         }, 1000);
         return () => window.clearInterval(intervalId);
-    }, [post?.id, user]);
+    }, [post?.id, preview, user]);
 
     useSEO({
         title: post ? post.title : "Зареждане...",
@@ -202,8 +200,8 @@ const Post = () => {
                     {loading ? (
                         <ContentSkeleton variant="detail" label="Зареждане на публикацията" />
                     ) : error ? (
-                        <QueryErrorState className="mx-auto max-w-2xl" message={error} onRetry={id ? () => void refetch() : undefined} />
-                    ) : post && id ? (
+                        <QueryErrorState className="mx-auto max-w-2xl" message={error} onRetry={onRetry} />
+                    ) : post ? (
                         <article className="mx-auto max-w-4xl">
                             <div ref={contentRef} className="overflow-hidden rounded-3xl border border-border/70 bg-card p-5 shadow-xl shadow-primary/5 sm:p-8 lg:p-10">
                                 <div className="mb-4 flex flex-wrap gap-2">
@@ -211,8 +209,12 @@ const Post = () => {
                                         <Badge key={c.id} variant="secondary"><Tag className="mr-1 h-3.5 w-3.5" aria-hidden="true" />{c.full_name}</Badge>
                                     ))}
                                 </div>
-                                <h1 className="text-balance text-3xl font-black leading-[1.08] tracking-[-0.035em] sm:text-4xl md:text-5xl">{post.title}</h1>
-                                <p className="mt-4 text-pretty font-reading text-base leading-relaxed text-muted-foreground sm:text-lg">{post.hook}</p>
+                                <h1 className="text-balance text-3xl font-black leading-[1.08] tracking-[-0.035em] sm:text-4xl md:text-5xl">
+                                    <Pencil target={`post:${post.id}`} path={["title"]} text={post.title}>{post.title}</Pencil>
+                                </h1>
+                                <p className="mt-4 text-pretty font-reading text-base leading-relaxed text-muted-foreground sm:text-lg">
+                                    <Pencil target={`post:${post.id}`} path={["hook"]} text={post.hook} long>{post.hook}</Pencil>
+                                </p>
                                 <div className="mb-8 mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-y border-border/60 py-4 text-sm text-muted-foreground">
                                     {post.author_username ? <Link className="flex items-center gap-1.5 rounded hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={publicProfilePath(post.author_username)}>
                                         <UserAvatar
@@ -280,16 +282,18 @@ const Post = () => {
                                 {/* ~70 characters per line keeps long articles comfortable to read on wide screens. */}
                                 {/* data-reading: PageViewTracker measures how far this text was read. */}
                                 <div className="max-w-[70ch] font-reading" data-reading>
-                                    <MarkdownRenderer
-                                        content={post.content}
-                                        onPdfClick={(url) => {
-                                            setPdfUrl(url);
-                                            setPdfOpen(true);
-                                        }}
-                                    />
+                                    <Pencil target={`post:${post.id}`} path={["content"]} text={post.content} markdown block>
+                                        <MarkdownRenderer
+                                            content={post.content}
+                                            onPdfClick={(url) => {
+                                                setPdfUrl(url);
+                                                setPdfOpen(true);
+                                            }}
+                                        />
+                                    </Pencil>
                                 </div>
 
-                                <PostVideos videos={post.videos} postTitle={post.title} postId={post.id} />
+                                <PostVideos videos={post.videos} postTitle={post.title} postId={preview ? undefined : post.id} />
 
                                 {/* Image Gallery Section */}
                                 {galleryImages.length > 0 && (
@@ -360,11 +364,13 @@ const Post = () => {
                                 )}
                             </div>
 
-                            <PostPager post={post} posts={allPosts} />
-
-                            <Comments postId={id} />
-
-                            <RelatedPosts post={post} posts={allPosts} />
+                            {!preview && (
+                                <>
+                                    <PostPager post={post} posts={allPosts} />
+                                    <Comments postId={String(post.id)} />
+                                    <RelatedPosts post={post} posts={allPosts} />
+                                </>
+                            )}
 
                         </article>
                     ) : (
@@ -410,6 +416,28 @@ const Post = () => {
                 title={pdfUrl ? decodeURIComponent(pdfUrl.split('/').pop() || '') : "Преглед на документ"}
             />
         </InteriorPage>
+    );
+};
+
+const Post = () => {
+    const { id } = useParams<{ id: string }>();
+    const { data, isLoading, error, refetch } = useQuery({
+        queryKey: ['post', id],
+        queryFn: () => getPost(id!),
+        enabled: Boolean(id),
+        staleTime: 5 * 60 * 1000,
+    });
+    useEffect(() => {
+        if (data === null) recordAction({ kind: 'not_found', detail: `/post/${id}` });
+    }, [data, id]);
+
+    return (
+        <PostView
+            post={data ?? null}
+            loading={isLoading}
+            error={!id ? 'Липсва идентификатор на публикацията.' : error instanceof Error ? error.message : null}
+            onRetry={id ? () => void refetch() : undefined}
+        />
     );
 };
 

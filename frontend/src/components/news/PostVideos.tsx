@@ -25,12 +25,12 @@ const frameStyle = ({ width, height }: PostVideo): CSSProperties => {
 };
 
 /** Counts a started video and, when the visitor leaves, how much of it was watched. */
-const useVideoCounter = (postId: number, count: number) => {
+const useVideoCounter = (postId: number | undefined, count: number) => {
   const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const element = section.current;
-    if (!element) return;
+    if (!element || postId === undefined) return;
     const watched = new Map<HTMLVideoElement, number>();
     // The events of a video do not bubble, but the section sees them on the way down.
     const onPlay = ({ target }: Event) => {
@@ -64,7 +64,8 @@ const useVideoCounter = (postId: number, count: number) => {
 interface PostVideosProps {
   videos: PostVideo[];
   postTitle: string;
-  postId: number;
+  /** Without it the videos are not counted: a page, a draft. */
+  postId?: number;
 }
 
 /** Videos of an article. Nothing but the poster is downloaded before the reader presses play. */

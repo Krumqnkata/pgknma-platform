@@ -1,8 +1,92 @@
 import React from 'react';
+import { CalendarClock, CircleAlert, Lightbulb, type LucideIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import { LinkedVideo } from '@/components/LinkedVideo';
+import { SiteLink } from '@/components/SiteLink';
+import { Button } from '@/components/ui/button';
 import hljs from '@/lib/syntax-highlighter';
+import { cn } from '@/lib/utils';
+import { BUTTON_LINK, calloutKind, CALLOUTS, VIDEO_LINK, type CalloutKind } from '@/lib/video-links';
+
+interface HtmlNode { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HtmlNode[] }
+
+/**
+ * HTML inside a text may show things (a YouTube frame), but never run anything: a text is written by one
+ * person and opened by another, also next to the forms of the admin.
+ */
+const withoutScripts = () => (tree: HtmlNode) => {
+  const clean = (node: HtmlNode) => {
+    node.children = node.children?.filter(({ tagName }) => !/^(script|base|object|embed|linked-video|linked-button|coloured-box)$/i.test(tagName ?? ''));
+    if (node.properties) delete node.properties.srcDoc;
+    node.children?.forEach(clean);
+  };
+  clean(tree);
+};
+
+const wordsOf = (node: HtmlNode): string => node.value ?? (node.children ?? []).map(wordsOf).join('');
+
+/**
+ * What the text editor of the admin puts between the paragraphs (src/admin-editor/): a video and a button are
+ * links with the title „видео“ or „бутон“, a coloured box is a quote that starts with [!TIP].
+ */
+const withThings = () => (tree: HtmlNode) => {
+  const change = (node: HtmlNode) => {
+    if (node.tagName === 'p') {
+      const parts = node.children?.filter((child) => child.type !== 'text' || child.value?.trim()) ?? [];
+      const [only] = parts;
+      const title = only?.properties?.title;
+      const leads = /^(https?:|\/(?!\/)|#|mailto:|tel:)/i.test(String(only?.properties?.href ?? ''));
+      if (parts.length !== 1) return;
+      if (only.tagName === 'a' && title === VIDEO_LINK && leads) {
+        const text = wordsOf(only);
+        Object.assign(node, { tagName: 'linked-video', properties: { url: only.properties?.href, text: text === 'Видео' ? '' : text }, children: [] });
+      } else if (only.tagName === 'a' && title === BUTTON_LINK && leads) {
+        Object.assign(node, { tagName: 'linked-button', properties: { url: only.properties?.href }, children: only.children });
+      } else if (only.tagName === 'img') {
+        Object.assign(node, { tagName: 'figure', children: [only, ...(title ? [{ type: 'element', tagName: 'figcaption', properties: {}, children: [{ type: 'text', value: String(title) }] }] : [])] });
+      }
+      return;
+    }
+    if (node.tagName === 'blockquote') {
+      const first = node.children?.find(({ tagName }) => tagName === 'p');
+      const start = first?.children?.[0];
+      const kind = start?.type === 'text' ? calloutKind(start.value ?? '') : null;
+      if (kind && first && start) {
+        start.value = start.value?.replace(/^\s*\[!\w+\]\s*/, '');
+        if (!wordsOf(first).trim()) node.children = node.children?.filter((child) => child !== first);
+        Object.assign(node, { tagName: 'coloured-box', properties: { kind } });
+      }
+    }
+    node.children?.forEach(change);
+  };
+  change(tree);
+};
+
+const BOXES: Record<CalloutKind, { icon: LucideIcon; look: string }> = {
+  important: { icon: CircleAlert, look: 'border-orange-600/40 border-l-orange-600 bg-orange-500/10 [&>:first-child]:text-orange-700 dark:[&>:first-child]:text-orange-300' },
+  deadline: { icon: CalendarClock, look: 'border-violet-600/40 border-l-violet-600 bg-violet-500/10 [&>:first-child]:text-violet-700 dark:[&>:first-child]:text-violet-300' },
+  tip: { icon: Lightbulb, look: 'border-cyan-700/40 border-l-cyan-700 bg-cyan-500/10 [&>:first-child]:text-cyan-800 dark:[&>:first-child]:text-cyan-300' },
+};
+
+const things = {
+  'linked-video': ({ url, text }: { url: string; text?: string }) => <LinkedVideo url={url} text={text} />,
+  'linked-button': ({ url, children }: { url: string; children: React.ReactNode }) => (
+    <p className="not-prose my-6 text-center">
+      <Button asChild size="lg" className="h-auto min-h-12 whitespace-normal rounded-2xl px-7 py-3 text-base font-bold"><SiteLink to={url}>{children}</SiteLink></Button>
+    </p>
+  ),
+  'coloured-box': ({ kind, children }: { kind: CalloutKind; children: React.ReactNode }) => {
+    const { icon: Icon, look } = BOXES[kind];
+    return (
+      <aside className={cn('my-6 rounded-xl border border-l-4 px-5 py-4 [&>:last-child]:mb-0', look)}>
+        <div className="mb-1 flex items-center gap-2 font-sans text-sm font-bold"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{CALLOUTS[kind]}</div>
+        <div className="[&>*:first-child]:!mt-0 [&>*:last-child]:!mb-0">{children}</div>
+      </aside>
+    );
+  },
+};
 
 interface MarkdownRendererProps {
   content: string;
@@ -21,8 +105,9 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     <div className={className}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        rehypePlugins={[rehypeRaw, withoutScripts, withThings]}
         components={{
+          ...(things as object),
           code({ node, className, children, ...props }) {
             const match = /language-(\w+)/.exec(className || '');
             if (match) {
@@ -113,6 +198,12 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           },
           img({ node, children, ...props }) {
             return <img className="my-4 max-w-full rounded-lg border border-border" loading={imageLoading} {...props} />;
+          },
+          figure({ node, children, ...props }) {
+            return <figure className="my-6 [&>img]:mx-auto [&>img]:my-0 [&>img]:max-h-[80svh] [&>img]:w-auto" {...props}>{children}</figure>;
+          },
+          figcaption({ node, children, ...props }) {
+            return <figcaption className="mt-2 text-center text-sm text-muted-foreground" {...props}>{children}</figcaption>;
           },
           hr({ node, ...props }) {
             return <hr className="my-8 border-0 h-0.5 bg-gradient-to-r from-transparent via-border to-transparent" {...props} />;

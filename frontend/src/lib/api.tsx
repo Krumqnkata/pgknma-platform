@@ -1,4 +1,6 @@
-import { apiRequest, API_BASE_URL, resolveApiUrl, siteFetch } from './api_auth';
+import type { SiteArtName } from '@/components/art/SiteArt';
+import type { SiteChanges, TextPath } from '@/lib/site-content';
+import { apiRequest, apiUrl, API_BASE_URL, resolveApiUrl, siteFetch } from './api_auth';
 
 export interface PostDocument {
     id: number;
@@ -859,7 +861,7 @@ export async function detachPushSubscription(
     return response.json();
 }
 
-export type GlobalSearchResultKind = 'post' | 'event' | 'song' | 'meme';
+export type GlobalSearchResultKind = 'page' | 'post' | 'event' | 'song' | 'meme';
 
 export interface GlobalSearchResult {
     kind: GlobalSearchResultKind;
@@ -1414,6 +1416,129 @@ export interface SiteStatus {
     /** Effective AI switches (main admin switch + feature switch + server keys). */
     ai_summaries_enabled?: boolean;
     ai_assistant_enabled?: boolean;
+    /** Another value means that somebody has changed the texts of the site. */
+    content_version?: string;
+}
+
+// ---------- „Сайт“ in the admin: texts, pages from blocks, preview and the pencil ----------
+
+export interface SiteContentChanges {
+    version: string;
+    changes: SiteChanges;
+    /** Pages in the menus that cannot be opened now. */
+    hidden?: string[];
+}
+
+export async function getSiteContent(): Promise<SiteContentChanges> {
+    const response = await siteFetch(apiUrl('/api/site-content/'));
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Текстовете на сайта не се заредиха.'));
+    return response.json();
+}
+
+export type PageBlock =
+    | { type: 'text'; text: string }
+    | { type: 'images'; items: { id: number; url: string; thumbnail: string; text: string }[] }
+    | { type: 'video'; items: PostVideo[] }
+    | { type: 'files'; items: { id: number; url: string; name: string; size: number }[] }
+    | { type: 'button'; label: string; link: string }
+    | { type: 'columns'; rows: { title: string; picture: string; text: string }[] }
+    | { type: 'questions'; title: string; rows: { question: string; answer: string }[] }
+    | { type: 'timeline'; rows: { when: string; title: string; text: string }[] }
+    | { type: 'people'; rows: { name: string; role: string; picture: string; text: string }[] }
+    | { type: 'countdown'; title: string; date: string; after: string }
+    | { type: 'map'; place: { address: string; lat: number; lon: number } }
+    | PageFormBlock;
+
+export interface PageFormQuestion {
+    key: string;
+    label: string;
+    kind: 'short' | 'long' | 'email' | 'phone' | 'choice' | 'many' | 'yes';
+    options: string[];
+    required: boolean;
+}
+
+export interface PageFormBlock {
+    type: 'form';
+    key: string;
+    title: string;
+    text: string;
+    questions: PageFormQuestion[];
+    button: string;
+    thanks: string;
+    closes: string;
+    who: 'all' | 'members';
+    keep: string;
+    state: 'open' | 'closed' | 'full';
+}
+
+export type PageFormAnswers = Record<string, string | string[] | boolean>;
+
+/** What has to be put right: the whole form, or some of its questions. */
+export class PageFormError extends Error {
+    constructor(message: string, readonly fields: Record<string, string> = {}, readonly refused = false) { super(message); }
+}
+
+export async function sendPageForm(path: string, key: string, answers: PageFormAnswers, website: string): Promise<void> {
+    const response = await apiRequest(`/api/pages/${encodeURIComponent(path.replace(/^\//, ''))}/form/${key}/`, { method: 'POST', body: JSON.stringify({ answers, website }) });
+    if (response.ok) return;
+    const problem = await response.clone().json().catch(() => null) as { fields?: Record<string, string>; refused?: boolean } | null;
+    throw new PageFormError(await getApiErrorMessage(response, 'Отговорите не се изпратиха.'), problem?.fields, problem?.refused);
+}
+
+export interface SitePage {
+    id?: number;
+    path: string;
+    title: string;
+    label: string;
+    text: string;
+    art: SiteArtName;
+    picture: string;
+    blocks: PageBlock[];
+}
+
+/** A page made in the admin, or null when there is no such page. */
+export async function getSitePage(slug: string): Promise<SitePage | null> {
+    const response = await apiRequest(`/api/pages/${encodeURIComponent(slug)}/`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Страницата не се зареди.'));
+    return response.json();
+}
+
+export interface Preview {
+    kind: 'post' | 'page';
+    post?: Post;
+    page?: SitePage;
+    sent_by: string;
+    expires_at: string;
+    approved?: boolean;
+    can_approve?: boolean;
+}
+
+const readPreview = async (response: Response): Promise<Preview | null> => {
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Прегледът не се зареди.'));
+    const preview: Preview = await response.json();
+    return preview.post ? { ...preview, post: withResolvedPostMedia(preview.post) } : preview;
+};
+
+/** A draft on its secret address, or null when the address has expired. */
+export const getPreview = async (key: string) => readPreview(await apiRequest(`/api/preview/${encodeURIComponent(key)}/`));
+export const approvePreview = async (key: string) => readPreview(await apiRequest(`/api/preview/${encodeURIComponent(key)}/`, { method: 'POST' }));
+
+/** Somebody else has changed the same text; `value` is what is on the site now. */
+export class PencilConflict extends Error {
+    constructor(message: string, readonly value: string) {
+        super(message);
+    }
+}
+
+export async function changeWithPencil(change: { target: string; path: TextPath; before: string; value: string }): Promise<void> {
+    const response = await apiRequest('/api/pencil/', { method: 'POST', body: JSON.stringify(change) });
+    if (response.status === 409) {
+        const { detail, value } = await response.json() as { detail: string; value: string };
+        throw new PencilConflict(`${detail} „${value}“`, value);
+    }
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Текстът не се запази. Опитай пак.'));
 }
 
 export type HeaderLogoEffect =

@@ -4,20 +4,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Github, Rocket, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { InteriorPage, InteriorPageHero, InteriorSection } from "@/components/InteriorPage";
-import { TEAM_INTRO, TEAM_JOIN_TEXT, TEAM_JOIN_TITLE, TEAM_MEMBERS, TEAM_NOTE } from "@/content/team";
-
-// Texts live in src/content/team.ts (also used by the AI assistant).
-const developers = TEAM_MEMBERS;
+import { InteriorPage, PageHero, InteriorSection } from "@/components/InteriorPage";
+import { SiteText } from "@/components/pencil/SiteText";
+import { useSiteContent } from "@/hooks/use-site-content";
 
 const Developers = () => {
+  const { members } = useSiteContent().team;
+
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Технологичен екип" title={<>Хората зад <span className="text-primary">ПГКНМА Блог</span></>} description={TEAM_INTRO} art="laptop" />
+      <PageHero path="/developers" art="laptop" />
       <InteriorSection>
 
         <div className="mb-16 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {developers.map((dev, index) => (
+          {members.map((dev, index) => (
             <Card 
               key={index} 
               className="group relative flex h-full flex-col overflow-hidden transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/10 motion-reduce:hover:translate-y-0"
@@ -28,7 +28,7 @@ const Developers = () => {
                 <div className="flex justify-center relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
                   <Avatar className="w-28 h-28 border-4 border-background shadow-xl relative z-10 transition-transform duration-500 group-hover:scale-105">
-                    <AvatarImage src={dev.avatar} alt={dev.name} />
+                    <AvatarImage src={dev.picture || undefined} alt={dev.name} />
                     <AvatarFallback className="bg-secondary text-2xl">
                       {dev.name.split(" ").map((n) => n[0]).join("")}
                     </AvatarFallback>
@@ -36,10 +36,10 @@ const Developers = () => {
                 </div>
                 <div className="mt-6 space-y-1">
                   <CardTitle className="text-2xl font-bold group-hover:text-primary transition-colors">
-                    {dev.name}
+                    <SiteText doc="team" at={["members", index, "name"]} />
                   </CardTitle>
                   <CardDescription className="text-md font-medium text-foreground/80">
-                    {dev.role}
+                    <SiteText doc="team" at={["members", index, "role"]} />
                   </CardDescription>
                 </div>
               </CardHeader>
@@ -57,7 +57,7 @@ const Developers = () => {
                   ))}
                 </div>
                 
-                <div className="pt-4 border-t border-border/50 mt-auto">
+                {dev.github && <div className="pt-4 border-t border-border/50 mt-auto">
                   <Button asChild variant="outline" className="w-full rounded-xl group/btn hover:bg-primary hover:text-primary-foreground transition-all duration-300">
                     <a
                       href={dev.github}
@@ -69,7 +69,7 @@ const Developers = () => {
                       GitHub Профил
                     </a>
                   </Button>
-                </div>
+                </div>}
               </CardContent>
             </Card>
           ))}
@@ -84,9 +84,9 @@ const Developers = () => {
               </div>
               
               <div className="flex-grow text-center md:text-left space-y-3">
-                <CardTitle className="text-3xl md:text-4xl font-bold">{TEAM_JOIN_TITLE}</CardTitle>
+                <CardTitle className="text-3xl md:text-4xl font-bold"><SiteText doc="team" at="join_title" /></CardTitle>
                 <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed">
-                  {TEAM_JOIN_TEXT}
+                  <SiteText doc="team" at="join_text" long />
                 </p>
               </div>
 
@@ -94,7 +94,7 @@ const Developers = () => {
                 <Button asChild size="lg" className="w-full md:px-10 h-14 text-lg rounded-xl shadow-xl shadow-primary/20 transition-all duration-300 hover:scale-105 active:scale-95">
                   <Link to="/contact" className="flex items-center gap-2">
                     <Rocket className="w-5 h-5" />
-                    Свържи се с нас
+                    <SiteText doc="team" at="join_button" />
                   </Link>
                 </Button>
               </div>
@@ -103,7 +103,7 @@ const Developers = () => {
         </div>
 
         <div className="text-center text-muted-foreground text-sm opacity-60 italic">
-          * {TEAM_NOTE}
+          * <SiteText doc="team" at="note" />
         </div>
       </InteriorSection>
     </InteriorPage>

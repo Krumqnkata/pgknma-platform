@@ -5,14 +5,15 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Info, UserPlus, Music, Calendar, ShieldAlert, Code, Zap, Smartphone, MessageSquare, Bug, Globe, Search } from "lucide-react";
+import { Info, UserPlus, Music, Calendar, ShieldAlert, Code, Zap, Smartphone, MessageSquare, Bug, Globe, HelpCircle, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { InteriorPage, InteriorPageHero, InteriorSection } from "@/components/InteriorPage";
+import { InteriorPage, PageHero, InteriorSection } from "@/components/InteriorPage";
 import { QueryEmptyState } from "@/components/query/QueryStates";
-import { FAQ_ENTRIES } from "@/content/faq";
+import { SiteText } from "@/components/pencil/SiteText";
+import { useSiteContent } from "@/hooks/use-site-content";
 
 const GoogleIcon = ({ className }: { className?: string }) => (
   <svg
@@ -66,9 +67,20 @@ const FAQ_STYLES: Record<string, { icon: ElementType; color: string; bg: string;
   "faq-24": { icon: Code, color: "text-slate-500", bg: "bg-slate-500/10", hover: "group-hover:bg-slate-500/20" },
 };
 
-const faqs = FAQ_ENTRIES.map((entry) => ({ ...entry, ...FAQ_STYLES[entry.id] }));
+// The questions added in the admin take their colour in turn.
+const NEW_STYLES = [
+  { icon: HelpCircle, color: "text-blue-500", bg: "bg-blue-500/10", hover: "group-hover:bg-blue-500/20" },
+  { icon: HelpCircle, color: "text-emerald-500", bg: "bg-emerald-500/10", hover: "group-hover:bg-emerald-500/20" },
+  { icon: HelpCircle, color: "text-pink-500", bg: "bg-pink-500/10", hover: "group-hover:bg-pink-500/20" },
+  { icon: HelpCircle, color: "text-orange-500", bg: "bg-orange-500/10", hover: "group-hover:bg-orange-500/20" },
+  { icon: HelpCircle, color: "text-purple-500", bg: "bg-purple-500/10", hover: "group-hover:bg-purple-500/20" },
+];
 
 const FAQ = () => {
+  const { questions } = useSiteContent().faq;
+  const faqs = useMemo(() => questions.map((entry, index) => ({
+    ...entry, index, ...(FAQ_STYLES[entry.id ?? ""] ?? NEW_STYLES[index % NEW_STYLES.length]),
+  })), [questions]);
   const [searchQuery, setSearchQuery] = useState("");
   const filteredFaqs = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase("bg");
@@ -76,11 +88,11 @@ const FAQ = () => {
     return faqs.filter(({ question, answer }) =>
       `${question} ${answer}`.toLocaleLowerCase("bg").includes(query),
     );
-  }, [searchQuery]);
+  }, [faqs, searchQuery]);
 
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Помощен център" title={<>Често задавани <span className="text-primary">въпроси</span></>} description="Бързи и ясни отговори за профила, съдържанието и функциите на платформата." art="help" />
+      <PageHero path="/faq" art="help" />
       <InteriorSection containerClassName="max-w-3xl">
 
           <div className="relative mx-auto mb-6 max-w-xl">
@@ -100,8 +112,8 @@ const FAQ = () => {
               {filteredFaqs.length > 0 ? <Accordion type="single" collapsible className="w-full space-y-2">
                 {filteredFaqs.map((faq) => (
                   <AccordionItem 
-                    key={faq.question}
-                    value={faq.question}
+                    key={faq.id ?? faq.index}
+                    value={faq.id ?? String(faq.index)}
                     className="rounded-2xl border border-transparent bg-muted/25 px-4 transition-[background-color,border-color,box-shadow] duration-300 hover:border-border/70 hover:bg-muted/50 data-[state=open]:border-primary/20 data-[state=open]:bg-primary/5 data-[state=open]:shadow-sm"
                   >
                     <AccordionTrigger className="hover:no-underline py-5 text-left group">
@@ -110,13 +122,13 @@ const FAQ = () => {
                           <faq.icon className={cn("h-5 w-5", faq.color)} />
                         </div>
                         <span className="text-lg font-semibold text-foreground/90 group-hover:text-primary transition-colors">
-                          {faq.question}
+                          <SiteText doc="faq" at={["questions", faq.index, "question"]} />
                         </span>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="text-muted-foreground text-base leading-relaxed pl-14 pr-4 pb-6">
                       <div className="h-[1px] w-full bg-gradient-to-r from-primary/30 to-transparent mb-4" />
-                      {faq.answer}
+                      <SiteText doc="faq" at={["questions", faq.index, "answer"]} long />
                     </AccordionContent>
                   </AccordionItem>
                 ))}
@@ -136,12 +148,12 @@ const FAQ = () => {
           <div className="group relative mt-12 space-y-6 overflow-hidden rounded-3xl border border-primary/20 bg-primary/10 p-7 text-center shadow-lg backdrop-blur-lg sm:p-10">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
             <div className="relative z-10">
-              <h2 className="text-3xl font-bold">Все още имате въпроси?</h2>
+              <h2 className="text-3xl font-bold"><SiteText doc="faq" at="more_title" /></h2>
               <p className="text-muted-foreground text-lg">
-                Ако не намирате отговора, който търсите, нашият екип е тук, за да помогне.
+                <SiteText doc="faq" at="more_text" long />
               </p>
               <div className="pt-6">
-                <Button asChild size="lg"><Link to="/contact">Свържете се с нас</Link></Button>
+                <Button asChild size="lg"><Link to="/contact"><SiteText doc="faq" at="more_button" /></Link></Button>
               </div>
             </div>
           </div>

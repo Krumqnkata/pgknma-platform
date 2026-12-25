@@ -1,7 +1,6 @@
 import json
-import tempfile
+import re
 from datetime import date, timedelta
-from pathlib import Path
 from unittest.mock import Mock, patch
 
 from django.contrib.auth.models import User
@@ -10,6 +9,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
+from . import site_content
 from .ai import retrieval
 from .ai.assistant import answer_question
 from .ai.client import EMBEDDING_MODEL
@@ -30,6 +30,7 @@ from .models import (
     PollQuestion,
     Posts,
     ScheduleEntry,
+    SitePage,
     SiteSettings,
     UserProfile,
     meme_week_start,
@@ -269,25 +270,15 @@ class KnowledgeIndexTests(TestCase):
     def setUp(self):
         enable_assistant()
         retrieval._cache['key'] = None
-        self.site_file = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8')
-        json.dump({'sections': [
-            {'id': 'contact', 'title': 'Контакт', 'url': '/contact', 'text': 'Телефон: +359 88 499 4500. Адрес: гр. Стара Загора.'},
-            {'id': 'bad', 'title': 'Лош', 'url': 'javascript:alert(1)', 'text': 'Нищо'},
-        ]}, self.site_file)
-        self.site_file.close()
-
-    def tearDown(self):
-        Path(self.site_file.name).unlink(missing_ok=True)
 
     def test_sync_builds_updates_and_cleans_the_index(self):
         post = Posts.objects.create(title='Олимпиада', hook='Успех', content='Отборът спечели **злато**.', published=True, allowed=True)
         fake, calls = fake_cloudflare()
-        with override_settings(AI_SITE_KNOWLEDGE_PATH=self.site_file.name), patch('blog.ai.client.requests.post', side_effect=fake):
+        with patch('blog.ai.client.requests.post', side_effect=fake):
             first = sync_knowledge()
             self.assertGreater(first['created'], 0)
             self.assertEqual(first['embedded'], KnowledgeChunk.objects.count())
             self.assertTrue(KnowledgeChunk.objects.filter(source_type='page', source_id='contact').exists())
-            self.assertFalse(KnowledgeChunk.objects.filter(source_id='bad').exists())
             self.assertTrue(KnowledgeChunk.objects.filter(source_type='core').exists())
             self.assertIn('злато', KnowledgeChunk.objects.get(source_type='post', source_id=str(post.pk)).text)
 
@@ -305,13 +296,24 @@ class KnowledgeIndexTests(TestCase):
             post.delete()
             self.assertEqual(sync_knowledge()['deleted'], 1)
 
-    def test_frontend_pages_are_kept_when_the_file_is_missing(self):
-        with override_settings(AI_SITE_KNOWLEDGE_PATH=self.site_file.name), patch('blog.ai.client.requests.post', side_effect=fake_cloudflare()[0]):
+    def test_the_texts_and_pages_from_the_admin_are_known(self):
+        faq = site_content.load('faq')
+        faq['questions'][0]['answer'] = 'Нашият нов отговор за сайта.'
+        site_content.save('faq', faq, None)
+        SitePage.objects.create(title='Прием 2027', slug='priem-2027', text='Как се кандидатства', published=True, blocks=[{'type': 'text', 'text': 'Срокът е **5 юли**.'}])
+        SitePage.objects.create(title='Тайна', slug='tayna', blocks=[{'type': 'text', 'text': 'Още не.'}])
+        with patch('blog.ai.client.requests.post', side_effect=fake_cloudflare()[0]):
             sync_knowledge()
-        with override_settings(AI_SITE_KNOWLEDGE_PATH=str(Path(self.site_file.name).with_suffix('.missing'))), \
-                patch('blog.ai.client.requests.post', side_effect=fake_cloudflare()[0]):
-            sync_knowledge()
-        self.assertTrue(KnowledgeChunk.objects.filter(source_type='page', source_id='contact').exists())
+        pages = {chunk.source_id: chunk.text for chunk in KnowledgeChunk.objects.filter(source_type='page')}
+        self.assertIn('Нашият нов отговор', pages['faq-01'])
+        self.assertIn('+359 88 499 4500', pages['contact'])
+        self.assertIn('Бъди част от него.', pages['home'])
+        self.assertNotIn('*', pages['home'])
+        self.assertIn('/priem-2027', pages['site-map'])
+        self.assertTrue(any('5 юли' in text for text in pages.values()))
+        self.assertFalse(any('Още не.' in text or 'Тайна —' in text for text in pages.values()))
+        # The riddle of the secret page is not given away.
+        self.assertFalse(any('/easter-egg:' in text or re.search(r'роден\s+(през|на)\s+\d{4}', text) for text in pages.values()))
 
     def test_hybrid_search_prefers_the_semantic_match(self):
         def vectors(text):

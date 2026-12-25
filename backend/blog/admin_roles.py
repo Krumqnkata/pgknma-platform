@@ -137,7 +137,12 @@ VALENTINE_CODE_PERMISSIONS = (
 SITE_MANAGER_PERMISSIONS = (
     _model_permissions("blog", ("sitesettings",), ("view", "add", "change"))
     | _model_permissions("blog", ("aiprovider", "aimodel"))
-    | _model_permissions("blog", ("changelog", "headerlogo"))
+    | _model_permissions("blog", ("changelog", "headerlogo", "sitepage"))
+    | _model_permissions("blog", ("sitecontent",), ("view", "change"))
+    | _model_permissions("blog", ("formanswer",), ("view", "delete"))
+    # Pictures, videos and files for the pages.
+    | _model_permissions("blog", ("mediaitem",))
+    | _model_permissions("blog", ("postvideo",), ("view", "add"))
     | _model_permissions(
         "blog",
         ("privacypolicy", "termsofservice"),
@@ -186,7 +191,7 @@ ADMIN_ROLES = (
     ),
     AdminRole(
         "Управление на сайта",
-        "Управлява настройки, политики, статистика, сесии и технически регистри, без права за роли и потребители.",
+        "Управлява страниците, менютата и текстовете на сайта, настройки, политики, статистика и сесии, без права за роли и потребители.",
         frozenset(SITE_MANAGER_PERMISSIONS),
     ),
 )

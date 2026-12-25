@@ -7,6 +7,8 @@ from blog.ai.views import AIAssistantView, AssistantConversationDetailView, Assi
 from blog.auth import GoogleAuthView, GoogleLinkView
 from blog.gamification.catalog import GamificationCatalogView
 from blog.games.views import GameActionView, GameCatalogView, GameSessionView, GameStartView
+from blog.one_login import FromAdminView
+from blog.site_api import PencilView, PreviewView, SiteContentView, SiteFormView, SitePageView
 
 # Основен рутер за ViewSet-ове
 router = DefaultRouter()
@@ -223,6 +225,14 @@ urlpatterns = [
     path('analytics/progress/', blog_views.PageProgressView.as_view(), name='analytics-progress'),
     path('analytics/action/', blog_views.SiteActionView.as_view(), name='analytics-action'),
     path('team-bar/', blog_views.TeamBarView.as_view(), name='team-bar'),
+
+    # The texts and pages from the admin („Сайт“)
+    path('site-content/', SiteContentView.as_view(), name='site-content'),
+    path('pages/<slug:slug>/', SitePageView.as_view(), name='site-page'),
+    path('preview/<str:key>/', PreviewView.as_view(), name='preview'),
+    path('pages/<slug:slug>/form/<slug:key>/', SiteFormView.as_view(), name='site-form'),
+    path('pencil/', PencilView.as_view(), name='pencil'),
+    path('auth/from-admin/', FromAdminView.as_view(), name='auth-from-admin'),
 
     # Път за събития
     path('events/', blog_views.EventListView.as_view(), name='event-list'),

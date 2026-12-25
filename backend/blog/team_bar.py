@@ -12,6 +12,8 @@ from django.contrib import admin
 from django.urls import reverse
 
 from .admin_navigation import new_links
+from .models import SitePage
+from .site_content import DOCUMENTS
 from .visit_stats import counted_path
 
 # What is managed from each page of the site: (what it is called, app, model).
@@ -25,15 +27,24 @@ _MANAGED = {
 }
 
 
+# Whose texts are changed in „Текстове на сайта“, for those who may change them.
+_TEXTS = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron'}
+
+
 def _model_admin(app_label, model_name):
     return admin.site._registry.get(apps.get_model(app_label, model_name))
 
 
-def _edit(request, path, post):
+def _edit(request, path, post, page):
     if post is not None:
         if not _model_admin('blog', 'posts').has_change_permission(request, post):
             return None
         return {'label': 'Редактирай', 'title': f'Редактирай „{post.title}“', 'url': reverse('admin:blog_posts_change', args=(post.pk,))}
+    if page is not None:
+        return {'label': 'Редактирай', 'title': f'Редактирай „{page.title}“', 'url': reverse('admin:blog_sitepage_change', args=(page.pk,))}
+    if path in _TEXTS and request.user.has_perm('blog.change_sitecontent'):
+        name = _TEXTS[path]
+        return {'label': 'Редактирай', 'title': f'Редактирай: {DOCUMENTS[name]["title"]}', 'url': reverse('admin:blog_sitecontent_edit', args=(name,))}
     if path not in _MANAGED:
         return None
     title, app_label, model_name = _MANAGED[path]
@@ -57,7 +68,13 @@ def team_bar(request, path):
     path = path.split('?')[0].rstrip('/') or '/'
     found = re.fullmatch(r'/(?:post|gallery)/(\d{1,9})', path)
     post = _model_admin('blog', 'posts').get_queryset(request).filter(pk=found.group(1)).first() if found else None
+    page = SitePage.objects.filter(slug=path[1:]).first() if path.count('/') == 1 and request.user.has_perm('blog.change_sitepage') else None
     return {
-        'edit': _edit(request, path, post), 'statistics': _statistics(request, path, post),
+        'edit': _edit(request, path, post, page), 'statistics': _statistics(request, path, post),
+        # What the pencil may change here.
+        'pencil': {
+            'content': request.user.has_perm('blog.change_sitecontent'), 'page': page is not None,
+            'post': post is not None and path.startswith('/post/') and _model_admin('blog', 'posts').has_change_permission(request, post),
+        },
         'new': [{'title': row['title'], 'url': row['link']} for row in new_links(request)], 'admin': reverse('admin:index'),
     }

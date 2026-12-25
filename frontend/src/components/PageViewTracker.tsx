@@ -47,7 +47,8 @@ export default function PageViewTracker() {
     };
     const reportWhenHidden = () => { if (document.visibilityState === 'hidden') report(); };
 
-    const timer = window.setTimeout(() => {
+    // A draft on its secret address is not a visit, and the address must not be kept anywhere.
+    const timer = pathname.startsWith('/preview/') ? undefined : window.setTimeout(() => {
       const before = previous.current;
       previous.current = pathname;
       recordPageView(pathname, before)

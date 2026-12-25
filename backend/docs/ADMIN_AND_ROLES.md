@@ -31,7 +31,7 @@ staff users получават права чрез Django Groups и explicit per
 | Мениджъри на геймификацията | Levels, badges, missions, point rules, rewards и свързани read-only записи. |
 | Мениджъри на Валентинки | Valentine кампании, профили, сигнали и архив. |
 | Достъп до Valentine кодове | Допълнителна чувствителна роля за кодове. |
-| Управление на сайта | Site settings, ИИ доставчици и модели, policy текстове, consent, sessions, push records и admin log. |
+| Управление на сайта | Страници, менюта и текстове на сайта, медийна библиотека, site settings, ИИ доставчици и модели, policy текстове, consent, sessions, push records и admin log. |
 
 ### Синхронизация
 

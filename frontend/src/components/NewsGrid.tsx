@@ -9,6 +9,7 @@ import { formatMonthlyViews } from "@/lib/post-analytics";
 import { LoadingCaption } from "@/components/query/QueryStates";
 import { SiteArt } from "@/components/art/SiteArt";
 import { FittedImage } from "@/components/FittedImage";
+import { SiteText } from "@/components/pencil/SiteText";
 
 const displayCategories = (post: PostCard) => {
   const names = post.categories.map((c) => c.full_name);
@@ -31,18 +32,17 @@ const NewsGrid = () => {
           <div className="max-w-2xl text-left">
             <SiteArt name="newspaper" className="mb-3 block h-14 w-14 drop-shadow-sm" />
             <h2 className="mb-4 text-4xl font-black tracking-tighter sm:text-5xl lg:text-6xl uppercase">
-              Последни <span className="text-primary italic">Новини</span>
+              <SiteText doc="home" at="news_title" colour="text-primary italic" />
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              Бъдете информирани с най-новите публикации и съобщения за училищния живот.
-              Подбрано съдържание от сърцето на ПГКНМА.
+              <SiteText doc="home" at="news_text" long />
             </p>
           </div>
           <Link 
             to="/news" 
             className="group inline-flex items-center gap-2 text-lg font-bold uppercase tracking-widest text-primary transition-all hover:gap-4"
           >
-            Всички новини
+            <SiteText doc="home" at="news_button" />
             <ArrowRight className="h-5 w-5" />
           </Link>
         </div>

@@ -14,6 +14,7 @@ from .models import (
     BlogLoginSession,
     ConsentRecord,
     EmailVerificationToken,
+    FormAnswer,
     Notification,
     PageView,
     Posts,
@@ -67,7 +68,11 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
 
     old_deleted_posts = Posts.with_deleted.filter(deleted_at__lt=now - timedelta(days=Posts.BIN_DAYS))
 
+    # Each form says how long its answers are kept.
+    old_form_answers = FormAnswer.objects.filter(delete_on__lte=timezone.localdate(now))
+
     counts = {
+        'form_answers': old_form_answers.count(),
         'deleted_posts': old_deleted_posts.count(),
         'consent_records': old_consents.count(),
         'blog_login_sessions': old_blog_sessions.count(),
@@ -110,6 +115,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         old_team_chat_discussions.delete()
         old_assistant_conversations.delete()
         old_unanswered_questions.delete()
+        old_form_answers.delete()
         # Everything in a post goes with it; django-cleanup removes the files.
         old_deleted_posts.delete()
 

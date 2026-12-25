@@ -78,11 +78,6 @@ Timer-ът е на всеки 5 минути и изпълнява `run_ai_tasks
 правят, а индексът се обновява без embeddings (търсене само по думи). При
 изключено копче в админа командата не прави нищо. Подробно: [AI.md](AI.md).
 
-Индексът чете и `site-knowledge.json` от фронтенда. При качване **първо
-качете новия build на фронтенда**, после пуснете `run_ai_tasks --only knowledge`
-(или изчакайте timer-а). Най-надеждно е `AI_SITE_KNOWLEDGE_PATH` да сочи към
-`dist/site-knowledge.json` на сървъра.
-
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now pgknma-ai.timer

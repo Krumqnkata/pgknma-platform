@@ -13,7 +13,8 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "rootDir": "./src",
+    "rootDir": "..",
+    "resolveJsonModule": true,
 
     /* Linting */
     "strict": false,
@@ -23,7 +24,8 @@
     "noFallthroughCasesInSwitch": false,
 
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@site-content": ["../backend/blog/site_content.json"]
     }
   },
   "include": ["src"]

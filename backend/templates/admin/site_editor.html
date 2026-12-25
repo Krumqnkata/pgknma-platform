@@ -1,0 +1,76 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% comment %}
+    A form of „Сайт“ with the site next to it: texts, menus, the home page and a page from blocks.
+    The fields are drawn by site_editor.js from `config` (blog/admin_site.py).
+{% endcomment %}
+
+{% block bodyclass %}{{ block.super }} se-page{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/text_editor.css' %}?v=20261225a">
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225d">
+    <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225e">
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225a">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/text_editor.js' %}?v=20261225a" defer></script>
+    {% if can_pick %}<script src="{% static 'admin/js/media_library.js' %}?v=20261225c" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>{% endif %}
+    <script src="{% static 'admin/js/site_preview.js' %}?v=20261225a" defer></script>
+    <script src="{% static 'admin/js/site_editor.js' %}?v=20261225a" defer></script>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <div class="se" id="site-editor" data-art="{% static 'admin/site_art/' %}" {% if can_pick %}data-can-pick="1"{% endif %}
+        {% if can_upload %}data-upload-url="{% url 'admin:blog_mediaitem_upload' %}"{% endif %}
+        {% if can_upload_video %}data-video-url="{% url 'admin:blog_posts_video_start' %}" data-video-extensions="mp4,mov,webm"{% endif %}>
+        {% csrf_token %}
+        {{ config|json_script:"site-editor-config" }}
+        <datalist id="se-links">{% for address, name in links %}<option value="{{ address }}">{{ name }}</option>{% endfor %}</datalist>
+        {% if about %}<p class="se-lead">{{ about }}. Промените излизат на сайта веднага щом запазиш.</p>{% endif %}
+        {% if not config.can_change %}<p class="se-lead"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Можеш само да разглеждаш. Промените са за „Управление на сайта“.</p>{% endif %}
+        {% if config.kind == 'page' and config.may_see_menus %}
+            <p class="se-note" data-not-in-menu {% if not config.live or config.in_menu %}hidden{% endif %}><span class="material-symbols-outlined" aria-hidden="true">menu</span><span>Страницата е на сайта, но още не е в менюто. <a href="{{ config.menus_url }}">Добави я в „Менюта“</a>.</span></p>
+        {% endif %}
+        <div class="se-form"></div>
+        {% if config.copy_url or config.delete_url %}
+            <div class="se-more-actions">
+                {% if config.copy_url %}<form method="post" action="{{ config.copy_url }}">{% csrf_token %}<button class="se-button"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span><span>Направи копие</span></button></form>{% endif %}
+                {% if config.answers_url %}<a class="se-button" href="{{ config.answers_url }}"><span class="material-symbols-outlined" aria-hidden="true">assignment</span><span>Отговори от формата</span></a>{% endif %}
+                {% if config.delete_url %}<a class="se-delete" href="{{ config.delete_url }}"><span class="material-symbols-outlined" aria-hidden="true">delete</span><span>Изтрий страницата</span></a>{% endif %}
+            </div>
+        {% endif %}
+        <div class="se-bar">
+            {% if config.kind == 'page' %}<label class="se-switch"><input type="checkbox" name="published"{% if config.data.published %} checked{% endif %}{% if not config.can_change %} disabled{% endif %}><span>На сайта</span></label>{% endif %}
+            <p role="status"></p>
+            <button type="button" class="se-look" id="pp-open" aria-controls="site-preview" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">visibility</span><span>Преглед</span></button>
+            <button type="button" class="se-save" data-save disabled><span class="material-symbols-outlined" aria-hidden="true">check</span><span>Запази</span></button>
+        </div>
+    </div>
+    <aside class="pp" id="site-preview" aria-label="Как изглежда на сайта">
+        <div class="pp-bar">
+            <h2>На сайта</h2>
+            <div class="pp-views" role="group" aria-label="Изглед">
+                <button type="button" data-view="phone" aria-pressed="true" title="Телефон" aria-label="Телефон"><span class="material-symbols-outlined" aria-hidden="true">smartphone</span></button>
+                <button type="button" data-view="computer" aria-pressed="false" title="Компютър" aria-label="Компютър"><span class="material-symbols-outlined" aria-hidden="true">computer</span></button>
+            </div>
+            <button type="button" class="pp-close" aria-label="Затвори прегледа"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
+        <div class="pp-stage" data-view="phone"></div>
+        <div class="pp-links">
+            {% if config.kind == 'page' %}
+                {% if config.link_url %}
+                    <button type="button" data-preview-link="{{ config.link_url }}"><span class="material-symbols-outlined" aria-hidden="true">key</span>Таен линк</button>
+                    <a href="{{ original.path }}" target="_blank" rel="noopener" data-open-page {% if not config.live %}hidden{% endif %}><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Отвори на сайта</a>
+                {% else %}<small>Запази черновата, за да пратиш таен линк за одобрение.</small>{% endif %}
+            {% endif %}
+        </div>
+        <p class="pp-note">Тук виждаш и това, което още не си запазил.</p>
+    </aside>
+    {% if config.link_url %}{% include "admin/_preview_link.html" %}{% endif %}
+</div>
+{% endblock %}

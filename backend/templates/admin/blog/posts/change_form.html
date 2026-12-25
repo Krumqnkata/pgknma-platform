@@ -4,17 +4,18 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225c">
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225d">
     <link rel="stylesheet" href="{% static 'admin/css/post_form.css' %}?v=20261224a">
-    <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225d">
+    <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225e">
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
     {# The gallery first: the others ask it about the pictures. #}
     <script src="{% static 'blog/admin/post_gallery_upload.js' %}?v=20261225c" defer></script>
-    <script src="{% static 'admin/js/media_library.js' %}?v=20261225a" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>
-    <script src="{% static 'admin/js/post_preview.js' %}?v=20261225c" defer></script>
+    <script src="{% static 'admin/js/media_library.js' %}?v=20261225c" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>
+    <script src="{% static 'admin/js/site_preview.js' %}?v=20261225a" defer></script>
+    <script src="{% static 'admin/js/post_preview.js' %}?v=20261225d" defer></script>
     <script src="{% static 'admin/js/post_drafts.js' %}?v=20261224a" defer></script>
     <script src="{% static 'admin/js/post_check.js' %}?v=20261224a" defer></script>
 {% endblock %}
@@ -31,9 +32,6 @@
         <span class="material-symbols-outlined" aria-hidden="true">visibility</span>Преглед
     </button>
     <aside class="pp" id="post-preview" aria-label="Преглед на публикацията"
-        data-frame-css="{% static 'admin/css/post_preview_frame.css' %}?v=20261224a"
-        data-logo="{% static 'images/logo.png' %}"
-        data-author="{% if original.author %}{{ original.author.username }}{% else %}{{ request.user.username }}{% endif %}"
         data-banner="{% if original.banner %}{{ original.banner.url }}{% endif %}"
         data-user="{{ request.user.pk }}" data-post="{{ original.pk|default:'' }}" data-refused="{% if errors %}1{% endif %}"
         data-published="{% if original.published %}1{% endif %}" data-allowed="{% if original.allowed %}1{% endif %}"
@@ -47,17 +45,23 @@
             </div>
             <button type="button" class="pp-close" aria-label="Затвори прегледа"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
-        <div class="pp-stage" data-view="phone">
-            {# Without allow-scripts nothing written in the text can run here. #}
-            <iframe id="pp-frame" title="Как ще изглежда публикацията" sandbox="allow-same-origin" srcdoc="<!doctype html><html lang='bg'><head></head><body></body></html>"></iframe>
+        <div class="pp-stage" data-view="phone"></div>
+        {{ preview_post|json_script:"saved-post" }}
+        <div class="pp-links">
+            {% if original.pk %}
+                <button type="button" data-preview-link="{% url 'admin:blog_posts_preview_link' original.pk %}"><span class="material-symbols-outlined" aria-hidden="true">key</span>Таен линк</button>
+                {% if original.published and original.allowed %}<a href="/post/{{ original.pk }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Отвори на сайта</a>{% endif %}
+            {% else %}
+                <small>Запази черновата, за да пратиш таен линк за одобрение.</small>
+            {% endif %}
         </div>
         <details class="pc" id="post-check">
             <summary><span class="pc-summary"></span><span class="material-symbols-outlined pc-arrow" aria-hidden="true">expand_less</span></summary>
             <ul></ul>
         </details>
         <p class="pp-note"><span id="pc-outcome"></span> <span id="pp-kept" role="status"></span></p>
-        {% for image in original.images.all|slice:":6" %}<template class="pp-image" data-url="{% if image.thumbnail_image %}{{ image.thumbnail_image.url }}{% else %}{{ image.image.url }}{% endif %}"></template>{% endfor %}
     </aside>
+    {% if original.pk %}{% include "admin/_preview_link.html" %}{% endif %}
     <dialog class="pc-dialog" id="post-check-dialog" aria-labelledby="post-check-title">
         <h2 id="post-check-title">Преди да излезе</h2>
         <p>Публикацията може да излезе и така, но липсва:</p>

@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% load admin_people static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225a">
+{% endblock %}
+
+{% block content %}
+<div class="se-texts">
+    <p class="se-lead">Всичко, което пише на сайта извън публикациите. Първоначалният текст никога не се губи: до всяко променено поле има „Първоначалното“.</p>
+    <ul>
+        {% for item in documents %}
+            <li><a href="{% url 'admin:blog_sitecontent_edit' item.name %}">
+                <span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">{{ item.icon }}</span></span>
+                <span><strong>{{ item.title }}</strong><small>{{ item.about }}</small>
+                    {% if item.changed %}<small class="se-when">Променено на {{ item.row.updated_at|date:"d.m.Y" }}{% if item.row.updated_by %} от {{ item.row.updated_by|full_name }}{% endif %}</small>{% endif %}
+                </span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </a></li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

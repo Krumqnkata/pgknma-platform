@@ -10,7 +10,7 @@ import NewsPagination from "@/components/news/NewsPagination";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePosts } from "@/hooks/use-posts";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
-import { InteriorPage, InteriorPageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
+import { InteriorPage, PageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
 
 const ITEMS_PER_PAGE = 9;
 
@@ -94,18 +94,13 @@ const News = () => {
 
     return (
       <InteriorPage>
-        <InteriorPageHero
-          eyebrow="Училищен информационен център"
-          title={<>Последни <span className="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent">новини</span></>}
-          description="Събития, успехи и важни моменти от живота на ПГКНМА — подредени ясно и лесни за откриване."
-          art="newspaper"
-        >
+        <PageHero path="/news" art="newspaper" colour="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent">
           {!allPosts.isLoading && (
             <div className="mx-auto mt-8 inline-flex items-center gap-2 rounded-xl border bg-card/70 px-4 py-2 text-sm text-muted-foreground shadow-sm backdrop-blur">
               <span className="font-black text-foreground">{posts.length}</span> публикации в <span className="font-black text-foreground">{categories.length || 1}</span> категории
             </div>
           )}
-        </InteriorPageHero>
+        </PageHero>
 
         <InteriorSection>
           <div className="mb-10 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-lg shadow-black/5 backdrop-blur sm:p-6">

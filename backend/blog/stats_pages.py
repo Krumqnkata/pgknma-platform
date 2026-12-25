@@ -2,7 +2,7 @@
 
 import re
 
-from .models import Posts
+from .models import Posts, SitePage
 
 PAGES = {
     '/': 'Начало', '/news': 'Новини', '/gallery': 'Галерия', '/events': 'Училищен календар', '/program': 'Учебна програма',
@@ -38,6 +38,8 @@ def page_names(addresses):
     """{address: name}, the posts with their titles."""
     ids = {address: int(match.group(1)) for address in addresses if (match := re.fullmatch(r'/post/(\d+)', address))}
     posts = Posts.with_deleted.in_bulk(set(ids.values()))
+    own = {page.path: page.title for page in SitePage.objects.filter(slug__in=[address[1:] for address in addresses if address not in PAGES])}
     return {
-        address: f'„{posts[ids[address]].title}“' if address in ids and ids[address] in posts else page_name(address) for address in addresses
+        address: f'„{posts[ids[address]].title}“' if address in ids and ids[address] in posts else own.get(address) or page_name(address)
+        for address in addresses
     }

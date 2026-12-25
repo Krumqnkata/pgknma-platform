@@ -29,6 +29,23 @@ export const setTokens = (accessToken: string, refreshToken: string) => {
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
 };
 
+/** Written by the admin (static/admin/js/admin_frame.js) while somebody is signed in there. */
+const ADMIN_OPEN_KEY = "pgknma-admin-open";
+
+/** Whoever is in the admin is signed in on the site too. Returns the answer of a sign-in, or null. */
+export const signInFromAdmin = async <T>(): Promise<T | null> => {
+  const csrf = /(?:^|; )csrftoken=([^;]+)/.exec(document.cookie)?.[1];
+  if (!csrf || localStorage.getItem(ADMIN_OPEN_KEY) === null) return null;
+  const response = await siteFetch(apiUrl("/api/auth/from-admin/"), {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-CSRFToken": csrf },
+  });
+  if (response.ok) return await response.json() as T;
+  if (response.status !== 429) localStorage.removeItem(ADMIN_OPEN_KEY); // out of the admin as well
+  return null;
+};
+
 const clearAuth = (message: string) => {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);

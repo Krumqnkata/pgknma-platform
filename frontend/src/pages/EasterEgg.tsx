@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
-import { InteriorPage, InteriorPageHero, InteriorSection } from '@/components/InteriorPage';
+import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { BALKANSKI_CAREER, BALKANSKI_CAREER_TITLE, BALKANSKI_CHARITY, BALKANSKI_CHARITY_TITLE, BALKANSKI_INTRO, BALKANSKI_TITLE } from '@/content/minko-balkanski';
+import { SiteText } from '@/components/pencil/SiteText';
+import { isPreviewFrame } from '@/lib/preview-frame';
 
 const EasterEgg: React.FC = () => {
-  const [revealed, setRevealed] = useState(false);
+  const [revealed, setRevealed] = useState(isPreviewFrame); // the form of the admin shows the text without the riddle
   const [answerInput, setAnswerInput] = useState('');
   const [feedbackMessage, setFeedbackMessage] = useState('');
 
@@ -68,7 +69,7 @@ const EasterEgg: React.FC = () => {
 
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Тайната е отключена" title={<>Историята на <span className="text-primary">проф. Минко Балкански</span></>} description="Бележит учен, филантроп и вдъхновение за поколения български ученици." art="star" />
+      <PageHero path="/easter-egg" art="star" />
       <InteriorSection containerClassName="max-w-5xl">
         <div className="flex w-full flex-col items-center gap-8">
             <div className="w-full">
@@ -84,11 +85,11 @@ const EasterEgg: React.FC = () => {
             </div>
             <Card className="w-full overflow-hidden">
               <CardContent className="p-6 text-base leading-relaxed sm:p-8 lg:p-10">
-              <h2 className="mb-5 text-2xl font-black tracking-tight sm:text-3xl">{BALKANSKI_TITLE}</h2>
+              <h2 className="mb-5 text-2xl font-black tracking-tight sm:text-3xl"><SiteText doc="patron" at="title" /></h2>
               
               <div className="mb-4">
                 <p className="mb-2">
-                  {BALKANSKI_INTRO}
+                  <SiteText doc="patron" at="intro" long />
                 </p>
                 <div className="my-6 text-center">
                   <img
@@ -103,16 +104,16 @@ const EasterEgg: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <h3 className="text-xl font-semibold mb-2">{BALKANSKI_CAREER_TITLE}</h3>
+                <h3 className="text-xl font-semibold mb-2"><SiteText doc="patron" at="career_title" /></h3>
                 <p className="mb-2">
-                  {BALKANSKI_CAREER}
+                  <SiteText doc="patron" at="career" long />
                 </p>
               </div>
 
               <div className="mb-4">
-                <h3 className="text-xl font-semibold mb-2">{BALKANSKI_CHARITY_TITLE}</h3>
+                <h3 className="text-xl font-semibold mb-2"><SiteText doc="patron" at="charity_title" /></h3>
                 <p className="mb-2">
-                  {BALKANSKI_CHARITY}
+                  <SiteText doc="patron" at="charity" long />
                 </p>
               </div>
               </CardContent>

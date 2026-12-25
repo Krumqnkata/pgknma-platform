@@ -12,7 +12,7 @@ import { getEventCategoryLabel } from "@/lib/event-categories";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SiteArt } from "@/components/art/SiteArt";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
-import { InteriorPage, InteriorPageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
+import { InteriorPage, PageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
 import { useAuth } from '@/hooks/use-auth';
 import { useSearchParams } from 'react-router-dom';
 import { toSiteCalendarDate } from '@/lib/date-time';
@@ -92,12 +92,7 @@ const SchoolCalendar = () => {
 
   return (
     <InteriorPage>
-      <InteriorPageHero
-        eyebrow="Планирай навреме"
-        title={<>Училищен <span className="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent">календар</span></>}
-        description="Важните дати, инициативи и събития на едно място — с бърз преглед по ден и категория."
-        art="calendar"
-      />
+      <PageHero path="/events" art="calendar" colour="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent" />
 
       <InteriorSection>
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">

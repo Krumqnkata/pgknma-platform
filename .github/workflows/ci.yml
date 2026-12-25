@@ -42,6 +42,12 @@ jobs:
       - name: Unit and accessibility tests
         run: npm run test
 
+      # The admin gets the text editor as two ready files; they must come from this code.
+      - name: Text editor of the admin
+        run: |
+          npm run build:editor
+          git diff --exit-code -- ../backend/static/admin/js/text_editor.js ../backend/static/admin/css/text_editor.css
+
       - name: Build
         run: npm run build
         env:
@@ -93,6 +99,16 @@ jobs:
 
       - name: Tests
         run: python manage.py test
+
+  routing:
+    name: Apache
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pages through Django (deploy/site-pages.sh)
+        run: bash deploy/test-site-pages.sh
 
   deploy:
     name: Upload to pgknma.space

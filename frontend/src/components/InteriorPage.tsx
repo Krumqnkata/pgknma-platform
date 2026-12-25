@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { SiteArt, type SiteArtName } from "@/components/art/SiteArt";
+import { SiteText } from "@/components/pencil/SiteText";
 import { cn } from "@/lib/utils";
 
 interface InteriorPageProps {
@@ -18,9 +19,9 @@ export function InteriorPage({ children, className }: InteriorPageProps) {
 }
 
 interface InteriorPageHeroProps {
-  eyebrow?: string;
+  eyebrow?: ReactNode;
   title: ReactNode;
-  description: string;
+  description?: ReactNode;
   art?: SiteArtName;
   actions?: ReactNode;
   children?: ReactNode;
@@ -61,12 +62,30 @@ export function InteriorPageHero({ eyebrow, title, description, art, actions, ch
           {art && <SiteArt name={art} className="art-wiggle mx-auto mb-2 block h-14 w-14 drop-shadow-sm sm:mb-3 sm:h-20 sm:w-20" />}
           {eyebrow && <PageEyebrow>{eyebrow}</PageEyebrow>}
           <h1 className={cn("text-balance text-3xl font-black leading-[1.08] tracking-[-0.035em] sm:text-5xl lg:text-6xl", eyebrow && "mt-3 sm:mt-5")}>{title}</h1>
-          <p className="mx-auto mt-3 line-clamp-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:line-clamp-none sm:text-lg">{description}</p>
+          {description && <p className="mx-auto mt-3 line-clamp-3 max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:mt-5 sm:line-clamp-none sm:text-lg">{description}</p>}
           {actions && <div className="mt-6 flex flex-col justify-center gap-3 sm:mt-7 sm:flex-row">{actions}</div>}
           {children}
         </div>
       </div>
     </section>
+  );
+}
+
+interface PageHeroProps extends Pick<InteriorPageHeroProps, "art" | "actions" | "children"> {
+  /** The address of the page; its texts are in „Заглавия и споделяне“ in the admin. */
+  path: string;
+  colour?: string;
+}
+
+/** The top of a page whose texts are changed from the admin. */
+export function PageHero({ path, colour = "text-primary", ...props }: PageHeroProps) {
+  return (
+    <InteriorPageHero
+      eyebrow={<SiteText doc="pages" at={[path, "label"]} />}
+      title={<SiteText doc="pages" at={[path, "title"]} colour={colour} />}
+      description={<SiteText doc="pages" at={[path, "text"]} long />}
+      {...props}
+    />
   );
 }
 

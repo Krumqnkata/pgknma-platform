@@ -3,12 +3,12 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225d">
+    <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225e">
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="{% static 'admin/js/media_library.js' %}?v=20261225a" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>
+    <script src="{% static 'admin/js/media_library.js' %}?v=20261225c" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>
 {% endblock %}
 
 {% block content %}
