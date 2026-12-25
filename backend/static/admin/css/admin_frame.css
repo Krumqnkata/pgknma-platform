@@ -446,9 +446,15 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     display: flex;
     align-items: center;
     min-width: 0;
+    overflow: hidden;
     color: var(--ux-muted);
     font-size: 0.9rem;
     white-space: nowrap;
+}
+
+.fr-crumbs a {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .fr-crumbs a:hover {
@@ -461,7 +467,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 
 .fr-search {
     display: flex;
-    flex: 0 1 26rem;
+    flex: 0 1 clamp(13rem, 28vw, 26rem);
     align-items: center;
     gap: 0.55rem;
     min-width: 0;
@@ -599,7 +605,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem 1rem;
-    padding: 1.3rem 1.25rem 0.9rem;
+    padding: 1.3rem 1rem 0.9rem; /* in line with the cards below */
 }
 
 .fr-head h1 {
@@ -624,6 +630,8 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 
 .fr-actions {
     display: flex;
+    flex: none;
+    max-width: 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.6rem;
@@ -742,12 +750,6 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 
     .fr-crumbs {
         flex: 1;
-        overflow: hidden;
-    }
-
-    .fr-crumbs a {
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
 
     .fr-search {
@@ -772,7 +774,17 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     }
 
     .fr-head {
-        padding: 1rem 0.9rem 0.7rem;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        padding: 1rem 1rem 0.7rem;
+    }
+
+    .fr-head:has(.fr-actions > * > * > :nth-child(3), .fr-actions > :nth-child(4)) {
+        flex-wrap: wrap;
+    }
+
+    .fr-crumbs a {
+        padding-block: 0.6rem;
     }
 
     .fr-head h1 {
@@ -785,5 +797,12 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     .fr-panel,
     .fr-area {
         transition: none;
+    }
+}
+
+/* On a wide screen the page leaves room for the chat's tab (team_chat_floating.css). */
+@media (min-width: 1024px) {
+    body:has(.team-chat-floating-root) .fr-head {
+        padding-right: 3.55rem;
     }
 }

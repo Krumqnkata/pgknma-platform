@@ -9,6 +9,12 @@ msgstr ""
 msgid "Choose %s by selecting them and then select the \"Choose\" arrow button."
 msgstr "Изберете %s и натиснете стрелката „Избери“."
 
+msgid "Available %s"
+msgstr "Може да се избере: %s"
+
+msgid "Chosen %s"
+msgstr "Избрано: %s"
+
 msgid "Choose all %s"
 msgstr "Избери всички %s"
 

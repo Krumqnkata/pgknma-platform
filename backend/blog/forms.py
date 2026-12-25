@@ -11,6 +11,7 @@ import csv
 from io import StringIO
 from django.urls import reverse
 from django.utils import timezone
+from django.templatetags.static import static
 from django.utils.html import format_html
 
 from .models import (
@@ -224,11 +225,12 @@ class MissionRequirementsWidget(forms.Textarea):
             default_attrs.update(attrs)
         super().__init__(default_attrs)
 
-    class Media:
-        css = {
-            'all': ('blog/admin/mission_requirements.css',),
-        }
-        js = ('blog/admin/mission_requirements.js',)
+    @property
+    def media(self):
+        # The numbers change with the files, so browsers do not keep the old ones.
+        return super().media + forms.Media(
+            css={'all': (f'{static("blog/admin/mission_requirements.css")}?v=20261225c',)}, js=('blog/admin/mission_requirements.js',),
+        )
 
 
 class MissionRequirementsField(forms.JSONField):

@@ -4,7 +4,7 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225a">
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225c">
     <link rel="stylesheet" href="{% static 'admin/css/post_form.css' %}?v=20261224a">
     <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225a">
 {% endblock %}
@@ -14,7 +14,7 @@
     {# The gallery first: the others ask it about the pictures. #}
     <script src="{% static 'blog/admin/post_gallery_upload.js' %}?v=20261225c" defer></script>
     <script src="{% static 'admin/js/media_library.js' %}?v=20261225a" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>
-    <script src="{% static 'admin/js/post_preview.js' %}?v=20261224b" defer></script>
+    <script src="{% static 'admin/js/post_preview.js' %}?v=20261225c" defer></script>
     <script src="{% static 'admin/js/post_drafts.js' %}?v=20261224a" defer></script>
     <script src="{% static 'admin/js/post_check.js' %}?v=20261224a" defer></script>
 {% endblock %}

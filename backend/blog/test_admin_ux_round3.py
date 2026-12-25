@@ -68,7 +68,8 @@ class DateAndLabelTests(SuperuserTestCase):
     def test_delete_page_and_settings_title_are_bulgarian(self):
         category = Category.objects.create(full_name='За триене', short_name='za-triene')
         content = self.client.get(reverse('admin:blog_category_delete', args=[category.pk])).content.decode()
-        self.assertIn('Сигурни ли сте', content)
+        self.assertIn('Да изтрия ли това завинаги?', content)
+        self.assertIn('За триене', content)
         self.assertNotIn('Are you sure', content)
 
         settings_obj = SiteSettings.objects.create()

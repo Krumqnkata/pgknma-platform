@@ -691,7 +691,19 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 
 .pt {
     display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.6rem;
+    min-width: 0;
+}
+
+.dark :is(.rc, .pt) input {
+    color-scheme: dark;
+}
+
+/* Unfold gives every <summary> in a form its own arrow and a margin. */
+.pt summary::after {
+    display: none;
 }
 
 .pt details {
@@ -704,6 +716,7 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     align-items: center;
     gap: 0.7rem;
     min-height: 3rem;
+    margin: 0 !important;
     padding: 0 1rem;
     list-style: none;
     cursor: pointer;
@@ -783,8 +796,9 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 
 @media (max-width: 767px) {
     .pt :is(td, thead th) {
-        width: 3.4rem;
-        font-size: 0.68rem;
+        width: 2.75rem;
+        padding-inline: 0;
+        font-size: 0.62rem;
     }
 
     .pt tbody th {
@@ -795,10 +809,96 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 
 /* „Add another“ beside the roles and the rights has nothing to add here. */
 .related-widget-wrapper:has(.pt, .rc) > :not(:has(.pt, .rc), .pt, .rc),
-.related-widget-wrapper:has(.pt, .rc) .related-widget-wrapper-link {
+.related-widget-wrapper:has(.pt, .rc) .related-widget-wrapper-link,
+.field-categories .related-widget-wrapper > :not(#id_categories) {
     display: none;
 }
 
 .related-widget-wrapper:has(.pt, .rc) > * {
     max-width: none;
+}
+
+/* ---------- Small things that were crooked ---------- */
+
+/* A person in a narrow column was one letter wide. */
+@media (min-width: 768px) {
+    #result_list .ux-person {
+        min-width: 11rem;
+    }
+}
+
+/* Fields declared by hand in a form have no classes and were without a frame. */
+.change-form .field-line :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"]), select, textarea):not([class]),
+.change-form .field-line input[type="color"]:not([class]) {
+    width: 100%;
+    max-width: 42rem;
+    min-height: 2.4rem;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--color-base-200);
+    border-radius: 0.75rem;
+    background-color: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 0.875rem;
+}
+
+.change-form .field-line input[type="color"]:not([class]) {
+    width: 5rem;
+    padding: 0.25rem;
+    cursor: pointer;
+}
+
+.change-form .field-line :is(input, select, textarea):not([class]):focus {
+    border-color: var(--ux-accent);
+    outline: 2px solid var(--ux-accent);
+    outline-offset: -1px;
+}
+
+.dark .change-form .field-line :is(input, select, textarea):not([class]) {
+    border-color: var(--color-base-700);
+    color-scheme: dark;
+}
+
+/* The text editor in the dark theme was black with purple buttons. */
+html.dark .markdown-widget-wrapper .EasyMDEContainer .CodeMirror,
+html.dark .markdown-widget-wrapper .editor-toolbar button,
+html.dark :is(.editor-toolbar.fullscreen, .CodeMirror-fullscreen) {
+    border-color: var(--ux-border);
+    background: var(--ux-page);
+    color: var(--ux-text);
+}
+
+html.dark .markdown-widget-wrapper .editor-toolbar {
+    border-color: var(--ux-border);
+}
+
+html .markdown-widget-wrapper .editor-toolbar button:is(:hover, .active) {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.dark :is(label.required > span, th.required span > span > span) {
+    color: #f87171;
+}
+
+/* „+ Нов запис в дневника на промените“ needs two lines on a phone. */
+.ux-empty-add {
+    height: auto;
+    min-height: 2.75rem;
+    text-align: center;
+}
+
+/* The two lists of „Дигитални награди“ stay inside their card. */
+.related-widget-wrapper:has(> .selector) {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.related-widget-wrapper > .selector {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+#changelist-search kbd span {
+    color: var(--ux-muted);
 }

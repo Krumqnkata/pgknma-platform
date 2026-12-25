@@ -8,6 +8,7 @@ from django.forms.models import BaseInlineFormSet
 from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.urls import path, reverse
 from django.utils.formats import date_format
+from django.utils.dateparse import parse_datetime
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -2486,7 +2487,7 @@ class ContactSubmissionAdmin(ModelAdmin):
 
 @admin.register(TermsOfService)
 class TermsOfServiceAdmin(ModelAdmin):
-    list_display = ('user', 'content_preview', 'date')
+    list_display = ('__str__', 'version', 'user')
     list_filter = ('date',)
     search_fields = ('user__username', 'content')
 
@@ -2500,18 +2501,18 @@ class TermsOfServiceAdmin(ModelAdmin):
             obj.user = request.user
         super().save_model(request, obj, form, change)
 
-    def content_preview(self, obj):
-        if obj.content:
-            return format_html("{}", Truncator(obj.content).chars(150))
-        return None
-    content_preview.short_description = 'Преглед'
+    @admin.display(description='Версия')
+    def version(self, obj):
+        """From the line „**Версия:** …“ at the top of the text."""
+        found = re.search(r'\*\*Версия:\*\*\s*([^<\n]+)', obj.content)
+        return found.group(1).strip() if found else None
 
     def has_delete_permission(self, request, obj=None):
         return False
 
 @admin.register(PrivacyPolicy)
 class PrivacyPolicyAdmin(ModelAdmin):
-    list_display = ('user', 'content_preview', 'date')
+    list_display = ('__str__', 'version', 'user')
     list_filter = ('date',)
     search_fields = ('user__username', 'content')
 
@@ -2525,11 +2526,11 @@ class PrivacyPolicyAdmin(ModelAdmin):
             obj.user = request.user
         super().save_model(request, obj, form, change)
 
-    def content_preview(self, obj):
-        if obj.content:
-            return format_html("{}", Truncator(obj.content).chars(150))
-        return None
-    content_preview.short_description = 'Преглед'
+    @admin.display(description='Версия')
+    def version(self, obj):
+        """From the line „**Версия:** …“ at the top of the text."""
+        found = re.search(r'\*\*Версия:\*\*\s*([^<\n]+)', obj.content)
+        return found.group(1).strip() if found else None
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -2684,7 +2685,7 @@ class PostImageAdmin(CardsListMixin, ModelAdmin):
             (obj.thumbnail_image or obj.image).url, f'Отвори снимка {obj.pk}', obj.focus_x, obj.focus_y,
         )
 
-    @admin.display(description='Преглед')
+    @admin.display(description='Как се изрязва')
     def image_preview(self, obj):
         if obj.image:
             return format_html(
@@ -2753,9 +2754,9 @@ class MemeOfWeekAdmin(CardsListMixin, PersonColumnMixin, QuickStatusMixin, Pendi
     list_filter = ('status', 'week_start', 'created_at', AICheckListFilter)
     search_fields = ('title', 'user__username')
     readonly_fields = (
-        'user', 'created_at', 'image', 'image_preview', 'votes', 'title', 'week_start',
+        'user', 'created_at', 'image_preview', 'votes', 'title', 'week_start',
     )
-    exclude = ('voted_by',)
+    exclude = ('voted_by', 'image')
 
     @admin.display(description='Меме')
     def cover(self, obj):
@@ -3217,16 +3218,42 @@ class UserBadgeAdmin(PersonColumnMixin, ModelAdmin):
         return False
 
 
+def action_name(action):
+    """„Валиден коментар“ for „comment“, also when its points were taken back."""
+    known = action.removesuffix('_reversed')
+    name = dict(GamificationPointRule.ACTION_CHOICES).get(known, known)
+    return f'Върнати точки: {name}' if known != action else name
+
+
+class ActionFilter(admin.SimpleListFilter):
+    title = 'Действие'
+    parameter_name = 'action'
+
+    def lookups(self, request, model_admin):
+        used = model_admin.model._default_manager.order_by('action').values_list('action', flat=True).distinct()
+        return [(action, action_name(action)) for action in used]
+
+    def queryset(self, request, queryset):
+        return queryset.filter(action=self.value()) if self.value() else queryset
+
+
+class ActionNameMixin:
+    @admin.display(description='Действие', ordering='action')
+    def action_name(self, obj):
+        return action_name(obj.action)
+
+
 @admin.register(PointTransaction)
-class PointTransactionAdmin(PersonColumnMixin, ModelAdmin):
+class PointTransactionAdmin(ActionNameMixin, PersonColumnMixin, ModelAdmin):
     list_select_related = ('user__userprofile',)
     list_display = (
-        'person', 'points', 'balance_after', 'action', 'source', 'created_at',
+        'person', 'points', 'balance_after', 'action_name', 'source', 'created_at',
     )
-    list_filter = ('source', 'action', 'created_at')
+    list_filter = ('source', ActionFilter, 'created_at')
     search_fields = ('user__username', 'description', 'idempotency_key')
+    exclude = ('action',)
     readonly_fields = (
-        'user', 'action', 'points', 'balance_after', 'description', 'source',
+        'user', 'action_name', 'points', 'balance_after', 'description', 'source',
         'reference_type', 'reference_id', 'idempotency_key', 'created_by',
         'reversal_of', 'metadata', 'created_at',
     )
@@ -3273,10 +3300,15 @@ class UserMissionProgressAdmin(PersonColumnMixin, ModelAdmin):
     )
     list_filter = ('mission', 'completed_at', 'rewarded_at')
     search_fields = ('user__username', 'mission__title')
-    readonly_fields = (
-        'user', 'mission', 'progress', 'completed_at', 'rewarded_at',
-        'updated_at',
-    )
+    fields = ('user', 'mission', 'goals', 'completed_at', 'rewarded_at', 'updated_at')
+    readonly_fields = fields
+
+    @admin.display(description='Прогрес')
+    def goals(self, obj):
+        return format_html_join('', '<p>{}: {} от {}</p>', [
+            (goal.get('label') or action_name(goal.get('action', '')), (obj.progress or {}).get(goal.get('key', goal.get('action')), 0), goal.get('target', 1))
+            for goal in obj.mission.requirements or []
+        ]) or None
 
     def has_add_permission(self, request):
         return False
@@ -3289,12 +3321,13 @@ class UserMissionProgressAdmin(PersonColumnMixin, ModelAdmin):
 
 
 @admin.register(MissionActivity)
-class MissionActivityAdmin(PersonColumnMixin, ModelAdmin):
+class MissionActivityAdmin(ActionNameMixin, PersonColumnMixin, ModelAdmin):
     list_select_related = ('user__userprofile', 'mission')
-    list_display = ('person', 'mission', 'action', 'reference_id', 'created_at')
-    list_filter = ('mission', 'action', 'created_at')
+    list_display = ('person', 'mission', 'action_name', 'reference_id', 'created_at')
+    list_filter = ('mission', ActionFilter, 'created_at')
     search_fields = ('user__username', 'reference_id')
-    readonly_fields = ('user', 'mission', 'action', 'reference_id', 'created_at')
+    fields = ('user', 'mission', 'action_name', 'reference_id', 'created_at')
+    readonly_fields = fields
 
     def has_add_permission(self, request):
         return False
@@ -3350,10 +3383,17 @@ class UserDigitalRewardAdmin(PersonColumnMixin, ModelAdmin):
 
 @admin.register(Cookie.ConsentRecord)
 class ConsentRecordAdmin(ModelAdmin):
-    list_display = ('user_display', 'ip_address', 'network_operator', 'network_asn_display', 'consent_status', 'timestamp', 'policy_version')
+    list_display = ('user_display', 'ip_address', 'network_operator', 'network_asn_display', 'consent_status', 'timestamp', 'policy')
     list_filter = ('consent_status', 'policy_version')
     search_fields = ('ip_address', 'network_operator', 'user__username')
-    readonly_fields = ('user', 'ip_address', 'network_operator', 'network_asn', 'consent_status', 'timestamp', 'policy_version')
+    fields = ('user', 'ip_address', 'network_operator', 'network_asn', 'consent_status', 'timestamp', 'policy')
+    readonly_fields = fields
+
+    @admin.display(description='Политика от', ordering='policy_version')
+    def policy(self, obj):
+        # The site sends the moment the policy was published; older records have „v1.0“.
+        moment = parse_datetime(obj.policy_version)
+        return f'{timezone.localtime(moment):%d.%m.%Y %H:%M}' if moment else obj.policy_version
 
     def has_add_permission(self, request):
         return False # Records are created via API, not admin

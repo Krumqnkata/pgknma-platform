@@ -1,5 +1,7 @@
 """Permission-aware Unfold sidebar navigation."""
 
+from urllib.parse import parse_qsl
+
 from django.apps import apps
 from django.contrib import admin
 
@@ -335,24 +337,34 @@ def new_links(request):
     return links
 
 
-def build_areas(navigation):
+def _filters(link):
+    return dict(parse_qsl(link.partition("?")[2]))
+
+
+def build_areas(navigation, params=None):
     """The menu for the template: areas with their sections, from the navigation Unfold has
-    prepared (it has set „active“ and the badges)."""
+    prepared (it has set „active“ and the badges). `params` are the filters in the address."""
+    params = params or {}
     areas = []
     for area in AREAS:
         sections = [section for section in navigation if section.get("area") == area["key"]]
         items = [item for section in sections for item in section["items"]]
         if not items:
             continue
-        # The page with the longest address wins: /cleanup/ is inside the settings, too.
         areas.append({**area, "sections": sections, "items": items})
-    actives = [(len(item["link"].split("?")[0]), item, area) for area in areas for item in area["items"] if item.get("active")]
+    actives = [(item, area) for area in areas for item in area["items"] if item.get("active")]
     if actives:
-        longest = max(length for length, _, _ in actives)
-        chosen = [row for row in actives if row[0] == longest]
-        for _, item, _ in actives:
-            item["active"] = any(item is row[1] for row in chosen)
-        chosen[0][2]["active"] = True
+        # One page is lit. The longest address wins (/cleanup/ is inside the settings, too), then
+        # the one whose filter is really on („Чернови на правила“ is a filtered „Правила“).
+        def fits(row):
+            filters = _filters(row[0]["link"])
+            on = all(params.get(key) == value for key, value in filters.items())
+            return on, len(row[0]["link"].partition("?")[0]), len(filters)
+
+        chosen, area = max(actives, key=fits)
+        for item, _ in actives:
+            item["active"] = item is chosen
+        area["active"] = True
     elif areas:
         areas[0]["active"] = True
     return areas

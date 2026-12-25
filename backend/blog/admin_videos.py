@@ -318,7 +318,7 @@ class PostVideoAdmin(ModelAdmin):
             return '—'
         return format_html(
             '<a href="{}" target="_blank" rel="noopener"><img src="{}" alt="Отвори видеото" loading="lazy" '
-            'style="width:150px;height:85px;object-fit:cover;border-radius:8px;" /></a>',
+            'style="width:150px;max-width:none;height:85px;object-fit:cover;border-radius:8px;" /></a>',
             obj.video.url, obj.poster.url,
         )
 

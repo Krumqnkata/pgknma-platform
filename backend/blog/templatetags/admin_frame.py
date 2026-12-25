@@ -1,22 +1,31 @@
+import re
+
 from django import template
+from django.apps import apps
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.urls import NoReverseMatch, reverse
 from django.utils.text import Truncator
 
 from blog.admin_navigation import build_areas, new_links
-from blog.admin_titles import add_label
+from blog.admin_titles import add_label, list_title, lower_noun
 from blog.admin_shortcuts import clean_link, page_title, recent_records
-from blog.models import AdminShortcut
+from blog.models import AdminRoleBaseline, AdminShortcut
 
 register = template.Library()
 
 # Pages with a large title of their own.
-OWN_HEADING = ('/admin/', '/admin/content-calendar/', '/admin/team-chat/')
+OWN_HEADING = re.compile(r'/admin/(content-calendar/|team-chat/.*)?')
 
 
-def _heading(context, cl):
+def _heading(context, cl, areas):
+    if 'deleted_objects' in context or 'deletable_objects' in context:
+        return ''  # the question on the page is the title
     if cl is not None:
-        return str(cl.opts.verbose_name_plural)
+        # A list is called as in the menu. „Валентинки“ has a menu of its own with short names.
+        path = context['request'].path
+        named = (item['title'] for area in areas for item in area['items'] if item.get('active') and item['link'].partition('?')[0] == path)
+        title = next(named, None) if cl.opts.app_label != 'valentine' else None
+        return str(title or list_title(cl.opts))
     if context.get('add') and context.get('opts'):
         return add_label(context['opts'])
     original = context.get('original')
@@ -34,6 +43,22 @@ def _list_address(context, opts):
     return add_preserved_filters({'opts': opts, 'preserved_filters': context.get('preserved_filters')}, address)
 
 
+@register.simple_tag
+def deleted_together(model_count, opts, selected=None):
+    """[„коментари: 3“] – what goes with the record, without the technical tables."""
+    technical = {
+        str(model._meta.verbose_name_plural) for model in apps.get_models(include_auto_created=True) if model._meta.auto_created
+    } | {str(AdminRoleBaseline._meta.verbose_name_plural)}
+    own = len(selected) if selected else 1  # an unknown variable in a template is ''
+    counts = []
+    for name, count in model_count or ():
+        if str(name) == str(opts.verbose_name_plural):
+            count -= own
+        if count > 0 and str(name) not in technical:
+            counts.append(f'{lower_noun(str(name))}: {count}')
+    return counts
+
+
 @register.simple_tag(takes_context=True)
 def admin_frame(context):
     """Everything the menu and the star need, once for each page."""
@@ -45,8 +70,9 @@ def admin_frame(context):
     current = next((item for item in shortcuts if item.link == link), None)
     cl, opts = context.get('cl'), context.get('opts')
     inside = cl is None and opts is not None  # a form, not a list
+    areas = build_areas(context.get('sidebar_navigation') or [], request.GET)
     frame = {
-        'areas': build_areas(context.get('sidebar_navigation') or []),
+        'areas': areas,
         'new': new_links(request),
         'shortcuts': shortcuts,
         'recent': recent_records(request.user),
@@ -56,7 +82,7 @@ def admin_frame(context):
         'is_view': bool(link and '?' in link),
         'inside': inside,
         'back': _list_address(context, opts) if inside else '',
-        'heading': '' if request.path in OWN_HEADING else _heading(context, cl),
+        'heading': '' if OWN_HEADING.fullmatch(request.path) else _heading(context, cl, areas),
     }
     request.admin_frame = frame
     return frame

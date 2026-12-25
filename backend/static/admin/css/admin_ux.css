@@ -9,7 +9,7 @@
     --ux-surface: #fff;
     --ux-border: var(--color-base-200);
     --ux-text: var(--color-base-900);
-    --ux-muted: var(--color-base-500);
+    --ux-muted: color-mix(in oklab, var(--color-base-500) 86%, black); /* readable on the grey page, too */
     --ux-hover: var(--color-base-50);
     --ux-accent: var(--color-primary-600);
     --ux-accent-soft: color-mix(in oklab, var(--color-primary-600) 12%, transparent);

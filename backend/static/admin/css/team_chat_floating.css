@@ -322,9 +322,14 @@
     display: none;
 }
 
+/* Under the panel with the filters, not on it. */
+body:has(#changelist-filter:not([style*="display: none"])) .team-chat-floating-button:not(.is-in-bar) {
+    display: none;
+}
+
 /* On a wide screen the page leaves room for the tab, so it covers nothing. */
 @media (min-width: 1024px) {
-    body:has(.team-chat-floating-root) #main > .px-4.pb-4 {
+    body:has(.team-chat-floating-root) :is(#main > .px-4.pb-4, .cc) {
         padding-right: 3.4rem;
     }
 }

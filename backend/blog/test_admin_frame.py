@@ -1,11 +1,14 @@
 """The menu, the starred pages, the roles as a table of rights and the password of Google accounts."""
 
+import re
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
+from django.db import models
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -14,7 +17,7 @@ from . import admin_roles
 from .admin_navigation import ADMIN_NAVIGATION, AREAS
 from .admin_roles import AdminRole, role_difference, sync_admin_roles
 from .admin_shortcuts import LIMIT, clean_link
-from .models import AdminShortcut, Event, Posts
+from .models import AdminShortcut, Category, Comments, Event, Posts, PrivacyPolicy
 
 
 class MenuTests(TestCase):
@@ -188,3 +191,51 @@ class PasswordTests(TestCase):
         self.client.post(self.url, {'new_password1': 'Dълга-парола-91', 'new_password2': 'Dълга-парола-91'})
         self.user.refresh_from_db()
         self.assertFalse(self.user.has_usable_password())
+
+
+class TidyScreensTests(TestCase):
+    """What was crooked once: raw names in headings, two lit pages, technical rows before deleting."""
+
+    def setUp(self):
+        self.boss = User.objects.create_superuser('boss', 'b@example.com', 'x')
+        self.client.force_login(self.boss)
+
+    def heading(self, url):
+        found = re.search(r'<h1>(.*?)</h1>', self.client.get(url).content.decode(), re.S)
+        return found.group(1).strip() if found else None
+
+    def test_every_record_has_a_name_for_people(self):
+        for model in admin.site._registry:
+            if model._meta.app_label in ('blog', 'valentine'):
+                self.assertIsNot(model.__str__, models.Model.__str__, model)
+        self.assertTrue(str(PrivacyPolicy.objects.create(content='# Политика\n\n**Версия:** 5<br>')).startswith('Политика от '))
+
+    def test_lists_are_called_as_in_the_menu(self):
+        self.assertEqual(self.heading(reverse('admin:auth_group_changelist')), 'Роли и права')
+        self.assertEqual(self.heading(reverse('admin:auth_group_add')), 'Нова роля')
+        self.assertEqual(self.heading(reverse('admin:auth_user_changelist')), 'Потребители')
+        for name in ('team-chat-index', 'team-chat-discussions'):
+            self.assertIsNone(self.heading(reverse(name)), name)
+
+    def test_one_page_is_lit(self):
+        rules = reverse('admin:blog_assistantrule_changelist')
+        for url, title in ((rules, 'Правила на ИИ асистента'), (f'{rules}?review_status__exact=pending', 'Чернови на правила (ИИ)')):
+            lit = re.findall(r'aria-current="page">\s*<span[^>]*>[^<]*</span><span>([^<]+)</span>', self.client.get(url).content.decode())
+            self.assertEqual(lit, [title])
+
+    def test_before_deleting_it_says_what_goes_too_without_the_tables(self):
+        category = Category.objects.create(short_name='sport', full_name='Спорт')
+        post = Posts.objects.create(title='Мач', hook='h', content='c')
+        post.categories.add(category)
+        page = self.client.get(reverse('admin:blog_category_delete', args=(category.pk,))).content.decode()
+        self.assertIn('Да изтрия ли това завинаги?', page)
+        self.assertNotIn('object (', page)
+        self.assertNotIn('Заедно с това', page)
+        user = User.objects.create_user('ivo')
+        Comments.objects.create(content='Браво', post=post, user=user)
+        chosen = {'action': 'delete_selected', '_selected_action': list(Comments.objects.values_list('pk', flat=True))}
+        self.assertContains(self.client.post(reverse('admin:blog_comments_changelist'), chosen), 'Да изтрия ли избраните?')
+        self.client.post(reverse('admin:blog_comments_changelist'), {**chosen, 'post': 'yes'})
+        self.assertFalse(Comments.objects.exists())
+        self.client.post(reverse('admin:blog_category_delete', args=(category.pk,)), {'post': 'yes'})
+        self.assertFalse(Category.objects.filter(pk=category.pk).exists())

@@ -5,10 +5,10 @@ textarea[data-mission-requirements-input="true"][hidden] {
 
 .mission-requirements {
     width: 100%;
-    border: 1px solid #dbe3ee;
+    border: 1px solid var(--ux-border);
     border-radius: 14px;
     padding: 16px;
-    background: #f8fafc;
+    background: var(--ux-page);
 }
 
 .mission-requirements__toolbar {
@@ -26,12 +26,12 @@ textarea[data-mission-requirements-input="true"][hidden] {
 
 .mission-requirements__summary {
     font-weight: 700;
-    color: #0f172a;
+    color: var(--ux-text);
 }
 
 .mission-requirements__hint {
     margin-top: 4px;
-    color: #64748b;
+    color: var(--ux-muted);
     font-size: 13px;
 }
 
@@ -47,11 +47,11 @@ textarea[data-mission-requirements-input="true"][hidden] {
 
 .mission-requirements__add {
     color: #fff;
-    background: #2563eb;
+    background: var(--color-primary-600);
 }
 
 .mission-requirements__add:hover {
-    background: #1d4ed8;
+    background: var(--color-primary-700);
     transform: translateY(-1px);
 }
 
@@ -62,28 +62,28 @@ textarea[data-mission-requirements-input="true"][hidden] {
 }
 
 .mission-requirements__empty {
-    border: 1px dashed #cbd5e1;
+    border: 1px dashed var(--ux-border);
     border-radius: 10px;
     padding: 20px;
     text-align: center;
-    color: #64748b;
+    color: var(--ux-muted);
 }
 
 .mission-requirements__card {
     display: grid;
-    grid-template-columns: minmax(240px, 2fr) minmax(210px, 1.25fr) minmax(120px, .6fr) auto;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(7.5rem, .7fr) auto;
     gap: 12px;
     align-items: end;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--ux-border);
     border-radius: 12px;
     padding: 14px;
-    background: #fff;
+    background: var(--ux-surface);
     box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
 }
 
 .mission-requirements__number {
     grid-column: 1 / -1;
-    color: #475569;
+    color: var(--ux-muted);
     font-size: 12px;
     font-weight: 800;
     letter-spacing: .04em;
@@ -96,7 +96,7 @@ textarea[data-mission-requirements-input="true"][hidden] {
 }
 
 .mission-requirements__label {
-    color: #334155;
+    color: var(--ux-text);
     font-size: 12px;
     font-weight: 700;
 }
@@ -105,18 +105,18 @@ textarea[data-mission-requirements-input="true"][hidden] {
 .mission-requirements select {
     width: 100%;
     min-height: 40px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--ux-border);
     border-radius: 9px;
     padding: 8px 10px;
-    color: #0f172a;
-    background: #fff;
+    color: var(--ux-text);
+    background: var(--ux-surface);
 }
 
 .mission-requirements input:focus,
 .mission-requirements select:focus,
 .mission-requirements button:focus-visible,
 .mission-requirements summary:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, .35);
+    outline: 3px solid var(--ux-accent);
     outline-offset: 2px;
 }
 
@@ -131,7 +131,7 @@ textarea[data-mission-requirements-input="true"][hidden] {
 
 .mission-requirements__advanced {
     grid-column: 1 / -1;
-    color: #475569;
+    color: var(--ux-muted);
     font-size: 13px;
 }
 
@@ -144,30 +144,6 @@ textarea[data-mission-requirements-input="true"][hidden] {
 .mission-requirements__advanced .mission-requirements__field {
     max-width: 360px;
     margin-top: 10px;
-}
-
-.dark .mission-requirements {
-    border-color: #334155;
-    background: #0f172a;
-}
-
-.dark .mission-requirements__summary,
-.dark .mission-requirements input,
-.dark .mission-requirements select {
-    color: #f8fafc;
-}
-
-.dark .mission-requirements__card,
-.dark .mission-requirements input,
-.dark .mission-requirements select {
-    border-color: #475569;
-    background: #1e293b;
-}
-
-.dark .mission-requirements__label,
-.dark .mission-requirements__number,
-.dark .mission-requirements__advanced {
-    color: #cbd5e1;
 }
 
 @media (max-width: 1100px) {
@@ -194,4 +170,9 @@ textarea[data-mission-requirements-input="true"][hidden] {
     .mission-requirements__advanced {
         grid-column: 1;
     }
+}
+
+.dark .mission-requirements__remove {
+    color: #fca5a5;
+    background: rgb(185 28 28 / .25);
 }

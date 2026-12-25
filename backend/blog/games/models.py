@@ -79,6 +79,9 @@ class GameSession(models.Model):
         verbose_name_plural = 'Игрови сесии'
         indexes = [models.Index(fields=('user', 'day', 'status'), name='game_user_day'), models.Index(fields=('user', 'puzzle'), name='game_user_puzzle')]
 
+    def __str__(self):
+        return f'{self.user} — {self.puzzle}, {self.day:%d.%m.%Y}'
+
 
 class GameRequest(models.Model):
     """Idempotency receipts for both session starts and moves."""

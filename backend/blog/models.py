@@ -1207,6 +1207,9 @@ class MissionActivity(models.Model):
             ),
         ]
 
+    def __str__(self):
+        return f'{self.user} — {self.mission}'
+
 
 class DigitalReward(models.Model):
     class Kind(models.TextChoices):
@@ -1263,6 +1266,9 @@ class UserDigitalReward(models.Model):
                 name='blog_unique_user_digital_reward',
             ),
         ]
+
+    def __str__(self):
+        return f'{self.user} — {self.reward}'
 
 
 class LifetimeProfileActivity(models.Model):
@@ -1422,7 +1428,7 @@ class ConsentRecord(models.Model):
         verbose_name_plural = "Съгласия за бисквитки"
 
     def __str__(self):
-        return f"Consent: {self.consent_status} at {self.timestamp.strftime('%Y-%m-%d %H:%M')}"
+        return f'{self.get_consent_status_display()}, {timezone.localtime(self.timestamp):%d.%m.%Y %H:%M}'
 
 
 class Cookie(models.Model):
@@ -2561,8 +2567,7 @@ class TermsOfService(models.Model):
     date = models.DateTimeField(auto_now_add=True, help_text="Дата на последната промяна.", verbose_name="Дата")
 
     def __str__(self):
-        username = self.user.username if self.user else "изтрит потребител"
-        return f"{self.content} качено на : {username}"
+        return f'Условия от {timezone.localtime(self.date):%d.%m.%Y %H:%M}'
 
     class Meta:
         verbose_name = "Условие за ползване"
@@ -2574,8 +2579,7 @@ class PrivacyPolicy(models.Model):
     date = models.DateTimeField(auto_now_add=True, help_text="Дата на последната промяна.", verbose_name="Дата")
 
     def __str__(self):
-        username = self.user.username if self.user else "изтрит потребител"
-        return f"{self.content} качено на : {username}"
+        return f'Политика от {timezone.localtime(self.date):%d.%m.%Y %H:%M}'
 
     class Meta:
         verbose_name = "Политика за поверителност"

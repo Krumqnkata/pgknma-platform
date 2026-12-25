@@ -188,6 +188,15 @@
     font-size: 2rem;
 }
 
+.bin-ask.is-danger > .material-symbols-outlined {
+    background: rgb(185 28 28 / 0.12);
+    color: #b91c1c;
+}
+
+.dark .bin-ask.is-danger > .material-symbols-outlined {
+    color: #fca5a5;
+}
+
 .bin-ask h2 {
     margin: 0;
     font-size: 1.3rem;
