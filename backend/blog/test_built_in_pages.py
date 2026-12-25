@@ -1,7 +1,8 @@
 """The pages that the site has anyway, changed from „Страници“, and robots.txt."""
 
 import json
-from unittest.mock import patch
+import tempfile
+from pathlib import Path
 
 from django.contrib.auth.models import Permission, User
 from django.test import TestCase
@@ -128,9 +129,12 @@ class BuiltInPageTests(Base):
 
     def test_the_first_drawing_already_has_the_blocks(self):
         self.save(blocks=[ITSELF, BUTTON])
-        with patch('blog.site_shell._bare_index', return_value='<html><head></head><body><div id="root"></div></body></html>'), patch('blog.site_shell._local_file', return_value=None):
-            self.assertContains(self.client.get('/news'), 'id="site-around"')
-            self.assertNotContains(self.client.get('/contact'), 'id="site-around"')
+        with tempfile.TemporaryDirectory() as folder:
+            index = Path(folder) / 'index.html'
+            index.write_text('<html><head></head><body><div id="root"></div></body></html>', encoding='utf-8')
+            with self.settings(FRONTEND_INDEX_PATH=index):
+                self.assertContains(self.client.get('/news'), 'id="site-around"')
+                self.assertNotContains(self.client.get('/contact'), 'id="site-around"')
 
 
 class RobotsTests(Base):
