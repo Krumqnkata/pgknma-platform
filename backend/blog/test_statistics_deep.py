@@ -238,6 +238,16 @@ class QuestionTests(TestCase):
         with patch.object(stats_questions, 'run_chat', side_effect=AIUnavailable('Няма връзка.')), patch.object(stats_questions.config, 'model_ready', return_value=True):
             self.assertContains(self.client.post(reverse('admin:blog_pageview_ask'), {'question': 'Колко хора?'}), 'ИИ не отговори')
 
+    def test_only_small_groups_say_so_plainly(self):
+        PageView.objects.all().delete()
+        views(2, system='ios')
+        for what in ('system', 'device'):
+            PageView.objects.update(device='tablet')
+            self.assertContains(self.ask({'what': what}), 'всички групи са под 5 души')
+        views(6, system='android')
+        rows = [row['name'] for row in self.ask({'what': 'device'}, 'Повечето са на телефон.').context['answer']['rows']]
+        self.assertEqual(rows, ['Телефон', 'Други', 'Система: Android', 'Други'])
+
     def test_every_answer_can_be_counted(self):
         for what in stats_questions.ANSWERS:
             page = self.ask({'what': what, 'from': 'безсмислица', 'to': '2199-01-01'}, 'Добре.')
