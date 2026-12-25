@@ -126,13 +126,6 @@ def site_page(request, path=''):
     local = _local_file(path)
     if local is not None:
         return local
-    try:
-        index = settings.FRONTEND_INDEX_PATH
-        html = _bare_index(str(index), index.stat().st_mtime_ns)
-    except (OSError, ValueError):
-        logger.error('The frontend build is missing or broken: %s', settings.FRONTEND_INDEX_PATH)
-        return render(request, 'error_page.html', {'heading': 'Сайтът се обновява', 'message': 'Опитайте пак след минута-две.'}, status=503)
-
     page = describe(path)
     if page is None and path.count('/') == 1:
         old = OldPageAddress.objects.select_related('page').filter(slug=path[1:], page__in=SitePage.objects.live()).first()
@@ -140,6 +133,13 @@ def site_page(request, path=''):
             response = HttpResponsePermanentRedirect(old.page.path)
             response['Cache-Control'] = 'no-cache'  # the address may change again
             return response
+    try:
+        index = settings.FRONTEND_INDEX_PATH
+        html = _bare_index(str(index), index.stat().st_mtime_ns)
+    except (OSError, ValueError):
+        logger.error('The frontend build is missing or broken: %s', settings.FRONTEND_INDEX_PATH)
+        return render(request, 'error_page.html', {'heading': 'Сайтът се обновява', 'message': 'Опитайте пак след минута-две.'}, status=503)
+
     missing = page is None
     if missing:
         page = {'title': 'Страницата не е намерена', 'description': '', 'picture': '', 'private': True}
