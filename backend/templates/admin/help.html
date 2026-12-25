@@ -6,6 +6,13 @@
 {% block extrahead %}
     {{ block.super }}
     <script src="{% static 'admin/js/admin_help.js' %}?v=20261115l" defer></script>
+    {% if may_change_videos %}<script src="{% static 'admin/js/media_library.js' %}?v=20261225c" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>{% endif %}
+    <script src="{% static 'admin/js/guide_videos.js' %}?v=20261225a" defer></script>
+{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% if may_change_videos %}<link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225e">{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -15,6 +22,10 @@
         <input type="search" id="ux-help-search-input" placeholder="Търсене в ръководството…" autocomplete="off">
         <p id="ux-help-search-status" aria-live="polite">Пишете думи, например „анкета“, „CSV“ или „парола“.</p>
     </div>
+    {% if may_change_videos %}
+        <div id="guide-films" hidden data-url="{% url 'admin-help-video' 'tema' %}"
+            {% if can_upload_video %}data-upload-url="{% url 'admin:blog_mediaitem_upload' %}" data-video-url="{% url 'admin:blog_posts_video_start' %}" data-video-extensions="mp4,mov,webm"{% endif %}>{% csrf_token %}</div>
+    {% endif %}
     {% include "admin/_help_guide.html" %}
 </div>
 {% endblock %}

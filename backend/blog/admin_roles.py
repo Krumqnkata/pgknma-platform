@@ -143,6 +143,8 @@ SITE_MANAGER_PERMISSIONS = (
     # Pictures, videos and files for the pages.
     | _model_permissions("blog", ("mediaitem",))
     | _model_permissions("blog", ("postvideo",), ("view", "add"))
+    # The films in „Ръководство“.
+    | _model_permissions("blog", ("guidevideo",), ("change",))
     | _model_permissions(
         "blog",
         ("privacypolicy", "termsofservice"),

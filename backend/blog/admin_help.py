@@ -8,6 +8,8 @@ from django.contrib import admin
 from django.template.response import TemplateResponse
 from django.urls import reverse
 
+from .guide_videos import may_change, shown_videos
+
 
 def admin_help_page(request):
     """Wrapped in admin_site.admin_view in urls.py: staff only."""
@@ -15,6 +17,9 @@ def admin_help_page(request):
     context = {
         **admin.site.each_context(request),
         'title': 'Ръководство',
+        'guide_videos': shown_videos(),
+        'may_change_videos': may_change(request.user),
+        'can_upload_video': request.user.has_perm('blog.add_postvideo') and request.user.has_perm('blog.add_mediaitem'),
     }
     return TemplateResponse(request, 'admin/help.html', context)
 
