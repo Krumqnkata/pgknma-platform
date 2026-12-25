@@ -1,0 +1,20 @@
+<div class="pt" data-permissions>
+    {% for section in sections %}
+        <details{% if section.checked and not section.rare %} open{% endif %}>
+            <summary><b>{{ section.title }}</b><small data-count>{{ section.checked }} от {{ section.total }}</small><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+            <table>
+                <thead><tr><th></th>{% for action in actions %}<th scope="col">{{ action }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for row in section.rows %}
+                        <tr>
+                            <th scope="row">{{ row.name }}
+                                {% for cell in row.extra %}<label class="pt-extra"><input type="checkbox" name="{{ widget.name }}" value="{{ cell.id }}"{% if cell.checked %} checked{% endif %}> {{ cell.label }}</label>{% endfor %}
+                            </th>
+                            {% for cell in row.cells %}<td>{% if cell %}<input type="checkbox" name="{{ widget.name }}" value="{{ cell.id }}"{% if cell.checked %} checked{% endif %} aria-label="{{ row.name }}: {{ cell.action }}" title="{{ cell.action }}">{% endif %}</td>{% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </details>
+    {% endfor %}
+</div>

@@ -194,42 +194,53 @@ ADMIN_ROLE_BY_NAME = {role.name: role for role in ADMIN_ROLES}
 
 
 def sync_admin_roles(*, using=DEFAULT_DB_ALIAS, reset=False):
-    """Create/update the predefined groups and return a short result summary.
+    """Create the predefined groups and bring them up to date. Returns a short summary.
 
-    Normal synchronization initializes only newly-created roles and preserves
-    all later admin customizations. ``reset=True`` restores the exact
-    predefined permission set for every standard role.
+    A right that was added to a role in this file since the last run is given to the group: a new
+    section of the admin reaches the people who should work with it. A right that somebody has
+    taken away or added by hand in the admin stays as they left it. ``reset=True`` restores the
+    exact predefined set of every standard role.
     """
+    from .models import AdminRoleBaseline
 
     permission_lookup = {
         f"{permission.content_type.app_label}.{permission.codename}": permission
         for permission in Permission.objects.using(using).select_related("content_type")
     }
-    result = {"created": 0, "updated": 0, "missing": set()}
+    result = {"created": 0, "updated": 0, "missing": set(), "added": {}}
 
     with transaction.atomic(using=using):
         for role in ADMIN_ROLES:
             group, created = Group.objects.using(using).get_or_create(name=role.name)
-            resolved = []
-            for permission_name in role.permissions:
-                permission = permission_lookup.get(permission_name)
-                if permission is None:
-                    result["missing"].add(permission_name)
-                else:
-                    resolved.append(permission)
-
-            before = set(group.permissions.values_list("pk", flat=True))
-            desired = {permission.pk for permission in resolved}
-            if created or reset:
-                group.permissions.set(resolved)
-                after = desired
-            else:
-                after = before
-
+            result["missing"] |= role.permissions - set(permission_lookup)
+            wanted = {name for name in role.permissions if name in permission_lookup}
+            before = {
+                f"{app_label}.{codename}"
+                for app_label, codename in group.permissions.values_list("content_type__app_label", "codename")
+            }
+            baseline, _ = AdminRoleBaseline.objects.using(using).get_or_create(group=group)
+            # What this file gave the last time; the rest of `wanted` is new since then.
+            given = set(baseline.permissions)
+            after = wanted if created or reset else before | (wanted - given)
+            if after != before:
+                group.permissions.set([permission_lookup[name] for name in after if name in permission_lookup])
+                result["added"][role.name] = sorted(after - before)
+            if given != wanted:
+                baseline.permissions = sorted(wanted)
+                baseline.save(using=using)
             result["created"] += int(created)
             result["updated"] += int(before != after and not created)
 
     return result
+
+
+def role_difference(group):
+    """(missing, extra) names of rights compared with the standard set, or None for an own role."""
+    role = ADMIN_ROLE_BY_NAME.get(group.name)
+    if role is None:
+        return None
+    has = {f"{permission.content_type.app_label}.{permission.codename}" for permission in group.permissions.select_related("content_type")}
+    return sorted(role.permissions - has), sorted(has - role.permissions)
 
 
 def sync_admin_roles_after_migrate(sender, using, **kwargs):

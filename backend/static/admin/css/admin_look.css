@@ -513,6 +513,7 @@ body.model-memeofweek:not(.pl-cards) :is(.field-cover, .column-cover) img {
 /* Share the record with the team: quiet, the form itself is what matters. */
 .ux-share {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.45rem;
     margin-bottom: 0.9rem;
@@ -635,4 +636,169 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     font-size: 0.75rem;
     line-height: 1.2;
     text-align: center;
+}
+
+/* ---------- Roles and rights ---------- */
+
+.rc {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.6rem;
+}
+
+.rc label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1rem;
+    cursor: pointer;
+}
+
+.rc label:hover {
+    border-color: var(--ux-accent);
+}
+
+.rc label:has(input:checked) {
+    border-color: var(--ux-accent);
+    background: var(--ux-accent-soft);
+}
+
+.rc span {
+    display: grid;
+    line-height: 1.35;
+}
+
+.rc b {
+    color: var(--ux-text);
+    font-weight: 650;
+}
+
+.rc small {
+    color: var(--ux-muted);
+    font-size: 0.82rem;
+}
+
+:is(.rc, .pt) input[type="checkbox"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.1rem;
+    accent-color: var(--ux-accent);
+    cursor: pointer;
+}
+
+.pt {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.pt details {
+    border: 1px solid var(--ux-border);
+    border-radius: 1rem;
+}
+
+.pt summary {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 3rem;
+    padding: 0 1rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.pt summary::-webkit-details-marker {
+    display: none;
+}
+
+.pt summary b {
+    color: var(--ux-text);
+    font-size: 1rem;
+}
+
+.pt summary small {
+    color: var(--ux-muted);
+}
+
+.pt summary .material-symbols-outlined {
+    margin-left: auto;
+    transition: transform 0.15s ease;
+}
+
+.pt details[open] > summary .material-symbols-outlined {
+    transform: rotate(180deg);
+}
+
+.pt table {
+    width: 100%;
+    border-top: 1px solid var(--ux-border);
+}
+
+.pt :is(td, thead th) {
+    width: 4.9rem;
+    padding: 0.55rem 0.3rem;
+    text-align: center;
+}
+
+.pt thead th {
+    color: var(--ux-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.pt thead th:first-child {
+    width: auto;
+}
+
+.pt tbody tr + tr > * {
+    border-top: 1px solid color-mix(in oklab, var(--ux-border) 60%, transparent);
+}
+
+.pt tbody tr:hover {
+    background: var(--ux-hover);
+}
+
+.pt tbody th {
+    padding: 0.55rem 1rem;
+    color: var(--ux-text);
+    font-weight: 500;
+    text-align: left;
+}
+
+.pt-extra {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.change-form .permissions-box .field-line > div:first-child:has(+ .grow .pt) {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .pt :is(td, thead th) {
+        width: 3.4rem;
+        font-size: 0.68rem;
+    }
+
+    .pt tbody th {
+        padding-inline: 0.7rem 0.3rem;
+        font-size: 0.9rem;
+    }
+}
+
+/* „Add another“ beside the roles and the rights has nothing to add here. */
+.related-widget-wrapper:has(.pt, .rc) > :not(:has(.pt, .rc), .pt, .rc),
+.related-widget-wrapper:has(.pt, .rc) .related-widget-wrapper-link {
+    display: none;
+}
+
+.related-widget-wrapper:has(.pt, .rc) > * {
+    max-width: none;
 }

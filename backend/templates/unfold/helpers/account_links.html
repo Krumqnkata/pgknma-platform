@@ -1,40 +1,22 @@
-{% load i18n %}
+{% load admin_people %}
 {% comment %}
-    Copy of Unfold's unfold/helpers/account_links.html (django-unfold 0.102) with one
-    addition: the link to the profile on the site, where the picture is changed.
-    If Unfold is upgraded, compare with the new version of this template.
+    The menu of the account, instead of Unfold's unfold/helpers/account_links.html (django-unfold
+    0.102): the look, the picture, the password and the way out.
 {% endcomment %}
-
-{% if site_url %}
-    <a href="{{ site_url }}" class="mx-1 px-3 py-2 rounded-default hover:bg-base-100 hover:text-base-700 dark:hover:bg-base-700 dark:hover:text-base-200">
-        {% trans "View site" %}
-    </a>
-{% endif %}
-
-<a href="/profile?tab=settings" class="mx-1 px-3 py-2 rounded-default hover:bg-base-100 hover:text-base-700 dark:hover:bg-base-700 dark:hover:text-base-200">
-    Смени профилната снимка
-</a>
-
-{% if account_links %}
-    {% for link in account_links %}
-        <a href="{{ link.link }}" class="mx-1 px-3 py-2 rounded-default hover:bg-base-100 hover:text-base-700 dark:hover:bg-base-700 dark:hover:text-base-200">
-            {{ link.title }}
-        </a>
+<p class="fr-who"><b>{{ user|full_name }}</b>{% if user.email %}<small>{{ user.email }}</small>{% endif %}</p>
+<div class="fr-themes" role="group" aria-label="Цветове">
+    {% for key, icon, name in "light,light_mode,Светла;dark,dark_mode,Тъмна;auto,contrast,Авто"|theme_choices %}
+        <button type="button" x-on:click="switchTheme('{{ key }}')" x-bind:aria-pressed="String(adminTheme === '{{ key }}')"><span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>{{ name }}</button>
     {% endfor %}
-{% else %}
-    {% if user.has_usable_password %}
-        <a href="{% url 'admin:password_change' %}" class="mx-1 px-3 py-2 rounded-default hover:bg-base-100 hover:text-base-700 dark:hover:bg-base-700 dark:hover:text-base-200">
-            {% trans "Change password" %}
-        </a>
-    {% endif %}
-{% endif %}
-
-<div class="border-t border-base-200 mt-1 pt-1 dark:border-base-700">
-    <form id="logout-form" method="post" action="{% url 'admin:logout' %}" class="mx-1">
-        {% csrf_token %}
-
-        <button type="submit" class="bg-none flex cursor-pointer items-center px-3 py-1.5 text-left text-red-700 rounded-default w-full hover:bg-red-100 dark:hover:bg-red-500/20 dark:text-red-400 dark:hover:text-red-400">
-            {% trans "Log out" %} <span class="ml-auto material-symbols-outlined text-red-700 dark:text-red-400">logout</span>
-        </button>
-    </form>
 </div>
+<a href="/profile?tab=settings"><span class="material-symbols-outlined" aria-hidden="true">account_circle</span>Смени профилната снимка</a>
+{% if user.has_usable_password %}
+    <a href="{% url 'admin:password_change' %}"><span class="material-symbols-outlined" aria-hidden="true">key</span>Смени паролата</a>
+{% else %}
+    <a href="{% url 'admin-set-password' %}"><span class="material-symbols-outlined" aria-hidden="true">key</span>Задай парола</a>
+{% endif %}
+<a href="{{ site_url|default:'/' }}"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Виж сайта</a>
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="is-out"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Изход</button>
+</form>

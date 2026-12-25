@@ -4022,5 +4022,31 @@ def sync_vote_counters_after_user_delete(sender, instance, **kwargs):
     _sync_meme_votes(getattr(instance, '_meme_vote_ids_before_delete', []))
 
 
+class AdminRoleBaseline(models.Model):
+    """The rights that admin_roles.py has given to a role so far. With it the synchronization
+    knows a new right from one that somebody has taken away on purpose."""
+
+    group = models.OneToOneField('auth.Group', on_delete=models.CASCADE, related_name='baseline')
+    permissions = models.JSONField(default=list)
+
+
+class AdminShortcut(models.Model):
+    """A page of the admin that a staff member has starred; with a filter it is a saved view."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='admin_shortcuts')
+    title = models.CharField(max_length=80)
+    link = models.CharField(max_length=500)
+    icon = models.CharField(max_length=40, default='star')
+    position = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('user', 'link'), name='admin_shortcut_once')]
+        ordering = ('position', 'pk')
+
+    def __str__(self):
+        return self.title
+
+
 # Register the game models under the existing blog app/migration history.
 from .games.models import GamePuzzle, GameRequest, GameSession, GameSettings  # noqa: E402,F401

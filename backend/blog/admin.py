@@ -32,7 +32,7 @@ from .forms import (
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.decorators import action as unfold_action
 from unfold.enums import ActionVariant
-from django.contrib.auth.models import User, Group
+from django.contrib.auth.models import Group, Permission, User
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from unfold.forms import UserChangeForm, UserCreationForm
@@ -43,8 +43,10 @@ from django.template.response import TemplateResponse
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from io import StringIO
+from types import SimpleNamespace
 import csv
 from .session_auth import revoke_login_session
+from .admin_navigation import build_admin_navigation
 from .admin_people import PersonColumnMixin, ago, avatar, date_tile, full_name, person, tile, user_avatar
 from .admin_statistics import StatisticsAdminMixin
 from .avatars import reset_profile_avatar
@@ -53,7 +55,8 @@ from .games import admin as games_admin  # noqa: F401
 from . import admin_header_logos  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
 from .admin_videos import PostVideoUploadMixin, save_field as save_video_field
-from .admin_roles import ADMIN_ROLE_BY_NAME
+from .admin_permissions import PermissionTableWidget, RoleCardsWidget
+from .admin_roles import ADMIN_ROLE_BY_NAME, role_difference
 from .notification_categories import GENERAL
 
 try:
@@ -700,24 +703,73 @@ class ScheduleImportAdmin(ModelAdmin):
 # 2. Регистрираме Group наново, но с Unfold класа
 @admin.register(Group)
 class GroupAdmin(BaseGroupAdmin, ModelAdmin):
-    list_display = ('name', 'role_description', 'permission_count', 'member_count')
+    list_display = ('role', 'permission_count', 'member_count')
+    list_display_links = ('role',)
     search_fields = ('name',)
-    filter_horizontal = ("permissions",)
+    filter_horizontal = ()
+    actions_detail = ('reset_role',)
     fieldsets = (
-        (None, {"fields": ("name",)}),
-        ("Права", {
+        (None, {"fields": ("name", "standard_state")}),
+        ("Какво може", {
+            "description": "Отбележи какво да вижда, добавя, променя и изтрива тази роля. Подредбата е като в менюто.",
             "fields": ("permissions",),
             "classes": ["permissions-box"],
         }),
     )
+    readonly_fields = ('standard_state',)
+
+    def formfield_for_manytomany(self, db_field, request=None, **kwargs):
+        if db_field.name == 'permissions':
+            kwargs['widget'] = PermissionTableWidget
+            return db_field.formfield(**{**kwargs, 'label': '', 'help_text': '', 'required': False})
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+    @admin.display(description='Роля', ordering='name')
+    def role(self, obj):
+        known = ADMIN_ROLE_BY_NAME.get(obj.name)
+        return format_html(
+            '<span class="ux-person">{}<span><b>{}</b><small>{}</small></span></span>', tile('admin_panel_settings', obj.pk % 6), obj.name,
+            known.description if known else 'Роля, направена от вас.',
+        )
+
+    @admin.display(description='Спрямо стандарта')
+    def standard_state(self, obj):
+        difference = role_difference(obj) if obj and obj.pk else None
+        if difference is None:
+            return 'Това е ваша роля и няма стандартни права.'
+        missing, extra = difference
+        if not missing and not extra:
+            return 'Точно стандартните права.'
+        parts = [f'липсват {len(missing)}' if missing else '', f'добавени са {len(extra)}' if extra else '']
+        return f'Променена на ръка: {" и ".join(part for part in parts if part)}. „Върни стандартните права“ горе я връща.'
+
+    @unfold_action(description='Върни стандартните права', icon='restart_alt', permissions=['reset_role'])
+    def reset_role(self, request, object_id):
+        group = get_object_or_404(Group, pk=object_id)
+        role = ADMIN_ROLE_BY_NAME.get(group.name)
+        if role is None:
+            self.message_user(request, 'Тази роля е направена от вас и няма стандартни права.', messages.WARNING)
+        elif request.method == 'POST':
+            group.permissions.set([
+                permission for permission in Permission.objects.select_related('content_type')
+                if f'{permission.content_type.app_label}.{permission.codename}' in role.permissions
+            ])
+            self.log_change(request, group, 'Върнати стандартни права.')
+            self.message_user(request, f'„{group.name}“ пак има стандартните права.', messages.SUCCESS)
+        else:
+            missing, extra = role_difference(group)
+            names = {f'{item.content_type.app_label}.{item.codename}': str(item.name) for item in Permission.objects.select_related('content_type')}
+            return TemplateResponse(request, 'admin/role_reset.html', {
+                **self.admin_site.each_context(request), 'title': 'Стандартни права', 'content_title': f'Стандартни права: {group.name}',
+                'group': group, 'missing': [names.get(name, name) for name in missing], 'extra': [names.get(name, name) for name in extra],
+            })
+        return redirect('admin:auth_group_change', object_id)
+
+    def has_reset_role_permission(self, request, object_id=None):
+        return self.has_change_permission(request)
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related('permissions', 'user_set')
-
-    @admin.display(description='Предназначение')
-    def role_description(self, obj):
-        role = ADMIN_ROLE_BY_NAME.get(obj.name)
-        return role.description if role else 'Персонализирана роля'
 
     @admin.display(description='Права')
     def permission_count(self, obj):
@@ -908,6 +960,8 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     form = UserChangeForm
     add_form = UserCreationForm
     list_display = ('person', 'email', 'assigned_roles', 'is_staff', 'last_seen', 'joined')
+    filter_horizontal = ()
+    readonly_fields = ('effective_access',)
     ordering = ('-last_login',)  # По подразбиране — последно логвалите се първи
     list_filter = ('is_staff', 'is_superuser', 'is_active', 'groups', 'last_login')
     search_fields = ('username', 'first_name', 'last_name', 'email', 'groups__name')
@@ -948,19 +1002,22 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
         if names:
             return format_html_join(' ', '{}', ((status_badge(name, 'info'),) for name in names))
         # A superuser needs no role: it can do everything anyway.
-        return status_badge('Пълен достъп', 'ok') if obj.is_superuser else status_badge('Без роля', 'muted')
+        if obj.is_superuser:
+            return status_badge('Пълен достъп', 'ok')
+        return status_badge('Достъп без роля', 'warn') if obj.is_staff else status_badge('Без роля', 'muted')
 
     # Editing an existing user (superusers only). Roles come from „Групи“;
     # the 295 single permissions are rarely needed, so they are folded away.
     change_fieldsets = (
         ('Вход', {'fields': ('username', 'password')}),
         ('Лична информация', {'fields': ('first_name', 'last_name', 'email')}),
-        ('Роля и достъп', {
-            'description': (
-                'Изберете роля от „Групи“ — тя дава нужните права. '
-                '„Достъп до админ панела“ позволява влизане тук; „Пълен достъп“ дава всички права.'
-            ),
-            'fields': ('is_active', 'is_staff', 'is_superuser', 'groups'),
+        ('Роли', {
+            'description': 'Ролята решава какво вижда човекът в менюто и какво може да прави. С избрана роля достъпът до админа се включва сам.',
+            'fields': ('groups', 'effective_access'),
+        }),
+        ('Достъп', {
+            'description': 'Без роля човек с достъп вижда само началото, ръководството и екипния чат. „Пълен достъп“ дава всичко, без роли.',
+            'fields': ('is_staff', 'is_superuser', 'is_active'),
         }),
         ('Отделни права (рядко нужни)', {
             'classes': ('collapse',),
@@ -969,6 +1026,37 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
         }),
         ('Дати', {'fields': ('last_login', 'date_joined')}),
     )
+
+    def formfield_for_manytomany(self, db_field, request=None, **kwargs):
+        widget = {'groups': RoleCardsWidget, 'user_permissions': PermissionTableWidget}.get(db_field.name)
+        if widget:
+            return db_field.formfield(**{**kwargs, 'widget': widget, 'help_text': '', 'required': False})
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+    @admin.display(description='Какво вижда сега')
+    def effective_access(self, obj):
+        if obj is None or not obj.pk:
+            return '—'
+        if not obj.is_active or not obj.is_staff:
+            return 'Нищо: няма достъп до админа.'
+        if obj.is_superuser:
+            return 'Всичко.'
+        titles = [item['title'] for section in build_admin_navigation(SimpleNamespace(user=obj, GET={}, path='/admin/')) for item in section['items']]
+        return ', '.join(titles)
+
+    def save_related(self, request, form, formsets, change):
+        """The role gives the access: with a role nobody stays outside because of a forgotten switch."""
+        super().save_related(request, form, formsets, change)
+        user = form.instance
+        roles = user.groups.exists()
+        if roles and not user.is_staff:
+            user.is_staff = True
+            user.save(update_fields=['is_staff'])
+            self.message_user(request, f'{full_name(user)} вече има достъп до админа, защото има роля.', messages.INFO)
+        elif user.is_staff and not roles and not user.is_superuser and not user.user_permissions.exists():
+            self.message_user(
+                request, f'{full_name(user)} няма роля и вижда само екипния чат и ръководството. Ако не трябва да влиза, махнете и достъпа.', messages.WARNING,
+            )
 
     def get_fieldsets(self, request, obj=None):
         if not request.user.is_superuser and obj is not None:

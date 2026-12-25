@@ -1,0 +1,5 @@
+<div class="rc">
+    {% for role in roles %}
+        <label><input type="checkbox" name="{{ widget.name }}" value="{{ role.id }}"{% if role.checked %} checked{% endif %}><span><b>{{ role.name }}</b><small>{{ role.about }}</small></span></label>
+    {% endfor %}
+</div>
