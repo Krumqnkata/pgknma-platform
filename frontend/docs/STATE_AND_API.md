@@ -58,7 +58,8 @@
 
 1. Login/register/Google result се пази като `accessToken`, `refreshToken` и
    minimal `user` cache в localStorage.
-2. При startup `AuthProvider` извиква `getCurrentProfile()` за authoritative
+2. Без токен, но с отворен админ панел, `AuthProvider` взима токени от `/api/auth/from-admin/`
+   (един вход). Иначе при startup извиква `getCurrentProfile()` за authoritative
    server sync. Local cached user е само временно UI удобство.
 3. Login/logout/session-ended invalidира relevant React Query notification/
    user queries и sync-ва/откача browser push subscription.

@@ -134,7 +134,7 @@ def visitor_code(request, day=None):
 
 # Pages whose address has a name or a number in it are counted together.
 _GROUPS = ((re.compile(r'^/users/.+'), '/users/*'), (re.compile(r'^/notification/.+'), '/notification/*'))
-_NOT_COUNTED = re.compile(r'^/tv/?$')  # the screen in the school, not a person
+_NOT_COUNTED = re.compile(r'^/(tv/?$|preview/)')  # the screen in the school, not a person; a draft on its secret address
 
 
 def counted_path(path):

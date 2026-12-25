@@ -9,6 +9,7 @@ from pathlib import Path
 
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db.models import CharField, Exists, F, OuterRef, Q, Value
 from django.db.models.functions import Coalesce
 from django.forms import ImageField
@@ -28,6 +29,7 @@ from .models import (
     validate_image_upload_size,
 )
 from .post_images import check_picture_size, make_post_image_variants
+from .site_pages import UsedMedia
 
 PAGE = 48
 IMAGE_EXTENSIONS = ('jpg', 'jpeg', 'png', 'webp', 'gif', 'avif')
@@ -62,9 +64,11 @@ def _sources(user, kind, words):
     free = MediaItem.objects.exclude(Exists(PostImage.objects.filter(file_hash=OuterRef('file_hash'), post__in=posts)))
     free_videos = PostVideo.objects.filter(in_library=True, post__isnull=True).exclude(status=PostVideo.Status.UPLOADING)
     if kind in ('free', 'free-video'):
+        # What stands on a page of the site is not free: a video would leave the page for the post.
+        used = UsedMedia()
         if kind == 'free':
-            yield 'm', named(free, 'title', 'original_name'), F('created_at')
-        yield 'v', named(free_videos, 'title', 'original_name'), F('created_at')
+            yield 'm', named(free.exclude(pk__in=used.ids('file')), 'title', 'original_name'), F('created_at')
+        yield 'v', named(free_videos.exclude(pk__in=used.ids('video')), 'title', 'original_name'), F('created_at')
         return
     if kind in ('', 'image'):
         yield 'i', named(PostImage.objects.filter(post__in=posts), 'title', 'alt_text', 'image', 'post__title'), of_post
@@ -98,13 +102,16 @@ def _size(field):
         return ''
 
 
-def _describe(letter, row, user):
+def _describe(letter, row, user, used):
     """What the browser needs to show one thing and to put it in a post."""
     post = row if letter == 'b' else getattr(row, 'post', None)
     item = {
         'key': f'{letter}{row.pk}', 'kind': 'image', 'title': '', 'text': '', 'thumb': '', 'state': '', 'place': '', 'can_change': False,
         'post': {'title': post.title, 'url': reverse('admin:blog_posts_change', args=(post.pk,))} if post else None,
     }
+    if letter in 'mv':
+        places = used.of(row)
+        item['place'] = places[0][:1].upper() + places[0][1:] if places else ''
     if letter == 'v':
         ready = row.status == PostVideo.Status.READY
         return {
@@ -126,7 +133,7 @@ def _describe(letter, row, user):
     else:
         item.update(
             kind=row.kind, name=row.original_name, title=row.title, thumb=row.thumbnail.url if row.thumbnail else field.url if row.kind == 'image' else '',
-            can_change=may_change(user, row),
+            can_change=may_change(user, row), display=row.shown.url,
         )
     return item
 
@@ -138,7 +145,8 @@ def describe(keys, user):
         if wanted:
             found = model.objects.filter(pk__in=wanted)
             rows.update({(letter, row.pk): row for row in (found.select_related('post') if letter in 'ivd' else found)})
-    return [_describe(letter, rows[letter, pk], user) for letter, pk in keys if (letter, pk) in rows]
+    used = UsedMedia()
+    return [_describe(letter, rows[letter, pk], user, used) for letter, pk in keys if (letter, pk) in rows]
 
 
 def may_change(user, item):
@@ -170,7 +178,7 @@ def add_file(upload, user):
     if kind == MediaItem.Kind.IMAGE:
         variants = make_post_image_variants(upload, digest)
         if variants:
-            item.thumbnail = variants[1]
+            item.display, item.thumbnail = variants
     upload.seek(0)
     item.file.save(name, upload, save=False)
     item.save()
@@ -186,6 +194,7 @@ class MediaItemAdmin(ModelAdmin):
         return [
             path('items/', view(require_GET(self.items_view)), name='blog_mediaitem_items'),
             path('upload/', view(require_POST(self.upload_view)), name='blog_mediaitem_upload'),
+            path('<str:key>/keep/', view(require_POST(self.keep_view)), name='blog_mediaitem_keep'),
             path('<str:key>/rename/', view(require_POST(self.rename_view)), name='blog_mediaitem_rename'),
             path('<str:key>/remove/', view(require_POST(self.remove_view)), name='blog_mediaitem_remove'),
         ] + super().get_urls()
@@ -236,6 +245,27 @@ class MediaItemAdmin(ModelAdmin):
             return JsonResponse({'error': ' '.join(exc.messages)}, status=400)
         return JsonResponse({'item': describe([('m', item.pk)], request.user)[0]})
 
+    def keep_view(self, request, key):
+        """A picture or a file of a post, copied in the library so that a page of the site can use it."""
+        self._open(request)
+        if not request.user.has_perm('blog.add_mediaitem'):
+            raise PermissionDenied
+        letter, pk = key[:1], key[1:]
+        rows = dict((found, rows) for found, rows, _ in _sources(request.user, '', ()) if found in 'ibd').get(letter)
+        row = get_object_or_404(rows, pk=int(pk)) if rows is not None and pk.isdigit() else None
+        if row is None:
+            raise PermissionDenied
+        field = {'i': 'image', 'b': 'banner', 'd': 'file'}[letter]
+        try:
+            with getattr(row, field).open('rb') as source:
+                item = add_file(SimpleUploadedFile(source.name.rsplit('/', 1)[-1], source.read()), request.user)
+        except (OSError, ValidationError) as exc:
+            return JsonResponse({'error': ' '.join(getattr(exc, 'messages', ['Файлът не се чете.']))}, status=400)
+        if letter == 'i' and not item.title and (row.title or row.alt_text):
+            item.title = (row.title or row.alt_text)[:150]
+            item.save(update_fields=('title',))
+        return JsonResponse({'item': describe([('m', item.pk)], request.user)[0]})
+
     def _own(self, request, key):
         """A thing that is only in the library and that this person may change."""
         model = {'m': MediaItem, 'v': PostVideo}.get(key[:1])
@@ -255,6 +285,9 @@ class MediaItemAdmin(ModelAdmin):
 
     def remove_view(self, request, key):
         item = self._own(request, key)
+        places = UsedMedia().of(item)
+        if places:
+            return JsonResponse({'error': f'Използва се {", ".join(places)}. Първо го махни оттам.'}, status=400)
         self.log_deletions(request, [item])
         item.delete()
         return JsonResponse({'ok': True})

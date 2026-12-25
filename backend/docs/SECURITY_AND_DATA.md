@@ -35,6 +35,12 @@ false изисква secret, DB configuration, Turnstile secret и JWT signing k
 - `is_staff` разрешава влизане в admin; реалните възможности са Django
   permissions/model admin checks.
 - OpenAPI schema е само за active superuser.
+- Един вход за сайта и админ панела: парола или Google отваря и двете, но токен на
+  сайта никога не отваря админ панела ([SITE_CONTENT.md](SITE_CONTENT.md)).
+- HTML в текстовете не може да изпълнява код (`withoutScripts` в `MarkdownRenderer.tsx`),
+  а връзките от „Сайт“ са само към сайта, `https://`, `mailto:` и `tel:` (`safe_link`).
+- Отговорите от форми (`FormAnswer`) са лични данни: само в админ панела с `view_formanswer`,
+  изтриват се сами на `delete_on` и влизат в личния експорт на влезлия потребител.
 - Protected meme/team-chat media не трябва да получава Apache `Alias` обход.
 
 ## CORS, CSRF и proxy

@@ -206,7 +206,7 @@ class Posts(models.Model):
     )
     banner = models.ImageField(upload_to=post_banner_upload_path, blank=True, null=True, validators=[validate_image_upload_size], verbose_name="Банер", help_text="Банер изображение, което ще се показва в горната част на публикацията.")
     hook = models.TextField(max_length=100, verbose_name="Кратко въведение", help_text="Кратко въведение или 'кукичка', което да привлече вниманието на читателя до 100 символа.")
-    content = models.TextField(blank=False, verbose_name="Текст", help_text="Пълното съдържание на публикацията. Поддържа се Markdown формат.")
+    content = models.TextField(blank=False, verbose_name="Текст", help_text="Удебеленото и заглавията се виждат още тук. От „Добави“ слагаш снимка, видео, бутон или цветно каре.")
     author = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -2563,7 +2563,7 @@ class GamificationNotification(Notification):
 
 class TermsOfService(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Автор", help_text="Авторът, който е създал/редактирал условията.")
-    content = models.TextField(null=False, help_text="Пълният текст на Условията за ползване. Поддържа се Markdown.", verbose_name="Текст")
+    content = models.TextField(null=False, help_text="Пълният текст на Условията за ползване.", verbose_name="Текст")
     date = models.DateTimeField(auto_now_add=True, help_text="Дата на последната промяна.", verbose_name="Дата")
 
     def __str__(self):
@@ -2575,7 +2575,7 @@ class TermsOfService(models.Model):
 
 class PrivacyPolicy(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Автор", help_text="Авторът, който е създал/редактирал политиката.")
-    content = models.TextField(null=False, help_text="Пълният текст на Политиката за поверителност. Поддържа се Markdown.", verbose_name="Текст")
+    content = models.TextField(null=False, help_text="Пълният текст на Политиката за поверителност.", verbose_name="Текст")
     date = models.DateTimeField(auto_now_add=True, help_text="Дата на последната промяна.", verbose_name="Дата")
 
     def __str__(self):
@@ -2848,6 +2848,7 @@ class MediaItem(models.Model):
     kind = models.CharField(max_length=5, choices=Kind.choices, verbose_name='Вид')
     file = models.FileField(upload_to=media_item_upload_path, max_length=255, verbose_name='Файл')
     thumbnail = models.FileField(upload_to=media_item_upload_path, max_length=255, blank=True, verbose_name='Миниатюра')
+    display = models.FileField(upload_to=media_item_upload_path, max_length=255, blank=True, verbose_name='Лека снимка за сайта')
     title = models.CharField(max_length=150, blank=True, verbose_name='Име', help_text='По него се намира в търсенето.')
     original_name = models.CharField(max_length=200, verbose_name='Име на файла')
     size = models.PositiveBigIntegerField(default=0, verbose_name='Размер')
@@ -2864,6 +2865,11 @@ class MediaItem(models.Model):
 
     def __str__(self):
         return self.title or self.original_name
+
+    @property
+    def shown(self):
+        """What a page or a text shows: a picture from a phone is ten times lighter this way."""
+        return self.display or self.file
 
 
 class Event(models.Model):
@@ -2884,7 +2890,7 @@ class Event(models.Model):
         verbose_name="Категория",
         help_text="Тип на събитието.",
     )
-    description = models.TextField(verbose_name="Описание", help_text="Подробно описание на събитието. Поддържа се Markdown.")
+    description = models.TextField(verbose_name="Описание", help_text="Подробно описание на събитието.")
     attendees_text = models.CharField(max_length=255, verbose_name="Участници (текст)", help_text="Кой може да присъства (напр. 'Всички ученици', '8-12 клас').")
     published = models.BooleanField(default=True, verbose_name="Публикувано", help_text="Отбележете, за да се показва събитието на сайта.")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Създадено на", help_text="Дата на създаване на записа за събитието.")
@@ -2964,7 +2970,7 @@ class CalendarObservance(models.Model):
     NTH_CHOICES = ((1, 'първия'), (2, 'втория'), (3, 'третия'), (4, 'четвъртия'), (-1, 'последния'))
 
     title = models.CharField(max_length=200, verbose_name="Име")
-    description = models.TextField(blank=True, default='', verbose_name="Описание", help_text="Показва се в събитието. Поддържа се Markdown.")
+    description = models.TextField(blank=True, default='', verbose_name="Описание", help_text="Показва се в събитието.")
     rule = models.CharField(max_length=15, choices=Rule.choices, default=Rule.FIXED, verbose_name="Кога е")
     month = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(12)], verbose_name="Месец",
@@ -3265,7 +3271,7 @@ class DailyTotal(models.Model):
 
 
 class Changelog(models.Model):
-    content = models.TextField(help_text="Съдържание на промените в Markdown формат.", verbose_name="Текст")
+    content = models.TextField(help_text="Какво е ново или поправено.", verbose_name="Текст")
     created_at = models.DateTimeField(auto_now_add=True, help_text="Дата на създаване.", verbose_name="Създаден на")
     updated_at = models.DateTimeField(auto_now=True, help_text="Дата на последна редакция.", verbose_name="Променен на")
     is_active = models.BooleanField(default=True, help_text="Отбележете, за да се вземе предвид този запис.", verbose_name="Активен")
@@ -3435,6 +3441,11 @@ class SiteSettings(models.Model):
             "които може да са неподходящи. Нищо не се трие автоматично."
         ),
     )
+    enable_ai_editor = models.BooleanField(
+        default=True,
+        verbose_name="ИИ: помощник в редактора на текст",
+        help_text="Копчето „ИИ“ в редактора поправя грешките, скъсява или прави маркирания текст по-ясен. Промяната се показва и се приема от човек.",
+    )
     enable_ai_assistant = models.BooleanField(
         default=True,
         verbose_name="ИИ: асистент за посетителите",
@@ -3443,7 +3454,7 @@ class SiteSettings(models.Model):
     ai_public_model = models.ForeignKey(
         AIModel, on_delete=models.PROTECT, null=True, blank=True, related_name='+',
         verbose_name="ИИ модел за публично съдържание",
-        help_text="За резюметата на статиите, черновите на анкетите и ваканциите от МОН.",
+        help_text="За резюметата на статиите, черновите на анкетите, ваканциите от МОН и помощника в редактора.",
     )
     enable_ai_poll_drafts = models.BooleanField(
         default=True,
@@ -3843,9 +3854,11 @@ class BlogLoginSession(models.Model):
 
     AUTH_PASSWORD = 'password'
     AUTH_GOOGLE = 'google'
+    AUTH_ADMIN = 'admin'
     AUTH_METHOD_CHOICES = (
         (AUTH_PASSWORD, 'Парола'),
         (AUTH_GOOGLE, 'Google'),
+        (AUTH_ADMIN, 'От админ панела'),
     )
 
     REVOKED_LOGOUT = 'logout'
@@ -4108,6 +4121,141 @@ class AdminShortcut(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SiteContent(models.Model):
+    """What was changed in the texts, menus and home page of the site (blog/site_content.py).
+
+    Only the differences from site_content.json; an empty row shows the texts of the file.
+    """
+
+    name = models.CharField(max_length=20, primary_key=True, verbose_name='Част')
+    changes = models.JSONField(default=dict, blank=True, verbose_name='Промени')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Променено на')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Променено от')
+
+    class Meta:
+        verbose_name = 'Текстове и менюта на сайта'
+        verbose_name_plural = 'Текстове и менюта на сайта'
+        default_permissions = ('view', 'change')
+
+    def __str__(self):
+        from .site_content import DOCUMENTS
+
+        return DOCUMENTS[self.name]['title'] if self.name in DOCUMENTS else self.name
+
+
+class SitePages(models.QuerySet):
+    def live(self, now=None):
+        """The pages that everybody sees now."""
+        now = now or timezone.now()
+        return self.filter(
+            models.Q(visible_from__isnull=True) | models.Q(visible_from__lte=now),
+            models.Q(visible_until__isnull=True) | models.Q(visible_until__gt=now), published=True,
+        )
+
+
+class SitePage(models.Model):
+    """A page made in the admin from ready blocks (blog/site_pages.py): „Прием 2027“."""
+
+    title = models.CharField(max_length=100, verbose_name='Заглавие')
+    slug = models.SlugField(max_length=60, unique=True, verbose_name='Адрес')
+    label = models.CharField(max_length=80, blank=True, verbose_name='Малкият ред над заглавието')
+    text = models.CharField(max_length=300, blank=True, verbose_name='Изречението под заглавието')
+    art = models.CharField(max_length=20, default='document', verbose_name='Рисунка')
+    picture = models.CharField(max_length=300, blank=True, verbose_name='Картинка при споделяне')
+    blocks = models.JSONField(default=list, blank=True, verbose_name='Съдържание')
+    published = models.BooleanField(default=False, verbose_name='На сайта')
+    visible_from = models.DateTimeField(null=True, blank=True, verbose_name='Излиза на')
+    visible_until = models.DateTimeField(null=True, blank=True, verbose_name='Скрива се на')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Създадена на')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Променена на')
+    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Променена от')
+
+    objects = SitePages.as_manager()
+
+    class Meta:
+        verbose_name = 'Страница'
+        verbose_name_plural = 'Страници'
+        ordering = ('title', 'pk')
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def path(self):
+        return f'/{self.slug}'
+
+    @property
+    def stage(self):
+        """„draft“, „later“ (waits for its day), „live“ or „over“ (its day has passed)."""
+        now = timezone.now()
+        if not self.published:
+            return 'draft'
+        if self.visible_until and self.visible_until <= now:
+            return 'over'
+        return 'later' if self.visible_from and self.visible_from > now else 'live'
+
+
+class OldPageAddress(models.Model):
+    """An address that a page had before: it leads to the new one."""
+
+    slug = models.SlugField(max_length=60, unique=True, verbose_name='Стар адрес')
+    page = models.ForeignKey(SitePage, on_delete=models.CASCADE, related_name='old_addresses')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Стар адрес на страница'
+        verbose_name_plural = 'Стари адреси на страници'
+        default_permissions = ()
+
+    def __str__(self):
+        return f'/{self.slug}'
+
+
+class FormAnswer(models.Model):
+    """What somebody has written in a form of a page (blog/site_forms.py). Deleted by itself on `delete_on`."""
+
+    page = models.ForeignKey(SitePage, on_delete=models.CASCADE, related_name='form_answers', verbose_name='Страница')
+    form = models.CharField(max_length=16, verbose_name='Форма')
+    title = models.CharField(max_length=100, verbose_name='Име на формата')
+    # With the questions as they were then: a form can be changed later.
+    answers = models.JSONField(default=list, verbose_name='Отговори')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='form_answers', verbose_name='Профил')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Изпратен на')
+    seen = models.BooleanField(default=False, verbose_name='Прегледан')
+    delete_on = models.DateField(db_index=True, verbose_name='Изтрива се на')
+
+    class Meta:
+        verbose_name = 'Отговор от форма'
+        verbose_name_plural = 'Отговори от форми'
+        ordering = ('-created_at', '-pk')
+        default_permissions = ('view', 'delete')
+        indexes = [models.Index(fields=('page', 'form'), name='form_answer_place')]
+
+    def __str__(self):
+        return f'{self.title}: {timezone.localtime(self.created_at):%d.%m.%Y %H:%M}'
+
+
+class PreviewLink(models.Model):
+    """The secret address on which somebody sees a post or a page before it is on the site."""
+
+    DAYS = 7
+
+    key = models.CharField(max_length=43, unique=True, verbose_name='Таен адрес')
+    post = models.ForeignKey(Posts, on_delete=models.CASCADE, null=True, blank=True, related_name='preview_links')
+    page = models.ForeignKey(SitePage, on_delete=models.CASCADE, null=True, blank=True, related_name='preview_links')
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name = 'Таен линк за преглед'
+        verbose_name_plural = 'Тайни линкове за преглед'
+        default_permissions = ()
+
+    def __str__(self):
+        return str(self.post or self.page)
 
 
 # Register the game models under the existing blog app/migration history.

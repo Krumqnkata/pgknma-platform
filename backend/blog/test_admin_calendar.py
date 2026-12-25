@@ -126,10 +126,11 @@ class ContentCalendarTests(SuperuserTestCase):
 
 
 class PreviewTests(SuperuserTestCase):
-    def test_the_text_is_shown_only_in_a_frame_without_scripts(self):
+    def test_the_site_itself_is_next_to_the_form(self):
+        # What is written in a text cannot run there: MarkdownRenderer.spec.tsx.
         page = self.client.get(reverse('admin:blog_posts_add'))
-        self.assertContains(page, 'sandbox="allow-same-origin"')
-        self.assertNotContains(page, 'allow-scripts')
+        self.assertContains(page, 'site_preview.js')
+        self.assertContains(page, 'id="saved-post"')
 
     def test_login_page_opens(self):
         self.client.logout()

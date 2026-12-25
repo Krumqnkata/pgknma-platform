@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      '@site-content': fileURLToPath(new URL('../backend/blog/site_content.json', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },

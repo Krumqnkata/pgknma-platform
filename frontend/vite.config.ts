@@ -1,31 +1,7 @@
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import { buildSiteKnowledge } from "./src/content/site-knowledge";
-
-/**
- * Texts that exist only in the frontend (FAQ, rules, contacts, team, page map…)
- * become /site-knowledge.json, which the backend indexes for the AI assistant.
- */
-function siteKnowledge(): Plugin {
-  return {
-    name: "pgknma-site-knowledge",
-    configureServer(server) {
-      server.middlewares.use("/site-knowledge.json", (_req, res) => {
-        res.setHeader("Content-Type", "application/json; charset=utf-8");
-        res.end(JSON.stringify(buildSiteKnowledge()));
-      });
-    },
-    generateBundle() {
-      this.emitFile({
-        type: "asset",
-        fileName: "site-knowledge.json",
-        source: JSON.stringify(buildSiteKnowledge(), null, 2),
-      });
-    },
-  };
-}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -38,13 +14,15 @@ export default defineConfig(({ mode }) => {
     // Django uses port 8000 locally. Keeping Vite on a separate port prevents
     // the frontend dev server from intercepting requests intended for the API.
     port: 5173,
+    // The texts of the site are in backend/blog/site_content.json, which Django reads too.
+    fs: { allow: [".."] },
     proxy: {
       "/api": { target: backendUrl, changeOrigin: true },
       "/files": { target: backendUrl, changeOrigin: true },
       "/valentines": { target: backendUrl, changeOrigin: true },
     },
   },
-  plugins: [react(), siteKnowledge(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   build: {
     rollupOptions: {
       output: {
@@ -74,6 +52,7 @@ export default defineConfig(({ mode }) => {
   },
   resolve: {
     alias: {
+      "@site-content": path.resolve(__dirname, "../backend/blog/site_content.json"),
       "@": path.resolve(__dirname, "./src"),
     },
   },

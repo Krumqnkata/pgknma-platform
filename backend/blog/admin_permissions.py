@@ -12,16 +12,16 @@ ACTIONS = (('view', 'Вижда'), ('add', 'Добавя'), ('change', 'Пром
 def _menu_places():
     """{(app, model): (area, title in the menu)}"""
     areas = {area['key']: area['title'] for area in AREAS}
-    places = {}
+    places, shortest = {}, {}
     for section in ADMIN_NAVIGATION:
         for item in section['items']:
             for permission in item['_permissions']:
                 app_label, codename = permission.split('.')
                 model = codename.split('_', 1)[1]
-                place = (areas[section['area']], item['title'])
-                # The shortest name: „Правила на ИИ асистента“, not its list of drafts.
-                if (app_label, model) not in places or '?' not in item['link']:
-                    places[app_label, model] = place
+                # The main page of several: „Статистика“, not „Месечен отчет“.
+                if (app_label, model) not in places or len(item['link']) < shortest[app_label, model]:
+                    places[app_label, model] = (areas[section['area']], item['title'])
+                    shortest[app_label, model] = len(item['link'])
     return places
 
 

@@ -42,7 +42,7 @@ from django.contrib.auth.models import User
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from .visit_stats import is_robot, record_progress, record_view
-from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
+from .models import Posts, SitePage, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
 from .network_operator import lookup_network_operator
@@ -79,6 +79,8 @@ from .avatars import (
     set_profile_avatar,
     set_profile_preset,
 )
+from .ai.summaries import markdown_to_text
+from .site_pages import written
 from .personal_data_export import build_personal_data_export
 from .email_verification import (
     DAILY_QUOTA_EXCEEDED,
@@ -94,6 +96,8 @@ from .session_auth import (
     get_current_session_id,
     revoke_login_session,
 )
+from . import site_shell
+from .one_login import close_admin
 from .site_roles import get_site_role
 from .team_bar import team_bar
 from .notification_categories import (
@@ -131,95 +135,7 @@ from .public_content import (
 )
 
 
-def _post_social_metadata(post):
-    canonical_url = f'{settings.PUBLIC_SITE_URL}/post/{post.pk}'
-    image_url = (
-        urljoin(f'{settings.PUBLIC_SITE_URL}/', post.banner.url.lstrip('/'))
-        if post.banner and hasattr(post.banner, 'url')
-        else f'{settings.PUBLIC_SITE_URL}/social-preview.jpg'
-    )
-    return {
-        'canonical_url': canonical_url,
-        'image_url': image_url,
-        'title': f'{post.title} | ПГКНМА Блог',
-        'description': post.hook or 'Новини и събития от ПГКНМА.',
-    }
-
-
-def _post_social_head(post):
-    metadata = _post_social_metadata(post)
-    published_at = post.published_at or post.created_at
-    image_type = mimetypes.guess_type(metadata['image_url'])[0] or 'image/jpeg'
-    return f'''  <title>{escape(metadata['title'])}</title>
-  <meta name="description" content="{escape(metadata['description'])}">
-  <link rel="canonical" href="{escape(metadata['canonical_url'])}">
-  <meta property="og:title" content="{escape(metadata['title'])}">
-  <meta property="og:description" content="{escape(metadata['description'])}">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="{escape(metadata['canonical_url'])}">
-  <meta property="og:site_name" content="ПГКНМА Блог">
-  <meta property="og:locale" content="bg_BG">
-  <meta property="og:image" content="{escape(metadata['image_url'])}">
-  <meta property="og:image:secure_url" content="{escape(metadata['image_url'])}">
-  <meta property="og:image:type" content="{escape(image_type)}">
-  <meta property="og:image:alt" content="{escape(post.title)}">
-  <meta property="article:published_time" content="{published_at.isoformat()}">
-  <meta property="article:section" content="{escape(post.categories.first().full_name if post.categories.first() else '')}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{escape(metadata['title'])}">
-  <meta name="twitter:description" content="{escape(metadata['description'])}">
-  <meta name="twitter:image" content="{escape(metadata['image_url'])}">
-  <meta name="twitter:image:alt" content="{escape(post.title)}">'''
-
-
 logger = logging.getLogger(__name__)
-
-_SOCIAL_HEAD_PATTERNS = (
-    re.compile(r'<title\b[^>]*>.*?</title>\s*', re.IGNORECASE | re.DOTALL),
-    re.compile(r'<meta\s+name=["\']description["\'][^>]*>\s*', re.IGNORECASE),
-    re.compile(r'<link\s+rel=["\']canonical["\'][^>]*>\s*', re.IGNORECASE),
-    re.compile(r'<meta\s+property=["\'](?:og:|article:)[^"\']+["\'][^>]*>\s*', re.IGNORECASE),
-    re.compile(r'<meta\s+name=["\']twitter:[^"\']+["\'][^>]*>\s*', re.IGNORECASE),
-)
-
-
-def _site_unavailable(request):
-    logger.error('The frontend build is missing or broken: %s', settings.FRONTEND_INDEX_PATH)
-    return render(request, 'error_page.html', {
-        'heading': 'Сайтът се обновява',
-        'message': 'Опитайте пак след минута-две.',
-    }, status=503)
-
-
-def post_page(request, pk):
-    """Serve the React app with crawler-visible metadata for one public post."""
-    # ``categories`` is a ManyToManyField, so it must be prefetched rather
-    # than passed to select_related() (which only supports FK/O2O fields).
-    post = get_object_or_404(
-        _public_posts_queryset().prefetch_related('categories'),
-        pk=pk,
-    )
-    try:
-        html = settings.FRONTEND_INDEX_PATH.read_text(encoding='utf-8')
-    except (OSError, UnicodeError):
-        return _site_unavailable(request)
-
-    for pattern in _SOCIAL_HEAD_PATTERNS:
-        html = pattern.sub('', html)
-    social_head = _post_social_head(post)
-    html, replacements = re.subn(
-        r'</head>',
-        f'{social_head}\n</head>',
-        html,
-        count=1,
-        flags=re.IGNORECASE,
-    )
-    if replacements != 1:
-        return _site_unavailable(request)
-
-    response = HttpResponse(html, content_type='text/html; charset=utf-8')
-    response['Cache-Control'] = 'public, max-age=60, stale-while-revalidate=300'
-    return response
 
 
 MEME_WEEKS_PAGE_SIZE = 12
@@ -305,39 +221,19 @@ class PostViewSet(viewsets.ModelViewSet):
     def share_preview(self, request, pk=None):
         """Return crawler-friendly metadata, then send readers to the SPA post."""
         post = self.get_object()
-        metadata = _post_social_metadata(post)
-        canonical_url = metadata['canonical_url']
-        image_url = metadata['image_url']
-        title = metadata['title']
-        description = metadata['description']
-
+        path = f'/post/{post.pk}'
+        address = f'{settings.PUBLIC_SITE_URL}{path}'
         html = f'''<!doctype html>
 <html lang="bg">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{escape(title)}</title>
-  <meta name="description" content="{escape(description)}">
-  <meta name="robots" content="noindex, follow">
-  <link rel="canonical" href="{escape(canonical_url)}">
-  <meta property="og:title" content="{escape(title)}">
-  <meta property="og:description" content="{escape(description)}">
-  <meta property="og:type" content="article">
-  <meta property="og:url" content="{escape(canonical_url)}">
-  <meta property="og:site_name" content="ПГКНМА Блог">
-  <meta property="og:locale" content="bg_BG">
-  <meta property="og:image" content="{escape(image_url)}">
-  <meta property="og:image:secure_url" content="{escape(image_url)}">
-  <meta property="og:image:alt" content="{escape(post.title)}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{escape(title)}">
-  <meta name="twitter:description" content="{escape(description)}">
-  <meta name="twitter:image" content="{escape(image_url)}">
-  <meta http-equiv="refresh" content="0;url={escape(canonical_url)}">
+  {site_shell.head({**site_shell.describe(path), 'private': True}, path)}
+  <meta http-equiv="refresh" content="0;url={escape(address)}">
 </head>
 <body>
-  <p>Отваряне на <a href="{escape(canonical_url)}">{escape(post.title)}</a>…</p>
-  <script>window.location.replace({json.dumps(canonical_url)});</script>
+  <p>Отваряне на <a href="{escape(address)}">{escape(post.title)}</a>…</p>
+  <script>window.location.replace({json.dumps(address)});</script>
 </body>
 </html>'''
         response = HttpResponse(html, content_type='text/html; charset=utf-8')
@@ -1341,6 +1237,7 @@ class LogoutView(APIView):
                 {"detail": "Вече сте излезли от профила."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        close_admin(request, request.user)
         return Response(status=status.HTTP_205_RESET_CONTENT)
 
 
@@ -2611,7 +2508,7 @@ class GlobalSearchView(APIView):
                 'kind': 'post',
                 'id': post.pk,
                 'title': post.title,
-                'description': Truncator(strip_tags(post.hook or post.content)).chars(140),
+                'description': Truncator(post.hook or markdown_to_text(post.content)).chars(140),
                 'url': f'/post/{post.pk}',
                 'image_url': post.banner.url if post.banner else '',
                 'meta': meta,
@@ -2625,10 +2522,26 @@ class GlobalSearchView(APIView):
                 'kind': 'event',
                 'id': event.pk,
                 'title': event.title,
-                'description': Truncator(strip_tags(event.description)).chars(140),
+                'description': Truncator(markdown_to_text(event.description)).chars(140),
                 'url': f'/events?event={event.pk}',
                 'image_url': '',
                 'meta': f'{event.location} · {event.start_datetime.isoformat()}',
+            })
+
+        # A few dozen pages at most, and the words are inside their blocks.
+        for page in SitePage.objects.live():
+            words = [markdown_to_text(part) for part in written(page)]
+            found = next((part for part in words if query.casefold() in part.casefold()), None)
+            if found is None:
+                continue
+            results.append({
+                'kind': 'page',
+                'id': page.pk,
+                'title': page.title,
+                'description': Truncator(page.text or (found if found != page.title else ' '.join(words[1:]))).chars(140),
+                'url': page.path,
+                'image_url': '',
+                'meta': 'Страница',
             })
 
         songs = BellSongSuggestion.objects.filter(status='approved').filter(

@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225a">
+{% endblock %}
+
+{% block content %}
+<div class="se-new">
+    <p class="se-lead">Избери откъде да започнеш. Готовите страници имат подредени блокове с примерен текст, който само сменяш.</p>
+    <ul>
+        <li><a href="?from=">
+            <span class="se-new-art is-empty"><span class="material-symbols-outlined" aria-hidden="true">add</span></span>
+            <strong>Празна страница</strong><small>Сам избираш блоковете</small>
+        </a></li>
+        {% for name, template in templates.items %}
+            <li><a href="?from={{ name }}">
+                <span class="se-new-art"><img src="{% static 'admin/site_art/' %}{{ template.art }}.svg" alt=""></span>
+                <strong>{{ template.name }}</strong><small>{{ template.about }}</small>
+            </a></li>
+        {% endfor %}
+    </ul>
+    {% if pages %}
+        <section class="se-card">
+            <h2>Или копирай готова страница</h2>
+            <p class="se-about">Копието е чернова със същите блокове. От „Прием 2027“ става „Прием 2028“.</p>
+            <ul class="se-copies">
+                {% for page in pages %}
+                    <li><form method="post" action="{% url 'admin:blog_sitepage_copy' page.pk %}">{% csrf_token %}
+                        <span><strong>{{ page.title }}</strong><small>{{ page.path }}</small></span>
+                        <button class="se-button"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span><span>Копирай</span></button>
+                    </form></li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

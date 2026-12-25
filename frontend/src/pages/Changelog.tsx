@@ -6,7 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import MainLayout from '@/components/MainLayout';
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from '@/components/query/QueryStates';
-import { InteriorPage, InteriorPageHero, InteriorSection } from '@/components/InteriorPage';
+import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
 import { formatSiteDateTime } from '@/lib/date-time';
 interface ChangelogEntry {
   content: string;
@@ -47,7 +47,7 @@ const Changelog: React.FC = () => {
 
   return (
     <InteriorPage>
-      <InteriorPageHero eyebrow="Развитие на платформата" title={<>История на <span className="text-primary">промените</span></>} description="Нови възможности, подобрения и поправки — подредени хронологично." art="scroll" />
+      <PageHero path="/changelog" art="scroll" />
       <InteriorSection containerClassName="max-w-4xl">
           
           {changelogEntries && changelogEntries.length > 0 ? (

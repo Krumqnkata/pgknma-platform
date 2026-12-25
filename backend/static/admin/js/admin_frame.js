@@ -4,6 +4,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const frame = document.getElementById("nav-sidebar");
     if (!frame) return;
+
+    // One sign-in with the site (blog/one_login.py): it asks for its own when it sees this. „Изход“ closes both.
+    try {
+        localStorage.setItem("pgknma-admin-open", "1");
+        document.querySelectorAll('form[action$="/logout/"]').forEach((form) => form.addEventListener("submit", () => {
+            ["pgknma-admin-open", "accessToken", "refreshToken", "user"].forEach((key) => localStorage.removeItem(key));
+        }));
+    } catch { /* without storage the site asks for a password of its own */ }
     const areas = [...frame.querySelectorAll(".fr-area")];
     const panels = [...frame.querySelectorAll("[data-panel]")];
     const phone = window.matchMedia("(max-width: 767px)");

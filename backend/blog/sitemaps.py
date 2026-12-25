@@ -1,6 +1,6 @@
 from django.contrib.sitemaps import Sitemap
 from django.conf import settings
-from .models import Posts
+from .models import Posts, SitePage
 
 
 class CanonicalSitemap(Sitemap):
@@ -28,6 +28,22 @@ class PostSitemap(CanonicalSitemap):
 
     def lastmod(self, obj):
         return obj.created_at
+
+
+class SitePageSitemap(CanonicalSitemap):
+    """The pages made from blocks in the admin."""
+
+    changefreq = 'weekly'
+    priority = 0.8
+
+    def items(self):
+        return SitePage.objects.live().order_by('pk')
+
+    def location(self, page):
+        return page.path
+
+    def lastmod(self, page):
+        return page.updated_at
 
 
 class StaticSitemap(CanonicalSitemap):

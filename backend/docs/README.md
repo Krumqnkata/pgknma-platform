@@ -22,6 +22,7 @@
 
 | Документ | За какво служи |
 | --- | --- |
+| [SITE_CONTENT.md](SITE_CONTENT.md) | Текстове, менюта, страници от блокове, форми за записване, редактор на текст, преглед, молив, един вход и заглавия за всяка страница. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Компоненти, request flows и граници между frontend, Django, MySQL, Apache и Cloudflare. |
 | [BACKEND.md](BACKEND.md) | Django приложения, модели, services, signals, management commands и важни конвенции. |
 | [API.md](API.md) | Карта на REST API-то, authentication, статуси и групи endpoint-и. |

@@ -1,0 +1,163 @@
+"""The page that opens the site, with the title, description and picture of the exact address.
+
+React draws everything on the page, but Facebook and Viber read only what the server sends. So Django
+takes the built index.html and puts in it the head of the opened page and the changed texts of the
+site; the first thing on the screen is then already right.
+"""
+
+import hashlib
+import logging
+import mimetypes
+import re
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import urljoin
+
+from django.conf import settings
+from django.http import FileResponse, HttpResponse, HttpResponsePermanentRedirect
+from django.shortcuts import render
+from django.utils.cache import get_conditional_response
+from django.utils.html import escape, json_script
+from django.views.decorators.http import require_safe
+
+from . import site_content
+from .models import OldPageAddress, SitePage
+from .public_content import public_posts_queryset
+
+logger = logging.getLogger(__name__)
+
+SITE = 'ПГКНМА Блог'
+COMMON_PICTURE = '/social-preview.jpg'
+OWN_HEAD = (
+    re.compile(r'<title\b[^>]*>.*?</title>\s*', re.IGNORECASE | re.DOTALL),
+    re.compile(r'<meta\s+name=["\']description["\'][^>]*>\s*', re.IGNORECASE),
+    re.compile(r'<link\s+rel=["\']canonical["\'][^>]*>\s*', re.IGNORECASE),
+    re.compile(r'<meta\s+property=["\'](?:og:|article:)[^"\']+["\'][^>]*>\s*', re.IGNORECASE),
+    re.compile(r'<meta\s+name=["\'](?:twitter:[^"\']+|robots)["\'][^>]*>\s*', re.IGNORECASE),
+)
+
+
+@lru_cache(maxsize=2)
+def _bare_index(path, changed_at):
+    """The built index.html without its general head; read again only when a new version comes."""
+    html = Path(path).read_text(encoding='utf-8')
+    if not re.search(r'</head>', html, re.IGNORECASE):
+        raise ValueError('no head')
+    for pattern in OWN_HEAD:
+        html = pattern.sub('', html)
+    return html
+
+
+def _whole(address):
+    return urljoin(f'{settings.PUBLIC_SITE_URL}/', address.lstrip('/')) if not address.startswith('https://') else address
+
+
+# ---------- What each address is ----------
+
+def _post(pk):
+    return public_posts_queryset().prefetch_related('categories').filter(pk=pk).first()
+
+
+def describe(path):
+    """{'title', 'description', …} of a page of the site, or None when there is no such page."""
+    if path in site_content.DEFAULTS['pages']:
+        page = site_content.load('pages')[path]
+        return {
+            'title': SITE if path == '/' else page['name'], 'description': page['description'], 'picture': page['picture'],
+            'private': path in site_content.PRIVATE_PAGES,
+        }
+    if found := re.fullmatch(r'/(post|gallery)/(\d{1,9})', path):
+        post = _post(int(found.group(2)))
+        if post is None:
+            return None
+        category = next(iter(post.categories.all()), None)
+        return {
+            'title': post.title if found.group(1) == 'post' else f'Албум: {post.title}', 'description': post.hook or 'Новини и събития от ПГКНМА.',
+            'picture': post.banner.url if post.banner else '', 'picture_alt': post.title, 'kind': 'article',
+            'published': (post.published_at or post.created_at).isoformat(), 'section': category.full_name if category else '',
+        }
+    if found := re.fullmatch(r'/games/([a-z-]{1,40})', path):
+        from .games.definitions import GAMES
+
+        game = GAMES.get(found.group(1))
+        return {'title': f'Игра: {game[0]}', 'description': game[1], 'picture': ''} if game else None
+    if re.fullmatch(r'/users/[^/]{1,150}', path):
+        return {'title': 'Профил', 'description': 'Профил в блога на ПГКНМА.', 'picture': ''}
+    if path == '/verify-email' or re.fullmatch(r'/(notification|preview)/[\w-]{1,64}', path):
+        return {'title': 'Преглед' if path.startswith('/preview/') else SITE, 'description': '', 'picture': '', 'private': True}
+    page = SitePage.objects.live().filter(slug=path.strip('/')).first() if path.count('/') == 1 else None
+    if page:
+        return {'title': page.title, 'description': page.text or f'{page.title}: информация от ПГКНМА.', 'picture': page.picture}
+    return None
+
+
+def head(page, path):
+    title = page['title'] if SITE in page['title'] else f'{page["title"]} | {SITE}'
+    address, picture = _whole(path), _whole(page['picture'] or COMMON_PICTURE)
+    tags = [
+        ('name', 'description', page['description']), ('name', 'robots', 'noindex, nofollow' if page.get('private') else 'index, follow'),
+        ('property', 'og:title', title), ('property', 'og:description', page['description']), ('property', 'og:type', page.get('kind', 'website')),
+        ('property', 'og:url', address), ('property', 'og:site_name', SITE), ('property', 'og:locale', 'bg_BG'),
+        ('property', 'og:image', picture), ('property', 'og:image:secure_url', picture),
+        ('property', 'og:image:type', mimetypes.guess_type(picture)[0] or 'image/jpeg'), ('property', 'og:image:alt', page.get('picture_alt') or page['title']),
+    ]
+    if 'published' in page:
+        tags += [('property', 'article:published_time', page['published']), ('property', 'article:section', page['section'])]
+    tags += [
+        ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:title', title), ('name', 'twitter:description', page['description']),
+        ('name', 'twitter:image', picture), ('name', 'twitter:image:alt', page.get('picture_alt') or page['title']),
+    ]
+    lines = [f'<title>{escape(title)}</title>', f'<link rel="canonical" href="{escape(address)}">']
+    return '\n  '.join([*lines, *(f'<meta {kind}="{name}" content="{escape(value)}">' for kind, name, value in tags)])
+
+
+def _local_file(path):
+    """`runserver` alone gives the whole site, also its scripts and pictures. On the server Apache does it."""
+    folder = settings.FRONTEND_INDEX_PATH.parent.resolve()
+    file = (folder / path.lstrip('/')).resolve()
+    if settings.DEBUG and path != '/' and file.is_relative_to(folder) and file.is_file():
+        return FileResponse(file.open('rb'), content_type=mimetypes.guess_type(file.name)[0] or 'application/octet-stream')
+    return None
+
+
+@require_safe
+def site_page(request, path=''):
+    path = f'/{path}'.rstrip('/') or '/'
+    local = _local_file(path)
+    if local is not None:
+        return local
+    page = describe(path)
+    if page is None and path.count('/') == 1:
+        old = OldPageAddress.objects.select_related('page').filter(slug=path[1:], page__in=SitePage.objects.live()).first()
+        if old:
+            response = HttpResponsePermanentRedirect(old.page.path)
+            response['Cache-Control'] = 'no-cache'  # the address may change again
+            return response
+    try:
+        index = settings.FRONTEND_INDEX_PATH
+        html = _bare_index(str(index), index.stat().st_mtime_ns)
+    except (OSError, ValueError):
+        logger.error('The frontend build is missing or broken: %s', settings.FRONTEND_INDEX_PATH)
+        return render(request, 'error_page.html', {'heading': 'Сайтът се обновява', 'message': 'Опитайте пак след минута-две.'}, status=503)
+
+    missing = page is None
+    if missing:
+        page = {'title': 'Страницата не е намерена', 'description': '', 'picture': '', 'private': True}
+    inside = f'  {head(page, path)}\n  {json_script(site_content.public_content(), "site-content")}\n</head>'
+    html = re.sub(r'</head>', lambda _: inside, html, count=1, flags=re.IGNORECASE)
+
+    response = HttpResponse(html, status=404 if missing else 200)
+    # Asked for again every time, but sent again only when something has changed.
+    response['Cache-Control'] = 'no-cache'
+    # As a page opened straight from Apache: the window of Google for signing in and YouTube need these two.
+    response['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups'
+    response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    response['X-Frame-Options'] = 'SAMEORIGIN'  # the preview next to the forms of the admin
+    if missing:
+        return response
+    response['ETag'] = f'"{hashlib.sha256(html.encode()).hexdigest()[:32]}"'
+    return get_conditional_response(request, etag=response['ETag'], response=response)
+
+
+def post_page(request, pk):
+    return site_page(request, f'post/{pk}')

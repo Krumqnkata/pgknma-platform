@@ -15,13 +15,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, re_path, include
 from rest_framework_simplejwt.views import TokenRefreshView
 from django.views.generic.base import RedirectView
 from valentine import views
 from blog.serializer import MyTokenObtainPairView
 from blog.session_auth import SessionTokenRefreshSerializer
-from blog.views import blocked_meme_media, hqs, post_page
+from blog.site_shell import post_page, site_page
+from blog.views import blocked_meme_media, hqs
 from blog.admin_account import set_password
 from blog.admin_auth import admin_google_login, admin_google_login_callback
 from blog.admin_shortcuts import shortcut_order, shortcut_remove, shortcut_save
@@ -51,10 +52,12 @@ from blog.admin_chat import (
 from django.contrib.sitemaps.views import sitemap
 from blog.admin_calendar import content_calendar, content_calendar_move
 from blog.admin_help import admin_help_page
-from blog.sitemaps import PostSitemap, StaticSitemap
+from blog.text_editor import assist as text_editor_assist, links as text_editor_links
+from blog.sitemaps import PostSitemap, SitePageSitemap, StaticSitemap
 
 sitemaps = {
     'posts': PostSitemap,
+    'pages': SitePageSitemap,
     'static': StaticSitemap,
 }
 
@@ -68,6 +71,8 @@ urlpatterns = [
     path('admin/shortcuts/', admin.site.admin_view(shortcut_save), name='admin-shortcut-save'),
     path('admin/shortcuts/order/', admin.site.admin_view(shortcut_order), name='admin-shortcut-order'),
     path('admin/shortcuts/<int:pk>/remove/', admin.site.admin_view(shortcut_remove), name='admin-shortcut-remove'),
+    path('admin/text-editor/links/', admin.site.admin_view(text_editor_links), name='admin-text-editor-links'),
+    path('admin/text-editor/assist/', admin.site.admin_view(text_editor_assist), name='admin-text-editor-assist'),
     path('admin/set-password/', admin.site.admin_view(set_password), name='admin-set-password'),
     path(
         'admin/content-calendar/',
@@ -221,3 +226,7 @@ from django.conf.urls.static import static
 # Serve media files during development
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Everything else is a page of the site: React draws it, and Django gives it its title (blog/site_shell.py).
+# What belongs to Django stays its own, so a wrong address there is still an error of Django.
+urlpatterns += [re_path(r'^(?!(?:admin|api|static|files|valentines|hqs|sitemap)(?:/|$))(?P<path>.*)$', site_page, name='site-page-shell')]

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChartNoAxesColumn, ChevronDown, LayoutDashboard, PencilLine, Plus, type LucideIcon } from "lucide-react";
+import { PencilRuler, ChartNoAxesColumn, ChevronDown, LayoutDashboard, PencilLine, Plus, type LucideIcon } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import {
@@ -10,13 +10,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PencilContext, type PencilRights } from "@/contexts/pencil-context";
 import { apiRequest } from "@/lib/api_auth";
+import { cn } from "@/lib/utils";
 
 interface TeamBarLinks {
   edit: { label: string; title: string; url: string } | null;
   statistics: string | null;
   new: { title: string; url: string }[];
   admin: string;
+  pencil?: PencilRights;
 }
 
 const HIDDEN_KEY = "pgknma-team-bar-hidden";
@@ -33,6 +36,7 @@ const Part = ({ href, icon: Icon, label, title }: { href: string; icon: LucideIc
 const TeamBar = () => {
   const { pathname } = useLocation();
   const [hidden, setHidden] = useState(wasHidden);
+  const { on, setOn, setRights } = useContext(PencilContext);
   const { data } = useQuery({
     queryKey: ["team-bar", pathname],
     queryFn: async () => {
@@ -44,6 +48,11 @@ const TeamBar = () => {
     retry: false,
     enabled: !hidden,
   });
+
+  const rights = data?.pencil;
+  const canWrite = Boolean(rights && (rights.content || rights.page || rights.post));
+  useEffect(() => { setRights(rights ?? null); }, [rights, setRights]);
+  useEffect(() => { if (hidden) setOn(false); }, [hidden, setOn]);
 
   const toggle = (value: boolean) => {
     setHidden(value);
@@ -62,6 +71,11 @@ const TeamBar = () => {
 
   return (
     <nav aria-label="Лента за екипа" className={`${PLACE} flex items-center gap-0.5 rounded-2xl bg-slate-950 p-1 shadow-2xl ring-1 ring-white/20`}>
+      {canWrite && (
+        <button type="button" onClick={() => setOn(!on)} aria-pressed={on} title={on ? "Прибери молива" : "Поправяй текстовете направо тук"} className={cn(PART, on && "bg-amber-400 text-slate-950 hover:bg-amber-300")}>
+          <PencilRuler className="h-5 w-5" aria-hidden="true" />{on ? "Готово" : "Молив"}
+        </button>
+      )}
       {data.edit && <Part href={data.edit.url} icon={PencilLine} label={data.edit.label} title={data.edit.title} />}
       {data.statistics && <Part href={data.statistics} icon={ChartNoAxesColumn} label="Анализ" title="Анализ на тази страница" />}
       {data.new.length > 0 && (

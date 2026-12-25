@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { isNavLinkActive, siteNavLinks } from "@/lib/site-navigation";
+import { SiteLink } from "@/components/SiteLink";
+import { useSiteContent } from "@/hooks/use-site-content";
+import { shownLinks } from "@/lib/site-content";
+import { HOME_ICON, isNavLinkActive, menuIcon } from "@/lib/site-navigation";
 import { cn } from "@/lib/utils";
 import { SiteArt } from "@/components/art/SiteArt";
-
-const visibleLinks = siteNavLinks.filter(({ bottomNav }) => bottomNav);
-const moreLinks = siteNavLinks.filter(({ bottomNav }) => !bottomNav);
 
 const BottomNavigation = () => {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const moreActive = moreLinks.some(({ path }) => isNavLinkActive(path, pathname));
+  const main = shownLinks(useSiteContent().menus.main);
+  const visibleLinks = [
+    { label: "Начало", link: "/", icon: HOME_ICON },
+    ...main.filter(({ phone }) => phone).map((item) => ({ ...item, icon: menuIcon(item) })),
+  ];
+  const moreLinks = main.filter(({ phone }) => !phone);
+  const moreActive = moreLinks.some(({ link }) => isNavLinkActive(link, pathname));
 
   useEffect(() => setMoreOpen(false), [pathname]);
 
@@ -25,15 +31,15 @@ const BottomNavigation = () => {
     <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
       <nav aria-label="Основна навигация" className="site-bottom-navigation fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom,0px)] text-foreground shadow-[0_-8px_30px_-16px_hsl(var(--foreground)/0.35)] backdrop-blur-xl lg:hidden">
         <div className="mx-auto grid h-[var(--site-bottom-nav-height)] max-w-2xl px-1 sm:px-3" style={{ gridTemplateColumns: `repeat(${visibleLinks.length + 1}, minmax(0, 1fr))` }}>
-          {visibleLinks.map(({ name, path, icon: Icon }) => {
-            const active = isNavLinkActive(path, pathname);
+          {visibleLinks.map(({ label, link, icon: Icon }) => {
+            const active = isNavLinkActive(link, pathname);
             return (
-              <Link key={path} to={path} aria-current={active ? "page" : undefined} className={cn(itemClass, active ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
+              <SiteLink key={link} to={link} aria-current={active ? "page" : undefined} className={cn(itemClass, active ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
                 <span className={cn(iconContainerClass, active && "bg-primary/10")}>
                   <Icon className={cn(iconClass, active && "stroke-[2.5]")} aria-hidden="true" />
                 </span>
-                <span className="truncate text-center">{name}</span>
-              </Link>
+                <span className="max-w-full truncate text-center">{label}</span>
+              </SiteLink>
             );
           })}
           <SheetTrigger asChild>
@@ -53,14 +59,14 @@ const BottomNavigation = () => {
           <SheetDescription>Разгледай останалите раздели.</SheetDescription>
         </SheetHeader>
         <nav aria-label="Още раздели" className="mt-5 grid grid-cols-2 gap-2">
-          {moreLinks.map(({ name, path, art }) => (
-            <NavLink key={path} to={path} onClick={() => setMoreOpen(false)} className={({ isActive }) => cn(
+          {moreLinks.map(({ label, link, art }) => (
+            <SiteLink key={link} to={link} onClick={() => setMoreOpen(false)} aria-current={isNavLinkActive(link, pathname) ? "page" : undefined} className={cn(
               "flex min-h-[4.5rem] flex-col items-start justify-center gap-2 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm font-semibold leading-tight text-foreground transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isActive && "border-primary/50 bg-accent text-primary",
+              isNavLinkActive(link, pathname) && "border-primary/50 bg-accent text-primary",
             )}>
               <SiteArt name={art} className="size-9" />
-              <span>{name}</span>
-            </NavLink>
+              <span>{label}</span>
+            </SiteLink>
           ))}
         </nav>
       </SheetContent>

@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Check, Loader2, Sparkles, Trophy } from 'lucide-react';
-import { InteriorPage, InteriorPageHero, InteriorSection } from '@/components/InteriorPage';
+import { InteriorPage, InteriorPageHero, InteriorSection, PageHero } from '@/components/InteriorPage';
+import { SiteText } from '@/components/pencil/SiteText';
 import { Button } from '@/components/ui/button';
 import GameBoard from '@/components/games/GameBoard';
 import GameResult from '@/components/games/GameResult';
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
 import { useSEO } from '@/hooks/use-seo';
+import { useSiteContent } from '@/hooks/use-site-content';
 import { GameApiError, getGames, getGameSession, sendGameAction, startGame } from '@/lib/games-api';
 import type { GameAction, GameMode, GameSession, StartGame, SubmitGameAction } from '@/lib/games-api';
-import { GAMES_POINTS_TEXT, GAMES_POINTS_TITLE } from '@/content/gamification';
 
 const statusLabels = { active: 'Започната', won: 'Решена', lost: 'Приключена', expired: 'Изтекла' };
 const recordLabels = { quiz: 'верни отговора', word: 'грешки', code: 'опита', robot: 'проверки', memory: 'хода', hunt: 'опита' };
@@ -49,7 +50,8 @@ function GamesScreen() {
   const sessionQuery = useQuery({ queryKey: ['game-session', user?.id, sessionId], queryFn: () => getGameSession(sessionId!), enabled: !!user && !!sessionId && !!slug, retry: false, refetchOnWindowFocus: true });
   const game = catalog.data?.games.find(item => item.slug === slug);
   const session = sessionQuery.data?.game === slug ? sessionQuery.data : undefined;
-  useSEO({ title: game?.title ?? 'Игри', description: 'Шест кратки игри, нови дневни предизвикателства и точки за твоя напредък в ПГКНМА Блог.' });
+  const page = useSiteContent().pages['/games'];
+  useSEO({ title: game?.title ?? page.name, description: page.description, ogImage: page.picture || undefined });
 
   const accept = (result: GameSession) => {
     queryClient.setQueryData(['game-session', user?.id, result.id], result);
@@ -87,8 +89,12 @@ function GamesScreen() {
     if (session) void perform({ kind: 'action', id: session.id, body: { action: value, revision: session.revision, request_id: crypto.randomUUID() } });
   };
 
+  const heroActions = slug ? <Button asChild variant="outline"><Link to="/games"><ArrowLeft className="mr-2 size-4" />Всички игри</Link></Button> : <Button asChild variant="outline"><Link to="/gamification"><Trophy className="mr-2 size-4" />Мисии и награди</Link></Button>;
+
   return <InteriorPage>
-    <InteriorPageHero eyebrow="Малка пауза. Ново предизвикателство." art="gamepad" title={game ? game.title : <>Време е за <span className="text-primary">игра.</span></>} description={game?.rules ?? 'Открий думата, разгадай кода или заведи робота до целта. Шест начина да раздвижиш ума си и да напреднеш в блога.'} actions={slug ? <Button asChild variant="outline"><Link to="/games"><ArrowLeft className="mr-2 size-4" />Всички игри</Link></Button> : <Button asChild variant="outline"><Link to="/gamification"><Trophy className="mr-2 size-4" />Мисии и награди</Link></Button>} />
+    {game
+      ? <InteriorPageHero eyebrow={<SiteText doc="pages" at={["/games", "label"]} />} art="gamepad" title={game.title} description={game.rules} actions={heroActions} />
+      : <PageHero path="/games" art="gamepad" actions={heroActions} />}
     <InteriorSection containerClassName={slug ? 'max-w-3xl' : 'max-w-6xl'}>
       {catalog.isPending && <p className="flex items-center gap-2" role="status"><Loader2 className="size-5 animate-spin motion-reduce:animate-none" />Зареждане на игрите…</p>}
       {catalog.isError && <div role="alert" className="space-y-3 rounded-2xl border p-6"><p>Игрите не могат да бъдат заредени.</p><Button variant="outline" onClick={() => void catalog.refetch()}>Опитай отново</Button></div>}
@@ -103,7 +109,7 @@ function GamesScreen() {
             <div className="flex items-center justify-between border-t pt-4"><span className="text-sm font-medium text-primary">{item.daily_status ? <><Check className="mr-1 inline size-4" />{statusLabels[item.daily_status]}</> : `До +${item.points} точки`}</span><ArrowUpRight className="size-5 text-muted-foreground group-hover:text-primary" /></div>
             {user && item.best_score !== null && <p className="mt-3 text-xs text-muted-foreground">Личен рекорд: {item.best_score} {recordLabels[item.slug]} · {item.wins} победи</p>}
           </Link>)}</div>
-          <div className="rounded-2xl border bg-muted/30 p-6 text-sm leading-7 text-muted-foreground"><h2 className="mb-2 font-bold text-foreground">{GAMES_POINTS_TITLE}</h2><p>{GAMES_POINTS_TEXT}</p></div>
+          <div className="rounded-2xl border bg-muted/30 p-6 text-sm leading-7 text-muted-foreground"><h2 className="mb-2 font-bold text-foreground"><SiteText doc="points" at="games_title" /></h2><p><SiteText doc="points" at="games_text" long /></p></div>
         </>}
         {slug && !game && <p role="alert">Тази игра не съществува. Избери игра от каталога.</p>}
         {game && <>

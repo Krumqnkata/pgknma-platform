@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
-import { InteriorPage, InteriorPageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
+import { InteriorPage, PageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
 import { AlbumCard } from "@/components/gallery/AlbumCard";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
 import { Button } from "@/components/ui/button";
@@ -30,12 +30,7 @@ export default function Gallery() {
 
   return (
     <InteriorPage>
-      <InteriorPageHero
-        eyebrow="Училищният живот в кадри"
-        title={<span className="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent">Галерия</span>}
-        description="Събития, постижения и споделени моменти — разгледай снимките от нашите публикации."
-        art="photos"
-      />
+      <PageHero path="/gallery" art="photos" colour="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent" />
       <InteriorSection>
         <div className="mb-10 grid gap-5 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-lg shadow-black/5 backdrop-blur sm:grid-cols-[minmax(0,1fr)_220px] sm:p-6">
           <div className="min-w-0 space-y-2">

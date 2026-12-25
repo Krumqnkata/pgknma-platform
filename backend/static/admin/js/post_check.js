@@ -15,7 +15,7 @@ window.addEventListener("load", () => {
     const MIN_WORDS = 30;
     const field = (name) => form.querySelector(`[name="${name}"]`);
     const value = (name) => field(name)?.value.trim() || "";
-    const editor = () => field("content")?.easymde;
+    const editor = () => field("content")?.textEditor;
     const words = (text) => text.split(/\s+/).filter(Boolean).length;
 
     function openTab(name) {
@@ -33,7 +33,7 @@ window.addEventListener("load", () => {
     };
 
     function items() {
-        const text = editor()?.value() ?? value("content");
+        const text = value("content");
         const count = words(text);
         const hasBanner = field("banner")?.files?.length || (panel.dataset.banner && !field("banner-clear")?.checked);
         const topic = [...form.querySelectorAll("input[name=categories]:checked")]
@@ -48,7 +48,7 @@ window.addEventListener("load", () => {
                 ok: count >= MIN_WORDS,
                 done: `Текст: ${count} думи`,
                 missing: count ? `Текстът е много кратък: ${count === 1 ? "1 дума" : `${count} думи`}` : "Няма текст",
-                go: goTo("Основно", () => editor()?.codemirror || field("content")),
+                go: goTo("Основно", () => editor() || field("content")),
             },
             { ok: topic, done: "Категория", missing: "Няма категория, освен „Общи“", go: goTo("Основно", field("categories")) },
             {
@@ -131,7 +131,6 @@ window.addEventListener("load", () => {
     };
     form.addEventListener("input", soon);
     form.addEventListener("change", soon);
-    editor()?.codemirror.on("change", soon);
     draw();
 
     // Before it goes out for the first time: one question if something is missing.

@@ -1,30 +1,23 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
-import { routeTitles } from "@/lib/route-labels";
-import { PAGE_DESCRIPTIONS } from "@/content/pages";
-
-// Descriptions live in src/content/pages.ts (also used by the AI assistant).
-const routeDescriptions: Record<string, string> = PAGE_DESCRIPTIONS;
+import { useSiteContent } from "@/hooks/use-site-content";
 
 const SEOManager = () => {
   const location = useLocation();
+  const { pages } = useSiteContent();
 
   useEffect(() => {
     const path = location.pathname;
 
-    // For dynamic paths like /post/:id, we don't set static titles here.
-    // The individual Post component will use the useSEO hook to set the title dynamically.
-    if (path.startsWith("/post/") || path.startsWith("/users/") || path.startsWith("/gallery/") || path.startsWith("/games")) {
-      return;
-    }
+    // The other pages (a post, an album, a page from the admin…) name themselves with useSEO.
+    const page = pages[path];
+    if (!page || path === "/games") return;
 
-    const title = routeTitles[path] || "Блог";
-    const description = routeDescriptions[path] || "Интересни новини и съобщения от училищния живот.";
-
-    const fullTitle = `${title} | ПГКНМА Блог`;
+    const fullTitle = path === "/" ? "ПГКНМА Блог" : `${page.name} | ПГКНМА Блог`;
+    const { description } = page;
     const canonicalUrl = new URL(`${location.pathname}${location.search}`, window.location.origin).toString();
-    const defaultImage = new URL("/social-preview.jpg", window.location.origin).toString();
+    const defaultImage = new URL(page.picture || "/social-preview.jpg", window.location.origin).toString();
     document.title = fullTitle;
 
     // Notify visibility change script in index.html
@@ -72,7 +65,7 @@ const SEOManager = () => {
     document.querySelector('meta[name="twitter:description"]')?.setAttribute("content", description);
     document.querySelector('meta[name="twitter:image"]')?.setAttribute("content", defaultImage);
     document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute("href", canonicalUrl);
-  }, [location]);
+  }, [location, pages]);
 
   return null;
 };

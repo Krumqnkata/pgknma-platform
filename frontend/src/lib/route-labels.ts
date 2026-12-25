@@ -1,7 +1,4 @@
-import { PAGE_TITLES } from "@/content/pages";
-
-// Titles live in src/content/pages.ts (also used by the AI assistant).
-export const routeTitles: Record<string, string> = PAGE_TITLES;
+import { DEFAULT_CONTENT } from "@/lib/site-content";
 
 // What each page fetches once its code is downloaded, phrased to follow "Зареждане на …".
 const routeContent: Record<string, string> = {
@@ -41,5 +38,5 @@ export const getRouteLoadingInfo = (pathname: string): RouteLoadingInfo => {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const dynamic = dynamicRoutes.find(({ prefix }) => path.startsWith(prefix));
   if (dynamic) return { title: dynamic.title, content: dynamic.content };
-  return { title: routeTitles[path] ?? "Страница", content: routeContent[path] ?? null };
+  return { title: DEFAULT_CONTENT.pages[path]?.name ?? "Страница", content: routeContent[path] ?? null };
 };

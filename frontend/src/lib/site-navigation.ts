@@ -1,23 +1,19 @@
-import { CalendarDays, CalendarRange, ChartNoAxesColumn, Gamepad2, HelpCircle, Home, Images, Mail, Music2, Newspaper, Smile, Trophy } from "lucide-react";
+import { CalendarDays, CalendarRange, ChartNoAxesColumn, FileText, Gamepad2, HelpCircle, Home, Images, Link2, Mail, Music2, Newspaper, Smile, Trophy, type LucideIcon } from "lucide-react";
 
-// `bottomNav` links stay visible in the mobile bottom bar, `header` links in the desktop header.
-// Everything else is grouped under "Още" in both places.
-export const siteNavLinks = [
-  { name: "Начало", path: "/", icon: Home, art: "house", bottomNav: true, header: false },
-  { name: "Новини", path: "/news", icon: Newspaper, art: "newspaper", bottomNav: true, header: true },
-  { name: "Събития", path: "/events", icon: CalendarDays, art: "calendar", bottomNav: true, header: true },
-  { name: "Програма", path: "/program", icon: CalendarRange, art: "schedule", bottomNav: true, header: true },
-  { name: "Галерия", path: "/gallery", icon: Images, art: "photos", bottomNav: false, header: true },
-  { name: "Предложения за звънец", path: "/bell-suggest", icon: Music2, art: "bell", bottomNav: false, header: false },
-  { name: "Седмична анкета", path: "/weekly-poll", icon: ChartNoAxesColumn, art: "poll", bottomNav: false, header: false },
-  { name: "Меме на седмицата", path: "/meme-of-the-week", icon: Smile, art: "meme", bottomNav: false, header: false },
-  { name: "Игри", path: "/games", icon: Gamepad2, art: "gamepad", bottomNav: false, header: false },
-  { name: "Мисии и награди", path: "/gamification", icon: Trophy, art: "trophy", bottomNav: false, header: false },
-  { name: "Помощ и въпроси", path: "/faq", icon: HelpCircle, art: "help", bottomNav: false, header: false },
-  { name: "Контакт", path: "/contact", icon: Mail, art: "envelope", bottomNav: false, header: false },
-] as const;
+import type { MainMenuLink } from "@/lib/site-content";
 
-export type SiteNavLink = (typeof siteNavLinks)[number];
+// The menu itself is in „Менюта“ in the admin (useSiteContent().menus). These are only the thin
+// icons of the bar on the phone; everywhere else a link has the drawing chosen in the admin.
+const ICONS: Record<string, LucideIcon> = {
+  "/news": Newspaper, "/events": CalendarDays, "/program": CalendarRange, "/gallery": Images, "/bell-suggest": Music2,
+  "/weekly-poll": ChartNoAxesColumn, "/meme-of-the-week": Smile, "/games": Gamepad2, "/gamification": Trophy, "/faq": HelpCircle, "/contact": Mail,
+};
+
+export const HOME_ICON = Home;
+export const menuIcon = ({ link }: Pick<MainMenuLink, "link">) => ICONS[link] ?? (isSitePath(link) ? FileText : Link2);
+
+/** A page that React draws. The admin, the valentines and the files are other parts of the server. */
+export const isSitePath = (link: string) => link.startsWith("/") && !/^\/(admin|api|files|static|valentines|sitemap|hqs)(\/|$)/.test(link);
 
 export const isNavLinkActive = (path: string, pathname: string) => {
   if (path === "/") return pathname === "/";

@@ -12,7 +12,7 @@ import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/
 import { Link } from "react-router-dom";
 import { PollStatistics } from "@/components/PollStatistics";
 import hljs from '@/lib/syntax-highlighter';
-import { InteriorPage, InteriorPageHero, InteriorSection } from '@/components/InteriorPage';
+import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
 import { formatSiteDateTime } from '@/lib/date-time';
 import { POLL_LINES, pickRandom } from '@/lib/playful-messages';
 import { SiteArt } from '@/components/art/SiteArt';
@@ -231,7 +231,7 @@ const WeeklyPoll = () => {
   
     return (
       <InteriorPage>
-        <InteriorPageHero eyebrow="Седмично предизвикателство" title={<>Задача на <span className="text-primary">седмицата</span></>} description="Проверете знанията си, изберете отговор и сравнете резултата си с общността." art="poll" />
+        <PageHero path="/weekly-poll" art="poll" />
         <InteriorSection>
           {isLoading ? (
              <ContentSkeleton variant="detail" label="Проверка на потребителската сесия" />

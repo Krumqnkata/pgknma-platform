@@ -25,6 +25,7 @@ npm run test         # Vitest
 npm run test:a11y    # accessibility test suite
 npm run test:e2e     # Playwright, ако environment е конфигуриран
 npm run build        # production dist/
+npm run build:editor # редакторът на текст в админ панела (backend/static/admin/)
 npm run preview      # local static build preview
 ```
 

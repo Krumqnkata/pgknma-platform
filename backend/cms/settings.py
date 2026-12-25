@@ -142,12 +142,6 @@ CF_API_TOKEN = os.getenv("CF_API_TOKEN", "").strip()
 AI_API_BASE_URL = "https://api.cloudflare.com/client/v4"
 # Providers and models are managed in the admin (AIProvider, AIModel, SiteSettings).
 AI_REQUEST_TIMEOUT_SECONDS = env_int("AI_REQUEST_TIMEOUT_SECONDS", 60)
-# Texts that exist only in the frontend (FAQ, rules, contacts, team…) reach the
-# assistant through site-knowledge.json, produced by `npm run build`. Point
-# AI_SITE_KNOWLEDGE_PATH at the deployed dist file to read it from disk;
-# otherwise it is downloaded from AI_SITE_KNOWLEDGE_URL (default: the public site).
-AI_SITE_KNOWLEDGE_PATH = os.getenv("AI_SITE_KNOWLEDGE_PATH", "").strip()
-AI_SITE_KNOWLEDGE_URL = os.getenv("AI_SITE_KNOWLEDGE_URL", "").strip()
 AI_BATCH_SIZE = env_int("AI_BATCH_SIZE", 20)
 if AI_REQUEST_TIMEOUT_SECONDS < 5:
     raise ImproperlyConfigured("AI_REQUEST_TIMEOUT_SECONDS must be at least 5.")
@@ -221,7 +215,6 @@ INSTALLED_APPS = [
     'unfold',
     "unfold.contrib.filters",  # За по-добри филтри вдясно
     "unfold.contrib.forms",    # За фиксиране на формите и селектите
-    'unfold_markdown',
     'corsheaders',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -247,6 +240,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'blog.one_login.OneLoginMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'cms.middleware.AdminDroppedFilesMiddleware',
@@ -438,6 +432,8 @@ REST_FRAMEWORK = {
         'register': os.getenv("THROTTLE_REGISTER", "5/hour"),
         'google_auth': os.getenv("THROTTLE_GOOGLE_AUTH", "10/minute"),
         'contact': os.getenv("THROTTLE_CONTACT", "5/hour"),
+        # A whole class in the school signs up from one address.
+        'site_form': os.getenv("THROTTLE_SITE_FORM", "120/hour"),
         'consent': os.getenv("THROTTLE_CONSENT", "30/hour"),
         'username_check': os.getenv(
             "THROTTLE_USERNAME_CHECK",
@@ -704,7 +700,7 @@ UNFOLD = {
         lambda request: static("admin/js/team_chat_badge.js") + "?v=20261225c",
         # Lists as cards on a phone (column names for each cell).
         lambda request: static("admin/js/admin_ux.js") + "?v=20261225c",
-        lambda request: static("admin/js/admin_frame.js") + "?v=20261225a",
+        lambda request: static("admin/js/admin_frame.js") + "?v=20261225e",
     ],
     "STYLES": [
         # The site's fonts: Commissioner for headings, Sofia Sans for everything else.
@@ -718,6 +714,6 @@ UNFOLD = {
         lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
         lambda request: static("admin/css/admin_look.css") + "?v=20261225c",
         # The rail, the panel, the top bar and the title of the page.
-        lambda request: static("admin/css/admin_frame.css") + "?v=20261225d",
+        lambda request: static("admin/css/admin_frame.css") + "?v=20261225e",
 ],
 }

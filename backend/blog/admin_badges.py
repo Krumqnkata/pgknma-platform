@@ -96,6 +96,15 @@ def contact_recent(request):
     ).count()))
 
 
+def form_answers_new(request):
+    user = _user(request)
+    if user is None or not user.has_perm('blog.view_formanswer'):
+        return None
+    from .models import FormAnswer
+
+    return _badge(_cached_count('form-answers', lambda: FormAnswer.objects.filter(seen=False).count()))
+
+
 def unanswered_questions(request):
     user = _user(request)
     if user is None or not user.has_perm('blog.view_assistantunansweredquestion'):

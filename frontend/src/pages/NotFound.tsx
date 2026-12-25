@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dices, Home, MoveLeft } from "lucide-react";
 import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
 import { SiteArt } from "@/components/art/SiteArt";
+import { useSEO } from "@/hooks/use-seo";
 import { recordAction } from "@/lib/visit-stats";
 
 const EXCUSES = [
@@ -29,6 +30,7 @@ const NotFound = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [excuse, setExcuse] = useState(() => pickExcuse());
+  useSEO({ title: "Страницата не е намерена" });
 
   useEffect(() => {
     console.error(">[ERROR] SYSTEM FAILURE: ROUTE NOT FOUND:", location.pathname);

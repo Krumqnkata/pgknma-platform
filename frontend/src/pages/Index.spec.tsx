@@ -49,7 +49,7 @@ describe("home landing page", () => {
     expect(screen.queryByText(/партньорства и признание/i)).not.toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
     expect(screen.getByRole("heading", { name: /последни новини/i })).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: /календар на училището/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /училищен календар/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /отвори последните новини/i })).toHaveAttribute(
       "href",
       "/news",

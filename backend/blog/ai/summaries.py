@@ -20,6 +20,7 @@ MAX_SUMMARY_CHARS = 700
 _MARKDOWN_IMAGE = re.compile(r'!\[[^\]]*\]\([^)]*\)')
 _MARKDOWN_LINK = re.compile(r'\[([^\]]+)\]\([^)]*\)')
 _MARKDOWN_SYNTAX = re.compile(r'(^|\n)\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+')
+_MARKDOWN_BOX = re.compile(r'\[!\w+\]\s*')  # „Важно“, „Срок“, „Съвет“
 _EXTRA_SPACE = re.compile(r'[ \t]+')
 
 
@@ -27,6 +28,7 @@ def markdown_to_text(markdown):
     text = _MARKDOWN_IMAGE.sub('', markdown or '')
     text = _MARKDOWN_LINK.sub(r'\1', text)
     text = _MARKDOWN_SYNTAX.sub(r'\1', text)
+    text = _MARKDOWN_BOX.sub('', text)
     text = strip_tags(text).replace('**', '').replace('__', '').replace('`', '')
     return _EXTRA_SPACE.sub(' ', text).strip()
 

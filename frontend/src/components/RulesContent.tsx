@@ -2,21 +2,18 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 
-import {
-  ALLOWED_RULES,
-  FORBIDDEN_RULES,
-  RULES_CONSEQUENCES,
-  RULES_CONTACT_NOTE,
-  RULES_TITLE,
-} from '@/content/rules';
+import { SiteText } from "@/components/pencil/SiteText";
+import { useSiteContent } from "@/hooks/use-site-content";
 
 const RulesContent: React.FC = () => {
+  const { allowed, forbidden } = useSiteContent().rules;
+
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center">
           <ShieldCheck className="mr-2 h-6 w-6 text-green-500" />
-          {RULES_TITLE}
+          <SiteText doc="rules" at="title" />
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-8"> {/* Increased space-y for better separation */}
@@ -26,9 +23,9 @@ const RulesContent: React.FC = () => {
             Допустимо съдържание и поведение:
           </h3>
           <ul className="list-disc list-inside space-y-3 text-muted-foreground text-base"> {/* Larger text, more space */}
-            {ALLOWED_RULES.map((rule) => (
-              <li key={rule.title}>
-                <strong>{rule.title}:</strong> {rule.text}
+            {allowed.map((_, index) => (
+              <li key={index}>
+                <strong><SiteText doc="rules" at={["allowed", index, "title"]} />:</strong> <SiteText doc="rules" at={["allowed", index, "text"]} long />
               </li>
             ))}
           </ul>
@@ -40,9 +37,9 @@ const RulesContent: React.FC = () => {
             Недопустимо и забранено съдържание/поведение:
           </h3>
           <ul className="list-disc list-inside space-y-3 text-muted-foreground text-base"> {/* Larger text, more space */}
-            {FORBIDDEN_RULES.map((rule) => (
-              <li key={rule.title}>
-                <strong>{rule.title}:</strong> {rule.text}
+            {forbidden.map((_, index) => (
+              <li key={index}>
+                <strong><SiteText doc="rules" at={["forbidden", index, "title"]} />:</strong> <SiteText doc="rules" at={["forbidden", index, "text"]} long />
               </li>
             ))}
           </ul>
@@ -50,10 +47,10 @@ const RulesContent: React.FC = () => {
 
         <div className="pt-6 text-center text-sm text-gray-500 dark:text-gray-400"> {/* Footer text */}
           <p>
-            <strong>Последици от нарушения:</strong> {RULES_CONSEQUENCES}
+            <strong>Последици от нарушения:</strong> <SiteText doc="rules" at="consequences" long />
           </p>
           <p className="mt-2">
-            {RULES_CONTACT_NOTE}
+            <SiteText doc="rules" at="contact_note" />
           </p>
         </div>
       </CardContent>

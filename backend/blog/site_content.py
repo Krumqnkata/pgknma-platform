@@ -1,0 +1,553 @@
+"""The texts, menus and home page of the public site that are changed from the admin.
+
+``site_content.json`` holds what the site shows when nobody has changed anything; the frontend
+reads the same file. DOCUMENTS below says what each text is called, how long it may be and in which
+group it stands: from it the admin draws the form, the server checks what was typed and the pencil on
+the site knows what it edits. The database keeps only what is different from the file.
+
+A new text on the site: add its key to site_content.json, describe it here and read it in the
+frontend with ``useSiteContent()``. Nothing else.
+"""
+
+import copy
+import hashlib
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.utils import timezone
+
+DEFAULTS = json.loads(Path(__file__).with_name('site_content.json').read_text(encoding='utf-8'))
+
+# The drawings of the site (frontend/src/components/art/SiteArt.tsx) that suit a link or a page.
+ART = {
+    'newspaper': 'Вестник', 'calendar': 'Календар', 'schedule': 'Програма', 'photos': 'Снимки', 'bell': 'Звънец', 'poll': 'Анкета',
+    'meme': 'Усмивка', 'trophy': 'Купа', 'gamepad': 'Игри', 'help': 'Въпрос', 'envelope': 'Писмо', 'laptop': 'Лаптоп', 'scroll': 'Свитък',
+    'star': 'Звезда', 'box': 'Кутия', 'pencil': 'Молив', 'map': 'Карта', 'lock': 'Катинар', 'key': 'Ключ', 'badge': 'Значка',
+    'comment': 'Разговор', 'document': 'Документ', 'rocket': 'Ракета', 'sun': 'Слънце', 'cap': 'Абсолвентска шапка', 'tree': 'Дърво',
+    'magnifier': 'Лупа', 'robot': 'Робот', 'person': 'Човек', 'house': 'Къща',
+}
+
+COLOURED = 'Думите между звездички са в цвета на сайта: Последни *новини*'
+LINK = 'Страница от сайта (/news) или цял адрес (https://…).'
+
+
+# ---------- Kinds of fields ----------
+
+def text(label, limit=120, **extra):
+    return {'type': 'text', 'label': label, 'max': limit, **extra}
+
+
+def long(label, limit=600, **extra):
+    return {'type': 'long', 'label': label, 'max': limit, **extra}
+
+
+def link(label='Води към', **extra):
+    return {'type': 'link', 'label': label, 'max': 300, 'help': LINK, **extra}
+
+
+def words(label, count, limit=40, **extra):
+    """A short list of short texts."""
+    return {'type': 'words', 'label': label, 'count': count, 'max': limit, **extra}
+
+
+def rows(label, one, count, fields, **extra):
+    """A list of the same kind of things: questions, links, people. `one` is „въпрос“ in „Добави въпрос“."""
+    return {'type': 'rows', 'label': label, 'one': one, 'count': count, 'fields': fields, **extra}
+
+
+def markdown(label, limit=3000, **extra):
+    """A long text with bold words, lists and links, written in the text editor."""
+    return {'type': 'markdown', 'label': label, 'max': limit, **extra}
+
+
+def picture(label='Снимка', **extra):
+    return {'type': 'picture', 'label': label, 'max': 300, 'optional': True, **extra}
+
+
+def moment(label, **extra):
+    """A day and an hour, kept as 2027-06-30T17:00:00+03:00."""
+    return {'type': 'moment', 'label': label, **extra}
+
+
+def choice(label, options, **extra):
+    return {'type': 'choice', 'label': label, 'options': options, **extra}
+
+
+def art(label='Рисунка'):
+    return {'type': 'choice', 'label': label, 'options': ART}
+
+
+OPTIONAL = {'optional': True}
+
+HOME_SECTIONS = {
+    'news': 'Последни новини', 'events': 'Календар', 'meme': 'Меме на седмицата', 'gallery': 'Последни албуми',
+    'benefits': 'Трите големи картички', 'final': 'Тъмната част накрая',
+}
+MENU_PLACES = {'top': 'Най-горе', 'more': 'В „Още“'}
+MOST_ON_TOP = 5
+MOST_ON_PHONE = 3
+
+_LINK_ROW = {'label': text('Име', 40), 'link': link()}
+_RULE_ROW = {'title': text('Кратко', 120), 'text': long('Обяснение', 600)}
+
+PAGE_FIELDS = {
+    'label': text('Малкият ред над заглавието', 80, optional=True),
+    'title': text('Заглавие на страницата', 120, help=COLOURED),
+    'text': long('Изречението под заглавието', 300),
+    'name': text('Име в раздела на браузъра и в Google', 70),
+    'description': long('Описание за Google и при споделяне', 300, help='Най-добре едно-две изречения, до 160 знака.'),
+    'picture': {'type': 'picture', 'label': 'Картинка при споделяне', 'max': 300, 'optional': True, 'help': 'Излиза във Facebook, Viber и други. Празно: общата картинка на сайта.'},
+}
+
+
+# ---------- The documents ----------
+
+# name: (title, icon, about, the page on which it is seen, [(group, about, {key: field})])
+DOCUMENTS = {
+    'notice': {
+        'title': 'Съобщение най-горе', 'icon': 'campaign', 'page': '/', 'about': 'Лента най-горе на всяка страница, например за ден без занятия',
+        'groups': [
+            ('Съобщението', 'Всеки може да го затвори за себе си. Ако смениш текста, пак се показва на всички.', {
+                'visible': {'type': 'switch', 'label': 'Показва се на сайта'},
+                'text': text('Текст', 160, optional=True, placeholder='Например: Утре няма учебни занятия'),
+                'tone': choice('Вид', {'info': 'Новина (синьо-зелено)', 'good': 'Добра новина (зелено)', 'warn': 'Внимание (жълто)', 'urgent': 'Спешно (червено)'}),
+                'until': moment('Скрива се само на', optional=True, help='Празно: стои, докато не го спреш.'),
+            }),
+            ('Връзка', 'Ако има къде да се прочете повече.', {
+                'link': link(optional=True), 'button': text('Надпис на връзката', 30, optional=True, placeholder='Виж повече'),
+            }),
+        ],
+    },
+    'home': {
+        'title': 'Начална страница', 'icon': 'home', 'page': '/', 'about': 'Подредбата на частите и всички текстове в тях',
+        'groups': [
+            ('Подредба', 'Хвани част и я премести. Скритата част не се вижда на сайта, но текстовете ѝ се пазят.', {
+                'sections': {'type': 'order', 'label': 'Части на страницата', 'options': HOME_SECTIONS},
+            }),
+            ('Най-отгоре', '', {
+                'hero_label': text('Малкият ред над заглавието', 80), 'hero_title': text('Голямото заглавие', 160, help=COLOURED),
+                'hero_text': long('Изречението под него', 300),
+                'hero_button': text('Цветният бутон', 40), 'hero_button_link': link('Цветният бутон води към'),
+                'hero_second': text('Вторият бутон', 40), 'hero_second_link': link('Вторият бутон води към'),
+                'hero_points': words('Трите отметки под бутоните', 4),
+                'video_label': text('Етикет върху видеото', 40), 'video_line': text('Малък ред върху видеото', 60),
+                'video_title': text('Надпис върху видеото', 60), 'video_points': words('Думите под надписа', 3, 20),
+            }),
+            ('Последни новини', 'Публикациите излизат сами.', {
+                'news_title': text('Заглавие', 60, help=COLOURED), 'news_text': long('Текст под него', 300), 'news_button': text('Връзка към всички', 40),
+            }),
+            ('Календар', 'Събитията излизат сами.', {
+                'events_title': text('Заглавие', 60, help=COLOURED), 'events_text': long('Текст под него', 300), 'events_button': text('Връзка към всички', 40),
+            }),
+            ('Последни албуми', 'Албумите излизат сами.', {
+                'gallery_label': text('Малкият ред над заглавието', 80), 'gallery_title': text('Заглавие', 60), 'gallery_button': text('Връзка към всички', 40),
+            }),
+            ('Трите големи картички', '', {
+                'benefits_label': text('Малкият ред над заглавието', 80), 'benefits_title': text('Заглавие', 120), 'benefits_text': long('Текст под него', 300),
+                'benefits': rows('Картички', 'картичка', 6, {
+                    'title': text('Заглавие', 60), 'text': long('Текст', 200), 'button': text('Надпис на връзката', 40), 'link': link(), 'art': art(),
+                }, least=1),
+            }),
+            ('Тъмната част накрая', '', {
+                'final_label': text('Малкият ред над заглавието', 80), 'final_title': text('Заглавие', 120), 'final_text': long('Текст под него', 300),
+                'final_button': text('Белият бутон', 40), 'final_button_link': link('Белият бутон води към'),
+                'final_second': text('Връзката до него', 40), 'final_second_link': link('Връзката води към'), 'final_points': words('Трите отметки', 4),
+            }),
+            ('Поздрав за нов профил', 'Излиза веднъж, след като някой се регистрира.', {
+                'welcome_text': text('Текст', 160),
+                'welcome_steps': rows('С какво да започне', 'стъпка', 3, {'label': text('Какво', 40), 'hint': text('Пояснение', 60), 'link': link(), 'art': art()}, least=1),
+            }),
+        ],
+    },
+    'menus': {
+        'title': 'Менюта', 'icon': 'menu', 'page': '/', 'about': 'Горното меню, лентата на телефона и връзките най-долу',
+        'groups': [
+            ('Главно меню', f'Най-горе се побират до {MOST_ON_TOP} страници, другите са в „Още“. На телефона долу са „Начало“, до {MOST_ON_PHONE} избрани и „Още“.', {
+                'main': rows('Страници в менюто', 'страница', 24, {
+                    'label': text('Име', 28), 'link': link(), 'art': art(), 'place': {'type': 'choice', 'label': 'На компютър', 'options': MENU_PLACES},
+                    'phone': {'type': 'switch', 'label': 'Долу на телефона'},
+                }, least=1),
+            }),
+            ('Най-долу: Бързи връзки', '', {'quick': rows('Бързи връзки', 'връзка', 8, _LINK_ROW)}),
+            ('Най-долу: Ресурси', '', {'resources': rows('Ресурси', 'връзка', 8, _LINK_ROW)}),
+        ],
+    },
+    'faq': {
+        'title': 'Често задавани въпроси', 'icon': 'help', 'page': '/faq', 'about': 'Въпросите и отговорите. По тях отговаря и ИИ асистентът',
+        'groups': [
+            ('Въпроси', 'Подреждат се с влачене.', {
+                'questions': rows('Въпроси', 'въпрос', 80, {'question': text('Въпрос', 160), 'answer': long('Отговор', 1500)}, least=1, keep=('id',)),
+            }),
+            ('Каретата под въпросите', '', {
+                'more_title': text('Заглавие', 80), 'more_text': long('Текст', 300), 'more_button': text('Бутон', 40),
+            }),
+        ],
+    },
+    'contact': {
+        'title': 'Контакти и долна част', 'icon': 'call', 'page': '/contact', 'about': 'Адрес, телефон, имейли, социални мрежи и текстът най-долу',
+        'groups': [
+            ('Контакти', 'Виждат се в „Контакти“ и най-долу на всяка страница.', {
+                'address': text('Адрес', 160), 'phone': {'type': 'phone', 'label': 'Телефон', 'max': 30},
+                'school_email': {'type': 'email', 'label': 'Имейл на училището', 'max': 120},
+                'support_email': {'type': 'email', 'label': 'Имейл за помощ със сайта', 'max': 120},
+                'school_site': link('Сайт на гимназията'),
+            }),
+            ('Най-долу на сайта', '', {'footer_text': long('Изречението под името', 300)}),
+            ('Социални мрежи', 'Празно поле скрива знака.', {
+                'facebook': link('Facebook', **OPTIONAL), 'tiktok': link('TikTok', **OPTIONAL), 'instagram': link('Instagram', **OPTIONAL), 'youtube': link('YouTube', **OPTIONAL),
+            }),
+        ],
+    },
+    'team': {
+        'title': 'Екипът', 'icon': 'groups', 'page': '/developers', 'about': 'Хората зад сайта и поканата към нови',
+        'groups': [
+            ('Хора', '', {
+                'members': rows('Хора', 'човек', 30, {
+                    'name': text('Име', 80), 'role': text('Какво прави', 80), 'picture': {'type': 'picture', 'label': 'Снимка', 'max': 300, 'optional': True},
+                    'github': link('Страница в GitHub', **OPTIONAL), 'skills': words('Умения', 8, 30, optional=True),
+                }, least=1),
+            }),
+            ('Покана към нови хора', '', {
+                'join_title': text('Заглавие', 80), 'join_text': long('Текст', 400), 'join_button': text('Бутон', 40), 'note': text('Бележката най-долу', 160),
+            }),
+        ],
+    },
+    'rules': {
+        'title': 'Правила на общността', 'icon': 'gavel', 'page': '/preview/rules', 'about': 'Какво може и какво не може. Виждат се в профила на всеки',
+        'groups': [
+            ('Правила', '', {
+                'title': text('Заглавие', 80), 'allowed': rows('Може', 'правило', 20, _RULE_ROW, least=1), 'forbidden': rows('Не може', 'правило', 20, _RULE_ROW, least=1),
+                'consequences': long('Последици от нарушения', 600), 'contact_note': text('Към кого да се обърнат', 200),
+            }),
+        ],
+    },
+    'points': {
+        'title': 'Обяснения за точките', 'icon': 'stars', 'page': '/gamification', 'about': 'Въпросите в „Мисии и награди“ и обяснението в „Игри“',
+        'groups': [
+            ('Въпроси в „Мисии и награди“', '', {'questions': rows('Въпроси', 'въпрос', 20, {'question': text('Въпрос', 160), 'answer': long('Отговор', 1500)}, least=1)}),
+            ('Обяснение в „Игри“', '', {'games_title': text('Заглавие', 80), 'games_text': long('Текст', 600)}),
+        ],
+    },
+    'patron': {
+        'title': 'За патрона', 'icon': 'history_edu', 'page': '/easter-egg', 'about': 'Биографията на проф. Минко Балкански в тайната страница',
+        'groups': [
+            ('Биография', '', {
+                'title': text('Заглавие', 120), 'intro': long('Начало', 1500), 'career_title': text('Втора част: заглавие', 80), 'career': long('Втора част', 1500),
+                'charity_title': text('Трета част: заглавие', 80), 'charity': long('Трета част', 1500),
+            }),
+        ],
+    },
+    'pages': {
+        'title': 'Заглавия и споделяне', 'icon': 'share', 'page': '/news', 'about': 'Името, описанието и картинката на всяка страница, за Google и Facebook',
+        'pages': True, 'groups': [],
+    },
+}
+
+# Pages that search engines should not list, and what they are for.
+PRIVATE_PAGES = ('/login', '/register', '/profile', '/tv', '/easter-egg')
+
+
+def fields_of(name):
+    """{key: field} of a document, without its groups."""
+    return {key: field for _, _, fields in DOCUMENTS[name]['groups'] for key, field in fields.items()}
+
+
+def page_fields(path):
+    """A page without a heading of its own (the home page, the screen in the school) has only the last three."""
+    has = DEFAULTS['pages'][path]
+    return {key: field for key, field in PAGE_FIELDS.items() if key in has}
+
+
+# ---------- Checking ----------
+
+_PHONE = re.compile(r'\+?[\d\s()/-]{5,30}')
+
+
+def safe_link(value, *, files=False):
+    """A page of the site or https. Never „javascript:“ or another site without its name in sight."""
+    if re.fullmatch(r'/(?!/)[^\s\\<>"]*', value):
+        return True
+    if not files and re.fullmatch(r'(mailto:|tel:)[^\s<>"]+', value):
+        return True
+    parts = urlsplit(value)
+    return parts.scheme == 'https' and bool(parts.hostname) and not re.search(r'[\s\\<>"]', value)
+
+
+def is_email(value):
+    try:
+        validate_email(value)
+    except ValidationError:
+        return False
+    return True
+
+
+def read_moment(value):
+    """A kept moment as a time, or None."""
+    try:
+        found = datetime.fromisoformat(value) if value else None
+    except (TypeError, ValueError):
+        return None
+    return timezone.make_aware(found) if found and timezone.is_naive(found) else found
+
+
+def _clean_text(field, value):
+    if not isinstance(value, str):
+        raise ValidationError('Очаква се текст.')
+    value = value.replace('\r\n', '\n').strip()
+    if field['type'] not in ('long', 'markdown'):
+        value = ' '.join(value.split())
+    if not value and not field.get('optional'):
+        raise ValidationError('Попълни това поле.')
+    if len(value) > field['max']:
+        raise ValidationError(f'Най-много {field["max"]} знака, а сега са {len(value)}.')
+    if not value:
+        return ''
+    kind = field['type']
+    if kind == 'link' and not safe_link(value):
+        raise ValidationError('Напиши страница от сайта (/news) или цял адрес, който започва с https://.')
+    if kind == 'picture' and not safe_link(value, files=True):
+        raise ValidationError('Избери снимка от библиотеката или адрес, който започва с https://.')
+    if kind == 'email' and not is_email(value):
+        raise ValidationError('Това не прилича на имейл.')
+    if kind == 'phone' and not _PHONE.fullmatch(value):
+        raise ValidationError('Телефонът може да има само цифри, интервали и „+“.')
+    return value
+
+
+def clean(field, value, path=(), errors=None):
+    """The checked value. What is wrong goes in `errors` as {path: message}."""
+    errors = {} if errors is None else errors
+    try:
+        return _clean(field, value, path, errors)
+    except ValidationError as exc:
+        errors['.'.join(map(str, path))] = exc.messages[0]
+        return value
+
+
+def _clean(field, value, path, errors):
+    kind = field['type']
+    if kind == 'choice':
+        if value not in field['options']:
+            raise ValidationError('Избери от списъка.')
+        return value
+    if kind == 'switch':
+        return bool(value)
+    if kind == 'moment':
+        if not value and field.get('optional'):
+            return ''
+        found = read_moment(value)
+        if found is None:
+            raise ValidationError('Избери ден и час.')
+        return timezone.localtime(found).replace(second=0, microsecond=0).isoformat()
+    if kind == 'number':
+        if value in ('', None) and field.get('optional'):
+            return ''
+        if not str(value).isdigit() or not 1 <= int(value) <= field['max']:
+            raise ValidationError(f'Напиши число от 1 до {field["max"]}.')
+        return int(value)
+    if kind == 'order':
+        # Every part once, in the wanted order; a part added to the site later comes at the end.
+        given = {row.get('key'): bool(row.get('visible', True)) for row in value if isinstance(row, dict)} if isinstance(value, list) else {}
+        order = [key for key in given if key in field['options']] + [key for key in field['options'] if key not in given]
+        return [{'key': key, 'visible': given.get(key, True)} for key in order]
+    if kind == 'words':
+        if not isinstance(value, list):
+            raise ValidationError('Очаква се списък.')
+        found = [_clean_text({**field, 'type': 'text', 'optional': True}, item) for item in value]
+        found = [item for item in found if item]
+        if not found and not field.get('optional'):
+            raise ValidationError('Остави поне едно.')
+        if len(found) > field['count']:
+            raise ValidationError(f'Най-много {field["count"]}.')
+        return found
+    if kind == 'rows':
+        if not isinstance(value, list) or not all(isinstance(row, dict) for row in value):
+            raise ValidationError('Очаква се списък.')
+        if len(value) > field['count']:
+            raise ValidationError(f'Най-много {field["count"]}.')
+        if len(value) < field.get('least', 0):
+            raise ValidationError('Остави поне едно.')
+        return [
+            {
+                **{key: str(row[key])[:40] for key in field.get('keep', ()) if row.get(key)},
+                **{key: clean(inner, row.get(key, ''), (*path, index, key), errors) for key, inner in field['fields'].items()},
+            }
+            for index, row in enumerate(value)
+        ]
+    return _clean_text(field, value)
+
+
+def _check_menus(data, errors):
+    main = data.get('main') if isinstance(data.get('main'), list) else []
+    if sum(row.get('place') == 'top' for row in main) > MOST_ON_TOP:
+        errors['main'] = f'Най-горе се побират до {MOST_ON_TOP} страници. Премести някоя в „Още“.'
+    elif sum(bool(row.get('phone')) for row in main) > MOST_ON_PHONE:
+        errors['main'] = f'Долу на телефона се побират до {MOST_ON_PHONE} страници освен „Начало“ и „Още“.'
+    links = [row.get('link') for row in main]
+    double = next((link for link in links if links.count(link) > 1), None)
+    if double and 'main' not in errors:
+        errors['main'] = f'{double} е два пъти в главното меню.'
+
+
+def _check_notice(data, errors):
+    until = read_moment(data['until'])
+    if data['visible'] and not data['text']:
+        errors['text'] = 'Напиши съобщението или спри показването му.'
+    if data['visible'] and until and until <= timezone.now():
+        errors['until'] = 'Този ден вече мина. Избери друг или остави празно.'
+    if data['button'] and not data['link']:
+        errors['link'] = 'Избери към какво води връзката.'
+
+
+def clean_document(name, data):
+    """The checked document and what is wrong in it."""
+    errors = {}
+    if not isinstance(data, dict):
+        return {}, {'': 'Данните не пристигнаха цели. Презареди страницата.'}
+    if DOCUMENTS[name].get('pages'):
+        cleaned = {
+            path: {key: clean(field, (data.get(path) or {}).get(key, ''), (path, key), errors) for key, field in page_fields(path).items()}
+            for path in DEFAULTS['pages']
+        }
+        return cleaned, errors
+    cleaned = {key: clean(field, data.get(key), (key,), errors) for key, field in fields_of(name).items()}
+    if name == 'menus' and not errors:
+        _check_menus(cleaned, errors)
+    if name == 'notice' and not errors:
+        _check_notice(cleaned, errors)
+    return cleaned, errors
+
+
+def without_colour(value):
+    """„Последни *новини*“ -> „Последни новини“."""
+    return re.sub(r'\*([^*]+)\*', r'\1', value)
+
+
+# ---------- Reading and keeping ----------
+
+def _merged(name, changes):
+    """The default texts with the changes over them. What the file no longer has is left out."""
+    whole = copy.deepcopy(DEFAULTS[name])
+    if DOCUMENTS[name].get('pages'):
+        for path, page in (changes or {}).items():
+            if path in whole:
+                whole[path].update({key: value for key, value in page.items() if key in whole[path]})
+        return whole
+    whole.update({key: value for key, value in (changes or {}).items() if key in whole})
+    if name == 'home':
+        whole['sections'] = clean({'type': 'order', 'options': HOME_SECTIONS}, whole['sections'])
+    return whole
+
+
+def _changes(name, data):
+    """Only what differs from the file."""
+    default = DEFAULTS[name]
+    if DOCUMENTS[name].get('pages'):
+        pages = {path: {key: value for key, value in page.items() if value != default[path].get(key)} for path, page in data.items()}
+        return {path: page for path, page in pages.items() if page}
+    return {key: value for key, value in data.items() if value != default[key]}
+
+
+def load(name):
+    from .models import SiteContent
+
+    return _merged(name, SiteContent.objects.filter(pk=name).values_list('changes', flat=True).first())
+
+
+def load_all():
+    from .models import SiteContent
+
+    changes = dict(SiteContent.objects.values_list('name', 'changes'))
+    return {name: _merged(name, changes.get(name)) for name in DOCUMENTS}
+
+
+def save(name, data, user):
+    """Keep a checked document. Returns whether something changed."""
+    from .models import SiteContent
+
+    row, _ = SiteContent.objects.get_or_create(name=name)
+    changes = _changes(name, data)
+    if changes == row.changes:
+        return False
+    row.changes, row.updated_by = changes, user
+    row.save()
+    return True
+
+
+def _version(latest, hidden):
+    moment = f'{latest.timestamp():.3f}' if latest else ''
+    return f'{moment}-{hashlib.sha256(" ".join(hidden).encode()).hexdigest()[:8]}' if hidden else moment
+
+
+def hidden_links(menus=None):
+    """Links in the menus that lead nowhere now: a deleted page, a draft, or one whose day has not come or has passed."""
+    from .models import OldPageAddress, SitePage
+    from .site_pages import RESERVED
+
+    menus = menus or load('menus')
+    links = {row['link'] for rows_ in menus.values() for row in rows_}
+    slugs = {link[1:] for link in links if re.fullmatch(r'/[a-z0-9-]+', link) and link[1:] not in RESERVED}
+    if not slugs:
+        return []
+    live = SitePage.objects.live()
+    open_now = {*live.filter(slug__in=slugs).values_list('slug', flat=True), *OldPageAddress.objects.filter(slug__in=slugs, page__in=live).values_list('slug', flat=True)}
+    return sorted(f'/{slug}' for slug in slugs - open_now)
+
+
+def version():
+    """Changes with every change of the site's content; the open pages ask for it."""
+    from django.db.models import Max
+
+    from .models import SiteContent
+
+    return _version(SiteContent.objects.aggregate(latest=Max('updated_at'))['latest'], hidden_links())
+
+
+def public_content():
+    """What the site needs besides site_content.json: only the changes."""
+    from .models import SiteContent
+
+    rows_ = {row.name: row for row in SiteContent.objects.all() if row.name in DOCUMENTS}
+    latest = max((row.updated_at for row in rows_.values()), default=None)
+    hidden = hidden_links(_merged('menus', rows_['menus'].changes if 'menus' in rows_ else None))
+    return {
+        'version': _version(latest, hidden),
+        'changes': {name: row.changes for name, row in rows_.items() if row.changes},
+        **({'hidden': hidden} if hidden else {}),
+    }
+
+
+# ---------- One text, for the pencil on the site ----------
+
+def field_at(name, path):
+    """The field that `path` leads to: ('questions', 3, 'answer')."""
+    if name not in DOCUMENTS or not path:
+        return None
+    if DOCUMENTS[name].get('pages'):
+        return page_fields(path[0]).get(path[1]) if len(path) == 2 and path[0] in DEFAULTS['pages'] else None
+    field = fields_of(name).get(path[0])
+    if len(path) == 1:
+        return field if field and field['type'] not in ('rows', 'words', 'order') else None
+    if len(path) == 2 and field and field['type'] == 'words' and isinstance(path[1], int):
+        return {'type': 'text', 'label': field['label'], 'max': field['max']}
+    if len(path) == 3 and field and field['type'] == 'rows' and isinstance(path[1], int):
+        inner = field['fields'].get(path[2])
+        return inner if inner and inner['type'] not in ('words',) else None
+    return None
+
+
+def value_at(data, path):
+    for step in path:
+        data = data[step]
+    return data
+
+
+def put_at(data, path, value):
+    for step in path[:-1]:
+        data = data[step]
+    data[path[-1]] = value

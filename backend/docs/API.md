@@ -104,7 +104,12 @@ providers; виж `SECURITY_AND_DATA.md`.
 | `GET /api/terms-of-service/` | Активен текст на условията. |
 | `GET /api/privacy-policy/` | Активна политика. |
 | `POST /api/consent/` | Cookie consent record; throttled. |
-| `GET /api/site-status/` | Maintenance/feature flags. |
+| `GET /api/site-status/` | Maintenance/feature flags и `content_version`. |
+| `GET /api/site-content/` | Променените текстове и менюта на сайта. |
+| `GET /api/pages/<slug>/` | Публикувана страница от блокове. |
+| `GET /api/preview/<key>/` | Чернова по таен линк; `POST` я одобрява (`can_allow_posts`). |
+| `POST /api/pencil/` | Сменя един текст от страницата (екип). |
+| `POST /api/auth/from-admin/` | Токени за човек, който вече е в админ панела (сесия + CSRF). |
 | `GET /api/search/?q=` | Public search. |
 | `POST /api/analytics/page-view/` | Anonymized page-view metric. |
 | `POST /api/contact/` | Contact form; `AllowAny`, throttled. |

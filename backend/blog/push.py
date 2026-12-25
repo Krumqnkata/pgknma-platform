@@ -5,7 +5,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.db.models import Min
 from django.utils import timezone
-from django.utils.html import strip_tags
 from django.utils.text import Truncator
 from pywebpush import WebPushException, webpush
 
@@ -167,7 +166,9 @@ def send_notification_push(notification_id):
     if notification is None:
         return {'sent': 0, 'failed': 0, 'removed': 0, 'throttled': 0, 'skipped': 0}
 
-    body = Truncator(strip_tags(notification.text)).chars(180)
+    from .ai.summaries import markdown_to_text
+
+    body = Truncator(markdown_to_text(notification.text)).chars(180)
     payload = json.dumps({
         'title': 'ПГКНМА Блог',
         'body': body,

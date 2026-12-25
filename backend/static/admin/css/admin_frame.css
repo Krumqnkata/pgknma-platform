@@ -818,3 +818,15 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 .ux-page:has(.ux-help-search) {
     padding-inline: 0;
 }
+
+/* On a low window all areas still fit above the account. */
+@media (min-width: 768px) and (max-height: 820px) {
+    .fr-area {
+        padding: 0.32rem 0.1rem 0.28rem;
+        margin-bottom: 0;
+    }
+
+    .fr-area .material-symbols-outlined {
+        font-size: 1.3rem;
+    }
+}

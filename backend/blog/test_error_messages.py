@@ -117,11 +117,9 @@ class ApiErrorTests(TestCase):
 class ErrorPageTests(TestCase):
     def test_missing_page(self):
         response = self.client.get('/admin/nyama-takava/', follow=True)
-        response = response if response.status_code == 404 else self.client.get('/nyama-takava/')
+        # A wrong address of the site itself is answered by the site (test_site.HeadTests).
+        response = response if response.status_code == 404 else self.client.get('/valentines/nyama-takava/')
         self.assertContains(response, 'Няма такава страница', status_code=404)
-
-    def test_deleted_post(self):
-        self.assertContains(self.client.get('/post/999999'), 'Няма такава страница', status_code=404)
 
     def test_form_that_was_open_for_too_long(self):
         response = Client(enforce_csrf_checks=True).post('/admin/login/', {'username': 'x', 'password': 'y'})

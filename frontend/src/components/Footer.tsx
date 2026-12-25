@@ -3,7 +3,10 @@ import { Link } from "react-router-dom";
 import type React from "react";
 import PageLoadStats from "./PageLoadStats";
 import DevicePushSettingsDialog from "@/components/DevicePushSettingsDialog";
-import { CONTACT, FOOTER_QUICK_LINKS, FOOTER_RESOURCES, FOOTER_TAGLINE, SOCIAL_LINKS } from "@/content/contact";
+import { SiteText } from "@/components/pencil/SiteText";
+import { SiteLink } from "@/components/SiteLink";
+import { useSiteContent } from "@/hooks/use-site-content";
+import { phoneLink, shownLinks } from "@/lib/site-content";
 
 const TikTokIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -23,18 +26,15 @@ const TikTokIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 const Footer: React.FC = () => {
-  // Texts and links live in src/content/contact.ts (also used by the AI assistant).
-  const quickLinks = FOOTER_QUICK_LINKS;
-  const resources = FOOTER_RESOURCES;
-  
-  const socialIcons: Record<string, React.ElementType> = {
-    Facebook,
-    TikTok: TikTokIcon,
-    Instagram,
-    YouTube: Youtube,
-    Website: Globe,
-  };
-  const socialLinks = SOCIAL_LINKS.map((link) => ({ ...link, icon: socialIcons[link.label] ?? Globe }));
+  const { contact, menus } = useSiteContent();
+  const socialLinks = [
+    { label: "Facebook", href: contact.facebook, icon: Facebook },
+    { label: "TikTok", href: contact.tiktok, icon: TikTokIcon },
+    { label: "Instagram", href: contact.instagram, icon: Instagram },
+    { label: "YouTube", href: contact.youtube, icon: Youtube },
+    { label: "Сайт на гимназията", href: contact.school_site, icon: Globe },
+  ].filter(({ href }) => href);
+  const textClass = "text-sm text-[hsl(var(--footer-foreground))]/80";
 
   return (
     <footer className="relative z-10 border-t border-border bg-[hsl(var(--footer-background))] text-[hsl(var(--footer-foreground))]">
@@ -47,7 +47,7 @@ const Footer: React.FC = () => {
               <span className="text-xl font-bold">ПГКНМА Блог</span>
             </div>
             <p className="text-sm text-[hsl(var(--footer-foreground))]/80 leading-relaxed">
-              {FOOTER_TAGLINE}
+              <SiteText doc="contact" at="footer_text" long />
             </p>
           </div>
 
@@ -55,14 +55,8 @@ const Footer: React.FC = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Бързи връзки</h3>
             <ul className="space-y-2">
-              {quickLinks.map((link) => (
-                <li key={link.label}>
-                  {link.href.startsWith('/') ? (
-                    <Link to={link.href} className="text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary">{link.label}</Link>
-                  ) : (
-                    <a href={link.href} className="text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary">{link.label}</a>
-                  )}
-                </li>
+              {shownLinks(menus.quick).map(({ link, index }) => (
+                <li key={`${link}-${index}`}><SiteLink to={link} className={`${textClass} transition-colors hover:text-primary`}><SiteText doc="menus" at={["quick", index, "label"]} /></SiteLink></li>
               ))}
             </ul>
             <DevicePushSettingsDialog />
@@ -72,14 +66,8 @@ const Footer: React.FC = () => {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Ресурси</h3>
             <ul className="space-y-2">
-              {resources.map((link) => (
-                <li key={link.label}>
-                  {link.href.startsWith('/') ? (
-                    <Link to={link.href} className="text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary">{link.label}</Link>
-                  ) : (
-                    <a href={link.href} className="text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary">{link.label}</a>
-                  )}
-                </li>
+              {shownLinks(menus.resources).map(({ link, index }) => (
+                <li key={`${link}-${index}`}><SiteLink to={link} className={`${textClass} transition-colors hover:text-primary`}><SiteText doc="menus" at={["resources", index, "label"]} /></SiteLink></li>
               ))}
             </ul>
           </div>
@@ -90,19 +78,19 @@ const Footer: React.FC = () => {
             <ul className="space-y-3">
               <li className="flex items-start gap-3 text-sm text-[hsl(var(--footer-foreground))]/80">
                 <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <span>{CONTACT.address}</span>
+                <span><SiteText doc="contact" at="address" /></span>
               </li>
-              <li><a href={CONTACT.phoneHref} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
+              <li><a href={phoneLink(contact.phone)} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
                 <Phone className="h-5 w-5 flex-shrink-0 text-primary" />
-                <span>{CONTACT.phone}</span>
+                <span><SiteText doc="contact" at="phone" /></span>
               </a></li>
-              <li><a href={`mailto:${CONTACT.officialEmail}`} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
+              <li><a href={`mailto:${contact.school_email}`} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
                 <Mail className="h-5 w-5 flex-shrink-0 text-primary" />
-                <span className="break-all">{CONTACT.officialEmail}</span>
+                <span className="break-all"><SiteText doc="contact" at="school_email" /></span>
               </a></li>
-              <li><a href={`mailto:${CONTACT.supportEmail}`} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
+              <li><a href={`mailto:${contact.support_email}`} className="flex items-center gap-3 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-primary hover:underline cursor-pointer">
                 <Mail className="h-5 w-5 flex-shrink-0 text-primary" />
-                <span className="break-all">{CONTACT.supportEmail}</span>
+                <span className="break-all"><SiteText doc="contact" at="support_email" /></span>
               </a></li>
             </ul>
           </div>

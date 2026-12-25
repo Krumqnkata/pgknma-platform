@@ -22,6 +22,9 @@ import ReadingGuide from "@/components/accessibility/ReadingGuide";
 import SelectionReader from "@/components/accessibility/SelectionReader";
 import SkipToContent from "@/components/accessibility/SkipToContent";
 import PageViewTracker from "@/components/PageViewTracker";
+import { SiteContentProvider } from "@/contexts/SiteContentContext";
+import { PencilProvider } from "@/components/pencil/PencilProvider";
+import { isPreviewFrame } from "@/lib/preview-frame";
 import { SITE_THEME_NAMES } from "@/lib/themes";
 
 const Index = lazy(() => import("@/pages/Index"));
@@ -52,6 +55,8 @@ const EasterEgg = lazy(() => import("@/pages/EasterEgg"));
 const NotificationTarget = lazy(() => import("@/pages/NotificationTarget"));
 const Login = lazy(() => import("@/pages/Login"));
 const Register = lazy(() => import("@/pages/Register"));
+const SitePage = lazy(() => import("@/pages/SitePage"));
+const Preview = lazy(() => import("@/pages/Preview"));
 
 const AppContent = () => {
   const { settings: settingsData, isLoading } = useSettings();
@@ -76,16 +81,17 @@ const AppContent = () => {
       themes={[...SITE_THEME_NAMES]}
       disableTransitionOnChange
     >
-      <PwaInstallBanner />
+      {!isPreviewFrame && <PwaInstallBanner />}
       <OfflineStatusToast />
       <AuthProvider>
           <TooltipProvider>
             <Toaster />
             <Sonner />
             <BrowserRouter>
-                <PageViewTracker />
+                {!isPreviewFrame && <PageViewTracker />}
                 <ScrollToTop />
                 <SEOManager />
+              <PencilProvider>
               <Suspense fallback={<AppLoadingScreen />}>
                 <Routes>
                   <Route element={<SiteLayout />}>
@@ -116,11 +122,15 @@ const AppContent = () => {
                   <Route path="/games/:slug" element={<Games />} />
                   <Route path="/verify-email" element={<EmailVerification />} />
                   <Route path="/easter-egg" element={<EasterEgg />} />
+                  <Route path="/preview/:key" element={<Preview />} />
+                  {/* The pages from „Страници“ in the admin. The addresses above come before them. */}
+                  <Route path="/:slug" element={<SitePage />} />
                   <Route path="*" element={<NotFound />} />
                   </Route>
                   <Route path="/tv" element={<PageErrorBoundary resetKey="tv-screen" variant="tv"><TVScreen /></PageErrorBoundary>} />
                 </Routes>
               </Suspense>
+              </PencilProvider>
             </BrowserRouter>
           </TooltipProvider>
       </AuthProvider>
@@ -131,6 +141,7 @@ const AppContent = () => {
 const App = () => {
   return (
     <SettingsProvider>
+      <SiteContentProvider>
       <AccessibilityProvider>
         <SkipToContent />
         <AccessibilityColorFilters />
@@ -138,6 +149,7 @@ const App = () => {
         <SelectionReader />
         <AppContent />
       </AccessibilityProvider>
+      </SiteContentProvider>
     </SettingsProvider>
   );
 };

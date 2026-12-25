@@ -1,0 +1,63 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225a">
+{% endblock %}
+
+{% block content %}
+<div class="fa">
+    {% if not forms %}
+        <div class="se-card fa-none">
+            <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+            <h2>Още няма форми</h2>
+            <p>Отвори страница в „Страници“ и добави блока „Форма за записване“. Каквото хората изпратят, идва тук.</p>
+            {% if perms.blog.view_sitepage %}<a class="se-button" href="{% url 'admin:blog_sitepage_changelist' %}">Към страниците</a>{% endif %}
+        </div>
+    {% elif not chosen %}
+        <p class="se-lead">Избери форма, за да видиш кой какво е отговорил. Всеки отговор се изтрива сам след срока, избран във формата.</p>
+        <ul class="fa-list">
+            {% for form in forms %}
+                <li><a href="?page={{ form.page.pk }}&form={{ form.form }}">
+                    <span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">assignment</span></span>
+                    <span><strong>{{ form.title|default:"Форма без име" }}</strong><small>{{ form.page.title }}{% if form.last %} · последно {{ form.last|date:"d.m.Y H:i" }}{% endif %}{% if not form.in_page %} · махната от страницата{% endif %}</small></span>
+                    {% if form.new %}<span class="fa-new">{{ form.new }} нов{{ form.new|pluralize:",и" }}</span>{% endif %}
+                    <span class="fa-count">{{ form.count }}</span>
+                </a></li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="fa-bar">
+            <a class="se-button" href="{% url 'admin:blog_formanswer_changelist' %}"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span><span>Всички форми</span></a>
+            <p>{{ rows|length }} отговор{{ rows|length|pluralize:",а" }} · страница {% if perms.blog.view_sitepage %}<a href="{% url 'admin:blog_sitepage_change' chosen.page.pk %}">„{{ chosen.page.title }}“</a>{% else %}„{{ chosen.page.title }}“{% endif %}</p>
+            {% if rows %}<a class="se-button is-main" href="{% url 'admin:blog_formanswer_csv' %}?page={{ chosen.page.pk }}&form={{ chosen.form }}"><span class="material-symbols-outlined" aria-hidden="true">download</span><span>Свали за Excel</span></a>{% endif %}
+        </div>
+        {% if rows %}
+            <p class="se-lead"><span class="material-symbols-outlined" aria-hidden="true">lock</span><span>Това са лични данни. Не ги пращай на други хора и изтрий сваления файл, щом свърши работа.</span></p>
+            <div class="fa-table" tabindex="0" role="region" aria-label="Отговори">
+                <table>
+                    <thead><tr><th scope="col">Кога</th>{% for question in questions %}<th scope="col">{{ question }}</th>{% endfor %}{% if can_delete %}<th><span class="sr-only">Изтриване</span></th>{% endif %}</tr></thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr{% if row.answer.pk in new %} class="is-new"{% endif %}>
+                                <td><time datetime="{{ row.answer.created_at|date:'c' }}">{{ row.answer.created_at|date:"d.m.Y H:i" }}</time>{% if row.answer.user %}<small>профил {{ row.answer.user.username }}</small>{% endif %}<small>пази се до {{ row.answer.delete_on|date:"d.m.Y" }}</small></td>
+                                {% for cell in row.cells %}<td>{{ cell|default:"—"|linebreaksbr }}</td>{% endfor %}
+                                {% if can_delete %}<td><form method="post" action="{% url 'admin:blog_formanswer_remove' %}" data-sure="Да изтрия ли този отговор? Не може да се върне.">{% csrf_token %}<input type="hidden" name="page" value="{{ chosen.page.pk }}"><input type="hidden" name="form" value="{{ chosen.form }}"><input type="hidden" name="answer" value="{{ row.answer.pk }}"><button class="se-icon" title="Изтрий отговора" aria-label="Изтрий отговора от {{ row.answer.created_at|date:'d.m.Y H:i' }}"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button></form></td>{% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if can_delete %}
+                <form class="fa-all" method="post" action="{% url 'admin:blog_formanswer_remove' %}" data-sure="Да изтрия ли всички отговори ({{ rows|length }}) от тази форма? Не могат да се върнат.">{% csrf_token %}<input type="hidden" name="page" value="{{ chosen.page.pk }}"><input type="hidden" name="form" value="{{ chosen.form }}"><input type="hidden" name="all" value="yes"><button class="se-delete"><span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span><span>Изтрий всички отговори</span></button></form>
+            {% endif %}
+        {% else %}
+            <div class="se-card fa-none"><span class="material-symbols-outlined" aria-hidden="true">inbox</span><h2>Още няма отговори</h2><p>Ще се появят тук веднага щом някой изпрати формата.</p></div>
+        {% endif %}
+    {% endif %}
+</div>
+<script>
+    document.querySelectorAll("form[data-sure]").forEach((form) => form.addEventListener("submit", (event) => { if (!window.confirm(form.dataset.sure)) event.preventDefault(); }));
+</script>
+{% endblock %}
