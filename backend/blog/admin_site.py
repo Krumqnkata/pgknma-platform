@@ -22,16 +22,17 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 from unfold.admin import ModelAdmin
 
-from . import site_content, site_pages
+from . import page_state, site_content, site_pages
 from .admin_library import describe
 from .admin_people import full_name
 from .models import FormAnswer, Posts, PreviewLink, SiteContent, SitePage
+from .admin_sitemap import sitemap_view
 from .site_api import preview_link
 from .site_places import PlaceNotFound, find_place
 from .site_templates import TEMPLATES, page_from
 from .team_bar import MANAGED, TEXT_OF, TEXTS_ON
 
-CONTENT_ORDER = ('notice', 'closed', 'home', 'menus', 'pages', 'faq', 'contact', 'team', 'rules', 'points', 'tv', 'assistant', 'jokes', 'patron', 'robots')
+NOT_IN_PAGES = ('/tv', '/easter-egg')  # they are in „Специални екрани“
 
 
 PAGE_ICONS = {
@@ -110,6 +111,8 @@ class EditorMixin:
 
 @admin.register(SiteContent)
 class SiteContentAdmin(EditorMixin, ModelAdmin):
+    """„Общи части“, „Специални екрани“ and „Google и споделяне“, and the form of each text in them."""
+
     def has_add_permission(self, request):
         return False
 
@@ -117,7 +120,12 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         return False
 
     def get_urls(self):
-        return [path('<slug:name>/', self.admin_site.admin_view(self.edit_view), name='blog_sitecontent_edit')] + super().get_urls()
+        view = self.admin_site.admin_view
+        return [
+            *(path(f'{part}/', view(self.part_view), {'part': part}, name=f'blog_sitecontent_{part}') for part in site_content.PARTS),
+            path('sitemap/', view(self.sitemap_view), name='blog_sitecontent_sitemap'),
+            path('<slug:name>/', view(self.edit_view), name='blog_sitecontent_edit'),
+        ] + super().get_urls()
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         if object_id not in site_content.DOCUMENTS:
@@ -125,20 +133,49 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         return redirect('admin:blog_sitecontent_edit', object_id)
 
     def changelist_view(self, request, extra_context=None):
+        return self.part_view(request, 'common')
+
+    def part_view(self, request, part):
         if not self.has_view_or_change_permission(request):
             raise PermissionDenied
+        title, about, names = site_content.PARTS[part]
         rows = {row.name: row for row in SiteContent.objects.select_related('updated_by')}
+        cards = [
+            {**{key: site_content.DOCUMENTS[name][key] for key in ('title', 'about', 'icon')}, 'url': reverse('admin:blog_sitecontent_edit', args=(name,)),
+             'row': rows[name] if name in rows and rows[name].changes else None}
+            for name in names
+        ]
+        if part == 'common' and request.user.has_perm('blog.view_headerlogo'):
+            cards.append({'title': 'Празнични логота', 'about': 'Друго лого за Коледа, 24 май или друг ден', 'icon': 'palette', 'url': reverse('admin:blog_headerlogo_changelist')})
+        if part == 'google' and request.user.has_perm('blog.view_sitepage'):
+            cards.append({'title': 'Заглавия и картинки', 'about': 'Избери страница. Полетата са в „В браузъра, в Google и при споделяне“', 'icon': 'share', 'url': reverse('admin:blog_sitepage_changelist')})
         request.current_app = self.admin_site.name
-        return TemplateResponse(request, 'admin/site_content.html', {
-            **self.admin_site.each_context(request), 'title': 'Текстове на сайта', 'content_title': 'Текстове на сайта',
-            'documents': [{'name': name, **site_content.DOCUMENTS[name], 'row': rows.get(name), 'changed': bool(rows.get(name) and rows[name].changes)} for name in CONTENT_ORDER],
-        })
+        return TemplateResponse(request, 'admin/site_content.html', {**self.admin_site.each_context(request), 'title': title, 'content_title': title, 'about': about, 'cards': cards})
+
+    def sitemap_view(self, request):
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        return sitemap_view(self, request)
+
+    @staticmethod
+    def _page_with(request, name):
+        """The form of the page to which these texts belong. The contacts stand at the bottom of every page, too."""
+        address = next((address for address, own in TEXT_OF.items() if own == name and name != 'contact'), None)
+        may = request.user.has_perm('blog.view_sitepage') or request.user.has_perm('blog.change_sitepage')
+        return reverse('admin:blog_sitepage_built_in', args=(site_pages.built_in_slug(address),)) if address and may else ''
 
     def edit_view(self, request, name):
         if name not in site_content.DOCUMENTS:
             raise Http404
         if not self.has_view_or_change_permission(request):
             raise PermissionDenied
+        if request.method != 'POST':
+            if name in ('pages', 'off') and request.user.has_perm('blog.view_sitepage'):
+                return redirect('admin:blog_sitepage_changelist')
+            if page := self._page_with(request, name):
+                return redirect(page)
+        if site_content.DOCUMENTS[name].get('own_screen'):
+            raise Http404
         document, row = site_content.DOCUMENTS[name], SiteContent.objects.select_related('updated_by').filter(pk=name).first()
         if request.method == 'POST':
             return self._save(request, name, row)
@@ -149,9 +186,8 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
             ]
         else:
             groups = [{'title': title, 'about': about, 'fields': fields} for title, about, fields in document['groups']]
-        address = next((address for address, own in TEXT_OF.items() if own == name), None)
-        return self.editor(request, title=document['title'], about=document['about'], config={
-            'whole_page': reverse('admin:blog_sitepage_built_in', args=(site_pages.built_in_slug(address),)) if address and request.user.has_perm('blog.view_sitepage') else '',
+        part = next((part for part, (_, _, names) in site_content.PARTS.items() if name in names), None)
+        return self.editor(request, title=document['title'], about=document['about'], up=part and reverse(f'admin:blog_sitecontent_{part}'), config={
             'kind': 'content', 'name': name, 'groups': groups, 'data': site_content.load(name), 'defaults': site_content.DEFAULTS[name],
             'version': row.updated_at.isoformat() if row else '', 'page': document['page'], 'can_change': self.has_change_permission(request),
             'hidden': site_content.hidden_links() if name == 'menus' else [], 'place_url': reverse('admin:blog_sitepage_place'),
@@ -166,22 +202,23 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
             return _refuse(errors)
         if warning := self._who_saved(row, body.get('version')):
             return _refuse({'': warning}, version=row.updated_at.isoformat())
+        self.keep(request, name, data)
+        row = SiteContent.objects.get(pk=name)
+        return JsonResponse({'data': data, 'version': row.updated_at.isoformat(), 'message': 'Запазено. Вече е на сайта.'})
+
+    def keep(self, request, name, data):
+        """Keeps a checked document and writes in the journal what was changed."""
         before = site_content.load(name)
         if site_content.save(name, data, request.user):
             fields = {} if site_content.DOCUMENTS[name].get('pages') else site_content.fields_of(name)
             changed = [fields[key]['label'] if key in fields else str(key) for key in data if data[key] != before.get(key)]
             self.log_change(request, SiteContent.objects.get(pk=name), f'Променени: {", ".join(changed)}.'[:900])
-        row = SiteContent.objects.get(pk=name)
-        return JsonResponse({'data': data, 'version': row.updated_at.isoformat(), 'message': 'Запазено. Вече е на сайта.'})
 
 
 @admin.register(SitePage)
 class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
-    list_display = ('title', 'address', 'state', 'updated_at', 'person')
-    list_filter = ('published',)
     search_fields = ('title', 'slug', 'text')
     ordering = ('-updated_at',)
-    change_list_template = 'admin/site_pages.html'
 
     def get_urls(self):
         view = self.admin_site.admin_view
@@ -208,12 +245,8 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         messages.success(request, f'Това е копие на „{page.title}“. Чернова е: смени каквото трябва и я пусни.')
         return redirect('admin:blog_sitepage_change', copy.pk)
 
-    @admin.display(description='Адрес', ordering='slug')
-    def address(self, page):
-        return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', page.path, page.path) if page.stage == 'live' else page.path
-
-    @admin.display(description='Състояние', ordering='published')
-    def state(self, page):
+    @staticmethod
+    def _state(page):
         from .admin import status_badge
 
         name, tone, when = {
@@ -223,23 +256,40 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         }[page.stage]
         return status_badge(format_html('{}<span class="pl-when">{}</span>', name, when or ''), tone)
 
-    @admin.display(description='Променена от')
-    def person(self, page):
-        return full_name(page.updated_by) if page.updated_by else '—'
-
     def get_queryset(self, request):
         return super().get_queryset(request).made().select_related('updated_by')
 
-    # ---------- The pages that the site has anyway: „Новини“, „Контакти“ ----------
-
     def changelist_view(self, request, extra_context=None):
+        """All pages in one list: the ones made by the team and the ones that the site has anyway."""
+        from .admin import status_badge
+
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        off, rules = page_state.off_pages(), site_content.load('sitemap')
+        own = [
+            {'url': reverse('admin:blog_sitepage_change', args=(page.pk,)), 'path': page.path, 'icon': 'draft', 'name': page.title, 'own': True, 'state': self._state(page), 'is_on': page.stage == 'live',
+             'hidden': page.stage == 'live' and (not rules['own'] or page.pk in rules['hidden_own']), 'when': page.updated_at, 'who': page.updated_by}
+            for page in self.get_queryset(request)
+        ]
         around = {page.built_in: page for page in SitePage.objects.exclude(built_in='').select_related('updated_by')}
-        changed = SiteContent.objects.filter(pk='pages').values_list('changes', flat=True).first() or {}
-        return super().changelist_view(request, {**(extra_context or {}), 'built_in': [
-            {'path': address, 'icon': PAGE_ICONS.get(address, 'web'), 'name': page['name'], 'about': page['description'], 'slug': site_pages.built_in_slug(address),
-             'changed': address in changed or bool(around.get(address) and around[address].published)}
-            for address, page in site_content.load('pages').items()
-        ]})
+        texts = {row.name: row for row in SiteContent.objects.select_related('updated_by') if row.changes}
+        built_in = []
+        for address, page in site_content.load('pages').items():
+            if address in NOT_IN_PAGES:
+                continue
+            last = max(filter(None, (around.get(address), texts.get(TEXT_OF.get(address)))), key=lambda row: row.updated_at, default=None)
+            built_in.append({
+                'url': reverse('admin:blog_sitepage_built_in', args=(site_pages.built_in_slug(address),)), 'path': address, 'icon': PAGE_ICONS.get(address, 'web'), 'name': page['name'],
+                'state': status_badge('Спряна', 'muted') if address in off else status_badge('На сайта', 'ok'), 'is_on': address not in off, 'hidden': address in rules['hidden'] and address not in off,
+                'changed': bool(last) or address in (texts['pages'].changes if 'pages' in texts else {}), 'when': last and last.updated_at, 'who': last and last.updated_by,
+            })
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, 'admin/site_pages.html', {
+            **self.admin_site.each_context(request), 'title': 'Страници', 'content_title': 'Страници', 'opts': self.opts, 'may_add': self.has_add_permission(request),
+            'pages': [*built_in[:1], *own, *built_in[1:]],
+        })
+
+    # ---------- The pages that the site has anyway: „Новини“, „Контакти“ ----------
 
     def _built_in_address(self, name):
         return next((address for address in site_content.DEFAULTS['pages'] if site_pages.built_in_slug(address) == name), None)
@@ -254,13 +304,19 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         if request.method == 'POST':
             return self._save_built_in(request, address, row, texts_row)
         pages = site_content.load('pages')
-        blocks = site_pages.around(address)
+        blocks, names, on = site_pages.around(address), self._own_texts(address), address not in page_state.off_pages()
         media = [(('v' if block['type'] == 'video' else 'm'), item['id']) for block in blocks for item in block.get('items', ())]
-        return self.editor(request, title=pages[address]['name'], opts=self.opts, config={
+        return self.editor(request, title=pages[address]['name'], opts=self.opts, up=reverse('admin:blog_sitecontent_special') if address in NOT_IN_PAGES else None, config={
             'kind': 'page', 'built_in': address, 'fields': site_content.page_fields(address), 'dates': [], 'data': {**pages[address], 'blocks': blocks},
             'defaults': site_content.DEFAULTS['pages'][address], 'pages': pages, 'blocks': site_pages.AROUND, 'most_blocks': site_pages.MOST_BLOCKS,
             'with_blocks': address not in site_pages.WITHOUT_BLOCKS, 'media': {item['key']: item for item in describe(media, request.user)}, 'more': self._more(request, address),
-            'version': self._built_in_version(pages[address], blocks), 'page': address if address != '/profile' else '/', 'can_change': self._may_change_built_in(request),
+            'documents': [
+                {'name': name, 'groups': [{'title': title, 'about': about, 'fields': fields} for title, about, fields in site_content.DOCUMENTS[name]['groups']],
+                 'data': site_content.load(name), 'defaults': site_content.DEFAULTS[name]}
+                for name in names
+            ],
+            'switch': {'on': on, 'may': self._may_switch(request, address)} if page_state.can_be_off(address) else None,
+            'version': self._built_in_version(address), 'page': address if address != '/profile' else '/', 'can_change': self._may_change_built_in(request),
             'was_published': True, 'live': True, 'status': 'Всичко е запазено.', 'place_url': reverse('admin:blog_sitepage_place'),
             'answers_url': f"{reverse('admin:blog_formanswer_changelist')}?page={row.pk}" if row and request.user.has_perm('blog.view_formanswer') and row.form_answers.exists() else '',
         })
@@ -268,10 +324,18 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
     def _may_change_built_in(self, request):
         return self.has_change_permission(request) and request.user.has_perm('blog.change_sitecontent')
 
+    def _may_switch(self, request, address):
+        return self._may_change_built_in(request) and (address not in page_state.SETTING_OF or request.user.has_perm('blog.change_sitesettings'))
+
     @staticmethod
-    def _built_in_version(texts, blocks):
+    def _own_texts(address):
+        """The document whose texts are only on this page: the questions of „Често задавани въпроси“."""
+        return [TEXT_OF[address]] if address in TEXT_OF else []
+
+    def _built_in_version(self, address):
         """What stands now. The titles of all pages are kept together, so their time says nothing about one page."""
-        return hashlib.sha256(json.dumps([texts, blocks], sort_keys=True).encode()).hexdigest()[:16]
+        now = [site_content.load('pages')[address], site_pages.around(address), [site_content.load(name) for name in self._own_texts(address)], address in page_state.off_pages()]
+        return hashlib.sha256(json.dumps(now, sort_keys=True).encode()).hexdigest()[:16]
 
     def _more(self, request, address):
         """What else stands on this page and where it is changed."""
@@ -279,7 +343,7 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         if request.user.has_perm('blog.change_sitecontent'):
             found += [
                 {'title': site_content.DOCUMENTS[name]['title'], 'about': site_content.DOCUMENTS[name]['about'], 'icon': site_content.DOCUMENTS[name]['icon'], 'url': reverse('admin:blog_sitecontent_edit', args=(name,))}
-                for name in TEXTS_ON.get(address, ())
+                for name in TEXTS_ON.get(address, ()) if name not in self._own_texts(address)
             ]
         if address in MANAGED:
             title, app_label, model_name = MANAGED[address]
@@ -299,22 +363,37 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         if address not in site_pages.WITHOUT_BLOCKS:
             blocks, wrong = site_pages.clean_around(data.get('blocks'))
             errors.update(wrong)
+        own, sent = {}, data.get('docs') if isinstance(data.get('docs'), dict) else {}
+        for name in self._own_texts(address):
+            if name in sent:
+                own[name], wrong = site_content.clean_document(name, sent[name])
+                errors.update({f'docs.{name}.{key}' if key else '': message for key, message in wrong.items()})
         if errors:
             return _refuse(errors)
-        now = self._built_in_version(site_content.load('pages')[address], before)
+        now = self._built_in_version(address)
         if body.get('version') != now:
-            last = max(filter(None, (row, texts_row)), key=lambda found: found.updated_at, default=None)
+            last = max(filter(None, (row, texts_row, *SiteContent.objects.filter(pk__in=self._own_texts(address)).select_related('updated_by'))), key=lambda found: found.updated_at, default=None)
             return _refuse({'': self._who_saved(last, 'друга') or 'Страницата е променена междувременно. Натисни „Запази“ още веднъж, ако искаш твоята да остане.'}, version=now)
+        texts_admin = admin.site._registry[SiteContent]
+        on = bool(data.get('published', True)) if page_state.can_be_off(address) and 'published' in data else None
+        if on is not None and on != (address not in page_state.off_pages()):
+            if not self._may_switch(request, address):
+                raise PermissionDenied
+            page_state.switch_page(address, on, request.user)
+            texts_admin.log_change(request, SiteContent.objects.get_or_create(pk='off')[0], f'{"Пусната" if on else "Спряна"} страница: {pages[address]["name"]}.')
+        for own_name, texts in own.items():
+            texts_admin.keep(request, own_name, texts)
         name = pages[address]['name']
         texts, around = site_content.save('pages', pages, request.user), site_pages.keep_around(address, name, blocks, request.user)
         if around:
             page = SitePage.objects.get(built_in=address)
             self.log_change(request, page, 'Променени блокове.')
         if texts:
-            admin.site._registry[SiteContent].log_change(request, SiteContent.objects.get(pk='pages'), f'Променена страница: {name}.')
+            texts_admin.log_change(request, SiteContent.objects.get(pk='pages'), f'Променена страница: {name}.')
+        is_off = address in page_state.off_pages()
         return JsonResponse({
-            'data': {**pages[address], 'blocks': blocks}, 'version': self._built_in_version(pages[address], blocks), 'title': name, 'path': address, 'published': True, 'live': True,
-            'url': '', 'message': 'Запазено. Вече е на сайта.',
+            'data': {**pages[address], 'blocks': blocks}, 'version': self._built_in_version(address), 'title': name, 'path': address, 'published': not is_off, 'live': not is_off,
+            'url': '', 'message': 'Запазено. Страницата е спряна и посетителите не я виждат.' if is_off else 'Запазено. Вече е на сайта.',
         })
 
     def add_view(self, request, form_url='', extra_context=None):

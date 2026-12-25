@@ -1,18 +1,18 @@
 from django.contrib.sitemaps import Sitemap
 from django.conf import settings
-from . import site_content
-from .models import SitePage, SiteSettings
+from . import page_state, site_content
+from .models import SitePage
 from .public_content import public_posts_queryset
-
-# The pages with a switch in the settings (frontend: hooks/use-shown-links.ts).
-PAGE_SWITCHES = {
-    '/bell-suggest': 'enable_bell_suggestions', '/weekly-poll': 'enable_weekly_poll',
-    '/meme-of-the-week': 'enable_meme_of_the_week', '/program': 'enable_program_page',
-}
 
 
 class CanonicalSitemap(Sitemap):
-    """Sitemap base that never derives the public host from the proxy request."""
+    """Sitemap base that never derives the public host from the proxy request.
+
+    What is left out is chosen in „Google и споделяне“ in the admin (blog/admin_sitemap.py).
+    """
+
+    def __init__(self):
+        self.rules = site_content.load('sitemap')
 
     def get_domain(self, site=None):
         return settings.SITEMAP_DOMAIN
@@ -26,7 +26,9 @@ class PostSitemap(CanonicalSitemap):
     priority = 0.9
 
     def items(self):
-        return public_posts_queryset().order_by('pk')  # without the drafts and the ones for later
+        if not self.rules['posts']:
+            return []
+        return public_posts_queryset().exclude(pk__in=self.rules['hidden_posts']).order_by('pk')  # without the drafts and the ones for later
 
     def location(self, post):
         return f'/post/{post.pk}'
@@ -42,7 +44,9 @@ class AlbumSitemap(CanonicalSitemap):
     priority = 0.6
 
     def items(self):
-        return public_posts_queryset().filter(images__isnull=False).distinct().order_by('pk')
+        if not self.rules['albums'] or '/gallery' in page_state.off_pages():
+            return []
+        return public_posts_queryset().filter(images__isnull=False).exclude(pk__in=self.rules['hidden_posts']).distinct().order_by('pk')
 
     def location(self, post):
         return f'/gallery/{post.pk}'
@@ -55,7 +59,7 @@ class SitePageSitemap(CanonicalSitemap):
     priority = 0.8
 
     def items(self):
-        return SitePage.objects.live().order_by('pk')
+        return SitePage.objects.live().exclude(pk__in=self.rules['hidden_own']).order_by('pk') if self.rules['own'] else []
 
     def location(self, page):
         return page.path
@@ -70,9 +74,8 @@ class StaticSitemap(CanonicalSitemap):
     IMPORTANT = {'/': 1.0, '/news': 1.0, '/events': 0.8, '/program': 0.8, '/gallery': 0.8, '/privacy-policy': 0.3, '/terms-of-service': 0.3}
 
     def items(self):
-        settings_record = SiteSettings.objects.filter(pk=1).first()
-        off = {path for path, switch in PAGE_SWITCHES.items() if settings_record and not getattr(settings_record, switch)}
-        return [path for path in site_content.DEFAULTS['pages'] if path not in site_content.PRIVATE_PAGES and path not in off]
+        left_out = {*site_content.PRIVATE_PAGES, *page_state.off_pages(), *self.rules['hidden']}
+        return [path for path in site_content.DEFAULTS['pages'] if path not in left_out]
 
     def location(self, path):
         return path
@@ -82,3 +85,19 @@ class StaticSitemap(CanonicalSitemap):
 
     def changefreq(self, path):
         return 'daily' if path in ('/', '/news') else 'weekly' if path in ('/events', '/program', '/gallery') else 'monthly'
+
+
+class ExtraSitemap(CanonicalSitemap):
+    """Addresses written by hand: a file or another part of the server."""
+
+    changefreq = 'monthly'
+    priority = 0.5
+
+    def items(self):
+        return self.rules['extra']
+
+    def location(self, path):
+        return path
+
+
+SITEMAPS = {'posts': PostSitemap, 'albums': AlbumSitemap, 'pages': SitePageSitemap, 'static': StaticSitemap, 'extra': ExtraSitemap}

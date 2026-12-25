@@ -87,6 +87,11 @@ def art(label='Рисунка'):
     return {'type': 'choice', 'label': label, 'options': ART}
 
 
+def several(label, count=1000, **extra):
+    """Addresses of pages or numbers of records, chosen from a list on a screen of its own."""
+    return {'type': 'several', 'label': label, 'count': count, **extra}
+
+
 def place(label='Място'):
     """A point on the map: {address, lat, lon}, found with site_places.py."""
     return {'type': 'place', 'label': label}
@@ -115,6 +120,10 @@ PAGE_FIELDS = {
     'description': long('Описание за Google и при споделяне', 300, help='Най-добре едно-две изречения, до 160 знака.'),
     'picture': {'type': 'picture', 'label': 'Картинка при споделяне', 'max': 300, 'optional': True, 'shared': True, 'help': 'Излиза във Facebook, Viber и други. Празно: общата картинка на сайта.'},
 }
+
+
+# The pages that may be switched off here. „Предложи песен“ and three more have a switch in „Настройки“.
+CAN_BE_OFF = ('/gallery', '/events', '/changelog', '/contact', '/developers', '/faq', '/gamification', '/games')
 
 
 # ---------- The documents ----------
@@ -298,7 +307,7 @@ DOCUMENTS = {
         ],
     },
     'assistant': {
-        'title': 'Поздрав на ИИ асистента', 'icon': 'forum', 'page': '/preview/assistant', 'about': 'Как се представя и какви въпроси предлага. Как отговаря се избира от „Настройки“',
+        'title': 'Поздрав на ИИ асистента', 'icon': 'forum', 'page': '/preview/assistant', 'about': 'Как се представя и какви въпроси предлага. Как отговаря се избира от „Настройки на ИИ“',
         'groups': [
             ('Поздрав', '', {
                 'bubble': text('Балончето до робота', 80, help='Излиза веднъж при посещение.'), 'greeting': long('Как се представя', 400),
@@ -326,10 +335,30 @@ DOCUMENTS = {
             }),
         ],
     },
+    # The next two are changed on screens of their own (blog/page_state.py, blog/admin_sitemap.py).
+    'off': {
+        'title': 'Спрени страници', 'icon': 'visibility_off', 'page': '/', 'about': 'Кои страници на сайта са спрени', 'own_screen': True,
+        'groups': [('Спрени страници', '', {'pages': several('Спрени', options=CAN_BE_OFF)})],
+    },
+    'sitemap': {
+        'title': 'Sitemap', 'icon': 'account_tree', 'page': '/', 'about': 'Списъкът с адреси за Google: какво да влиза и какво да се скрие от търсенето', 'own_screen': True,
+        'groups': [('Sitemap', '', {
+            'posts': {'type': 'switch', 'label': 'Публикации'}, 'albums': {'type': 'switch', 'label': 'Албуми'}, 'own': {'type': 'switch', 'label': 'Страници на екипа'},
+            'hidden': several('Скрити страници'), 'hidden_own': several('Скрити страници на екипа', of=int), 'hidden_posts': several('Скрити публикации', of=int), 'extra': several('Свои адреси', 100),
+        })],
+    },
     'pages': {
         'title': 'Заглавия и споделяне', 'icon': 'share', 'page': '/news', 'about': 'Името, описанието и картинката на всяка страница, за Google и Facebook',
         'pages': True, 'groups': [],
     },
+}
+
+# „Сайт“ in the menu, besides „Страници“: {address: (title, about, documents)}. The texts of one page are
+# changed in the page itself; „Поздрав на ИИ асистента“ is in „ИИ“.
+PARTS = {
+    'common': ('Общи части', 'Това стои на всяка страница.', ('notice', 'menus', 'contact')),
+    'special': ('Специални екрани', 'Виждат се само понякога или само на едно място.', ('tv', 'closed', 'rules', 'jokes', 'patron')),
+    'google': ('Google и споделяне', 'Какво намират търсачките и какво излиза, когато някой сподели страница.', ('sitemap', 'robots')),
 }
 
 # Pages that search engines should not list, and what they are for.
@@ -447,6 +476,10 @@ def _clean(field, value, path, errors):
         if not address or not -90 <= lat <= 90 or not -180 <= lon <= 180:
             raise ValidationError('Напиши мястото и натисни „Намери“.')
         return {'address': address, 'lat': lat, 'lon': lon}
+    if kind == 'several':
+        if not isinstance(value, list) or len(value) > field['count']:
+            raise ValidationError('Очаква се списък.')
+        return [item for item in dict.fromkeys(value) if type(item) is field.get('of', str) and item in field.get('options', (item,))]
     if kind == 'order':
         # Every part once, in the wanted order; a part added to the site later comes at the end.
         given = {row.get('key'): bool(row.get('visible', True)) for row in value if isinstance(row, dict)} if isinstance(value, list) else {}
@@ -657,7 +690,7 @@ def public_content():
     return {
         'version': _version(latest, hidden),
         # The site has no use for the rules of the search engines.
-        'changes': {name: row.changes for name, row in rows_.items() if row.changes and name != 'robots'},
+        'changes': {name: row.changes for name, row in rows_.items() if row.changes and name not in ('robots', 'sitemap')},
         **({'hidden': hidden} if hidden else {}),
         **({'around': around} if around else {}),  # the pages with blocks from the team above or below them
     }
@@ -673,7 +706,7 @@ def field_at(name, path):
         return page_fields(path[0]).get(path[1]) if len(path) == 2 and path[0] in DEFAULTS['pages'] else None
     field = fields_of(name).get(path[0])
     if len(path) == 1:
-        return field if field and field['type'] not in ('rows', 'words', 'order') else None
+        return field if field and field['type'] not in ('rows', 'words', 'order', 'several') else None
     if len(path) == 2 and field and field['type'] == 'words' and isinstance(path[1], int):
         return {'type': 'text', 'label': field['label'], 'max': field['max']}
     if len(path) == 3 and field and field['type'] == 'rows' and isinstance(path[1], int):

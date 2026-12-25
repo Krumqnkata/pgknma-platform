@@ -15,12 +15,17 @@ import PushOptInPrompt from "@/components/PushOptInPrompt";
 import TeamBar from "@/components/TeamBar";
 import { useAuth } from "@/hooks/use-auth";
 import { useSettings } from "@/hooks/use-settings";
+import { useIsSwitchedOff } from "@/hooks/use-shown-links";
 import { isPreviewFrame } from "@/lib/preview-frame";
+import FeatureDisabledPage from "@/pages/FeatureDisabledPage";
 
 const SiteLayout = () => {
   const location = useLocation();
   const { settings } = useSettings();
   const { user } = useAuth();
+  const isOff = useIsSwitchedOff();
+  // „Регистрация“ says by itself that it is closed. Next to its form in the admin a page is always seen.
+  const isClosed = !isPreviewFrame && location.pathname !== "/register" && isOff(location.pathname);
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-[var(--site-bottom-clearance)]">
@@ -32,7 +37,7 @@ const SiteLayout = () => {
           {/* Keep the header and navigation on screen while a page's code downloads. */}
           <Suspense fallback={<AppLoadingScreen fullScreen={false} />}>
             <div key={location.pathname} className="animate-in fade-in duration-300 motion-reduce:animate-none">
-              <PageAround><Outlet /></PageAround>
+              {isClosed ? <FeatureDisabledPage /> : <PageAround><Outlet /></PageAround>}
             </div>
           </Suspense>
         </PageErrorBoundary>

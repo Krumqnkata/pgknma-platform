@@ -113,6 +113,17 @@ msgstr "Няма намерени резултати"
 msgid "Nothing matched your search"
 msgstr "Нищо не отговаря на търсенето"
 
+msgid ""
+"\n"
+"            Found <span class=\"font-medium text-important\">%(counter)s</span> result in %(time)s seconds\n"
+"        "
+msgid_plural ""
+"\n"
+"            Found <span class=\"font-medium text-important\">%(counter)s</span> results in %(time)s seconds\n"
+"        "
+msgstr[0] "Намерено: <span class=\"font-medium text-important\">%(counter)s</span>"
+msgstr[1] "Намерени: <span class=\"font-medium text-important\">%(counter)s</span>"
+
 msgid "This page yielded into no results. Create a new item or reset your filters."
 msgstr "Няма записи. Добавете нов или изчистете филтрите."
 

@@ -247,7 +247,7 @@ def _site_texts():
 
     socials = ', '.join(f'{name}: {contact[key]}' for key, name in (('facebook', 'Facebook'), ('tiktok', 'TikTok'), ('instagram', 'Instagram'), ('youtube', 'YouTube')) if contact[key])
     links = lambda rows: ', '.join(f'{row["label"]} ({row["link"]})' for row in rows)  # noqa: E731
-    pages = {path: page for path, page in texts['pages'].items() if path != '/easter-egg'}
+    pages = {path: page for path, page in texts['pages'].items() if path not in ('/easter-egg', *texts['off']['pages'])}
     sections = [
         *questions(faq['questions'], 'faq', '/faq'),
         ('community-rules', rules['title'], '/profile', _lines(

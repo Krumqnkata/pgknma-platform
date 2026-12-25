@@ -26,6 +26,8 @@ def _heading(context, cl, areas):
         named = (item['title'] for area in areas for item in area['items'] if item.get('active') and item['link'].partition('?')[0] == path)
         title = next(named, None) if cl.opts.app_label != 'valentine' else None
         return str(title or list_title(cl.opts))
+    if context.get('own_heading'):
+        return context['own_heading']
     if context.get('add') and context.get('opts'):
         return add_label(context['opts'])
     original = context.get('original')
@@ -69,10 +71,15 @@ def admin_frame(context):
     shortcuts = list(AdminShortcut.objects.filter(user=request.user).order_by('position', 'pk'))
     current = next((item for item in shortcuts if item.link == link), None)
     cl, opts = context.get('cl'), context.get('opts')
-    inside = cl is None and opts is not None  # a form, not a list
-    areas = build_areas(context.get('sidebar_navigation') or [], request.GET)
+    up = context.get('up')  # a screen that is not in a list of Django says itself where it belongs
+    inside = bool(up) or (cl is None and opts is not None)  # a form, not a list
+    profile = getattr(request.user, 'userprofile', None)
+    navigation, is_full = context.get('sidebar_navigation') or [], bool(profile and profile.admin_full_menu)
+    areas = build_areas(navigation, request.GET, full=is_full)
     frame = {
         'areas': areas,
+        'is_full': is_full,
+        'has_rare': any(item['full'] for section in navigation for item in section['items']),
         'new': new_links(request),
         'shortcuts': shortcuts,
         'link': link,
@@ -80,7 +87,7 @@ def admin_frame(context):
         'title': current.title if current else page_title(context),
         'is_view': bool(link and '?' in link),
         'inside': inside,
-        'back': _list_address(context, opts) if inside else '',
+        'back': up or (_list_address(context, opts) if inside else ''),
         'heading': '' if OWN_HEADING.fullmatch(request.path) else _heading(context, cl, areas),
     }
     request.admin_frame = frame

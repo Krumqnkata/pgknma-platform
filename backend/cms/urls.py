@@ -52,16 +52,10 @@ from blog.admin_chat import (
 from django.contrib.sitemaps.views import sitemap
 from blog.admin_calendar import content_calendar, content_calendar_move
 from blog.admin_help import admin_help_page
+from blog.admin_navigation import menu_mode
 from blog.guide_videos import choose_video
 from blog.text_editor import assist as text_editor_assist, links as text_editor_links
-from blog.sitemaps import AlbumSitemap, PostSitemap, SitePageSitemap, StaticSitemap
-
-sitemaps = {
-    'posts': PostSitemap,
-    'albums': AlbumSitemap,
-    'pages': SitePageSitemap,
-    'static': StaticSitemap,
-}
+from blog.sitemaps import SITEMAPS
 
 urlpatterns = [
     path('post/<int:pk>', post_page, name='post-page'),
@@ -71,6 +65,7 @@ urlpatterns = [
         name='admin-help',
     ),
     path('admin/help/video/<slug:topic>/', admin.site.admin_view(choose_video), name='admin-help-video'),
+    path('admin/menu-mode/', admin.site.admin_view(menu_mode), name='admin-menu-mode'),
     path('admin/shortcuts/', admin.site.admin_view(shortcut_save), name='admin-shortcut-save'),
     path('admin/shortcuts/order/', admin.site.admin_view(shortcut_order), name='admin-shortcut-order'),
     path('admin/shortcuts/<int:pk>/remove/', admin.site.admin_view(shortcut_remove), name='admin-shortcut-remove'),
@@ -219,7 +214,7 @@ urlpatterns = [
     path('valentines/', include(('valentine.urls', 'valentine'), namespace='valentine')),
     path('hqs/<str:video_name>/', hqs, name='video'),
     path('robots.txt', robots, name='robots'),
-    path('sitemap/', sitemap, {'sitemaps': sitemaps},
+    path('sitemap/', sitemap, {'sitemaps': SITEMAPS},
          name='django.contrib.sitemaps.views.sitemap'),
 
 ]

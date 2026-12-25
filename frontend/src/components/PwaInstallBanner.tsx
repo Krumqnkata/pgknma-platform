@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Download, X, Sparkles } from "lucide-react";
 import { COOKIE_CONSENT_EVENT, readConsentCookie } from "@/lib/cookie-consent";
 import { useSettings } from "@/hooks/use-settings";
-import { useAskTurn } from "@/lib/one-prompt";
+import { liftTeamBar, useAskTurn } from "@/lib/one-prompt";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -77,7 +77,7 @@ export const PwaInstallBanner: React.FC = () => {
   if (!isMyTurn) return null;
 
   return (
-    <div className="fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-3 right-3 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-8 duration-500 md:left-6 md:right-6">
+    <div ref={liftTeamBar} className="fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-3 right-3 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-8 duration-500 md:left-6 md:right-6">
       <Card className="relative overflow-hidden border-primary/20 bg-card/90 shadow-2xl backdrop-blur-md">
         <div className="absolute top-0 left-0 h-full w-1.5 bg-primary" />
         <CardContent className="p-5 flex items-center justify-between gap-4">

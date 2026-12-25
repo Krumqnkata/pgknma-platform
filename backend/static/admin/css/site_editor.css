@@ -1387,3 +1387,259 @@ li:last-child > .se-block-head > .se-down {
     line-height: 1.5;
     white-space: pre;
 }
+
+/* ---------- „Страници“: all pages in one list ---------- */
+
+.sp {
+    display: grid;
+    gap: 1rem;
+    max-width: 68rem;
+    padding-block: 1rem 2rem;
+}
+
+.sp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sp-bar > .se-button {
+    margin-left: auto;
+}
+
+.sp-search {
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 22rem;
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    background: var(--ux-surface);
+    color: var(--ux-muted);
+}
+
+.sp-search:focus-within {
+    border-color: var(--ux-accent);
+}
+
+.sp-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ux-text);
+}
+
+.sp-filters {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+}
+
+.sp-filters button {
+    min-height: 2.25rem;
+    padding-inline: 0.85rem;
+    border-radius: 0.7rem;
+    color: var(--ux-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sp-filters button[aria-pressed="true"] {
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+}
+
+.sp-list {
+    overflow: hidden;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    box-shadow: var(--ux-shadow);
+}
+
+.sp-list > li + li {
+    border-top: 1px solid var(--ux-border);
+}
+
+.sp-list > li > a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 11rem 9rem auto;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+    color: var(--ux-text);
+}
+
+.sp-list > li > a:is(:hover, :focus-visible) {
+    background: var(--ux-accent-soft);
+}
+
+.sp-list :is(.sp-name, .sp-state, .sp-when) {
+    display: grid;
+    justify-items: start;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.sp-name strong {
+    overflow-wrap: anywhere;
+}
+
+.sp-list small,
+.sp-when {
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+}
+
+.sp-list a > .material-symbols-outlined {
+    color: var(--ux-muted);
+}
+
+.sp-none {
+    color: var(--ux-muted);
+}
+
+@media (max-width: 767px) {
+    .sp-search {
+        max-width: none;
+    }
+
+    .sp-filters {
+        order: 3;
+    }
+
+    .sp-list > li > a {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 0.35rem 0.8rem;
+    }
+
+    .sp-list .sp-state {
+        justify-items: end;
+    }
+
+    .sp-list .sp-when,
+    .sp-list a > .material-symbols-outlined {
+        display: none;
+    }
+}
+
+/* ---------- Sitemap ---------- */
+
+.sm .se-card > legend {
+    float: left; /* a legend stands in the frame otherwise */
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.sm-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    color: var(--ux-text);
+}
+
+.sm-total > strong {
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.sm-total > span {
+    display: grid;
+    flex: 1;
+    font-weight: 600;
+}
+
+.sm-total small {
+    color: var(--ux-muted);
+    font-weight: 400;
+}
+
+.sm-rows {
+    display: grid;
+    gap: 0 2rem;
+}
+
+.sm-rows.is-two {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+
+.sm-rows > li {
+    border-top: 1px solid var(--ux-border);
+}
+
+.sm-rows .se-switch {
+    display: flex;
+    gap: 0.9rem;
+    padding-block: 0.6rem;
+    white-space: normal;
+}
+
+.sm-name {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sm-name small {
+    color: var(--ux-muted);
+    font-weight: 400;
+}
+
+.sm-rows .is-off,
+.sm-rows li:has(input:disabled) .sm-name {
+    opacity: 0.55;
+}
+
+.sm-list {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.sm-list:empty {
+    display: none;
+}
+
+.sm-list > li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.sm-list > li > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.sm-list > li > input[type="text"] {
+    flex: 1;
+}
+
+/* What the search of the admin has led to. */
+.se-card,
+.se-field {
+    scroll-margin-top: 5rem;
+}
+
+.se .is-found {
+    animation: se-found 2.4s ease-out;
+}
+
+@keyframes se-found {
+    from {
+        box-shadow: 0 0 0 3px var(--ux-accent);
+    }
+}

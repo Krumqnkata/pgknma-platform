@@ -4,7 +4,7 @@ import { Check, ChevronDown, Cookie, Info, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CookieArt } from "@/components/CookieArt";
 import { recordConsent, getLatestPrivacyPolicyVersion } from '@/lib/api';
-import { setCookieWindowOpen } from '@/lib/one-prompt'; // Import getLatestPrivacyPolicyVersion
+import { liftTeamBar, setCookieWindowOpen } from '@/lib/one-prompt';
 import {
   CONSENT_COOKIE_NAME,
   COOKIE_CONSENT_EVENT,
@@ -140,6 +140,7 @@ const CookieConsent = () => {
 
   return (
     <div
+      ref={liftTeamBar}
       role="region"
       aria-label="Бисквитки"
       className="fixed bottom-[calc(var(--site-bottom-clearance)+0.75rem)] left-3 right-3 z-40 mx-auto max-w-3xl rounded-2xl border border-border bg-card/95 p-3 shadow-2xl shadow-slate-950/20 backdrop-blur-md motion-safe:animate-in motion-safe:slide-in-from-bottom-4 sm:p-4"

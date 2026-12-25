@@ -4,12 +4,12 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/settings_sections.css' %}?v=20261225c">
+    <link rel="stylesheet" href="{% static 'admin/css/settings_sections.css' %}?v=20261226a">
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="{% static 'admin/js/settings_sections.js' %}?v=20261225b" defer></script>
+    <script src="{% static 'admin/js/settings_sections.js' %}?v=20261226a" defer></script>
 {% endblock %}
 
 {% block form_top %}
@@ -19,7 +19,7 @@
         <label class="ss-search">
             <span class="material-symbols-outlined" aria-hidden="true">search</span>
             <span class="sr-only">Търсене в настройките</span>
-            <input type="search" placeholder="Търси настройка, например „видео“" autocomplete="off">
+            <input type="search" placeholder="Търси настройка, например „{% if settings_part %}модел{% else %}видео{% endif %}“" autocomplete="off">
         </label>
         <nav class="ss-menu" aria-label="Раздели">
             {% for section in settings_sections %}
@@ -29,6 +29,11 @@
                     <span class="material-symbols-outlined ss-go" aria-hidden="true">chevron_right</span>
                 </button>
             {% endfor %}
+            <a href="{% url 'admin:blog_sitesettings_changelist' %}{% if not settings_part %}?part=ai{% endif %}">
+                <span class="ux-tile tone-2" aria-hidden="true"><span class="material-symbols-outlined">{% if settings_part %}settings{% else %}auto_awesome{% endif %}</span></span>
+                <span class="ss-name"><b>{% if settings_part %}Настройки на сайта{% else %}Настройки на ИИ{% endif %}</b><small>{% if settings_part %}Всичко останало{% else %}Асистентът, моделите и черновите са в раздел „ИИ“{% endif %}</small></span>
+                <span class="material-symbols-outlined ss-go" aria-hidden="true">arrow_forward</span>
+            </a>
         </nav>
         <button type="button" class="ss-back" hidden><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Всички настройки</button>
         <p class="ss-empty" role="status" hidden></p>

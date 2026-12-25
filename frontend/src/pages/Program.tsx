@@ -6,11 +6,9 @@ import { ContentSkeleton, QueryErrorState } from "@/components/query/QueryStates
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useSettings } from "@/hooks/use-settings";
 import { getProgramSchedule, type ProgramScheduleResponse } from "@/lib/api";
 import { toSiteCalendarDate } from "@/lib/date-time";
 import { cn } from "@/lib/utils";
-import FeatureDisabledPage from "@/pages/FeatureDisabledPage";
 
 const CLASS_KEY = "preferredProgramClass";
 const HOUR = "Час";
@@ -111,16 +109,11 @@ const Schedule = () => {
   );
 };
 
-const Program = () => {
-  const { settings } = useSettings();
-  if (!settings.enable_program_page) return <FeatureDisabledPage />;
-
-  return (
-    <InteriorPage>
-      <PageHero path="/program" art="schedule" />
-      <InteriorSection><Schedule /></InteriorSection>
-    </InteriorPage>
-  );
-};
+const Program = () => (
+  <InteriorPage>
+    <PageHero path="/program" art="schedule" />
+    <InteriorSection><Schedule /></InteriorSection>
+  </InteriorPage>
+);
 
 export default Program;

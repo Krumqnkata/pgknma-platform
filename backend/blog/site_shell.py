@@ -20,7 +20,7 @@ from django.utils.cache import get_conditional_response
 from django.utils.html import escape, json_script
 from django.views.decorators.http import require_safe
 
-from . import site_content, site_pages
+from . import page_state, site_content, site_pages
 from .models import OldPageAddress, SitePage
 from .public_content import public_posts_queryset
 
@@ -64,7 +64,7 @@ def describe(path):
         page = site_content.load('pages')[path]
         return {
             'title': SITE if path == '/' else page['name'], 'description': page['description'], 'picture': page['picture'],
-            'private': path in site_content.PRIVATE_PAGES,
+            'private': not page_state.may_be_listed(path),
         }
     if found := re.fullmatch(r'/(post|gallery)/(\d{1,9})', path):
         post = _post(int(found.group(2)))
@@ -75,19 +75,20 @@ def describe(path):
             'title': post.title if found.group(1) == 'post' else f'Албум: {post.title}', 'description': post.hook or 'Новини и събития от ПГКНМА.',
             'picture': post.banner.url if post.banner else '', 'picture_alt': post.title, 'kind': 'article',
             'published': (post.published_at or post.created_at).isoformat(), 'section': category.full_name if category else '',
+            'private': not page_state.may_be_listed(path, post=post),
         }
     if found := re.fullmatch(r'/games/([a-z-]{1,40})', path):
         from .games.definitions import GAMES
 
         game = GAMES.get(found.group(1))
-        return {'title': f'Игра: {game[0]}', 'description': game[1], 'picture': ''} if game else None
+        return {'title': f'Игра: {game[0]}', 'description': game[1], 'picture': '', 'private': not page_state.may_be_listed(path)} if game else None
     if re.fullmatch(r'/users/[^/]{1,150}', path):
         return {'title': 'Профил', 'description': 'Профил в блога на ПГКНМА.', 'picture': ''}
     if path == '/verify-email' or re.fullmatch(r'/(notification|preview)/[\w-]{1,64}', path):
         return {'title': 'Преглед' if path.startswith('/preview/') else SITE, 'description': '', 'picture': '', 'private': True}
     page = SitePage.objects.live().filter(slug=path.strip('/')).first() if path.count('/') == 1 else None
     if page:
-        return {'title': page.title, 'description': page.text or f'{page.title}: информация от ПГКНМА.', 'picture': page.picture}
+        return {'title': page.title, 'description': page.text or f'{page.title}: информация от ПГКНМА.', 'picture': page.picture, 'private': not page_state.may_be_listed(path, page=page)}
     return None
 
 

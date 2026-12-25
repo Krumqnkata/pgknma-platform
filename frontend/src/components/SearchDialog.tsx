@@ -24,7 +24,7 @@ interface SearchDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** What the quick search offers besides the content; the names and the descriptions are in „Заглавия и споделяне“. */
+/** What the quick search offers besides the content; the names and the descriptions are in „Страници“. */
 const PAGES = ["/", "/news", "/events", "/program", "/gallery", "/faq", "/bell-suggest", "/weekly-poll", "/meme-of-the-week", "/games", "/gamification", "/contact", "/privacy-policy", "/terms-of-service"];
 
 const resultDetails: Record<GlobalSearchResultKind, { label: string; icon: typeof FileText }> = {

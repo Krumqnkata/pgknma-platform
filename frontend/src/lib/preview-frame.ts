@@ -9,7 +9,7 @@ const NAME = "site-preview";
 export const isPreviewFrame = window.name === NAME && window.parent !== window;
 
 export type PreviewMessage =
-  | { kind: "content"; name: string; data: Record<string, unknown> }
+  | { kind: "content"; documents: Record<string, Record<string, unknown>> }
   | { kind: "post"; post: Record<string, unknown>; view: "article" | "card" }
   | { kind: "page"; page: Record<string, unknown> }
   | { kind: "around"; page: Record<string, unknown> };

@@ -16,7 +16,7 @@ interface SiteTextProps {
   colour?: string;
 }
 
-/** A text from „Текстове на сайта“ in the admin. */
+/** A text from „Сайт“ in the admin. */
 export const SiteText = ({ doc, at, long, colour }: SiteTextProps) => {
   const path = Array.isArray(at) ? at : [at];
   const text = textAt(useSiteContent(), doc, path);

@@ -91,7 +91,7 @@ def poll_drafts_ready(monday, good_count, attach=None):
     if good_count:
         text = (
             f'🗳️ ИИ подготви {good_count} чернови за анкетата за седмицата {_week_label(monday)}. '
-            'Изберете една от „Седмична анкета → ИИ чернови за анкети“.'
+            'Изберете една от „ИИ → Чернови за анкети“.'
         )
     else:
         text = (
@@ -151,7 +151,7 @@ def rule_drafts_ready(count):
         return None
     text = (
         f'🤖 ИИ подготви {count} {"чернова" if count == 1 else "чернови"} на правила за асистента '
-        'от въпросите без отговор. Прегледайте ги в „Чернови на правила (ИИ)“.'
+        'от въпросите без отговор. Прегледайте ги в „ИИ → Чернови на правила“.'
     )
     return post(text, switch=AI_DRAFTS, once_since=timezone.now() - timedelta(hours=12))
 
