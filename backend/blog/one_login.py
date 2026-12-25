@@ -9,6 +9,7 @@ read it, so it must not be worth more than the site; only a password or Google o
 """
 
 from django.contrib.auth import SESSION_KEY, login, logout, user_logged_out
+from django.contrib.sessions.models import Session
 from django.dispatch import receiver
 from django.utils import timezone
 from rest_framework.authentication import SessionAuthentication
@@ -37,6 +38,14 @@ def close_admin(request, user):
     request = getattr(request, '_request', request)
     if request.session.get(SESSION_KEY) == str(user.pk):
         logout(request)
+
+
+def close_other_admins(request, user):
+    """After „Прекрати всички други сесии“: the admin on the other devices closes as well."""
+    here = getattr(getattr(request, '_request', request).session, 'session_key', None)
+    for session in Session.objects.filter(expire_date__gt=timezone.now()).exclude(session_key=here):
+        if session.get_decoded().get(SESSION_KEY) == str(user.pk):
+            session.delete()
 
 
 def _site_session(request):

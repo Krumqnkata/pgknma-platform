@@ -60,7 +60,7 @@ test("filters albums, opens photos with keyboard controls, and supports direct a
   page.on("request", (request) => { if (request.url().includes("/gallery-test/display-")) fullImageRequests.push(request.url()); });
   await page.goto("/gallery");
   await page.getByRole("button", { name: "Само необходими" }).click();
-  await expect(page.locator("main h3")).toHaveCount(5);
+  await expect(page.locator("main h3")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Новина без снимки" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Непубликуван албум" })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("gallery.png"), fullPage: true });
@@ -105,10 +105,10 @@ test("handles empty albums, removed articles and a recoverable loading error", a
   await expect(page.getByRole("heading", { name: "Албумът не е наличен" })).toBeVisible();
   await page.goto("/gallery/999");
   await expect(page.getByRole("heading", { name: "Албумът не е наличен" })).toBeVisible();
-  await page.route("**/api/posts/", (route) => route.fulfill({ status: 503, json: {} }));
+  await page.route("**/api/posts/?*", (route) => route.fulfill({ status: 503, json: {} }));
   await page.goto("/gallery");
   await expect(page.getByRole("heading", { name: "Галерията не може да се зареди" })).toBeVisible({ timeout: 20000 });
-  await page.route("**/api/posts/", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/posts/?*", (route) => route.fulfill({ json: [] }));
   await page.getByRole("button", { name: "Опитай отново" }).click();
   await expect(page.getByRole("heading", { name: "Все още няма албуми" })).toBeVisible();
 });

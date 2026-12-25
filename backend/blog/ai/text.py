@@ -121,9 +121,30 @@ def find_lesson(text):
     return None
 
 
+def _written_date(text, today):
+    """„15 януари“, „15.01“, „15.01.2027“. Without a year: the nearest one ahead."""
+    match = _ANY_DATE.search((text or '').lower())
+    if not match:
+        return None
+    day, month_name, month, year = match.groups()
+    month = _MONTH_NAMES.index(month_name) + 1 if month_name else int(month)
+    for candidate in [int(year)] if year else [today.year, today.year + 1]:
+        try:
+            found = date(candidate, month, int(day))
+        except ValueError:
+            continue
+        # Up to a month back it is probably a question about the past, not about the next year.
+        if year or found >= today - timedelta(days=30):
+            return found
+    return None
+
+
 def find_day(text, today=None):
-    """A date mentioned in the question: днес, утре, вдругиден or a weekday (the next one)."""
+    """A date mentioned in the question: „15.01“, днес, утре, вдругиден or a weekday (the next one)."""
     today = today or timezone.localdate()
+    written = _written_date(text, today)
+    if written:
+        return written
     words = normalize(text).split()
     if 'вдругиден' in words:
         return today + timedelta(days=2)
@@ -134,6 +155,8 @@ def find_day(text, today=None):
     for word in words:
         for prefix, weekday in _WEEKDAY_STEMS.items():
             if word.startswith(prefix):
+                if any(before.startswith(('следващ', 'идн', 'друг')) for before in words[:words.index(word)][-1:]):
+                    return today + timedelta(days=7 - today.weekday() + weekday)
                 delta = (weekday - today.weekday()) % 7
                 return today + timedelta(days=delta)
     return None
@@ -143,6 +166,7 @@ _MONTH_NAMES = (
     'януари', 'февруари', 'март', 'април', 'май', 'юни',
     'юли', 'август', 'септември', 'октомври', 'ноември', 'декември',
 )
+_ANY_DATE = re.compile(rf'(?<![\d.])(\d{{1,2}})(?:-?(?:ви|ри|ти|ми))?(?:\s*({"|".join(_MONTH_NAMES)})|\.(0?[1-9]|1[0-2])(?![\d:])(?:\.(\d{{4}}))?)(?!\s*час)')
 _WEEKDAY_AND_DATE = re.compile(
     rf'\b({"|".join(WEEKDAY_NAMES)})(,?\s+(?:на\s+)?)(\d{{1,2}})'
     rf'(?:\.(\d{{1,2}})(?:\.(\d{{4}}))?|\s+({"|".join(_MONTH_NAMES)})(?:\s+(\d{{4}}))?)',

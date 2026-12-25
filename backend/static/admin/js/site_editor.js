@@ -85,7 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ---------- Kinds of fields ----------
 
     function line(schema, value, options) {
-        const long = schema.type === "long" || (schema.type === "text" && schema.max >= 100 && schema.label);
+        const long = schema.type === "long" || (schema.type === "text" && schema.max >= 100 && (schema.label || schema.wraps));
         const control = make(long ? "textarea" : "input");
         if (long && schema.type === "text") { // a title can be long, but it is one line
             control.rows = 1;
@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function count(schema, value, options) {
         const control = make("input");
         control.type = "number";
-        control.min = 1;
+        control.min = schema.least || 1;
         control.max = schema.max;
         control.value = value ?? "";
         control.disabled = locked;
@@ -262,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
             box.compare(read());
         }
         function insert(text) {
-            const field = line({ type: "text", label: "", max: schema.max }, text);
+            const field = line({ type: "text", label: "", max: schema.max, wraps: true }, text);
             field.control.setAttribute("aria-label", schema.label);
             const row = make("li", "", field.node, button("se-icon", "close", "", () => { row.remove(); refresh(); changed(); }, "Махни"));
             fields.set(row, field);

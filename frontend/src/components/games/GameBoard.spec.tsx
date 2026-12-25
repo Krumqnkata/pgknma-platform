@@ -13,13 +13,13 @@ describe('game controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /София/ }));
     expect(onAction).toHaveBeenCalledWith({ choice: 0 });
     rerender(<GameBoard session={session} busy onAction={onAction} />);
-    expect(screen.getByRole('button', { name: /София/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /София/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('disables already guessed letters and displays server-provided mask', () => {
     const session: GameSession = { ...base, game: 'word', state: { hint: 'Технология', letters: ['К'], masked: ['К','_','_'], remaining: 6 } };
     render(<GameBoard session={session} busy={false} onAction={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Буква К' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Буква К' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByLabelText('Дума: К _ _')).toBeVisible();
   });
 
@@ -34,7 +34,7 @@ describe('game controls', () => {
   it('only displays revealed cards and closes a mismatch explicitly', () => {
     const onAction = vi.fn();
     render(<GameBoard session={{ ...base, game: 'memory', state: { cards: ['🍎','🍋', ...Array(14).fill(null)], matched: [], open: [0,1], turns: 1, remaining: 19 } }} busy={false} onAction={onAction} />);
-    expect(screen.getByRole('button', { name: 'Карта 3: затворена' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Карта 3: затворена' })).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Запомних — затвори двойката' }));
     expect(onAction).toHaveBeenCalledWith({ kind: 'close' });
   });
@@ -58,6 +58,6 @@ describe('game controls', () => {
 
   it('prevents further moves once a round has ended', () => {
     render(<GameBoard session={{ ...base, game: 'word', status: 'lost', state: { hint: 'Дума', letters: [], masked: ['К','О','Д'], remaining: 0 } }} busy={false} onAction={vi.fn()} />);
-    for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 });

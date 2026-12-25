@@ -58,7 +58,7 @@ def _static_webp(image):
     image = image.convert('RGBA' if has_alpha else 'RGB')
     image = _fit_within(image, MAX_OUTPUT_DIMENSION)
     output = io.BytesIO()
-    image.save(output, format='WEBP', quality=84, method=6)
+    image.save(output, format='WEBP', quality=84, method=4)
     return output, image.size, False, image.copy()
 
 
@@ -92,7 +92,7 @@ def _animated_webp(image):
         duration=durations,
         loop=min(65_535, max(0, int(image.info.get('loop') or 0))),
         quality=82,
-        method=6,
+        method=4,
     )
     return output, first.size, True, first.copy()
 
@@ -133,7 +133,7 @@ def normalize_team_chat_image(uploaded_file):
 
         thumb_source = _fit_within(thumb_source.convert('RGBA'), THUMBNAIL_DIMENSION)
         thumbnail = io.BytesIO()
-        thumb_source.save(thumbnail, format='WEBP', quality=78, method=6)
+        thumb_source.save(thumbnail, format='WEBP', quality=78, method=4)
     except TeamChatImageValidationError:
         raise
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
@@ -165,7 +165,18 @@ def normalize_team_chat_image(uploaded_file):
 
 
 @transaction.atomic
+def prepare_message_images(uploaded_files):
+    """Checked and converted pictures for `create_message_attachments`."""
+    files = list(uploaded_files or ())
+    if len(files) > MAX_ATTACHMENTS_PER_MESSAGE:
+        raise TeamChatImageValidationError(
+            f'Към едно съобщение може да има най-много {MAX_ATTACHMENTS_PER_MESSAGE} изображения.'
+        )
+    return [normalize_team_chat_image(item) for item in files]
+
+
 def create_message_attachments(*, message, actor, uploaded_files, actor_name):
+    """`uploaded_files` come from `prepare_message_images`."""
     files = list(uploaded_files or ())
     if not files:
         return []
@@ -184,11 +195,10 @@ def create_message_attachments(*, message, actor, uploaded_files, actor_name):
             f'Може да качвате най-много {MAX_UPLOADS_PER_HOUR} изображения на час.'
         )
 
-    normalized = [normalize_team_chat_image(item) for item in files]
     created = []
     current = None
     try:
-        for item in normalized:
+        for item in files:
             current = TeamChatAttachment(
                 message=message,
                 uploaded_by=actor,

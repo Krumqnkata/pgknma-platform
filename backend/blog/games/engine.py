@@ -13,6 +13,11 @@ def normalize(text):
     return ' '.join(unicodedata.normalize('NFC', str(text)).strip().casefold().split())
 
 
+def plain_answer(text):
+    """„сензор.“ in quotes or with a full stop is the same answer as сензор."""
+    return normalize(text).strip(' .,!?;:"\'„“”«»()')
+
+
 def initial_state(game):
     return {
         'quiz': {'answers': []}, 'word': {'letters': []},
@@ -117,7 +122,7 @@ def move(game, puzzle, original, action):
         if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 120:
             raise InvalidMove('Въведи кратък отговор до 120 знака.')
         state['answers'].append(answer.strip())
-        won = normalize(answer) in {normalize(a) for a in puzzle['answers']}
+        won = plain_answer(answer) in {plain_answer(a) for a in puzzle['answers']}
         if won or len(state['answers']) == 3:
             status, score = ('won' if won else 'lost'), len(state['answers'])
     else:

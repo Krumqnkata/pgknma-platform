@@ -7,6 +7,7 @@ from functools import wraps
 
 from django.conf import settings as django_settings
 from django.contrib import messages
+from django.core import signing
 from django.core.exceptions import ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, OperationalError, transaction
@@ -19,6 +20,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from blog import team_chat_bot
 from blog.network_operator import lookup_network_operator
 
 from .forms import (
@@ -44,12 +46,14 @@ from .personal_data_export import build_valentine_personal_data_export
 
 
 AUTH_COOKIE = "authv"
+# The number of the session is also in the admin, so the cookie carries it signed: seeing it is not a way in.
+AUTH_COOKIE_SALT = "valentine-session"
 PIN_PENDING_PROFILE_KEY = "valentine_pin_profile"
 PIN_PENDING_NEXT_KEY = "valentine_pin_next"
 PIN_PENDING_CREATED_KEY = "valentine_pin_started_at"
 PIN_PENDING_TTL_SECONDS = 10 * 60
 LOGIN_WINDOW_SECONDS = 15 * 60
-LOGIN_MAX_ATTEMPTS = 5
+LOGIN_MAX_ATTEMPTS = 40  # for the whole school network, which has one address
 PIN_LOCK_SECONDS = 15 * 60
 PIN_MAX_ATTEMPTS = 5
 LOGIN_DATABASE_RETRIES = 3
@@ -90,8 +94,8 @@ def get_current_session(request):
     if not token:
         return None
     try:
-        session = Register.objects.select_related("profile").get(uuid=token)
-    except (Register.DoesNotExist, ValidationError, ValueError):
+        session = Register.objects.select_related("profile").get(uuid=signing.loads(token, salt=AUTH_COOKIE_SALT))
+    except (signing.BadSignature, Register.DoesNotExist, ValidationError, ValueError):
         return None
     if not session.is_valid:
         return None
@@ -106,6 +110,10 @@ def valentine_login_required(view_func):
         session = get_current_session(request)
         if session is None:
             login_url = reverse("valentine:login")
+            if request.method not in ("GET", "HEAD"):
+                # The address of a form cannot be opened, so after the code the person starts from the beginning.
+                messages.error(request, "Сесията ти изтече и това не беше изпратено. Влез и опитай отново.")
+                return redirect(login_url)
             return redirect(f"{login_url}?next={request.path}")
         request.valentine_session = session
         request.valentine_profile = session.profile
@@ -362,7 +370,7 @@ def _complete_pin_login(request, profile):
     response = redirect(next_url)
     response.set_cookie(
         AUTH_COOKIE,
-        str(session.uuid),
+        signing.dumps(str(session.uuid), salt=AUTH_COOKIE_SALT),
         max_age=14 * 24 * 60 * 60,
         httponly=True,
         secure=not django_settings.DEBUG,
@@ -472,7 +480,6 @@ def pin(request):
     form = form_class(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
-        now = timezone.now()
         with transaction.atomic():
             profile = Profile.objects.select_for_update().get(pk=profile.pk)
             if not profile.is_active:
@@ -480,12 +487,7 @@ def pin(request):
                 messages.error(request, "Профилът вече не е активен.")
                 return redirect("valentine:login")
 
-            if profile.pin_locked_until and profile.pin_locked_until > now:
-                form.add_error(
-                    None,
-                    "PIN кодът е временно заключен. Опитай отново по-късно.",
-                )
-            elif not profile.has_pin:
+            if not profile.has_pin:
                 # A PIN is created only after the code has been validated in
                 # the previous step. It is stored as a Django password hash.
                 profile.set_pin(form.cleaned_data["pin"])
@@ -498,24 +500,8 @@ def pin(request):
                     )
                 )
                 return _complete_pin_login(request, profile)
-            elif profile.check_pin(form.cleaned_data["pin"]):
-                if profile.pin_failed_attempts or profile.pin_locked_until:
-                    profile.pin_failed_attempts = 0
-                    profile.pin_locked_until = None
-                    profile.save(
-                        update_fields=("pin_failed_attempts", "pin_locked_until")
-                    )
+            elif _pin_is_right(profile, form.cleaned_data["pin"], form, "PIN кодът е невалиден."):
                 return _complete_pin_login(request, profile)
-            else:
-                profile.pin_failed_attempts += 1
-                if profile.pin_failed_attempts >= _pin_limit():
-                    profile.pin_locked_until = now + timedelta(
-                        seconds=_pin_lock_window()
-                    )
-                profile.save(
-                    update_fields=("pin_failed_attempts", "pin_locked_until")
-                )
-                form.add_error(None, "PIN кодът е невалиден.")
 
     return render(
         request,
@@ -566,8 +552,17 @@ def active_sessions(request):
     )
 
 
+def _pin_is_right(profile, pin, form, wrong):
+    """Check the PIN of a locked row and write on the form why it was refused."""
+    answer = profile.try_pin(pin, limit=_pin_limit(), lock_seconds=_pin_lock_window())
+    if answer == "locked":
+        form.add_error(None, "PIN кодът е временно заключен. Опитай отново по-късно.")
+    elif answer == "wrong":
+        form.add_error(None, wrong)
+    return answer == "ok"
+
+
 def _confirm_export_pin(profile, pin, form):
-    now = timezone.now()
     with transaction.atomic():
         locked_profile = Profile.objects.select_for_update().get(pk=profile.pk)
         if not locked_profile.has_pin:
@@ -576,37 +571,7 @@ def _confirm_export_pin(profile, pin, form):
                 "Профилът няма активен PIN. Влез отново или се свържи с администратор.",
             )
             return None
-        if (
-            locked_profile.pin_locked_until
-            and locked_profile.pin_locked_until > now
-        ):
-            form.add_error(
-                None,
-                "PIN кодът е временно заключен. Опитай отново по-късно.",
-            )
-            return None
-        if not locked_profile.check_pin(pin):
-            locked_profile.pin_failed_attempts += 1
-            if locked_profile.pin_failed_attempts >= _pin_limit():
-                locked_profile.pin_locked_until = now + timedelta(
-                    seconds=_pin_lock_window()
-                )
-            locked_profile.save(
-                update_fields=("pin_failed_attempts", "pin_locked_until")
-            )
-            form.add_error(None, "Текущият PIN код е невалиден.")
-            return None
-
-        if (
-            locked_profile.pin_failed_attempts
-            or locked_profile.pin_locked_until is not None
-        ):
-            locked_profile.pin_failed_attempts = 0
-            locked_profile.pin_locked_until = None
-            locked_profile.save(
-                update_fields=("pin_failed_attempts", "pin_locked_until")
-            )
-        return locked_profile
+        return locked_profile if _pin_is_right(locked_profile, pin, form, "Текущият PIN код е невалиден.") else None
 
 
 @never_cache
@@ -662,25 +627,9 @@ def change_pin(request):
     form = PinChangeForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
-        now = timezone.now()
         with transaction.atomic():
             profile = Profile.objects.select_for_update().get(pk=profile.pk)
-            if profile.pin_locked_until and profile.pin_locked_until > now:
-                form.add_error(
-                    None,
-                    "PIN кодът е временно заключен. Опитай отново по-късно.",
-                )
-            elif not profile.check_pin(form.cleaned_data["current_pin"]):
-                profile.pin_failed_attempts += 1
-                if profile.pin_failed_attempts >= _pin_limit():
-                    profile.pin_locked_until = now + timedelta(
-                        seconds=_pin_lock_window()
-                    )
-                profile.save(
-                    update_fields=("pin_failed_attempts", "pin_locked_until")
-                )
-                form.add_error(None, "Текущият PIN код е невалиден.")
-            else:
+            if _pin_is_right(profile, form.cleaned_data["current_pin"], form, "Текущият PIN код е невалиден."):
                 profile.set_pin(form.cleaned_data["pin"])
                 profile.save(
                     update_fields=(
@@ -1025,6 +974,7 @@ def received_archive(request):
         {
             "profile": request.valentine_profile,
             "archive_groups": archive_groups,
+            "report_choices": Valenitines.ReportReason.choices,
         },
     )
 
@@ -1167,23 +1117,25 @@ def edit_valentine(request, dispatch_id):
 @valentine_login_required
 def report_valentine(request, valentine_id):
     platform_settings = get_platform_settings()
-    campaign = platform_settings.active_campaign
-    if timezone.now() < platform_settings.get_reveal_at():
+    valentine = get_object_or_404(
+        Valenitines.objects.select_related("campaign").filter(
+            Q(campaign=platform_settings.active_campaign) | Q(campaign__is_archived=True),
+        ),
+        pk=valentine_id,
+        profile=request.valentine_profile,
+    )
+    campaign = valentine.campaign
+    back = "valentine:archive" if campaign.is_archived else "valentine:inbox"
+    if not campaign.is_archived and timezone.now() < platform_settings.get_reveal_at():
         messages.error(
             request,
             "Валентинките могат да се докладват след разкриването.",
         )
-        return redirect("valentine:inbox")
+        return redirect(back)
     form = ReportValentineForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Избери причина за сигнала.")
-        return redirect("valentine:inbox")
-    valentine = get_object_or_404(
-        Valenitines,
-        pk=valentine_id,
-        profile=request.valentine_profile,
-        campaign=campaign,
-    )
+        return redirect(back)
     with transaction.atomic():
         dispatch = list(
             Valenitines.objects.select_for_update()
@@ -1254,7 +1206,8 @@ def report_valentine(request, valentine_id):
             request,
             "Цялата пратка е скрита и изпратена за преглед.",
         )
-    return redirect("valentine:inbox")
+        team_chat_bot.valentine_reported()
+    return redirect(back)
 
 
 @require_GET

@@ -1,0 +1,11 @@
+{% extends "valentine/base.html" %}
+
+{% block title %}{{ closed.title }}{% endblock %}
+
+{% block content %}
+<section class="empty-state wrap">
+    <span aria-hidden="true">♡</span>
+    <h1>{{ closed.title }}</h1>
+    <p>{{ closed.text }}</p>
+</section>
+{% endblock %}

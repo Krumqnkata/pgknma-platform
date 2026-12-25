@@ -49,7 +49,7 @@ function Calendar({ className, classNames, showOutsideDays = true, eventsByDate,
       components={{
         IconLeft: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
         IconRight: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
-        DayContent: ({ date }) => {
+        DayContent: ({ date, activeModifiers }) => {
           const dateKey = format(date, "yyyy-MM-dd");
           const eventCount = eventsByDate?.get(dateKey) || 0;
           
@@ -58,7 +58,7 @@ function Calendar({ className, classNames, showOutsideDays = true, eventsByDate,
               <span className="text-sm">{date.getDate()}</span>
               {eventCount > 0 && (
                 <div className="absolute bottom-1 flex gap-0.5">
-                  <div className="h-1 w-1 rounded-full bg-primary" />
+                  <div className={cn("h-1 w-1 rounded-full", activeModifiers.selected ? "bg-primary-foreground" : "bg-primary")} />
                 </div>
               )}
             </div>

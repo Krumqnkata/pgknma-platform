@@ -111,13 +111,10 @@ def meme_upload_path(instance, filename):
 
 
 def validate_meme_image_size(image):
-    """Keep public meme uploads within a reasonable, configurable size."""
-    max_size = getattr(settings, 'MAX_MEME_UPLOAD_SIZE', 5 * 1024 * 1024)
-    if image and image.size > max_size:
-        max_size_mb = max_size / (1024 * 1024)
-        raise ValidationError(
-            f"Изображението не може да е по-голямо от {max_size_mb:g} MB."
-        )
+    """„Меме: най-голяма картинка“ in the settings."""
+    limit = SiteSettings.objects.filter(pk=1).values_list('meme_max_mb', flat=True).first() or 5
+    if image and not getattr(image, '_committed', False) and image.size > limit * 1024 * 1024:
+        raise ValidationError(f'Картинката е по-голяма от {limit} MB. Намалете я и опитайте пак.')
 
 
 DOCUMENT_EXTENSIONS = (
@@ -158,6 +155,27 @@ def validate_document_upload_size(document):
         raise ValidationError(
             f"Документът не може да е по-голям от {max_size_mb:g} MB."
         )
+
+
+def bell_rules_upload_path(instance, filename):
+    # Another name for every file, so nobody sees the old one from the cache of Cloudflare.
+    return f'site/bell-rules-{uuid.uuid4().hex[:12]}.pdf'
+
+
+def validate_new_pdf(document):
+    """A renamed Word file would not open on the site, so the first bytes are read, too.
+
+    A file that is already kept is not read again: if it is missing from the
+    disk, the other settings must still be possible to save.
+    """
+    if getattr(document, '_committed', False):
+        return
+    validate_document_upload_size(document)
+    document.seek(0)
+    start = document.read(1024)
+    document.seek(0)
+    if b'%PDF-' not in start:
+        raise ValidationError('Файлът не е PDF. От Word: „Файл“ → „Запиши като“ → PDF.')
 
 
 def default_poll_end_date():
@@ -581,6 +599,8 @@ class Comments(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Написан на", help_text="Дата и час на създаване на коментара.")
     post = models.ForeignKey(Posts, on_delete=models.CASCADE, verbose_name="Публикация", help_text="Публикацията, към която е коментарът.")
     parent = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='replies', verbose_name="Отговор на", help_text="Родителският коментар, ако този е отговор.")
+    # The site shows two levels. An answer to an answer hangs under the first comment, and here is whom it answers.
+    reply_to = models.ForeignKey('self', null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name='answers', verbose_name="Отговаря на")
     ai_checks = GenericRelation(AIContentCheck)
 
     class Meta:
@@ -1634,30 +1654,19 @@ class PollDraft(models.Model):
 
 
 class ContactSubmission(models.Model):
-    REASON_CHOICES = [
-        ('general', 'Общо запитване'),
-        ('suggestion', 'Предложение за блога'),
-        ('technical_issue', 'Технически проблем'),
-        ('event_question', 'Въпрос за събитие'),
-        ('bug_report', 'Открит бъг'),
-        ('partnership', 'Партньорство/Сътрудничество'),
-
-    ]
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Потребител", help_text="Потребителят, изпратил съобщението (ако е логнат).")
     name = models.CharField(max_length=100, verbose_name="Име", help_text="Име на изпращача.")
     email = models.EmailField(verbose_name="Имейл", help_text="Имейл адрес на изпращача.")
     reason = models.CharField(
-        max_length=20,
-        choices=REASON_CHOICES,
-        default='general',
+        max_length=60,
         verbose_name="Причина за контакт",
-        help_text="Причината, поради която потребителят се свързва."
+        help_text="Както е избрана от списъка в „Сайт“ → „Контакти и долна част“."
     )
     message = models.TextField(verbose_name="Съобщение", help_text="Съдържание на съобщението.")
     submitted_at = models.DateTimeField(auto_now_add=True, verbose_name="Изпратено на", help_text="Дата и час на изпращане.")
 
     def __str__(self):
-        return f"Съобщение от {self.name} ({self.email}) относно '{self.get_reason_display()}'"
+        return f"Съобщение от {self.name} ({self.email}) относно '{self.reason}'"
 
     class Meta:
         verbose_name = "Контактно съобщение"
@@ -3161,7 +3170,7 @@ class ScheduleImport(models.Model):
         ordering = ('-imported_at',)
 
     def __str__(self):
-        return f"Програма от {self.imported_at.strftime('%d.%m.%Y %H:%M')}"
+        return f"Програма от {timezone.localtime(self.imported_at):%d.%m.%Y %H:%M}"
 
 
 class PageView(models.Model):
@@ -3407,6 +3416,19 @@ class SiteSettings(models.Model):
     )
     maintenance_mode = models.BooleanField(default=False, verbose_name="Режим на поддръжка", help_text="Ако е активиран, сайтът ще показва страница за поддръжка на всички потребители, които не са администратори.")
     enable_bell_suggestions = models.BooleanField(default=True, verbose_name="Активирани 'Предложения за песни'", help_text="Позволява на потребителите да предлагат песни за училищния звънец.")
+    bell_rules = models.FileField(
+        upload_to=bell_rules_upload_path,
+        blank=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=('pdf',)),
+            validate_new_pdf,
+        ],
+        verbose_name="Регламент за избор на звънец",
+        help_text=(
+            "PDF файл. Отваря се от бутона „Регламент за избор на звънец“ в страницата за песните. "
+            "Без качен файл се показва регламентът, който идва със сайта."
+        ),
+    )
     enable_weekly_poll = models.BooleanField(default=True, verbose_name="Активирана 'Седмична анкета'", help_text="Активира/деактивира показването на седмичната анкета на сайта.")
     enable_meme_of_the_week = models.BooleanField(default=True, verbose_name="Активирано 'Меме на седмицата'", help_text="Позволява на потребителите да качват и гласуват за мемета.")
     enable_user_registration = models.BooleanField(default=True, verbose_name="Активирани 'Регистрации на потребители'", help_text="Позволява на нови потребители да се регистрират в системата.")
@@ -3418,6 +3440,33 @@ class SiteSettings(models.Model):
             'новият акаунт се потвърждава автоматично. Оставете изключено '
             'при нормална работа.'
         ),
+    )
+    enable_comments = models.BooleanField(
+        default=True, verbose_name="Активирани коментари",
+        help_text="Изключете, за да спрете писането на нови коментари. Старите остават видими.",
+    )
+    enable_push_prompt = models.BooleanField(
+        default=True, verbose_name="Подкана за известия",
+        help_text="Малкото прозорче „Не пропускай важните новини“ на втората отворена страница. Известията се включват и от най-долу на сайта.",
+    )
+    enable_install_prompt = models.BooleanField(
+        default=True, verbose_name="Подкана за инсталиране",
+        help_text="Прозорчето „Инсталирай приложението“ на телефони и компютри, които го позволяват.",
+    )
+    memes_per_day = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(30)],
+        verbose_name="Мемета от един човек на ден (най-много)", help_text="Броят се приетите за последните 24 часа, а не неуспешните опити.",
+    )
+    meme_max_mb = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(10)], verbose_name="Меме: най-голяма картинка (MB)",
+    )
+    songs_per_day = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(30)],
+        verbose_name="Предложени песни от един човек на ден (най-много)", help_text="Броят се приетите за последните 24 часа, а не неуспешните опити.",
+    )
+    comments_per_half_hour = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(30)],
+        verbose_name="Коментари от един човек за 30 минути (най-много)", help_text="Между два коментара пак трябва да мине поне минута.",
     )
     enable_program_page = models.BooleanField(default=True, verbose_name="Активирана страница 'Програма'", help_text="Показва или скрива страницата с учебната програма.")
     enable_ai = models.BooleanField(
@@ -3477,6 +3526,9 @@ class SiteSettings(models.Model):
         editable=False,
         verbose_name="ИИ задачи: последно пускане",
     )
+    ai_tasks_error = models.CharField(
+        max_length=200, blank=True, default='', editable=False, verbose_name="ИИ задачи: какво не е минало последния път",
+    )
     notifications_last_run_at = models.DateTimeField(
         null=True,
         blank=True,
@@ -3513,7 +3565,7 @@ class SiteSettings(models.Model):
     team_chat_notify_contact = models.BooleanField(
         default=True,
         verbose_name="Екипен чат: нов контактен формуляр",
-        help_text="Веднага при ново съобщение от формата за контакт. В чата се вижда само причината; името се вижда само от хората с достъп до формулярите.",
+        help_text="Веднага при ново съобщение от формата за контакт и при докладвана валентинка. В чата се вижда само причината; името се вижда само от хората с достъп до формулярите.",
     )
     ai_poll_auto_publish = models.BooleanField(
         default=True,
@@ -3692,7 +3744,7 @@ class SiteSettings(models.Model):
                     'Настройките на сайта вече съществуват. Променете тях, вместо да добавяте нови.'
                 )
             self.pk = 1
-        return super(SiteSettings, self).save(*args, **kwargs)
+        return super().save(*args, **kwargs)  # django-cleanup deletes the old file
 
 
 class HeaderLogo(models.Model):

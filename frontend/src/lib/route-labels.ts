@@ -1,4 +1,4 @@
-import { DEFAULT_CONTENT } from "@/lib/site-content";
+import type { PageTexts } from "@/lib/site-content";
 
 // What each page fetches once its code is downloaded, phrased to follow "Зареждане на …".
 const routeContent: Record<string, string> = {
@@ -34,9 +34,9 @@ export interface RouteLoadingInfo {
   content: string | null;
 }
 
-export const getRouteLoadingInfo = (pathname: string): RouteLoadingInfo => {
+export const getRouteLoadingInfo = (pathname: string, pages: Record<string, PageTexts>): RouteLoadingInfo => {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const dynamic = dynamicRoutes.find(({ prefix }) => path.startsWith(prefix));
   if (dynamic) return { title: dynamic.title, content: dynamic.content };
-  return { title: DEFAULT_CONTENT.pages[path]?.name ?? "Страница", content: routeContent[path] ?? null };
+  return { title: pages[path]?.name ?? "Страница", content: routeContent[path] ?? null };
 };

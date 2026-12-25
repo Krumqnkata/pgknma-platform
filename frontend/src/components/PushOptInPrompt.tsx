@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, Loader2, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
+import { useSettings } from '@/hooks/use-settings';
 import { useToast } from '@/hooks/use-toast';
 import { getPushConfig } from '@/lib/api';
 import { COOKIE_CONSENT_EVENT, readConsentCookie } from '@/lib/cookie-consent';
+import { useAskTurn } from '@/lib/one-prompt';
 import {
   currentPushRegistration,
   isPushSupported,
@@ -26,11 +28,13 @@ export default function PushOptInPrompt() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { settings } = useSettings();
   const supported = isPushSupported();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(() => wasRecentlyDismissed());
   // Never stack this prompt on top of the cookie banner on a first visit.
   const [cookieChoiceMade, setCookieChoiceMade] = useState(() => readConsentCookie() !== null);
+  const countedPath = useRef('');
   const permissionDenied = supported && Notification.permission === 'denied';
 
   useEffect(() => {
@@ -63,9 +67,12 @@ export default function PushOptInPrompt() {
       setVisible(false);
       return;
     }
-    const previousCount = Number(sessionStorage.getItem(SESSION_PAGE_COUNT_KEY) || 0);
-    const pageCount = previousCount + 1;
-    sessionStorage.setItem(SESSION_PAGE_COUNT_KEY, String(pageCount));
+    let pageCount = Number(sessionStorage.getItem(SESSION_PAGE_COUNT_KEY) || 0);
+    if (countedPath.current !== location.pathname) {
+      countedPath.current = location.pathname; // an answer about cookies is not a second page
+      pageCount += 1;
+      sessionStorage.setItem(SESSION_PAGE_COUNT_KEY, String(pageCount));
+    }
     // Ask only once the visitor has shown interest (a second page in this visit) and the cookie banner is gone.
     if (pageCount < 2 || !cookieChoiceMade) return;
     const timer = window.setTimeout(() => setVisible(true), 4_000);
@@ -80,7 +87,7 @@ export default function PushOptInPrompt() {
       await queryClient.invalidateQueries({ queryKey: ['browser-push-subscription'] });
       toast({
         title: 'Известията са включени',
-        description: 'Можете да избирате темите от „Известия на устройството“ във footer-а.',
+        description: 'Темите се избират от „Известия на устройството“ най-долу на сайта.',
       });
     },
     onError: (error: Error) => {
@@ -94,7 +101,8 @@ export default function PushOptInPrompt() {
     setVisible(false);
   };
 
-  if (!visible || subscriptionQuery.isLoading || subscriptionQuery.isError) return null;
+  const isMyTurn = useAskTurn('push', settings.enable_push_prompt && visible && subscriptionQuery.isSuccess);
+  if (!isMyTurn) return null;
 
   return (
     <aside

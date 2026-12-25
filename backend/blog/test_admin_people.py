@@ -46,7 +46,7 @@ class PeopleTests(TestCase):
     def test_names_cannot_bring_html(self):
         self.student.first_name = '<script>x</script>'
         self.student.save()
-        ContactSubmission.objects.create(name='<b>Петър</b>', email='p@example.com', reason='general', message='<img src=x onerror=alert(1)>')
+        ContactSubmission.objects.create(name='<b>Петър</b>', email='p@example.com', reason='Общо запитване', message='<img src=x onerror=alert(1)>')
         for model in ('auth_user', 'blog_contactsubmission'):
             page = self.page(model)
             for text in ('<script>x</script>', '<b>Петър</b>', '<img src=x'):

@@ -1,10 +1,11 @@
 import { Component, createRef } from "react";
-import type { ErrorInfo, ReactNode } from "react";
+import type { ContextType, ErrorInfo, ReactNode } from "react";
 import { Home, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SiteArt } from "@/components/art/SiteArt";
-import { ERROR_JOKES, pickRandom } from "@/lib/playful-messages";
+import { SiteContentContext } from "@/contexts/site-content-context";
+import { pickRandom } from "@/lib/playful-messages";
 
 interface PageErrorBoundaryProps {
   children: ReactNode;
@@ -14,15 +15,17 @@ interface PageErrorBoundaryProps {
 
 interface PageErrorBoundaryState {
   error: Error | null;
-  joke?: string;
 }
 
 class PageErrorBoundary extends Component<PageErrorBoundaryProps, PageErrorBoundaryState> {
+  static contextType = SiteContentContext;
+  declare context: ContextType<typeof SiteContentContext>;
   state: PageErrorBoundaryState = { error: null };
+  private joke = "";
   private fallbackRef = createRef<HTMLDivElement>();
 
   static getDerivedStateFromError(error: Error): PageErrorBoundaryState {
-    return { error, joke: pickRandom(ERROR_JOKES) };
+    return { error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -38,6 +41,7 @@ class PageErrorBoundary extends Component<PageErrorBoundaryProps, PageErrorBound
 
   render() {
     if (!this.state.error) return this.props.children;
+    this.joke ||= pickRandom(this.context.content.jokes.errors);
 
     const isTV = this.props.variant === "tv";
     return (
@@ -53,7 +57,7 @@ class PageErrorBoundary extends Component<PageErrorBoundaryProps, PageErrorBound
           <h1 id={`${this.props.resetKey}-error-title`} className="text-2xl font-bold sm:text-3xl">
             {isTV ? "TV екранът временно не е достъпен" : "Страницата не можа да се покаже"}
           </h1>
-          {!isTV && <p className="mt-2 font-semibold">{this.state.joke}</p>}
+          {!isTV && <p className="mt-2 font-semibold">{this.joke}</p>}
           <p className={`mt-3 ${isTV ? "text-gray-300" : "text-muted-foreground"}`}>
             Възникна неочаквана грешка. Опитайте да презаредите или се върнете към началната страница.
           </p>

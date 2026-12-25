@@ -19,12 +19,14 @@ export function useResilientTVQuery<T>(
   name: string,
   queryFn: () => Promise<T>,
   refreshInterval: number,
+  enabled = true,
 ) {
   const cacheKey = `pgknma-tv-cache-${name}-v1`;
   const cached = useMemo(() => readCache<T>(cacheKey), [cacheKey]);
   const query = useQuery<T, Error>({
     queryKey: ["tv", name],
     queryFn,
+    enabled,
     initialData: cached?.data,
     initialDataUpdatedAt: cached?.savedAt,
     staleTime: Math.min(refreshInterval, 30_000),

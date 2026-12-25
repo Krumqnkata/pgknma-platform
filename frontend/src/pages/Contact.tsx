@@ -4,6 +4,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import { InteriorPage, PageHero, InteriorSection } from "@/components/InteriorPage";
 import { SiteText } from "@/components/pencil/SiteText";
 import { useSiteContent } from "@/hooks/use-site-content";
+import { mapAddress } from "@/lib/maps";
 import { phoneLink } from "@/lib/site-content";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -22,15 +23,7 @@ const Contact = () => {
                 <ContactDetail icon={Phone} label="Телефон"><a className="underline-offset-4 hover:underline" href={phoneLink(contact.phone)}><SiteText doc="contact" at="phone" /></a></ContactDetail>
                 <ContactDetail icon={Mail} label="Имейл"><a className="break-all underline-offset-4 hover:underline" href={`mailto:${contact.school_email}`}><SiteText doc="contact" at="school_email" /></a><br /><a className="break-all underline-offset-4 hover:underline" href={`mailto:${contact.support_email}`}><SiteText doc="contact" at="support_email" /></a></ContactDetail>
                 <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-2xl border border-border/70 shadow-inner sm:aspect-video lg:aspect-[4/3]">
-                <iframe
-                  width="100%"
-                  height="100%"
-                  title="Местоположение на ПГКНМА"
-                  src="https://www.openstreetmap.org/export/embed.html?bbox=25.64068,42.42345,25.65072,42.42935&amp;layer=mapnik&amp;marker=42.42642,25.64575"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                className="h-full w-full dark:invert-[90%]"
-                />
+                  <iframe title={`Карта: ${contact.map.address}`} src={mapAddress(contact.map)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-full w-full border-0 dark:invert-[90%]" />
               </div>
               </CardContent>
             </Card>

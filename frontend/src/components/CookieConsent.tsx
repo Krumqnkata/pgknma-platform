@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Check, ChevronDown, Cookie, Info, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { CookieArt } from "@/components/CookieArt";
-import { recordConsent, getLatestPrivacyPolicyVersion } from '@/lib/api'; // Import getLatestPrivacyPolicyVersion
+import { recordConsent, getLatestPrivacyPolicyVersion } from '@/lib/api';
+import { setCookieWindowOpen } from '@/lib/one-prompt'; // Import getLatestPrivacyPolicyVersion
 import {
   CONSENT_COOKIE_NAME,
   COOKIE_CONSENT_EVENT,
@@ -98,6 +99,11 @@ const CookieConsent = () => {
   useEffect(() => {
     void fetchPolicyVersion();
   }, []);
+
+  useEffect(() => {
+    setCookieWindowOpen(isVisible);
+    return () => setCookieWindowOpen(false);
+  }, [isVisible]);
 
   const handleConsent = async (status: ConsentStatus) => {
     if (!policyVersion || policyVersion === 'error_fetching_version') {

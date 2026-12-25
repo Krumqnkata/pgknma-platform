@@ -158,7 +158,7 @@ def build_personal_data_export(user):
             'name': submission.name,
             'email': submission.email,
             'reason': submission.reason,
-            'reason_display': submission.get_reason_display(),
+            'reason_display': submission.reason,
             'message': submission.message,
             'submitted_at': _iso(submission.submitted_at),
         }

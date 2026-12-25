@@ -81,7 +81,7 @@ class ApiErrorTests(TestCase):
 
     def login(self, **data):
         answer = Mock(json=lambda: {'success': True})
-        with patch('blog.serializer.requests.post', return_value=answer):
+        with patch('blog.turnstile.requests.post', return_value=answer):
             return self.client.post('/api/auth/token/', {'captcha_answer': 'x', **data}, 'application/json')
 
     @override_settings(TURNSTILE_SECRET_KEY='test')

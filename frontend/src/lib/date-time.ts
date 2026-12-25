@@ -31,6 +31,11 @@ export function formatSiteDate(
   }).format(date);
 }
 
+const SHORT_MONTHS = ["яну", "фев", "март", "апр", "май", "юни", "юли", "авг", "сеп", "окт", "ное", "дек"];
+
+/** „дек“. The browsers write „12“ for a short month in Bulgarian. */
+export const shortMonth = (value: DateValue): string => SHORT_MONTHS[Number(siteDateKey(value).slice(5, 7)) - 1] ?? "";
+
 export function formatSiteDateTime(
   value: DateValue,
   options: Intl.DateTimeFormatOptions = DEFAULT_DATE_TIME_OPTIONS,

@@ -8,7 +8,8 @@
     const discussionsPath = "/admin/team-chat/discussions/";
     const discussionsApiUrl = "/admin/team-chat/discussions/api/";
     const soundStorageKey = "pgknma-team-chat-sound";
-    const pollInterval = 5000;
+    // The number may be half a minute old; only the open window is a conversation. A hidden tab asks once a minute.
+    const pollInterval = () => (document.visibilityState !== "visible" ? 60000 : state.widgetOpen ? 5000 : 30000);
     const visibleMessageLimit = 20;
     const state = {
         previousCount: null,
@@ -515,8 +516,12 @@
         }
         try {
             const payload = await getJson(discussionsApiUrl);
+            const latest = JSON.stringify(payload.discussions || []);
+            if (latest === state.shownDiscussions) return; // keeps the place and the focus
+            state.shownDiscussions = latest;
             renderDiscussions(payload.discussions || []);
         } catch (error) {
+            state.shownDiscussions = null;
             state.discussionsList.replaceChildren(createElement(
                 "div",
                 "team-chat-floating-state",
@@ -909,7 +914,7 @@
             // Keep the last visible count and retry without disturbing admin work.
         } finally {
             state.polling = false;
-            state.pollTimer = window.setTimeout(() => void poll(), pollInterval);
+            state.pollTimer = window.setTimeout(() => void poll(), pollInterval());
         }
     };
 

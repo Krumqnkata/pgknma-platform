@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { checkUsername, validatePassword } from "@/lib/api";
+import { checkUsername, validatePassword, type PasswordOwner } from "@/lib/api";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 const VALIDATION_DELAY_MS = 400;
@@ -49,13 +49,14 @@ export function useUsernameValidation(value: string, currentUsername?: string): 
   };
 }
 
-export function usePasswordValidation(value: string): ValidationState {
+export function usePasswordValidation(value: string, person?: PasswordOwner): ValidationState {
   const password = value;
   const debouncedPassword = useDebouncedValue(password, VALIDATION_DELAY_MS);
+  const debouncedPerson = useDebouncedValue(person, VALIDATION_DELAY_MS);
 
   const query = useQuery({
-    queryKey: ["password-validation", debouncedPassword],
-    queryFn: () => validatePassword(debouncedPassword),
+    queryKey: ["password-validation", debouncedPassword, debouncedPerson],
+    queryFn: () => validatePassword(debouncedPassword, debouncedPerson),
     enabled: Boolean(password.trim()) && debouncedPassword === password,
     staleTime: 5 * 60 * 1000,
     retry: false,

@@ -2,6 +2,8 @@ import { memo, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
+import { useSettings } from '@/hooks/use-settings';
+import { SiteText } from '@/components/pencil/SiteText';
 import { getComments, addComment, Comment as CommentType, User } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,6 +42,7 @@ const containsComment = (comment: CommentType, targetId: number | null): boolean
 const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthenticated, currentUser, goToLogin }: CommentItemProps) => {
     const [showReplyForm, setShowReplyForm] = useState(false);
     const [replyContent, setReplyContent] = useState('');
+    const canWrite = useSettings().settings.enable_comments;
     const [submittingReply, setSubmittingReply] = useState(false);
     const targetCommentId = requestedCommentId();
     const [showReplies, setShowReplies] = useState(() => containsComment(comment, targetCommentId));
@@ -62,6 +65,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
             await addComment(postId, replyContent, comment.id);
             setReplyContent('');
             setShowReplyForm(false);
+            setShowReplies(true); // the new reply is seen at once
             onReplySuccess(); // Trigger refresh of all comments
             toast.success('Отговорът е добавен успешно!');
         } catch (err: unknown) {
@@ -107,8 +111,8 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                         <UserAvatar username={comment.username} avatarUrl={comment.avatar_url} siteRole={comment.site_role} equippedRewards={comment.equipped_rewards} />
                     </Link>
                 ) : <UserAvatar username={comment.username} avatarUrl={comment.avatar_url} siteRole={comment.site_role} equippedRewards={comment.equipped_rewards} />}
-                <div className="w-full">
-                    <div className="flex items-center gap-2 mb-1">
+                <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {comment.username ? (
                             <Link className="font-semibold hover:text-primary hover:underline" to={publicProfilePath(comment.username)}>{comment.username}</Link>
                         ) : <span className="font-semibold">Изтрит потребител</span>}
@@ -117,13 +121,13 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                             {formatSiteDateTime(comment.created_at)}
                         </span>
                     </div>
-                     <p className="text-sm text-foreground">
+                     <p className="whitespace-pre-wrap text-sm text-foreground [overflow-wrap:anywhere]">
                         {comment.parent_username && level > 0 && (
                             <Link className="mr-1 font-medium text-primary hover:underline" to={publicProfilePath(comment.parent_username)}>@{comment.parent_username}</Link>
                         )}
                         {comment.content}
                     </p>
-                    <Button
+                    {canWrite && <Button
                         variant="link"
                         size="sm"
                         className="h-auto px-0 mt-2 text-xs text-primary"
@@ -136,7 +140,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                         }}
                     >
                         <ReplyIcon className="h-3 w-3 mr-1" /> Отговор
-                    </Button>
+                    </Button>}
 
                     {showReplyForm && (
                         <div className="mt-3 flex items-start gap-3">
@@ -153,6 +157,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                                     value={replyContent}
                                     onChange={(e) => setReplyContent(e.target.value)}
                                     placeholder={`Отговори на ${comment.username}...`}
+                                    aria-label="Твоят отговор"
                                     className="mb-2 text-sm"
                                     rows={2}
                                     disabled={submittingReply}
@@ -189,7 +194,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                         className="h-auto p-0 text-sm font-semibold"
                         onClick={() => setShowReplies(!showReplies)}
                     >
-                        {showReplies ? 'Скрий отговорите' : `— Покажи ${comment.replies?.length} отговора`}
+                        {showReplies ? 'Скрий отговорите' : `— Покажи ${comment.replies?.length === 1 ? '1 отговор' : `${comment.replies?.length} отговора`}`}
                     </Button>
 
                     {showReplies && (
@@ -237,6 +242,7 @@ interface CommentsProps {
 
 const Comments = ({ postId }: CommentsProps) => {
     const { isAuthenticated, user } = useAuth();
+    const { settings } = useSettings();
     const goToLogin = useGoToLogin();
     const [newCommentContent, setNewCommentContent] = useState('');
     const [submittingMainComment, setSubmittingMainComment] = useState(false);
@@ -283,18 +289,21 @@ const Comments = ({ postId }: CommentsProps) => {
                 Коментари
             </h2>
 
-            {isAuthenticated ? (
+            {!settings.enable_comments ? (
+                <p className="mb-8 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">Новите коментари са спрени за момента. Старите остават видими.</p>
+            ) : isAuthenticated ? (
                 <div className="mb-8">
                     <div className="flex items-start gap-4">
                         <UserAvatar username={user?.username} avatarUrl={user?.avatar_url} siteRole={user?.site_role} equippedRewards={user?.equipped_rewards} />
                         <div className="w-full">
                             <p className="text-sm text-muted-foreground mb-2">
-                                Моля, спазвайте добрия тон. Обидно съдържание и спам ще бъдат премахвани.
+                                <SiteText doc="rules" at="comment_note" />
                             </p>
                             <Textarea
                                 value={newCommentContent}
                                 onChange={(e) => setNewCommentContent(e.target.value)}
                                 placeholder="Напишете коментар..."
+                                aria-label="Коментар"
                                 className="mb-2"
                                 rows={3}
                                 disabled={submittingMainComment}
@@ -314,7 +323,7 @@ const Comments = ({ postId }: CommentsProps) => {
                 </div>
             ) : (
                 <p className="text-muted-foreground mb-8">
-                    Трябва <button type="button" onClick={goToLogin} className="text-primary hover:underline">да сте логнат</button> за да публикувате коментар.
+                    <button type="button" onClick={goToLogin} className="font-semibold text-primary underline underline-offset-4">Влезте в профила си</button>, за да напишете коментар.
                 </p>
             )}
 

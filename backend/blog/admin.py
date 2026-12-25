@@ -15,8 +15,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import Truncator, capfirst
 from django.utils import timezone
 import re
+from urllib.parse import quote
 from datetime import datetime, time, timedelta
-from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget, UnfoldAdminTextareaWidget, UnfoldBooleanSwitchWidget
+from unfold.widgets import UnfoldAdminIntegerFieldWidget, UnfoldAdminSelectWidget, UnfoldAdminTextInputWidget, UnfoldAdminCheckboxSelectMultipleWidget, UnfoldAdminTextareaWidget, UnfoldBooleanSwitchWidget
 from .forms import (
     MemeSelectionForm,
     BadgeAdminForm,
@@ -337,12 +338,13 @@ class PointAdjustmentForm(forms.Form):
         label='Промяна в точки',
         min_value=-10000,
         max_value=10000,
-        help_text='Използвайте отрицателна стойност за отнемане.',
+        help_text='С минус отпред, за да отнемете: -20.',
+        widget=UnfoldAdminIntegerFieldWidget,
     )
     reason = forms.CharField(
         label='Причина',
         max_length=255,
-        widget=forms.Textarea(attrs={'rows': 3}),
+        widget=UnfoldAdminTextareaWidget(attrs={'rows': 3}),
     )
 
 
@@ -350,11 +352,13 @@ class BadgeAwardForm(forms.Form):
     badge = forms.ModelChoiceField(
         label='Значка',
         queryset=Badge.objects.filter(active=True).order_by('title'),
+        widget=UnfoldAdminSelectWidget,
     )
     reason = forms.CharField(
         label='Причина',
         max_length=255,
         required=False,
+        widget=UnfoldAdminTextInputWidget,
     )
 
 
@@ -840,14 +844,18 @@ class UserProfileAdmin(PersonColumnMixin, ModelAdmin):
             return ('user__username',)
         return super().get_search_fields(request)
 
-    def _gamification_action_response(self, request, queryset, form, title, action):
+    def _gamification_action_response(self, request, queryset, form, title, action, confirm):
         return TemplateResponse(
             request,
             'admin/gamification_action.html',
             {
+                **self.admin_site.each_context(request),
                 'form': form,
                 'title': title,
+                'content_title': title,
+                'confirm': confirm,
                 'queryset': queryset,
+                'people': queryset.select_related('user')[:12],
                 'action': action,
                 'opts': self.model._meta,
                 'selected_count': queryset.count(),
@@ -886,7 +894,7 @@ class UserProfileAdmin(PersonColumnMixin, ModelAdmin):
         else:
             form = PointAdjustmentForm()
         return self._gamification_action_response(
-            request, queryset, form, 'Корекция на точки', 'adjust_points'
+            request, queryset, form, 'Корекция на точки', 'adjust_points', 'Промени точките',
         )
 
     @admin.action(
@@ -917,7 +925,7 @@ class UserProfileAdmin(PersonColumnMixin, ModelAdmin):
         else:
             form = BadgeAwardForm()
         return self._gamification_action_response(
-            request, queryset, form, 'Даване на значка', 'award_selected_badge'
+            request, queryset, form, 'Даване на значка', 'award_selected_badge', 'Дай значката',
         )
 
     @admin.display(description='Преглед')
@@ -1004,6 +1012,12 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
         if not request.user.is_superuser:
             return ('username', 'first_name', 'last_name')
         return super().get_search_fields(request)
+
+    def lookup_allowed(self, lookup, value, request=None):
+        # ?email__startswith=… in the address would tell the hidden e-mails letter by letter.
+        if request is not None and not request.user.is_superuser and lookup.split('__')[0] not in {'id', 'pk', 'is_active', 'last_login'}:
+            return False
+        return super().lookup_allowed(lookup, value, request)
 
     @admin.display(description='Роли')
     def assigned_roles(self, obj):
@@ -1480,6 +1494,24 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
             base_fields.append('allowed')
         return tuple(base_fields)
 
+    def _ask_again_for_approval(self, request, obj):
+        """What was approved is what is on the site: a change by somebody who may not approve waits for approval."""
+        if not obj.allowed or request.user.has_perm('blog.can_allow_posts'):
+            return False
+        obj.allowed = False
+        self.message_user(
+            request,
+            'Публикацията беше одобрена, но я променихте. Скрита е от сайта, докато редактор я одобри отново.',
+            messages.WARNING,
+        )
+        return True
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # The photos and their descriptions are in forms of their own.
+        if change and any(formset.has_changed() for formset in formsets) and self._ask_again_for_approval(request, form.instance):
+            form.instance.save(update_fields=['allowed'])
+
     def save_model(self, request, obj, form, change):
         documents_to_delete = form.cleaned_data.get('delete_documents') or []
         if documents_to_delete and not request.user.has_perm('blog.delete_postdocument'):
@@ -1504,6 +1536,12 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
             obj.ai_summary_updated_at = timezone.now()
             if not obj.ai_summary:
                 obj.ai_summary_source_hash = ''
+        if change and getattr(form, 'changed_data', None):
+            self._ask_again_for_approval(request, obj)
+        # An article that waited for approval comes out with the day on which people can read it, not with the
+        # day on which it was started.
+        if obj.published and obj.allowed and not obj.published_at and not Posts.objects.filter(pk=obj.pk, published=True, allowed=True).exists():
+            obj.published_at = timezone.now()
         super().save_model(request, obj, form, change)
 
         if pending_banner is not None:
@@ -2483,7 +2521,7 @@ class ContactSubmissionAdmin(ModelAdmin):
 
     @admin.display(description='Причина', ordering='reason')
     def reason_display(self, obj):
-        return status_badge(obj.get_reason_display(), 'info')
+        return status_badge(obj.reason, 'info')
 
     @admin.display(description='Съобщение', ordering='name')
     def letter(self, obj):
@@ -2498,7 +2536,15 @@ class ContactSubmissionAdmin(ModelAdmin):
     def received(self, obj):
         return ago(obj.submitted_at)
     search_fields = ('name', 'email', 'message')
-    readonly_fields = ('name', 'email', 'message', 'submitted_at', 'user')
+    readonly_fields = ('name', 'answer', 'message', 'submitted_at', 'user')
+    fields = ('name', 'answer', 'reason', 'message', 'submitted_at', 'user')
+
+    @admin.display(description='Имейл')
+    def answer(self, obj):
+        return format_html(
+            '{} <a class="ux-mail" href="mailto:{}?subject={}">Отговори</a>',
+            obj.email, quote(obj.email, safe='@'), quote('Отговор от ПГКНМА Блог'),
+        )
 
     def has_add_permission(self, request):
         return False
@@ -2615,6 +2661,25 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, ModelAdmin):
             'fields': ('created_at',),
         }),
     )
+
+    def _hide_automatic(self, request, events):
+        """The holidays are added by the site itself, so a deleted one would be back in five minutes."""
+        automatic = [event.pk for event in events if event.auto_key.startswith(('holiday:', 'observance:'))]
+        if automatic:
+            Event.objects.filter(pk__in=automatic).update(published=False)
+            self.message_user(
+                request,
+                'Празниците и отбелязваните дни се добавят сами, затова не се трият, а се скриват от сайта. За да ги върнете, отбележете „Публикувано“.',
+                messages.WARNING,
+            )
+        return automatic
+
+    def delete_model(self, request, obj):
+        if not self._hide_automatic(request, [obj]):
+            super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        super().delete_queryset(request, queryset.exclude(pk__in=self._hide_automatic(request, list(queryset))))
 
     @admin.display(description='Събитие', ordering='title')
     def event(self, obj):
@@ -2846,9 +2911,15 @@ class AssistantRuleAdmin(ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         # A person saved an AI draft: that is the approval.
-        if change and obj.origin == AssistantRule.Origin.AI and obj.review_status != AssistantRule.Review.APPROVED:
+        if change and obj.origin == AssistantRule.Origin.AI and obj.review_status == AssistantRule.Review.PENDING:
             obj.review_status = AssistantRule.Review.APPROVED
             obj.auto_publish_at = None
+            if 'is_active' not in (getattr(form, 'changed_data', None) or ()):
+                obj.is_active = True
+            self.message_user(
+                request, 'Черновата е одобрена и асистентът вече отговаря с нея.' if obj.is_active else 'Черновата е одобрена, но е изключена.',
+                messages.SUCCESS, fail_silently=True,
+            )
             super().save_model(request, obj, form, change)
             obj.source_questions.update(status=AssistantUnansweredQuestion.STATUS_RESOLVED)
             return
@@ -3449,12 +3520,20 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
             'fields': (
                 'maintenance_mode',
                 'enable_bell_suggestions',
+                'bell_rules',
                 'enable_weekly_poll',
                 'enable_meme_of_the_week',
+                'enable_comments',
                 'enable_user_registration',
                 'auto_verify_on_email_failure',
                 'enable_program_page',
+                'enable_push_prompt',
+                'enable_install_prompt',
             ),
+        }),
+        ('Лимити за посетителите', {
+            'description': 'Пазят сайта от наводняване. Важат веднага.',
+            'fields': ('memes_per_day', 'meme_max_mb', 'songs_per_day', 'comments_per_half_hour'),
         }),
         ('Изкуствен интелект (ИИ)', {
             'description': (
@@ -3551,6 +3630,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
     # The menu of the sections: icon, colour, and what is inside. In the order of the fieldsets.
     SECTIONS = (
         ('toggle_on', 0, 'Какво работи в сайта: песни, анкета, мемета, регистрации'),
+        ('speed', 4, 'Колко мемета, песни и коментари приема сайтът от един човек'),
         ('auto_awesome', 2, 'Общото копче и моделите'),
         ('forum', 1, 'Как отговаря чатът на сайта'),
         ('movie', 3, 'Колко големи и колко дълги може да са'),

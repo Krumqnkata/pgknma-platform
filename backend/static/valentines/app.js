@@ -367,6 +367,7 @@
         clone.style.setProperty("height", "auto", "important");
         clone.style.setProperty("margin", "0", "important");
         clone.style.setProperty("transform", "none", "important");
+        clone.style.setProperty("box-shadow", "none", "important");
 
         const measurementHost = document.createElement("div");
         measurementHost.style.cssText = [
@@ -394,7 +395,7 @@
             `height:${height}px`,
             `padding:${padding}px`,
             "box-sizing:content-box",
-            "background:transparent",
+            "background:#fff7f3", // a shadow on nothing turns into dark rings in some programs
         ].join(";");
         exportRoot.appendChild(clone);
         measurementHost.remove();
@@ -405,26 +406,19 @@
             `<foreignObject width="100%" height="100%">${serialized}</foreignObject>`,
             "</svg>",
         ].join("");
-        const svgUrl = URL.createObjectURL(
-            new Blob([svg], { type: "image/svg+xml;charset=utf-8" })
-        );
-
-        try {
-            const image = await imageFromUrl(svgUrl);
-            const scale = 3;
-            const canvas = document.createElement("canvas");
-            canvas.width = exportWidth * scale;
-            canvas.height = exportHeight * scale;
-            const context = canvas.getContext("2d");
-            if (!context) {
-                throw new Error("Canvas is unavailable");
-            }
-            context.scale(scale, scale);
-            context.drawImage(image, 0, 0, exportWidth, exportHeight);
-            return await canvasBlob(canvas);
-        } finally {
-            URL.revokeObjectURL(svgUrl);
+        // From a blob: address Chrome refuses to give the drawn picture back.
+        const image = await imageFromUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+        const scale = 3;
+        const canvas = document.createElement("canvas");
+        canvas.width = exportWidth * scale;
+        canvas.height = exportHeight * scale;
+        const context = canvas.getContext("2d");
+        if (!context) {
+            throw new Error("Canvas is unavailable");
         }
+        context.scale(scale, scale);
+        context.drawImage(image, 0, 0, exportWidth, exportHeight);
+        return await canvasBlob(canvas);
     };
 
     const safeFilename = (value) => {

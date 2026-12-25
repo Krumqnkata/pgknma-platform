@@ -38,7 +38,7 @@ export function PageEyebrow({ children, icon: Icon, className }: PageEyebrowProp
   return (
     <p
       className={cn(
-        "inline-flex max-w-full items-center gap-3 text-[0.68rem] font-extrabold uppercase leading-relaxed tracking-[0.22em] text-primary/85 sm:text-xs",
+        "inline-flex max-w-full items-center gap-3 text-[0.68rem] font-extrabold uppercase leading-relaxed tracking-[0.22em] text-primary sm:text-xs",
         className,
       )}
     >

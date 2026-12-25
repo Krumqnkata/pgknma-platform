@@ -67,12 +67,15 @@
                     <td class="px-4 py-3">
                         <strong>{{ row.first_name }} {{ row.last_name }}</strong>
                     </td>
-                    <td class="px-4 py-3">{{ row.clas }}</td>
+                    <td class="px-4 py-3">{% if row.class_before %}{{ row.class_before }} → {% endif %}{{ row.clas }}</td>
                     <td class="px-4 py-3">
                         {{ row.display_email|default:"—" }}
                     </td>
                     <td class="px-4 py-3">{{ row.display_code }}</td>
-                    <td class="px-4 py-3">{{ row.action_label }}</td>
+                    <td class="px-4 py-3">
+                        {{ row.action_label }}
+                        {% if row.warning %}<p class="mt-1 text-xs font-semibold text-orange-700 dark:text-orange-400">{{ row.warning }}</p>{% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -83,6 +86,12 @@
         {% csrf_token %}
         <input type="hidden" name="confirm" value="yes">
         <input type="hidden" name="import_token" value="{{ import_token }}">
+        {% if warning_count %}
+        <label class="flex items-start gap-3 mb-4 text-sm">
+            <input type="checkbox" name="warnings_checked" value="yes" required class="mt-1">
+            <span>Прегледах {% if warning_count == 1 %}реда{% else %}{{ warning_count }}-те реда{% endif %} с предупреждение и са верни.</span>
+        </label>
+        {% endif %}
         <div class="flex flex-wrap gap-3">
             <button class="bg-primary-600 border border-transparent font-medium px-4 py-2 rounded-default text-sm text-white hover:bg-primary-700"
                     type="submit">

@@ -82,8 +82,8 @@
 | `CF_ACCOUNT_ID`, `CF_API_TOKEN` | празно | Без тях ИИ е изключен. Не са задължителни (CI работи без тях). |
 | `AI_REQUEST_TIMEOUT_SECONDS` | `60` | Таймаут на една заявка към Cloudflare. |
 | `AI_BATCH_SIZE` | `20` | Колко резюмета и колко проверки прави едно пускане на `run_ai_tasks`. |
-| `THROTTLE_AI_ASSISTANT_USER` | `60/day` | Лимит на въпросите за влезъл потребител. |
-| `THROTTLE_AI_ASSISTANT_ANON` | `30/day` | Лимит на въпросите за анонимен посетител (по IP). |
+| `LIMIT_AI_ASSISTANT_USER` | `60/day` | Лимит на въпросите за влезъл потребител. |
+| `LIMIT_AI_ASSISTANT_ANON` | `60/day` | Лимит на въпросите за анонимен посетител (по IP). |
 
 ### Колко струва (неврони)
 

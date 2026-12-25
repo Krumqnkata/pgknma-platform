@@ -19,10 +19,10 @@ export default {
         'lg': '900px',
       },
       fontFamily: {
-        sans: ['Sofia Sans', 'sans-serif'],
-        heading: ['Commissioner', 'Sofia Sans', 'sans-serif'],
+        sans: ['Sofia Sans Variable', 'sans-serif'],
+        heading: ['Commissioner Variable', 'Sofia Sans Variable', 'sans-serif'],
         // Needs the inner quotes: an unquoted family name cannot end in a bare number.
-        reading: ['"Source Serif 4"', 'Georgia', 'serif'],
+        reading: ['"Source Serif 4 Variable"', 'Georgia', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -57,16 +57,6 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
-        },
-        sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background))",
-          foreground: "hsl(var(--sidebar-foreground))",
-          primary: "hsl(var(--sidebar-primary))",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
-          accent: "hsl(var(--sidebar-accent))",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
-          border: "hsl(var(--sidebar-border))",
-          ring: "hsl(var(--sidebar-ring))",
         },
       },
       borderRadius: {

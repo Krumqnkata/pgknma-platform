@@ -53,10 +53,11 @@ from django.contrib.sitemaps.views import sitemap
 from blog.admin_calendar import content_calendar, content_calendar_move
 from blog.admin_help import admin_help_page
 from blog.text_editor import assist as text_editor_assist, links as text_editor_links
-from blog.sitemaps import PostSitemap, SitePageSitemap, StaticSitemap
+from blog.sitemaps import AlbumSitemap, PostSitemap, SitePageSitemap, StaticSitemap
 
 sitemaps = {
     'posts': PostSitemap,
+    'albums': AlbumSitemap,
     'pages': SitePageSitemap,
     'static': StaticSitemap,
 }

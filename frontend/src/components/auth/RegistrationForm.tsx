@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { CredentialResponse } from "@react-oauth/google";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
@@ -41,7 +41,8 @@ export function RegistrationForm({
   const [googleButtonWidth, setGoogleButtonWidth] = useState("200");
 
   const usernameValidation = useUsernameValidation(username);
-  const passwordValidation = usePasswordValidation(password);
+  const person = useMemo(() => ({ username, email, first_name: firstName, last_name: lastName }), [email, firstName, lastName, username]);
+  const passwordValidation = usePasswordValidation(password, person);
   const passwordsMatch = getPasswordsMatch(password, password2);
   const isLoading = authLoading || localLoading;
   const canSubmit =

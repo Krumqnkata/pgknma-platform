@@ -23,3 +23,7 @@ htmlcov/
 .pytest_cache/
 .mypy_cache/
 cms_backup.zip
+
+# Keys never belong in the code
+*.pem
+*.key

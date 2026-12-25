@@ -302,7 +302,7 @@ export async function getPost(id: string): Promise<Post | null> {
         return withResolvedPostMedia(data);
 
     } catch (error) {
-        console.error(`Грешка при комуникация с API за пост ID ${id}:`, error);
+        console.error('Грешка при комуникация с API за пост ID', id, error);
         throw error;
     }
 }
@@ -468,7 +468,7 @@ export async function getComments(postId: string): Promise<Comment[]> {
         return normalizeArray<Comment>(data).map(withResolvedCommentAvatar);
 
     } catch (error) {
-        console.error(`Грешка при комуникация с API за коментари на пост ${postId}:`, error);
+        console.error('Грешка при комуникация с API за коментари на пост', postId, error);
         throw error;
     }
 }
@@ -496,7 +496,7 @@ export async function addComment(postId: string, content: string, parentId?: num
         return withResolvedCommentAvatar(data);
 
     } catch (error) {
-        console.error(`Грешка при комуникация с API за добавяне на коментар към пост ${postId}:`, error);
+        console.error('Грешка при комуникация с API за добавяне на коментар към пост', postId, error);
         throw error;
     }
 }
@@ -1383,11 +1383,12 @@ export async function checkUsername(username: string): Promise<{ is_available: b
   }
 }
 
-export async function validatePassword(password: string): Promise<{ is_valid: boolean; errors?: string[] }> {
+/** `person`: who is registering, because a password like the name or the e-mail is refused. */
+export async function validatePassword(password: string, person: PasswordOwner = {}): Promise<{ is_valid: boolean; errors?: string[] }> {
   try {
     const response = await apiRequest('/api/auth/validate-password/', {
       method: 'POST',
-      body: JSON.stringify({ password: password }),
+      body: JSON.stringify({ password, ...person }),
     });
     if (response.ok) {
         return { is_valid: true };
@@ -1405,13 +1406,22 @@ export async function validatePassword(password: string): Promise<{ is_valid: bo
   }
 }
 
+export type PasswordOwner = Partial<Record<"username" | "email" | "first_name" | "last_name", string>>;
+
 export interface SiteStatus {
     maintenance_mode: boolean;
     enable_bell_suggestions: boolean;
+    /** The PDF uploaded in the settings; empty means the one that comes with the site. */
+    bell_rules?: string;
     enable_weekly_poll: boolean;
     enable_meme_of_the_week: boolean;
     enable_user_registration: boolean;
     enable_program_page: boolean;
+    enable_comments: boolean;
+    enable_push_prompt: boolean;
+    enable_install_prompt: boolean;
+    /** The biggest picture for a meme. */
+    meme_max_mb: number;
     header_logo?: HeaderLogo | null;
     /** Effective AI switches (main admin switch + feature switch + server keys). */
     ai_summaries_enabled?: boolean;
@@ -1572,7 +1582,7 @@ export async function getSiteStatus(): Promise<SiteStatus> {
         const response = await apiRequest(`/api/site-status/`, { method: 'GET' });
 
         if (!response.ok) {
-            console.error(`HTTP грешка при извличане на статуса на сайта: ${response.status}`);
+            console.error('HTTP грешка при извличане на статуса на сайта:', response.status);
             // Don't return maintenance mode here, let the error be handled by throwing
             throw new Error(await getApiErrorMessage(
                 response,
@@ -1656,9 +1666,10 @@ export async function updateUserPassword(data: PasswordChangeData): Promise<{ st
     return response.json();
 }
 
-export async function deactivateMyAccount(): Promise<{ status: string }> {
+export async function deactivateMyAccount(currentPassword: string): Promise<{ status: string }> {
     const response = await apiRequest(`/api/auth/profile/deactivate/`, {
         method: 'PUT',
+        body: JSON.stringify({ current_password: currentPassword }),
     });
 
     if (!response.ok) {
@@ -1704,7 +1715,7 @@ export async function getCurrentProfile(): Promise<CurrentProfileResponse> {
 }
 
 export async function updatePublicProfileSettings(
-    settings: PublicProfileSettings,
+    settings: Partial<PublicProfileSettings>,
 ): Promise<PublicProfileSettings> {
     const response = await apiRequest('/api/profile/public-settings/', {
         method: 'PATCH',

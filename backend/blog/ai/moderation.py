@@ -15,13 +15,13 @@ from django.utils import timezone
 from blog.models import AIContentCheck, BellSongSuggestion, Comments, MemeOfWeek
 
 from . import config, prompts
-from .client import AIQuotaExceeded, AIUnavailable, model_name, run_chat
+from .client import AINoConnection, AIQuotaExceeded, AIUnavailable, model_name, run_chat
 
 logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 RECENT_DAYS = 7
-MAX_TEXT_CHARS = 3_000
+MAX_TEXT_CHARS = 5_000  # as long as a comment may be
 _VALID_CATEGORIES = {code for code, _ in AIContentCheck.CATEGORY_CHOICES}
 _JSON_OBJECT = re.compile(r'\{.*\}', re.DOTALL)
 
@@ -105,8 +105,8 @@ def check_object(obj, text_builder, model):
         return check
     try:
         check.verdict, check.category, check.reason = check_text(text, model)
-    except AIQuotaExceeded:
-        # Do not count a quota stop as a failed attempt.
+    except (AIQuotaExceeded, AINoConnection):
+        # The text is not to blame, so this is not one of its attempts.
         check.attempts -= 1
         check.save()
         raise

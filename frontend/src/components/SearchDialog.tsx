@@ -1,21 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import {
-  Calendar,
-  FileLock,
-  FileText,
-  Gavel,
-  Home,
-  Laugh,
-  Loader2,
-  Mail,
-  Music2,
-  Newspaper,
-  Clock3,
-  HelpCircle,
-  Vote,
-} from "lucide-react";
+import { Calendar, FileText, Laugh, Loader2, Music2, Newspaper } from "lucide-react";
 
 import { SiteArt } from "@/components/art/SiteArt";
 import {
@@ -28,6 +14,9 @@ import {
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { FittedImage } from "@/components/FittedImage";
 import { globalSearch, type GlobalSearchResultKind } from "@/lib/api";
+import { useIsSwitchedOff } from "@/hooks/use-shown-links";
+import { useSiteContent } from "@/hooks/use-site-content";
+import { HOME_ICON, menuIcon } from "@/lib/site-navigation";
 import { recordAction } from "@/lib/visit-stats";
 
 interface SearchDialogProps {
@@ -35,19 +24,8 @@ interface SearchDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const pages = [
-  { name: "Начало", path: "/", icon: Home, keywords: "начална страница главно" },
-  { name: "Новини и актуализации", path: "/news", icon: FileText, keywords: "статии блог публикации" },
-  { name: "Училищен календар", path: "/events", icon: Calendar, keywords: "събития график дати" },
-  { name: "Учебна програма", path: "/program", icon: Clock3, keywords: "часове разписание клас" },
-  { name: "Помощ и въпроси", path: "/faq", icon: HelpCircle, keywords: "помощ често задавани въпроси" },
-  { name: "Предложете звънец", path: "/bell-suggest#bell-song", icon: Music2, keywords: "песен звънец" },
-  { name: "Седмична анкета", path: "/weekly-poll", icon: Vote, keywords: "анкета въпрос" },
-  { name: "Меме на седмицата", path: "/meme-of-the-week", icon: Laugh, keywords: "меме забавление" },
-  { name: "Контакт", path: "/contact", icon: Mail, keywords: "имейл връзка" },
-  { name: "Политика за поверителност", path: "/privacy-policy", icon: FileLock, keywords: "лични данни gdpr" },
-  { name: "Условия за ползване", path: "/terms-of-service", icon: Gavel, keywords: "правила условия" },
-] as const;
+/** What the quick search offers besides the content; the names and the descriptions are in „Заглавия и споделяне“. */
+const PAGES = ["/", "/news", "/events", "/program", "/gallery", "/faq", "/bell-suggest", "/weekly-poll", "/meme-of-the-week", "/games", "/gamification", "/contact", "/privacy-policy", "/terms-of-service"];
 
 const resultDetails: Record<GlobalSearchResultKind, { label: string; icon: typeof FileText }> = {
   page: { label: "Страница", icon: FileText },
@@ -68,10 +46,10 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
     enabled: open && debouncedSearch.length >= 2,
     staleTime: 60_000,
   });
-  const filteredPages = pages.filter((page) => (
-    !normalizedSearch
-    || page.name.toLocaleLowerCase("bg").includes(normalizedSearch)
-    || page.keywords.includes(normalizedSearch)
+  const { pages } = useSiteContent();
+  const isOff = useIsSwitchedOff();
+  const filteredPages = PAGES.filter((path) => !isOff(path)).map((path) => ({ path, name: pages[path].name, icon: path === "/" ? HOME_ICON : menuIcon({ link: path }) })).filter(({ path, name }) => (
+    !normalizedSearch || `${name} ${pages[path].description} ${pages[path].text ?? ""}`.toLocaleLowerCase("bg").includes(normalizedSearch)
   ));
 
   // A word counts when the typing has stopped, not every letter on the way to it.

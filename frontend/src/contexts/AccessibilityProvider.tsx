@@ -44,7 +44,8 @@ function readPreferences(): AccessibilityPreferences {
       fontScale: [90, 100, 110, 120].includes(saved.fontScale ?? 100) ? saved.fontScale ?? 100 : 100,
       highContrast: Boolean(saved.highContrast),
       monochrome: Boolean(saved.monochrome) && colorVisionMode === "none",
-      reduceMotion: Boolean(saved.reduceMotion),
+      reduceMotion: saved.motionChosen ? Boolean(saved.reduceMotion) : Boolean(saved.reduceMotion) || window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      motionChosen: Boolean(saved.motionChosen) || Boolean(saved.reduceMotion),
       dyslexiaFont: Boolean(saved.dyslexiaFont),
       highlightLinks: Boolean(saved.highlightLinks),
       enhancedFocus: Boolean(saved.enhancedFocus),
@@ -102,7 +103,7 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
     monochrome: !current.monochrome,
     colorVisionMode: current.monochrome ? current.colorVisionMode : "none",
   })), []);
-  const toggleReduceMotion = useCallback(() => setPreferences((current) => ({ ...current, reduceMotion: !current.reduceMotion })), []);
+  const toggleReduceMotion = useCallback(() => setPreferences((current) => ({ ...current, reduceMotion: !current.reduceMotion, motionChosen: true })), []);
   const toggleDyslexiaFont = useCallback(() => setPreferences((current) => ({ ...current, dyslexiaFont: !current.dyslexiaFont })), []);
   const toggleHighlightLinks = useCallback(() => setPreferences((current) => ({ ...current, highlightLinks: !current.highlightLinks })), []);
   const toggleEnhancedFocus = useCallback(() => setPreferences((current) => ({ ...current, enhancedFocus: !current.enhancedFocus })), []);

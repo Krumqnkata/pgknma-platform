@@ -27,6 +27,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/use-toast";
+import { SiteText } from "@/components/pencil/SiteText";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { submitContactForm, type ContactFormData } from "@/lib/api";
 
 const FormSchema = z.object({
@@ -43,6 +45,7 @@ const FormSchema = z.object({
 });
 
 export function ContactForm() {
+  const { contact } = useSiteContent();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sentMessage, setSentMessage] = useState<string | null>(null);
   const form = useForm<z.infer<typeof FormSchema>>({
@@ -101,7 +104,7 @@ export function ContactForm() {
             <FormItem>
               <FormLabel>Име *</FormLabel>
               <FormControl>
-                <Input placeholder="Вашето име" {...field} />
+                <Input placeholder="Вашето име" autoComplete="name" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -114,7 +117,7 @@ export function ContactForm() {
             <FormItem>
               <FormLabel>Имейл *</FormLabel>
               <FormControl>
-                <Input placeholder="Вашият имейл" {...field} />
+                <Input type="email" placeholder="Вашият имейл" autoComplete="email" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -134,12 +137,7 @@ export function ContactForm() {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="general">Общо запитване</SelectItem>
-                  <SelectItem value="suggestion">Предложение за блога</SelectItem>
-                  <SelectItem value="technical_issue">Технически проблем</SelectItem>
-                  <SelectItem value="event_question">Въпрос за събитие</SelectItem>
-                  <SelectItem value="bug_report">Открит бъг</SelectItem>
-                  <SelectItem value="partnership">Партньорство/Сътрудничество</SelectItem>
+                  {contact.reasons.map((reason) => <SelectItem key={reason} value={reason}>{reason}</SelectItem>)}
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -168,7 +166,7 @@ export function ContactForm() {
           {isPending ? "Изпращане..." : "Изпращане"}
         </Button>
       </form>
-      <div className="mt-5 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">Полетата със * са задължителни. Не споделяйте чувствителна лична информация в съобщението.</div>
+      {contact.form_note && <div className="mt-5 rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground"><SiteText doc="contact" at="form_note" /></div>}
     </Form>
   );
 }

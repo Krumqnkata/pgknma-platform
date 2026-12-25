@@ -1,19 +1,34 @@
-import { siteDateKey } from "@/lib/date-time";
+import { formatSiteDate, formatSiteDateTime, siteDateKey } from "@/lib/date-time";
 
 interface EventPeriod {
   start_datetime: string;
   end_datetime: string | null;
 }
 
+const siteTime = (value: string) => new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Europe/Sofia",
+}).format(new Date(value));
+
 /** An event without an end lasts until the end of its first day only when it has no hour (00:00). */
-const isAllDayStart = (value: string) => {
-  const time = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "Europe/Sofia",
-  }).format(new Date(value));
-  return time === "00:00";
+const isAllDayStart = (value: string) => siteTime(value) === "00:00";
+
+/** „24.12.2026 – 03.01.2027“, and only one date for an event of one day. */
+export const eventDates = (event: EventPeriod) => {
+  const first = formatSiteDate(event.start_datetime);
+  const last = event.end_datetime ? formatSiteDate(event.end_datetime) : first;
+  return last === first ? first : `${first} – ${last}`;
+};
+
+/** „Цял ден“ in place of „00:00 – 23:59“. */
+export const eventHours = (event: EventPeriod) => {
+  const hour = (value: string) => formatSiteDateTime(value, { hour: "2-digit", minute: "2-digit" });
+  if (isAllDayStart(event.start_datetime) && (!event.end_datetime || ["23:59", "00:00"].includes(siteTime(event.end_datetime)))) return "Цял ден";
+  return event.end_datetime && event.end_datetime !== event.start_datetime
+    ? `${hour(event.start_datetime)} – ${hour(event.end_datetime)}`
+    : hour(event.start_datetime);
 };
 
 const lastDayKey = (event: EventPeriod) => {

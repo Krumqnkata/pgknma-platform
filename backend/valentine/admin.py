@@ -4,7 +4,10 @@ from datetime import datetime
 
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.core import signing
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
@@ -14,6 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 from unfold.admin import ModelAdmin
 
 from .forms import (
@@ -167,6 +171,34 @@ class ProfileAdmin(ModelAdmin):
             actions.pop("regenerate_access_codes", None)
         return actions
 
+    def lookup_allowed(self, lookup, value, request=None):
+        # ?code__startswith=… in the address would tell a code letter by letter.
+        field = lookup.split("__")[0]
+        if field.startswith("pin_") or (field == "code" and not (request and self.has_view_codes_permission(request))):
+            return False
+        return super().lookup_allowed(lookup, value, request)
+
+    def _confirmation(self, request, queryset, *, action, title, about, button):
+        """The page between an action that cannot be undone and doing it. None once the person has agreed."""
+        if request.POST.get("apply") == "yes":
+            return None
+        profiles = list(queryset.order_by("clas", "first_name", "last_name"))
+        return TemplateResponse(request, "admin/valentine/profile/action_confirmation.html", {
+            **self.admin_site.each_context(request), "title": title, "about": about, "button": button, "action": action,
+            "opts": self.model._meta, "profiles": profiles, "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME, "media": self.media,
+        })
+
+    @staticmethod
+    def _log(request, message, *, profiles=None, about=""):
+        """Who did it: one line for every profile, or one line for all of them together."""
+        if profiles is not None:
+            LogEntry.objects.log_actions(request.user.pk, profiles, CHANGE, change_message=message)
+            return
+        LogEntry.objects.create(
+            user=request.user, content_type=ContentType.objects.get_for_model(Profile), object_repr=about[:200],
+            action_flag=CHANGE, change_message=message,
+        )
+
     def get_urls(self):
         custom_urls = [
             path(
@@ -249,6 +281,9 @@ class ProfileAdmin(ModelAdmin):
                 )
                 if payload.get("user_id") != request.user.pk:
                     raise signing.BadSignature
+                if not cache.add(f'valentine-system-{payload["once"]}', True, 60 * 60):
+                    self.message_user(request, "Тази системна валентинка вече е изпратена.", messages.WARNING)
+                    return HttpResponseRedirect(changelist_url)
                 recipient_ids = payload["recipient_ids"]
                 content = payload["content"]
                 theme = payload["theme"]
@@ -289,6 +324,7 @@ class ProfileAdmin(ModelAdmin):
                     for profile in recipients
                 ]
             )
+            self._log(request, "Изпратена е системна валентинка.", about=f"Системна валентинка до {len(recipients)} профила")
             self.message_user(
                 request,
                 f"Системната валентинка е изпратена до {len(recipients)} профила.",
@@ -304,6 +340,7 @@ class ProfileAdmin(ModelAdmin):
                 "theme": form.cleaned_data["theme"],
                 "token": signing.dumps(
                     {
+                        "once": get_random_string(16),
                         "user_id": request.user.pk,
                         "recipient_ids": [str(profile.pk) for profile in recipients],
                         "content": form.cleaned_data["content"],
@@ -335,6 +372,7 @@ class ProfileAdmin(ModelAdmin):
             return HttpResponseRedirect(
                 reverse("admin:valentine_profile_changelist")
             )
+        self._log(request, "Изтеглен е PDF с кодовете за достъп.", about=f"Кодове на {queryset.count()} профила")
         response = HttpResponse(pdf_data, content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         response["X-Content-Type-Options"] = "nosniff"
@@ -419,6 +457,8 @@ class ProfileAdmin(ModelAdmin):
                 )
                 if payload.get("user_id") != request.user.pk:
                     raise signing.BadSignature
+                if payload.get("warnings") and request.POST.get("warnings_checked") != "yes":
+                    raise ProfileImportError(["Има редове с предупреждение. Качи файла отново и отбележи, че си ги прегледал."])
                 result = apply_profile_import(
                     payload["rows"],
                     payload["academic_year_start"],
@@ -438,6 +478,7 @@ class ProfileAdmin(ModelAdmin):
             except ProfileImportError as exc:
                 import_errors.extend(exc.errors)
             else:
+                self._log(request, "Импортиран е CSV файл.", about=f"CSV: {result['created']} нови и {result['updated']} обновени профила")
                 self.message_user(
                     request,
                     f"CSV импортът завърши: {result['created']} създадени, "
@@ -514,11 +555,15 @@ class ProfileAdmin(ModelAdmin):
                                 )
                             ),
                             "display_email": plan["display_email"],
+                            "clas": class_label(plan["row"]["clas"]).removesuffix(" клас"),
+                            "warning": plan["warning"],
+                            "class_before": plan["profile"].clas_bg if plan["profile"] and plan["profile"].clas != plan["row"]["clas"] else "",
                         }
                         for plan in plans
                     ]
                     import_token = signing.dumps(
                         {
+                            "warnings": sum(bool(plan["warning"]) for plan in plans),
                             "user_id": request.user.pk,
                             "academic_year_start": form.cleaned_data[
                                 "academic_year_start"
@@ -537,6 +582,7 @@ class ProfileAdmin(ModelAdmin):
             "form": form,
             "preview_rows": preview_rows,
             "import_errors": import_errors,
+            "warning_count": sum(bool(row["warning"]) for row in preview_rows or ()),
             "import_token": import_token,
             "template_url": reverse(
                 "admin:valentine_profile_import_template"
@@ -564,11 +610,8 @@ class ProfileAdmin(ModelAdmin):
                 flat=True,
             )
         )
-        default_target_year = (
-            max(selected_years) + 1
-            if selected_years
-            else timezone.localdate().year
-        )
+        latest_year = ProfilePromotionForm.latest_year()
+        default_target_year = min(max(selected_years) + 1, latest_year) if selected_years else latest_year
         is_confirmation = request.POST.get("apply") == "yes"
         promotion_form = ProfilePromotionForm(
             request.POST if is_confirmation else None,
@@ -607,6 +650,7 @@ class ProfileAdmin(ModelAdmin):
                         promoted,
                         ("clas", "academic_year_start"),
                     )
+                    self._log(request, f"Преместен в следващия клас за {target_year}/{target_year + 1}.", profiles=promoted)
             skipped = len(profile_ids) - len(promoted)
             self.message_user(
                 request,
@@ -693,6 +737,7 @@ class ProfileAdmin(ModelAdmin):
         if not self.has_change_permission(request):
             raise PermissionDenied
         profile_ids = list(queryset.values_list("pk", flat=True))
+        self._log(request, "Деактивиран.", profiles=list(queryset.filter(is_active=True)))
         count = Profile.objects.filter(
             pk__in=profile_ids,
             is_active=True,
@@ -714,6 +759,7 @@ class ProfileAdmin(ModelAdmin):
     def reactivate_profiles(self, request, queryset):
         if not self.has_change_permission(request):
             raise PermissionDenied
+        self._log(request, "Възстановен.", profiles=list(queryset.filter(is_active=False)))
         count = queryset.filter(is_active=False).update(is_active=True)
         self.message_user(
             request,
@@ -747,6 +793,14 @@ class ProfileAdmin(ModelAdmin):
                 messages.ERROR,
             )
             return
+        confirmation = self._confirmation(
+            request, queryset, action="send_system_valentine", title="Системна валентинка",
+            about="Всеки от тях ще получи едно от петте готови пожелания от екипа. Изпратената валентинка не може да се върне. "
+            "Свой текст се пише от „Системна валентинка“ над списъка.",
+            button="Изпрати пожеланията",
+        )
+        if confirmation is not None:
+            return confirmation
         wishes = (
             "Продължавай да бъдеш причината някой да се усмихне днес. ✨",
             "Твоята енергия прави училището по-хубаво място. 💛",
@@ -771,6 +825,7 @@ class ProfileAdmin(ModelAdmin):
                 )
             )
         Valenitines.objects.bulk_create(rows)
+        self._log(request, "Изпратено е готово пожелание.", about=f"Системна валентинка до {len(rows)} профила")
         self.message_user(
             request,
             f"Изпратени са {len(rows)} системни валентинки."
@@ -789,12 +844,23 @@ class ProfileAdmin(ModelAdmin):
     def regenerate_access_codes(self, request, queryset):
         if not self.has_view_codes_permission(request):
             raise PermissionDenied
+        confirmation = self._confirmation(
+            request, queryset, action="regenerate_access_codes", title="Нови кодове за достъп",
+            about="Сегашните кодове спират веднага и не могат да се върнат. Новите трябва да се раздадат наново. "
+            "PIN кодът не се сменя; за чист нов старт след това избери „Нулирай PIN кодовете“.",
+            button="Смени кодовете",
+        )
+        if confirmation is not None:
+            return confirmation
         updated = 0
-        for profile in queryset:
-            profile.code = generate_unique_code()
-            profile.save(update_fields=["code"])
-            profile.sessions.filter(revoked=False).update(revoked=True)
-            updated += 1
+        with transaction.atomic():
+            changed = list(queryset)
+            for profile in changed:
+                profile.code = generate_unique_code()
+                profile.save(update_fields=["code"])
+                profile.sessions.filter(revoked=False).update(revoked=True)
+                updated += 1
+            self._log(request, "Сменен е кодът за достъп.", profiles=changed)
         self.message_user(
             request,
             f"Обновени са {updated} кода и активните им сесии са прекратени.",
@@ -811,6 +877,15 @@ class ProfileAdmin(ModelAdmin):
         profile_ids = list(queryset.values_list("pk", flat=True))
         if not profile_ids:
             return
+        confirmation = self._confirmation(
+            request, queryset, action="reset_pins", title="Нулиране на PIN кодовете",
+            about="Който пръв влезе с кода на профила, избира новия PIN. Затова кодът трябва да е само у собственика му. "
+            "Всички тези хора излизат от валентинките.",
+            button="Нулирай PIN кодовете",
+        )
+        if confirmation is not None:
+            return confirmation
+        self._log(request, "Нулиран е PIN кодът.", profiles=list(queryset))
         updated = Profile.objects.filter(pk__in=profile_ids).update(
             pin_hash="",
             pin_set_at=None,
@@ -842,7 +917,13 @@ class ProfileAdmin(ModelAdmin):
             obj.sessions.filter(revoked=False).update(revoked=True)
 
     def has_delete_permission(self, request, obj=None):
-        return False
+        # A mistake of the import may go; a profile with valentines stays, because they belong to other people too.
+        return (
+            obj is not None
+            and super().has_delete_permission(request, obj)
+            and not obj.received_valentines.exists()
+            and not obj.sent_valentines.exists()
+        )
 
 
 @admin.register(Register)
@@ -876,6 +957,12 @@ class RegisterAdmin(ModelAdmin):
         "expires_at",
     )
     actions = ("revoke_sessions", "delete_expired_sessions")
+
+    def get_search_fields(self, request):
+        fields = super().get_search_fields(request)
+        if request.user.has_perm("valentine.view_profile_codes"):
+            return fields
+        return tuple(field for field in fields if field != "profile__code")
 
     @admin.display(description="Валидна", boolean=True)
     def valid_display(self, obj):
@@ -1780,8 +1867,16 @@ class ValentineCampaignAdmin(ModelAdmin):
             campaign=campaign,
             initial=generated_initial,
         )
+        waiting = self._sealed_campaign(current_settings, campaign)
+        if is_confirmation and activation_form.is_valid() and waiting:
+            activation_form.add_error(None, (
+                f"„{waiting}“ още не е разкрита. Ако я архивираш сега, запечатаните послания ще се видят веднага. "
+                "Изчакай разкриването ѝ."
+            ))
         if not (is_confirmation and activation_form.is_valid()):
             context = {
+                "sending_is_off": bool(current_settings and not current_settings.valentines_enabled),
+                "settings_url": reverse("admin:valentine_settings_changelist"),
                 **self.admin_site.each_context(request),
                 "title": f"Активиране на {campaign}",
                 "opts": self.model._meta,
@@ -1841,6 +1936,20 @@ class ValentineCampaignAdmin(ModelAdmin):
             "Датите за изпращане и разкриване са обновени.",
             messages.SUCCESS,
         )
+        if not platform_settings.valentines_enabled:
+            self.message_user(
+                request,
+                "Изпращането е изключено и няма да почне само. Включи „Разрешено изпращане“ в „Настройки (валентинки)“.",
+                messages.WARNING,
+            )
+
+    @staticmethod
+    def _sealed_campaign(current_settings, campaign):
+        """The active campaign, when it has valentines that nobody may read yet."""
+        previous = current_settings.active_campaign if current_settings else None
+        if previous is None or previous.pk == campaign.pk or timezone.now() >= current_settings.get_reveal_at():
+            return None
+        return previous if previous.valentines.exists() else None
 
     @admin.action(
         description="Архивирай избраните минали кампании",

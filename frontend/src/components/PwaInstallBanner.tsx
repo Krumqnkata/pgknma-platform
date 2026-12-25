@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Download, X, Sparkles } from "lucide-react";
 import { COOKIE_CONSENT_EVENT, readConsentCookie } from "@/lib/cookie-consent";
+import { useSettings } from "@/hooks/use-settings";
+import { useAskTurn } from "@/lib/one-prompt";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -16,6 +18,7 @@ interface BeforeInstallPromptEvent extends Event {
 export const PwaInstallBanner: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const { settings } = useSettings();
   // Wait for the cookie banner to be answered so the two never overlap.
   const [cookieChoiceMade, setCookieChoiceMade] = useState(() => readConsentCookie() !== null);
 
@@ -42,23 +45,14 @@ export const PwaInstallBanner: React.FC = () => {
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       // Show the install banner
       setIsVisible(true);
-      console.log("[PWA] beforeinstallprompt event was fired.");
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
-    // Also show after 30 seconds as a fallback if prompt is available but already stashed
-    const timer = setTimeout(() => {
-      if (deferredPrompt) {
-        setIsVisible(true);
-      }
-    }, 15000);
-
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      clearTimeout(timer);
     };
-  }, [deferredPrompt]);
+  }, []);
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
@@ -66,9 +60,7 @@ export const PwaInstallBanner: React.FC = () => {
     // Show the install prompt
     deferredPrompt.prompt();
 
-    // Wait for the user to respond to the prompt
-    const { outcome } = await deferredPrompt.userChoice;
-    console.log(`[PWA] User response to the install prompt: ${outcome}`);
+    await deferredPrompt.userChoice;
 
     // We've used the prompt, and can't use it again
     setDeferredPrompt(null);
@@ -81,10 +73,8 @@ export const PwaInstallBanner: React.FC = () => {
     sessionStorage.setItem("pwa-banner-dismissed", "true");
   };
 
-  // Do not show if dismissed in this session
-  if (!isVisible || !cookieChoiceMade || sessionStorage.getItem("pwa-banner-dismissed") === "true") {
-    return null;
-  }
+  const isMyTurn = useAskTurn("install", settings.enable_install_prompt && isVisible && cookieChoiceMade && sessionStorage.getItem("pwa-banner-dismissed") !== "true");
+  if (!isMyTurn) return null;
 
   return (
     <div className="fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-3 right-3 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-8 duration-500 md:left-6 md:right-6">
@@ -96,7 +86,7 @@ export const PwaInstallBanner: React.FC = () => {
               <Sparkles className="h-5 w-5 animate-pulse" />
             </div>
             <div className="space-y-0.5">
-              <h4 className="text-sm font-bold tracking-tight text-foreground">Инсталирай приложението</h4>
+              <p className="text-sm font-bold tracking-tight text-foreground">Инсталирай приложението</p>
               <p className="text-xs text-muted-foreground leading-snug">
                 Добави ПГКНМА на началния екран за бърз и лесен достъп.
               </p>

@@ -8,18 +8,41 @@ import { SiteLink } from '@/components/SiteLink';
 import { Button } from '@/components/ui/button';
 import hljs from '@/lib/syntax-highlighter';
 import { cn } from '@/lib/utils';
-import { BUTTON_LINK, calloutKind, CALLOUTS, VIDEO_LINK, type CalloutKind } from '@/lib/video-links';
+import { BUTTON_LINK, calloutKind, CALLOUTS, VIDEO_LINK, videoFrom, type CalloutKind } from '@/lib/video-links';
 
 interface HtmlNode { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HtmlNode[] }
+
+/** Things that run, collect what is typed or change the whole page, and our own names from withThings. */
+const FORBIDDEN = /^(script|style|link|meta|base|object|embed|template|form|input|button|select|textarea|linked-video|linked-button|coloured-box)$/i;
+/** A frame shows its site, but cannot take the reader away from ours. */
+const FRAME_RULES = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation';
+const FRAME_NAMES: [RegExp, string][] = [[/youtu/, 'Видео от YouTube'], [/instagram/, 'Публикация от Instagram'], [/facebook/, 'Публикация от Facebook'], [/tiktok/, 'Видео от TikTok'], [/google\.[a-z]+\/maps|maps\.google/, 'Карта']];
 
 /**
  * HTML inside a text may show things (a YouTube frame), but never run anything: a text is written by one
  * person and opened by another, also next to the forms of the admin.
  */
 const withoutScripts = () => (tree: HtmlNode) => {
+  const isWanted = ({ tagName, properties }: HtmlNode) => !FORBIDDEN.test(tagName ?? '') && (tagName !== 'iframe' || /^https:\/\//i.test(String(properties?.src ?? '')));
   const clean = (node: HtmlNode) => {
-    node.children = node.children?.filter(({ tagName }) => !/^(script|base|object|embed|linked-video|linked-button|coloured-box)$/i.test(tagName ?? ''));
-    if (node.properties) delete node.properties.srcDoc;
+    node.children = node.children?.filter(isWanted);
+    const { properties } = node;
+    if (properties) {
+      for (const name of Object.keys(properties)) if (/^(on|srcdoc$)/i.test(name)) delete properties[name];
+      // Over the whole screen it could look like our own window.
+      if (/position\s*:\s*(fixed|sticky)/i.test(String(properties.style ?? ''))) delete properties.style;
+      if (node.tagName === 'iframe') {
+        const src = String(properties.src);
+        properties.sandbox = FRAME_RULES;
+        properties.title ||= FRAME_NAMES.find(([site]) => site.test(src))?.[1] ?? 'Вградено съдържание';
+        properties.loading ||= 'lazy';
+      }
+      // The code that Instagram gives needs its own script; the address inside is enough for our frame.
+      const post = String(properties.dataInstgrmPermalink ?? '');
+      if (node.tagName === 'blockquote' && videoFrom(post)) {
+        Object.assign(node, { tagName: 'linked-video', properties: { url: post, text: '' }, children: [] });
+      }
+    }
     node.children?.forEach(clean);
   };
   clean(tree);
@@ -102,7 +125,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   imageLoading = 'lazy'
 }) => {
   return (
-    <div className={className}>
+    <div className={cn(className, "[&_iframe]:max-w-full")}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, withoutScripts, withThings]}

@@ -1,20 +1,32 @@
-{% extends "admin/base_site.html" %}
-{% load i18n %}
+{% extends "unfold/layouts/base.html" %}
+{# „Дай или отнеми точки“ and „Дай значка“ for the people chosen in the list of profiles. #}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
 
 {% block content %}
-  <form method="post">
+<div class="ux-page">
+  <form method="post" class="flex max-w-2xl flex-col gap-5 rounded-lg border border-border-subtle bg-card-background p-6 shadow-sm">
     {% csrf_token %}
-    <div class="module aligned">
-      {{ form.as_p }}
-      <p>Избрани профили: {{ selected_count }}</p>
+    <div>
+      <p class="font-semibold text-font-important">{{ selected_count }} {% if selected_count == 1 %}човек{% else %}души{% endif %}</p>
+      <p class="mt-1 text-sm text-font-subtle">{% for profile in people %}{{ profile.user.get_username }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if selected_count > people|length %} и още{% endif %}</p>
     </div>
-    {% for profile in queryset %}
-      <input type="hidden" name="_selected_action" value="{{ profile.pk }}">
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}" class="mb-2 block font-semibold text-font-important">{{ field.label }}{% if not field.field.required %} <span class="font-normal text-font-subtle">по избор</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="mt-2 text-sm text-font-subtle">{{ field.help_text }}</p>{% endif %}
+        {% for error in field.errors %}<p class="mt-2 text-sm font-medium text-red-600 dark:text-red-400" role="alert">{{ error }}</p>{% endfor %}
+      </div>
     {% endfor %}
+    {% for profile in queryset %}<input type="hidden" name="_selected_action" value="{{ profile.pk }}">{% endfor %}
     <input type="hidden" name="action" value="{{ action }}">
     <input type="hidden" name="apply" value="1">
-    <div class="submit-row">
-      <input type="submit" value="Потвърди" class="default">
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="rounded-default bg-primary-600 px-5 py-2.5 font-semibold text-white">{{ confirm }}</button>
+      <a href="{{ request.get_full_path }}" class="rounded-default border border-base-200 px-5 py-2.5 font-semibold text-font-default dark:border-base-700">Отказ</a>
     </div>
   </form>
+</div>
 {% endblock %}

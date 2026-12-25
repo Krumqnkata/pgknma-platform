@@ -82,17 +82,24 @@ def art(label='Рисунка'):
     return {'type': 'choice', 'label': label, 'options': ART}
 
 
+def place(label='Място'):
+    """A point on the map: {address, lat, lon}, found with site_places.py."""
+    return {'type': 'place', 'label': label}
+
+
 OPTIONAL = {'optional': True}
 
 HOME_SECTIONS = {
     'news': 'Последни новини', 'events': 'Календар', 'meme': 'Меме на седмицата', 'gallery': 'Последни албуми',
     'benefits': 'Трите големи картички', 'final': 'Тъмната част накрая',
 }
+TV_SECTIONS = {'songs': 'Песните с най-много гласове', 'memes': 'Мемета на седмицата', 'poll': 'Най-добрите в анкетата', 'events': 'Предстоящи събития'}
 MENU_PLACES = {'top': 'Най-горе', 'more': 'В „Още“'}
 MOST_ON_TOP = 5
 MOST_ON_PHONE = 3
 
 _LINK_ROW = {'label': text('Име', 40), 'link': link()}
+_JOKES = {'count': 25, 'limit': 160}
 _RULE_ROW = {'title': text('Кратко', 120), 'text': long('Обяснение', 600)}
 
 PAGE_FIELDS = {
@@ -120,6 +127,19 @@ DOCUMENTS = {
             }),
             ('Връзка', 'Ако има къде да се прочете повече.', {
                 'link': link(optional=True), 'button': text('Надпис на връзката', 30, optional=True, placeholder='Виж повече'),
+            }),
+        ],
+    },
+    'closed': {
+        'title': 'Поддръжка и спрени части', 'icon': 'construction', 'page': '/preview/maintenance', 'about': 'Какво пише, докато сайтът е спрян или някоя страница е изключена',
+        'groups': [
+            ('Целият сайт е в поддръжка', 'Включва се от „Настройки“ → „Сайт“ → „Режим на поддръжка“.', {
+                'label': text('Малкият ред над заглавието', 60), 'title': text('Заглавие', 80), 'text': long('Обяснение', 600),
+                'until': moment('Кога очакваме да сме готови', optional=True, help='Излиза под обяснението. Празно: не пише час. Сайтът не се включва сам.'),
+                'thanks': text('Последният ред', 120, optional=True),
+            }),
+            ('Една изключена страница', 'Например „Меме на седмицата“, когато е спряна от „Настройки“.', {
+                'off_title': text('Заглавие', 80), 'off_text': long('Обяснение', 300),
             }),
         ],
     },
@@ -197,7 +217,16 @@ DOCUMENTS = {
                 'support_email': {'type': 'email', 'label': 'Имейл за помощ със сайта', 'max': 120},
                 'school_site': link('Сайт на гимназията'),
             }),
-            ('Най-долу на сайта', '', {'footer_text': long('Изречението под името', 300)}),
+            ('Карта', 'Вижда се в „Контакти“.', {'map': place()}),
+            ('Форма за контакт', '', {
+                'reasons': words('Причини, от които се избира', 12, 60, help='Старите съобщения пазят причината, с която са пратени.'), 'form_note': text('Бележката под формата', 200, optional=True),
+            }),
+            ('Най-долу на сайта', '', {
+                'footer_text': long('Изречението под името', 300), 'rights': text('До годината', 120), 'made_by': text('Връзката към екипа', 120),
+                'logos': rows('Знаци на програми и партньори', 'знак', 8, {
+                    'name': text('Име', 80), 'picture': {'type': 'picture', 'label': 'Картинка', 'max': 300, 'help': 'Най-добре с прозрачен фон.'}, 'link': link(optional=True),
+                }),
+            }),
             ('Социални мрежи', 'Празно поле скрива знака.', {
                 'facebook': link('Facebook', **OPTIONAL), 'tiktok': link('TikTok', **OPTIONAL), 'instagram': link('Instagram', **OPTIONAL), 'youtube': link('YouTube', **OPTIONAL),
             }),
@@ -224,6 +253,10 @@ DOCUMENTS = {
                 'title': text('Заглавие', 80), 'allowed': rows('Може', 'правило', 20, _RULE_ROW, least=1), 'forbidden': rows('Не може', 'правило', 20, _RULE_ROW, least=1),
                 'consequences': long('Последици от нарушения', 600), 'contact_note': text('Към кого да се обърнат', 200),
             }),
+            ('Кратки бележки при писане', 'Виждат се точно там, където се пише или качва.', {
+                'comment_note': text('Над полето за коментар', 200, optional=True), 'song_note': text('Под предложението за песен', 200, optional=True),
+                'meme_note': text('Над качването на меме', 200, optional=True),
+            }),
         ],
     },
     'points': {
@@ -238,8 +271,46 @@ DOCUMENTS = {
         'groups': [
             ('Биография', '', {
                 'title': text('Заглавие', 120), 'intro': long('Начало', 1500), 'career_title': text('Втора част: заглавие', 80), 'career': long('Втора част', 1500),
-                'charity_title': text('Трета част: заглавие', 80), 'charity': long('Трета част', 1500),
+                'charity_title': text('Трета част: заглавие', 80), 'charity': long('Трета част', 1500), 'picture': {'type': 'picture', 'label': 'Портрет', 'max': 300},
             }),
+            ('Гатанката на входа', 'Който отговори вярно, вижда страницата.', {
+                'riddle': text('Въпрос', 160), 'riddle_answers': words('Верни отговори', 6, 60, help='Всеки от тях се приема. Големи и малки букви няма значение.'),
+            }),
+        ],
+    },
+    'tv': {
+        'title': 'Екранът в училище', 'icon': 'tv', 'page': '/tv', 'about': 'Какво се сменя на телевизора в коридора, в какъв ред и за колко време',
+        'groups': [
+            ('Подредба', 'Хвани част и я премести. Скритата част не се показва.', {
+                'sections': {'type': 'order', 'label': 'Части на екрана', 'options': TV_SECTIONS},
+                'seconds': {'type': 'number', 'label': 'Всяка част стои (секунди)', 'least': 5, 'max': 120},
+            }),
+            ('Най-горе', '', {'title': text('Заглавие', 60), 'line': text('Редът под него', 100, optional=True)}),
+            ('Песни', '', {'songs_title': text('Заглавие', 60), 'songs_text': text('Поканата отдолу', 140)}),
+            ('Мемета', '', {'memes_title': text('Заглавие', 60), 'memes_text': text('Поканата отдолу', 140)}),
+            ('Анкета', '', {'poll_title': text('Заглавие', 60), 'poll_text': text('Поканата отдолу', 140)}),
+            ('Събития', '', {'events_title': text('Заглавие', 60), 'events_text': text('Поканата отдолу', 140)}),
+        ],
+    },
+    'assistant': {
+        'title': 'Поздрав на ИИ асистента', 'icon': 'forum', 'page': '/preview/assistant', 'about': 'Как се представя и какви въпроси предлага. Как отговаря се избира от „Настройки“',
+        'groups': [
+            ('Поздрав', '', {
+                'bubble': text('Балончето до робота', 80, help='Излиза веднъж при посещение.'), 'greeting': long('Как се представя', 400),
+                'examples': words('Примерни въпроси', 6, 80),
+            }),
+        ],
+    },
+    'jokes': {
+        'title': 'Шеги и закачки', 'icon': 'mood', 'page': '/preview/jokes', 'about': 'Случайното изречение при липсваща страница, грешка, игра и анкета',
+        'groups': [
+            ('Когато нещо го няма', 'Всеки път излиза едно от изреченията.', {
+                'not_found': words('Страницата липсва (404)', **_JOKES), 'errors': words('Нещо не се зареди', **_JOKES),
+            }),
+            ('Игри', '', {
+                'game_won': words('Спечелена игра', **_JOKES), 'game_lost': words('Загубена игра', **_JOKES), 'game_expired': words('Времето изтече', **_JOKES),
+            }),
+            ('Анкета на седмицата', '', {'poll_right': words('Верен отговор', **_JOKES), 'poll_wrong': words('Грешен отговор', **_JOKES)}),
         ],
     },
     'pages': {
@@ -347,9 +418,19 @@ def _clean(field, value, path, errors):
     if kind == 'number':
         if value in ('', None) and field.get('optional'):
             return ''
-        if not str(value).isdigit() or not 1 <= int(value) <= field['max']:
-            raise ValidationError(f'Напиши число от 1 до {field["max"]}.')
+        least = field.get('least', 1)
+        if not str(value).isdigit() or not least <= int(value) <= field['max']:
+            raise ValidationError(f'Напиши число от {least} до {field["max"]}.')
         return int(value)
+    if kind == 'place':
+        try:
+            address = ' '.join(str(value['address']).split())[:160]
+            lat, lon = round(float(value['lat']), 6), round(float(value['lon']), 6)
+        except (KeyError, TypeError, ValueError):
+            address = ''
+        if not address or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+            raise ValidationError('Напиши мястото и натисни „Намери“.')
+        return {'address': address, 'lat': lat, 'lon': lon}
     if kind == 'order':
         # Every part once, in the wanted order; a part added to the site later comes at the end.
         given = {row.get('key'): bool(row.get('visible', True)) for row in value if isinstance(row, dict)} if isinstance(value, list) else {}
@@ -416,6 +497,8 @@ def clean_document(name, data):
         }
         return cleaned, errors
     cleaned = {key: clean(field, data.get(key), (key,), errors) for key, field in fields_of(name).items()}
+    if name == 'tv' and not any(section['visible'] for section in cleaned['sections']):
+        errors['sections'] = 'Остави поне една част, иначе екранът ще е празен.'
     if name == 'menus' and not errors:
         _check_menus(cleaned, errors)
     if name == 'notice' and not errors:
@@ -439,8 +522,9 @@ def _merged(name, changes):
                 whole[path].update({key: value for key, value in page.items() if key in whole[path]})
         return whole
     whole.update({key: value for key, value in (changes or {}).items() if key in whole})
-    if name == 'home':
-        whole['sections'] = clean({'type': 'order', 'options': HOME_SECTIONS}, whole['sections'])
+    for key, field in fields_of(name).items():
+        if field['type'] == 'order':  # with the parts that were added to the site later
+            whole[key] = clean(field, whole[key])
     return whole
 
 

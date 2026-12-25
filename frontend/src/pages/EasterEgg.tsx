@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SiteText } from '@/components/pencil/SiteText';
+import { useSiteContent } from '@/hooks/use-site-content';
 import { isPreviewFrame } from '@/lib/preview-frame';
 
 const EasterEgg: React.FC = () => {
@@ -13,11 +14,11 @@ const EasterEgg: React.FC = () => {
   const [answerInput, setAnswerInput] = useState('');
   const [feedbackMessage, setFeedbackMessage] = useState('');
 
-  const question = "През коя година е роден професор Минко Балкански?";
-  const correctAnswer = "1927"; // Updated answer
+  const { patron } = useSiteContent();
+  const plain = (text: string) => text.trim().toLocaleLowerCase("bg");
 
   const handleSubmit = () => {
-    if (answerInput.trim() === correctAnswer) { // Use trim() for input and exact match for year
+    if (patron.riddle_answers.some((answer) => plain(answer) === plain(answerInput))) {
       setRevealed(true);
       setFeedbackMessage('Поздравления! Отговорът е верен!');
     } else {
@@ -41,7 +42,7 @@ const EasterEgg: React.FC = () => {
             За да продължиш, отговори на следния въпрос:
           </p>
           <p className="mb-5 text-center text-xl font-bold leading-snug">
-            {question}
+            <SiteText doc="patron" at="riddle" />
           </p>
           <Input
             type="text"
@@ -85,6 +86,7 @@ const EasterEgg: React.FC = () => {
             </div>
             <Card className="w-full overflow-hidden">
               <CardContent className="p-6 text-base leading-relaxed sm:p-8 lg:p-10">
+              {isPreviewFrame && <p className="mb-5 rounded-xl bg-muted p-4 text-sm"><strong>Гатанката на входа:</strong> <SiteText doc="patron" at="riddle" /></p>}
               <h2 className="mb-5 text-2xl font-black tracking-tight sm:text-3xl"><SiteText doc="patron" at="title" /></h2>
               
               <div className="mb-4">
@@ -93,7 +95,7 @@ const EasterEgg: React.FC = () => {
                 </p>
                 <div className="my-6 text-center">
                   <img
-                    src="/Prof_Minko_Balkanski.jpg"
+                    src={patron.picture}
                     alt="Портрет на Професор Минко Балкански"
                     className="mx-auto w-full max-w-xs rounded-2xl border border-border/60 shadow-lg"
                     loading="lazy"

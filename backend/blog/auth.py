@@ -1,6 +1,5 @@
 import logging
 import random
-import re
 import string
 
 from django.conf import settings
@@ -34,6 +33,7 @@ class GoogleAuthError(ValueError):
 
     def __init__(self, message, status_code=status.HTTP_400_BAD_REQUEST):
         super().__init__(message)
+        self.words = message
         self.status_code = status_code
 
 
@@ -47,13 +47,11 @@ def _verified_email(id_info):
     return User.objects.normalize_email(email).strip().lower()
 
 
-def _generate_available_username(email):
-    base_name = re.sub(r'[^\w.@+-]', '', email.split('@', 1)[0]) or 'user'
-    base_name = base_name[:140]
+def _generate_available_username():
+    """Everybody sees the name, so it says nothing about the e-mail. The person can change it in the profile."""
     alphabet = string.ascii_lowercase + string.digits
     for _ in range(100):
-        suffix = ''.join(random.SystemRandom().choices(alphabet, k=8))
-        username = f"{base_name}-{suffix}"[:150]
+        username = f"potrebitel_{''.join(random.SystemRandom().choices(alphabet, k=6))}"
         if not User.objects.filter(username__iexact=username).exists():
             return username
     raise RuntimeError("Unable to allocate a unique username")
@@ -72,8 +70,9 @@ def verify_google_credential(credential):
             google_requests.Request(),
             settings.GOOGLE_CLIENT_ID,
         )
-    except ValueError:
-        raise
+    except ValueError as exc:
+        logger.info("Google token refused: %s", exc)
+        raise GoogleAuthError('Входът с Google изтече или не е валиден. Опитайте пак.') from exc
     except Exception:
         logger.exception("Google token verification failed unexpectedly")
         raise GoogleAuthError(
@@ -85,7 +84,7 @@ def verify_google_credential(credential):
     subject = id_info.get('sub')
     email = _verified_email(id_info)
     if issuer not in VALID_GOOGLE_ISSUERS or not subject or not email:
-        raise ValueError('Google не потвърди профила ви. Опитайте пак.')
+        raise GoogleAuthError('Google не потвърди профила ви. Опитайте пак.')
 
     try:
         with transaction.atomic():
@@ -103,7 +102,7 @@ def verify_google_credential(credential):
             if identity:
                 user = identity.user
                 if not user.is_active:
-                    raise ValueError('Този профил е деактивиран.')
+                    raise GoogleAuthError('Този профил е деактивиран.')
                 if identity.email_at_link_time != email:
                     identity.email_at_link_time = email
                     identity.save(update_fields=['email_at_link_time', 'updated_at'])
@@ -148,7 +147,7 @@ def verify_google_credential(credential):
                         )
 
                     user = User(
-                        username=_generate_available_username(email),
+                        username=_generate_available_username(),
                         email=email,
                         first_name=(
                             id_info.get('given_name') or ''
@@ -174,7 +173,7 @@ def verify_google_credential(credential):
             .first()
         )
         if not identity or not identity.user.is_active:
-            raise ValueError('Профилът не можа да се създаде. Опитайте пак.')
+            raise GoogleAuthError('Профилът не можа да се създаде. Опитайте пак.')
         user = identity.user
 
     mark_google_email_verified(user)
@@ -195,13 +194,8 @@ class GoogleAuthView(APIView):
 
         try:
             user, id_info = verify_google_credential(token)
-        except ValueError as exc:
-            return Response(
-                {'error': str(exc)},
-                status=getattr(
-                    exc, 'status_code', status.HTTP_400_BAD_REQUEST
-                ),
-            )
+        except GoogleAuthError as exc:
+            return Response({'error': exc.words}, status=exc.status_code)
 
         try:
             import_google_avatar_once(user, id_info.get('picture'))

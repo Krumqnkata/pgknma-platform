@@ -34,10 +34,15 @@ class Command(BaseCommand):
             default=int(getattr(settings, 'WEB_PUSH_EVENT_REMINDER_HOURS', 24)),
             help='Колко часа преди събитие да се изпрати напомняне.',
         )
+        parser.add_argument(
+            '--any-hour', action='store_true', help='Изпраща и през нощта. Обичайно анкетите, мисиите, меметата и напомнянията чакат 8:00.',
+        )
 
     def handle(self, *args, **options):
         now = timezone.now()
         reminder_hours = max(1, options['reminder_hours'])
+        # A poll starts at midnight, but the phones ring in the morning.
+        is_daytime = options['any_hour'] or 8 <= timezone.localtime(now).hour < 20
         counts = {'posts': 0, 'events': 0, 'reminders': 0, 'polls': 0, 'missions': 0, 'meme_weeks': 0}
 
         post_ids = Posts.objects.filter(
@@ -63,7 +68,7 @@ class Command(BaseCommand):
             start_datetime__gt=now,
             start_datetime__lte=now + timedelta(hours=reminder_hours),
         ).values_list('pk', flat=True)
-        for event_id in reminder_ids.iterator():
+        for event_id in reminder_ids.iterator() if is_daytime else ():
             counts['reminders'] += bool(notify_event_reminder_if_due(
                 event_id,
                 now=now,
@@ -75,7 +80,7 @@ class Command(BaseCommand):
             start_date__lte=now,
             end_date__gt=now,
         ).values_list('pk', flat=True)
-        for poll_id in poll_ids.iterator():
+        for poll_id in poll_ids.iterator() if is_daytime else ():
             counts['polls'] += bool(notify_poll_if_active(poll_id, now=now))
 
         mission_ids = Mission.objects.filter(
@@ -84,11 +89,11 @@ class Command(BaseCommand):
             start_date__lte=now,
             end_date__gt=now,
         ).values_list('pk', flat=True)
-        for mission_id in mission_ids.iterator():
+        for mission_id in mission_ids.iterator() if is_daytime else ():
             counts['missions'] += bool(notify_mission_if_available(mission_id, now=now))
 
         # Closes finished meme weeks: winner, bonus points and announcement.
-        counts['meme_weeks'] = len(finalize_meme_weeks(now=now))
+        counts['meme_weeks'] = len(finalize_meme_weeks(now=now)) if is_daytime else 0
 
         # Shown in „Състояние на системата“ on the admin start page.
         SiteSettings.objects.filter(pk=1).update(notifications_last_run_at=now)

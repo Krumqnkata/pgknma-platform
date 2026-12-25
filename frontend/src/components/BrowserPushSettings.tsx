@@ -9,6 +9,7 @@ import {
   currentPushRegistration,
   defaultPushDevicePreferences,
   isPushSupported,
+  needsHomeScreenForPush,
   subscribeToPush,
   unsubscribeFromPush,
   updatePushDevicePreferences,
@@ -91,6 +92,8 @@ export default function BrowserPushSettings() {
               ? 'Активни са на това устройство. Изберете темите за този браузър по-долу.'
               : needsRepair
                 ? 'Браузърът е разрешил известията, но устройството не е свързано с профила. Натиснете за повторно свързване.'
+              : needsHomeScreenForPush()
+                ? 'На iPhone и iPad първо сложете сайта на началния екран: в Safari натиснете „Споделяне“ (Share) и „Добавяне към началния екран“ (Add to Home Screen). После го отворете оттам и включете известията.'
               : unavailable
                 ? 'Функцията не е налична в този браузър или още не е активирана от администратора.'
                 : permissionDenied

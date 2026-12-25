@@ -27,6 +27,9 @@ const canvasToBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((resolve, 
   }, 'image/webp', 0.9);
 });
 
+/** iPhones do not draw a picture larger than about 16 million points. */
+const MAX_SIDE = 4000;
+
 export async function cropAvatarToWebp(
   source: string,
   crop: Area,
@@ -34,7 +37,9 @@ export async function cropAvatarToWebp(
   outputSize: number,
 ): Promise<Blob> {
   const image = await loadImage(source);
-  const bounds = rotatedBounds(image.naturalWidth, image.naturalHeight, rotation);
+  const full = rotatedBounds(image.naturalWidth, image.naturalHeight, rotation);
+  const scale = Math.min(1, MAX_SIDE / Math.max(full.width, full.height));
+  const bounds = { width: full.width * scale, height: full.height * scale };
   const workCanvas = document.createElement('canvas');
   workCanvas.width = Math.ceil(bounds.width);
   workCanvas.height = Math.ceil(bounds.height);
@@ -43,6 +48,7 @@ export async function cropAvatarToWebp(
 
   context.translate(workCanvas.width / 2, workCanvas.height / 2);
   context.rotate(degreesToRadians(rotation));
+  context.scale(scale, scale);
   context.translate(-image.naturalWidth / 2, -image.naturalHeight / 2);
   context.drawImage(image, 0, 0);
 
@@ -55,10 +61,10 @@ export async function cropAvatarToWebp(
   outputContext.imageSmoothingQuality = 'high';
   outputContext.drawImage(
     workCanvas,
-    crop.x,
-    crop.y,
-    crop.width,
-    crop.height,
+    crop.x * scale,
+    crop.y * scale,
+    crop.width * scale,
+    crop.height * scale,
     0,
     0,
     outputSize,

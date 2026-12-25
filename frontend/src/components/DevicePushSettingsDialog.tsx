@@ -18,7 +18,7 @@ export default function DevicePushSettingsDialog() {
         <Button
           type="button"
           variant="link"
-          className="h-auto justify-start gap-2 p-0 text-sm text-[hsl(var(--footer-foreground))]/80 hover:text-primary"
+          className="h-auto min-h-6 justify-start gap-2 p-0 text-sm text-[hsl(var(--footer-foreground))]/80 hover:text-white"
         >
           <BellRing className="h-4 w-4" aria-hidden="true" />
           Известия на устройството

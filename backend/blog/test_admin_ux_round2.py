@@ -113,7 +113,7 @@ class ChangeListTests(TestCase):
 
     def test_contact_list_shows_reason_and_preview(self):
         ContactSubmission.objects.create(
-            name='Иван', email='i@example.com', reason='bug_report', message='Бутонът не работи на телефон.',
+            name='Иван', email='i@example.com', reason='Открит бъг', message='Бутонът не работи на телефон.',
         )
         response = self.client.get(reverse('admin:blog_contactsubmission_changelist'))
         self.assertContains(response, 'Открит бъг')
@@ -127,7 +127,7 @@ class TeamChatBotTests(TestCase):
     def test_contact_submission_posts_reason_and_attaches_record(self):
         with self.captureOnCommitCallbacks(execute=True):
             submission = ContactSubmission.objects.create(
-                name='Мария', email='m@example.com', reason='general', message='Тайно съдържание',
+                name='Мария', email='m@example.com', reason='Общо запитване', message='Тайно съдържание',
             )
 
         message = _bot_messages().get()
@@ -140,7 +140,7 @@ class TeamChatBotTests(TestCase):
     def test_switch_off_stops_messages(self):
         SiteSettings.objects.update_or_create(pk=1, defaults={'team_chat_notify_contact': False})
         with self.captureOnCommitCallbacks(execute=True):
-            ContactSubmission.objects.create(name='А', email='a@example.com', reason='general', message='x')
+            ContactSubmission.objects.create(name='А', email='a@example.com', reason='Общо запитване', message='x')
         self.assertFalse(_bot_messages().exists())
 
     def test_daily_digest_once_and_only_after_eight(self):

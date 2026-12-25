@@ -1,175 +1,124 @@
-import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import { InteriorPage, InteriorSection, PageHero } from "@/components/InteriorPage";
+import { ContentSkeleton, QueryErrorState } from "@/components/query/QueryStates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useSettings } from "@/hooks/use-settings";
+import { getProgramSchedule, type ProgramScheduleResponse } from "@/lib/api";
+import { toSiteCalendarDate } from "@/lib/date-time";
+import { cn } from "@/lib/utils";
+import FeatureDisabledPage from "@/pages/FeatureDisabledPage";
 
-// Import API function and type
-import { getProgramSchedule, getSiteStatus, SiteStatus } from '@/lib/api';
+const CLASS_KEY = "preferredProgramClass";
+const HOUR = "Час";
+const EMPTY = new Set(["", "-", "–"]);
 
-// Import layout components
-import FeatureDisabledPage from './FeatureDisabledPage'; // Import the new component
-import { ContentSkeleton, QueryErrorState } from '@/components/query/QueryStates';
-import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
+/** Today's column; at the weekend the week that comes starts with its first day. */
+const todayIndex = (days: number) => {
+  const weekday = (toSiteCalendarDate(new Date()) ?? new Date()).getDay();
+  return weekday >= 1 && weekday <= days ? weekday - 1 : 0;
+};
 
-// Define the structure of a schedule row
-interface ScheduleRow {
-  [key: string]: string;
-}
+/** A phone has room for one day, so the days are buttons and today's is open. */
+const DayList = ({ days, rows }: { days: string[]; rows: ProgramScheduleResponse["rows"] }) => {
+  const [open, setOpen] = useState(() => todayIndex(days.length));
+  const day = days[open] ?? days[0];
+  const lessons = rows.filter((row) => !EMPTY.has((row[day] ?? "").trim()));
 
-const Program: React.FC = () => {
-  const { data: siteStatus, isLoading: isStatusLoading, isError: isStatusError, error: statusError, refetch: refetchStatus } = useQuery<SiteStatus>({
-    queryKey: ['siteStatus'],
-    queryFn: getSiteStatus,
+  return (
+    <div className="sm:hidden">
+      <div role="group" aria-label="Ден" className="mb-4 grid gap-1 rounded-xl bg-muted/60 p-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+        {days.map((name, index) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={index === open}
+            aria-label={name}
+            onClick={() => setOpen(index)}
+            className={cn("rounded-lg py-2.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", index === open ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+          >
+            {name.slice(0, 2)}
+          </button>
+        ))}
+      </div>
+      <h2 className="mb-2 text-lg font-black">{day}</h2>
+      {lessons.length ? (
+        <ol className="divide-y divide-border">
+          {lessons.map((row) => (
+            <li key={row[HOUR]} className="flex items-center gap-3 py-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary"><span className="sr-only">Час </span>{row[HOUR]}</span>
+              <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{row[day]}</span>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="py-6 text-center text-sm text-muted-foreground">Няма часове в този ден.</p>}
+    </div>
+  );
+};
+
+const Schedule = () => {
+  const [chosen, setChosen] = useState(() => localStorage.getItem(CLASS_KEY) ?? "");
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["program"],
+    queryFn: getProgramSchedule,
+    staleTime: 10 * 60 * 1000,
   });
 
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [data, setData] = useState<ScheduleRow[]>([]);
-  const [classes, setClasses] = useState<string[]>([]);
-  const [selectedClass, setSelectedClass] = useState<string>('');
-  const [loadingSchedule, setLoadingSchedule] = useState<boolean>(true);
-  const [scheduleError, setScheduleError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
+  if (isLoading) return <ContentSkeleton variant="detail" label="Зареждане на програмата" />;
+  if (error || !data) return <QueryErrorState title="Програмата не може да се зареди" message={error?.message} onRetry={() => void refetch()} />;
 
-  const isProgramEnabled = siteStatus?.enable_program_page;
-
-  useEffect(() => {
-    // The schedule is imported through Django admin and delivered by the API.
-    if (isProgramEnabled === true) {
-      const fetchData = async () => {
-        try {
-          setLoadingSchedule(true);
-          setScheduleError(null);
-          const schedule = await getProgramSchedule();
-          setHeaders(schedule.headers);
-          setData(schedule.rows);
-          setClasses(schedule.classes);
-          const savedClass = window.localStorage.getItem('preferredProgramClass');
-          setSelectedClass(savedClass && schedule.classes.includes(savedClass) ? savedClass : schedule.classes[0] || '');
-        } catch (error: unknown) {
-          setScheduleError(
-            error instanceof Error ? error.message : 'Не може да се зареди учебната програма.'
-          );
-        } finally {
-          setLoadingSchedule(false);
-        }
-      };
-
-      fetchData();
-    } else if (isProgramEnabled === false) {
-      // If the program is disabled, we don't need to load the CSV.
-      setLoadingSchedule(false);
-    }
-  }, [isProgramEnabled, retryCount]);
-
-  const handleClassChange = (value: string) => {
-    setSelectedClass(value);
-    window.localStorage.setItem('preferredProgramClass', value);
+  const selected = data.classes.includes(chosen) ? chosen : data.classes[0] ?? "";
+  const rows = data.rows.filter((row) => row["Клас"] === selected);
+  const choose = (value: string) => {
+    setChosen(value);
+    localStorage.setItem(CLASS_KEY, value);
   };
 
-  const filteredData = data.filter(row => row['Клас'] === selectedClass);
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
+        <CardTitle className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+          <span>Програма за <span className="text-primary">{selected}</span></span>
+          {data.classes.length > 0 && (
+            <Select onValueChange={choose} value={selected}>
+              <SelectTrigger aria-label="Изберете клас" className="w-full md:w-[200px]"><SelectValue placeholder="Избери клас" /></SelectTrigger>
+              <SelectContent>{data.classes.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
+            </Select>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-5 sm:pt-6">
+        {rows.length === 0 ? <p className="py-10 text-center text-muted-foreground">Няма програма за избрания клас.</p> : (
+          <>
+            <DayList days={data.headers.filter((header) => header !== HOUR && header !== "Клас")} rows={rows} />
+            <div className="hidden overflow-x-auto sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>{data.headers.map((header) => <TableHead key={header} className="whitespace-nowrap">{header}</TableHead>)}</TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => <TableRow key={row[HOUR]}>{data.headers.map((header) => <TableCell key={header}>{row[header]}</TableCell>)}</TableRow>)}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
 
-  const renderContent = () => {
-    // The loading state now only considers the CSV loading.
-    if (loadingSchedule) {
-      return (
-        <ContentSkeleton variant="detail" label="Зареждане на програмата" />
-      );
-    }
-    
-    if (scheduleError) {
-      return <QueryErrorState title="Програмата не може да се зареди" message={scheduleError} onRetry={() => setRetryCount((count) => count + 1)} />;
-    }
-
-    return (
-      <Card className="overflow-hidden">
-        <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
-          <CardTitle className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-            <span>Програма за <span className="text-primary">{selectedClass}</span></span>
-            {classes.length > 0 && (
-              <Select onValueChange={handleClassChange} value={selectedClass}>
-                <SelectTrigger aria-label="Изберете клас" className="w-full md:w-[200px]">
-                  <SelectValue placeholder="Избери клас" />
-                </SelectTrigger>
-                <SelectContent>
-                  {classes.map((cls) => (
-                    <SelectItem key={cls} value={cls}>
-                      {cls}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-5 sm:pt-6">
-          <p className="mb-3 text-sm text-muted-foreground sm:hidden">Плъзнете таблицата настрани, за да видите всички часове.</p>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {headers.map((header) => (
-                    <TableHead key={header} className="whitespace-nowrap">{header}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredData.length > 0 ? (
-                  filteredData.map((row, rowIndex) => (
-                    <TableRow key={rowIndex}>
-                      {headers.map((header) => (
-                        <TableCell key={header}>{row[header]}</TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={headers.length} className="text-center h-24">
-                      Няма налични данни за избрания клас.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  };
-    // Top-level rendering logic based on site status
-  if (isStatusLoading) {
-    return (
-        <main className="container min-h-[60vh] py-16"><ContentSkeleton variant="detail" label="Зареждане на настройките на програмата" /></main>
-    );
-  }
-
-  if (isStatusError) {
-      return (
-        <main className="container min-h-[60vh] py-16"><QueryErrorState title="Настройките на програмата не могат да се заредят" message={statusError instanceof Error ? statusError.message : undefined} onRetry={() => void refetchStatus()} /></main>
-      )
-  }
-
-  if (isProgramEnabled === false) {
-    return <FeatureDisabledPage />;
-  }
+const Program = () => {
+  const { settings } = useSettings();
+  if (!settings.enable_program_page) return <FeatureDisabledPage />;
 
   return (
     <InteriorPage>
       <PageHero path="/program" art="schedule" />
-      <InteriorSection>{renderContent()}</InteriorSection>
+      <InteriorSection><Schedule /></InteriorSection>
     </InteriorPage>
   );
 };

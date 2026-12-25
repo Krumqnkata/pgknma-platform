@@ -28,7 +28,7 @@ from .site_api import preview_link
 from .site_places import PlaceNotFound, find_place
 from .site_templates import TEMPLATES, page_from
 
-CONTENT_ORDER = ('notice', 'home', 'menus', 'pages', 'faq', 'contact', 'team', 'rules', 'points', 'patron')
+CONTENT_ORDER = ('notice', 'closed', 'home', 'menus', 'pages', 'faq', 'contact', 'team', 'rules', 'points', 'tv', 'assistant', 'jokes', 'patron')
 
 
 def site_links():
@@ -109,6 +109,8 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         return [path('<slug:name>/', self.admin_site.admin_view(self.edit_view), name='blog_sitecontent_edit')] + super().get_urls()
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
+        if object_id not in site_content.DOCUMENTS:
+            raise Http404
         return redirect('admin:blog_sitecontent_edit', object_id)
 
     def changelist_view(self, request, extra_context=None):
@@ -139,7 +141,7 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         return self.editor(request, title=document['title'], about=document['about'], config={
             'kind': 'content', 'name': name, 'groups': groups, 'data': site_content.load(name), 'defaults': site_content.DEFAULTS[name],
             'version': row.updated_at.isoformat() if row else '', 'page': document['page'], 'can_change': self.has_change_permission(request),
-            'hidden': site_content.hidden_links() if name == 'menus' else [],
+            'hidden': site_content.hidden_links() if name == 'menus' else [], 'place_url': reverse('admin:blog_sitepage_place'),
         })
 
     def _save(self, request, name, row):

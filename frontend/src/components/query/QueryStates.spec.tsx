@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { QueryEmptyState, QueryErrorState } from "./QueryStates";
-import { ERROR_JOKES } from "@/lib/playful-messages";
+import { DEFAULT_CONTENT } from "@/lib/site-content";
 
 describe("QueryErrorState", () => {
   it("adds a joke without hiding the real reason or the way to retry", async () => {
@@ -12,7 +12,7 @@ describe("QueryErrorState", () => {
     render(<QueryErrorState title="Новините не се заредиха" message="Сървърът не отговаря." onRetry={onRetry} />);
 
     const alert = screen.getByRole("alert");
-    expect(ERROR_JOKES.some((joke) => alert.textContent?.includes(joke))).toBe(true);
+    expect(DEFAULT_CONTENT.jokes.errors.some((joke) => alert.textContent?.includes(joke))).toBe(true);
     expect(screen.getByRole("heading", { name: "Новините не се заредиха" })).toBeInTheDocument();
     expect(screen.getByText("Сървърът не отговаря.")).toBeInTheDocument();
 

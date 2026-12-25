@@ -34,6 +34,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 }));
 
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 1, username: 'гласуващ' } }) }));
+vi.mock('@/hooks/use-settings', () => ({ useSettings: () => ({ settings: { meme_max_mb: 5 } }) }));
 vi.mock('@/hooks/use-go-to-login', () => ({ useGoToLogin: () => vi.fn() }));
 
 describe('Меме на седмицата', () => {

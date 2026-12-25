@@ -79,6 +79,7 @@ def reserve_daily_question(limit):
     cache.add(key, 0, timeout=60 * 60 * 48)
     try:
         count = cache.incr(key)
+        cache.touch(key, 60 * 60 * 48)  # the cache in the database gives its own short time to a changed number
     except ValueError:
         cache.set(key, 1, timeout=60 * 60 * 48)
         count = 1
@@ -92,6 +93,7 @@ def answers_today():
 def release_daily_question():
     try:
         cache.decr(_daily_counter_key())
+        cache.touch(_daily_counter_key(), 60 * 60 * 48)
     except ValueError:
         pass
 

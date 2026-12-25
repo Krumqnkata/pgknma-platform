@@ -1,60 +1,49 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 
-// https://vitejs.dev/config/
+/** Packages that many pages share are kept in files of their own, so a new version of the site does not change them. */
+const SHARED: Record<string, RegExp> = {
+  "vendor-react": /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//,
+  "vendor-query": /node_modules\/@tanstack\//,
+  "vendor-icons": /node_modules\/lucide-react\//,
+};
+
+// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const backendUrl = env.VITE_DEV_BACKEND_URL || "http://127.0.0.1:8000";
 
   return {
-  server: {
-    host: "::",
-    // Django uses port 8000 locally. Keeping Vite on a separate port prevents
-    // the frontend dev server from intercepting requests intended for the API.
-    port: 5173,
-    // The texts of the site are in backend/blog/site_content.json, which Django reads too.
-    fs: { allow: [".."] },
-    proxy: {
-      "/api": { target: backendUrl, changeOrigin: true },
-      "/files": { target: backendUrl, changeOrigin: true },
-      "/valentines": { target: backendUrl, changeOrigin: true },
+    server: {
+      // Only this computer: a development server that the whole network can open can be made to run code.
+      host: "localhost",
+      // Django uses port 8000 locally. Keeping Vite on a separate port prevents
+      // the frontend dev server from intercepting requests intended for the API.
+      port: 5173,
+      // The texts of the site are in backend/blog/site_content.json, which Django reads too.
+      fs: { allow: [".."] },
+      proxy: {
+        "/api": { target: backendUrl, changeOrigin: true },
+        "/files": { target: backendUrl, changeOrigin: true },
+        "/valentines": { target: backendUrl, changeOrigin: true },
+      },
     },
-  },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-            // Data fetching
-            'vendor-query': ['@tanstack/react-query'],
-            
-            // UI компоненти и икони
-            'vendor-ui': ['lucide-react', 'yet-another-react-lightbox', 'embla-carousel-react'],
-            
-            // PDF визуализация (разделяме ядрото от работника)
-            'pdf-viewer': ['@react-pdf-viewer/core', '@react-pdf-viewer/default-layout'],
-            'pdf-worker': ['pdfjs-dist'],
-            
-            // Markdown обработка
-            'markdown-base': ['react-markdown', 'remark-gfm', 'rehype-raw'],
-            
-            // Графики
-            'charts': ['recharts'],
-            
-            // Анимации и частици
-            'particles': ['tsparticles', '@tsparticles/react'],
-          }
-      }
+    plugins: [react()],
+    build: {
+      // Phones from the last four or five years.
+      target: ["es2020", "chrome87", "safari14", "firefox78", "edge88"],
+      rollupOptions: {
+        output: {
+          manualChunks: (id: string) => Object.keys(SHARED).find((name) => SHARED[name].test(id)),
+        },
+      },
     },
-    chunkSizeWarningLimit: 1000,
-  },
-  resolve: {
-    alias: {
-      "@site-content": path.resolve(__dirname, "../backend/blog/site_content.json"),
-      "@": path.resolve(__dirname, "./src"),
+    resolve: {
+      alias: {
+        "@site-content": path.resolve(import.meta.dirname, "../backend/blog/site_content.json"),
+        "@": path.resolve(import.meta.dirname, "./src"),
+      },
     },
-  },
   };
 });

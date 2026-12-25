@@ -27,7 +27,7 @@ const usernameSchema = z.object({
 
 const AccountCredentialSettings = () => {
   const { toast } = useToast();
-  const { user, logout } = useAuth();
+  const { user, leave } = useAuth();
   const [showNewPassword, setShowNewPassword] = useState(false);
 
   const passwordForm = useForm<z.infer<typeof passwordSchema>>({
@@ -41,6 +41,7 @@ const AccountCredentialSettings = () => {
     mode: "onChange",
   });
 
+  const hasPassword = user?.has_password !== false;
   const newUsername = usernameForm.watch("new_username");
   const newPassword = passwordForm.watch("new_password");
   const passwordConfirmation = passwordForm.watch("new_password_confirm");
@@ -55,7 +56,7 @@ const AccountCredentialSettings = () => {
     onSuccess: () => {
       toast({ title: "Успех!", description: "Потребителското ви име беше сменено. Моля, влезте отново." });
       usernameForm.reset();
-      window.setTimeout(() => void logout(), 1000);
+      window.setTimeout(leave, 1000);
     },
     onError: (error: Error) => toast({ title: "Грешка", description: error.message, variant: "destructive" }),
   });
@@ -64,7 +65,7 @@ const AccountCredentialSettings = () => {
     onSuccess: () => {
       toast({ title: "Успех!", description: "Паролата ви беше сменена. Моля, влезте отново." });
       passwordForm.reset();
-      window.setTimeout(() => void logout(), 1000);
+      window.setTimeout(leave, 1000);
     },
     onError: (error: Error) => toast({ title: "Грешка", description: error.message, variant: "destructive" }),
   });
@@ -92,13 +93,13 @@ const AccountCredentialSettings = () => {
                   <FormMessage>{usernameValidation.errors[0]}</FormMessage>
                 </FormItem>
               )} />
-              <FormField control={usernameForm.control} name="current_password" render={({ field }) => (
+              {hasPassword && <FormField control={usernameForm.control} name="current_password" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Текуща парола</FormLabel>
                   <FormControl><Input type="password" autoComplete="current-password" placeholder="••••••••" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
-              )} />
+              )} />}
             </CardContent>
             <CardFooter>
               <Button className="w-full sm:w-auto" type="submit" disabled={usernameMutation.isPending || !canChangeUsername}>
@@ -113,9 +114,11 @@ const AccountCredentialSettings = () => {
         <CardHeader className="border-b border-border/60 bg-gradient-to-r from-violet-500/10 to-transparent">
           <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300"><KeyRound className="h-5 w-5" aria-hidden="true" /></div>
           <CardTitle>Смяна на парола</CardTitle>
-          <CardDescription>Изберете силна нова парола. След промяната ще бъдете отписани.</CardDescription>
+          <CardDescription>{hasPassword ? "Изберете силна нова парола. След промяната ще бъдете отписани." : "Влизате с Google и този профил няма отделна парола."}</CardDescription>
         </CardHeader>
-        <Form {...passwordForm}>
+        {!hasPassword ? (
+          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">Паролата ви за Google се сменя в настройките на самия Google. Ако искате и отделна парола за сайта, пишете ни от „Контакти“.</CardContent>
+        ) : <Form {...passwordForm}>
           <form onSubmit={passwordForm.handleSubmit((values) => passwordMutation.mutate(values as PasswordChangeData))}>
             <CardContent className="space-y-4">
               <FormField control={passwordForm.control} name="current_password" render={({ field }) => (
@@ -154,7 +157,7 @@ const AccountCredentialSettings = () => {
               </Button>
             </CardFooter>
           </form>
-        </Form>
+        </Form>}
       </Card>
     </div>
   );

@@ -49,7 +49,7 @@ test("home page follows the landing flow without horizontal overflow", async ({ 
   await expect(benefits).toHaveCount(3);
 
   await expect(page.getByRole("heading", { name: /Последни новини/i })).toBeAttached();
-  await expect(page.getByRole("heading", { name: /Календар на училището/i })).toBeAttached();
+  await expect(page.getByRole("heading", { name: /Училищен календар/i })).toBeAttached();
 
   await page.locator("#home-final-cta").scrollIntoViewIfNeeded();
   await expect(
@@ -62,33 +62,19 @@ test("home page follows the landing flow without horizontal overflow", async ({ 
   expect(hasHorizontalOverflow).toBe(false);
 });
 
-test("hero video loads and retries on desktop and mobile", async ({ page }) => {
-  let videoRequests = 0;
+test("the hero video plays on desktop and mobile", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.route("**/front-page-loop.webm*", async (route) => {
-    videoRequests += 1;
-    if (videoRequests === 1) {
-      await route.fulfill({ status: 503, contentType: "text/plain", body: "Temporary error" });
-      return;
-    }
-    await route.continue();
-  });
-
   await page.goto("/");
   const video = page.locator("#home-hero video");
   await expect(video).toBeVisible();
-  await expect(video.locator("source")).not.toHaveAttribute("media");
-  await expect(video).not.toHaveAttribute("poster");
-  await expect.poll(() => videoRequests, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
-  await expect.poll(
-    () => video.evaluate((element: HTMLVideoElement) => element.readyState),
-    { timeout: 15_000 },
-  ).toBeGreaterThanOrEqual(2);
-  await expect.poll(
-    () => video.evaluate((element: HTMLVideoElement) => element.paused),
-    { timeout: 15_000 },
-  ).toBe(false);
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.paused), { timeout: 15_000 }).toBe(false);
   await expect(video).toHaveJSProperty("loop", true);
+});
+
+test("a picture takes the place of a hero video that does not load", async ({ page }) => {
+  await page.route("**/home-loop.mp4", (route) => route.fulfill({ status: 503, contentType: "text/plain", body: "Temporary error" }));
+  await page.goto("/");
+  await expect(page.locator('#home-hero img[src="/home-loop.webp"]')).toBeVisible();
 });
 
 test("reduced motion keeps the hero video visible and pauses it", async ({ page }) => {

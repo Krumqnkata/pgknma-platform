@@ -23,6 +23,11 @@ const rememberManagementToken = (token?: string) => {
   if (token) localStorage.setItem(MANAGEMENT_TOKEN_KEY, token);
 };
 
+/** On an iPhone and an iPad a site may send notifications only when it is opened from the home screen. */
+export const needsHomeScreenForPush = () => (
+  !isPushSupported() && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+);
+
 export const isPushSupported = () => (
   typeof window !== 'undefined'
   && 'serviceWorker' in navigator

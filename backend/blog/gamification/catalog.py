@@ -67,9 +67,9 @@ def badge_condition(badge):
     if kind == 'action_count':
         action = ACTION_DESCRIPTIONS.get(requirement.get('action'))
         if action:
-            return f'{action}: {target} действия с начислени точки.'
+            return f'{action}: {target} {"действие" if target == 1 else "действия"} с начислени точки.'
     elif kind == 'active_days':
-        return f'Активност с начислени точки в {target} различни дни.'
+        return f'Активност с начислени точки в {target} {"ден" if target == 1 else "различни дни"}.'
     elif kind == 'total_points':
         return f'Достигни общо {target} точки.'
     return 'Присъжда се от екипа според описанието на значката.'

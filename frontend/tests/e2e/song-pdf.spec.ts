@@ -7,7 +7,7 @@ const songs = [
 ];
 
 async function pdfText(path: string) {
-  const module = await import("pdfjs-dist/legacy/build/pdf.js");
+  const module = await import("pdfjs-dist/legacy/build/pdf.mjs");
   // The legacy build is CommonJS, so the API may sit under `default`.
   const pdfjs = ("getDocument" in module ? module : (module as { default: typeof module }).default);
   const document = await pdfjs.getDocument({ data: new Uint8Array(await readFile(path)) }).promise;

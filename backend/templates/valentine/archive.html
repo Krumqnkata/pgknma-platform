@@ -42,6 +42,19 @@
                     Изтегли като снимка
                 </button>
             </div>
+            <details class="report-details" data-download-exclude>
+                <summary>Докладвай</summary>
+                <form method="post" action="{% url 'valentine:report' valentine.id %}">
+                    {% csrf_token %}
+                    <label for="reason-{{ valentine.id }}">Причина за сигнала</label>
+                    <select id="reason-{{ valentine.id }}" name="reason" required>
+                        {% for value, label in report_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="button button-danger button-small" type="submit">Скрий и изпрати за преглед</button>
+                </form>
+            </details>
         </article>
         {% endfor %}
     </div>

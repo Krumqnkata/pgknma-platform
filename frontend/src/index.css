@@ -78,7 +78,7 @@ All colors MUST be HSL.
     --header-greeting-height: 0px;
     --site-bottom-nav-height: clamp(4rem, 3.75rem + 0.5vw, 4.25rem);
     --site-bottom-clearance: 0px;
-    /* Light Mode Colors - Teal Theme */
+    /* Light Mode Colors - Teal Theme. White on --primary and --primary on the page are readable (4.5:1 or more). */
     --background: 180 20% 96%;
     --foreground: 180 50% 15%;
 
@@ -88,39 +88,31 @@ All colors MUST be HSL.
     --popover: 180 15% 98%;
     --popover-foreground: 180 50% 15%;
 
-    --primary: 174 72% 40%;
+    --primary: 174 72% 27%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 180 30% 90%;
     --secondary-foreground: 180 50% 15%;
 
     --muted: 180 20% 88%;
-    --muted-foreground: 180 25% 40%;
+    --muted-foreground: 180 25% 34%;
 
     --accent: 174 40% 92%;
     --accent-foreground: 180 50% 15%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 180 20% 85%;
     --input: 180 20% 85%;
-    --ring: 174 72% 40%;
+    --ring: 174 72% 27%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 180 15% 97%;
-    --sidebar-foreground: 180 50% 15%;
-    --sidebar-primary: 174 72% 40%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 174 40% 92%;
-    --sidebar-accent-foreground: 180 50% 15%;
-    --sidebar-border: 180 20% 88%;
-    --sidebar-ring: 174 72% 40%;
 
-    --header-background: 174 72% 35%;
+    --header-background: 174 72% 29%;
     --header-foreground: 0 0% 100%;
-    --footer-background: 174 60% 28%;
+    --footer-background: 174 60% 22%;
     --footer-foreground: 180 20% 96%;
   }
 
@@ -154,18 +146,10 @@ All colors MUST be HSL.
     --input: 180 30% 25%;
     --ring: 174 72% 50%;
 
-    --sidebar-background: 180 40% 13%;
-    --sidebar-foreground: 180 20% 95%;
-    --sidebar-primary: 174 72% 50%;
-    --sidebar-primary-foreground: 180 50% 10%;
-    --sidebar-accent: 174 40% 25%;
-    --sidebar-accent-foreground: 180 20% 95%;
-    --sidebar-border: 180 30% 25%;
-    --sidebar-ring: 174 72% 50%;
 
-    --header-background: 174 72% 38%;
+    --header-background: 174 72% 26%;
     --header-foreground: 0 0% 100%;
-    --footer-background: 174 60% 30%;
+    --footer-background: 174 60% 18%;
     --footer-foreground: 180 20% 95%;
   }
 
@@ -187,14 +171,6 @@ All colors MUST be HSL.
     --border: 43 27% 80%;
     --input: 43 27% 80%;
     --ring: 41 78% 47%;
-    --sidebar-background: 43 40% 97%;
-    --sidebar-foreground: 174 48% 14%;
-    --sidebar-primary: 174 73% 31%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 43 86% 87%;
-    --sidebar-accent-foreground: 174 52% 16%;
-    --sidebar-border: 43 27% 82%;
-    --sidebar-ring: 41 78% 47%;
     --header-background: 174 64% 24%;
     --header-foreground: 43 80% 96%;
     --footer-background: 174 55% 19%;
@@ -219,14 +195,6 @@ All colors MUST be HSL.
     --border: 207 34% 29%;
     --input: 207 34% 29%;
     --ring: 188 86% 48%;
-    --sidebar-background: 215 42% 13%;
-    --sidebar-foreground: 190 40% 94%;
-    --sidebar-primary: 188 86% 48%;
-    --sidebar-primary-foreground: 216 55% 10%;
-    --sidebar-accent: 196 56% 24%;
-    --sidebar-accent-foreground: 188 60% 94%;
-    --sidebar-border: 207 34% 27%;
-    --sidebar-ring: 188 86% 48%;
     --header-background: 216 58% 12%;
     --header-foreground: 188 55% 95%;
     --footer-background: 219 55% 8%;
@@ -251,14 +219,6 @@ All colors MUST be HSL.
     --border: 104 19% 79%;
     --input: 104 19% 79%;
     --ring: 145 48% 32%;
-    --sidebar-background: 96 24% 97%;
-    --sidebar-foreground: 145 39% 14%;
-    --sidebar-primary: 145 48% 32%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 82 43% 87%;
-    --sidebar-accent-foreground: 145 42% 18%;
-    --sidebar-border: 104 19% 81%;
-    --sidebar-ring: 145 48% 32%;
     --header-background: 145 43% 22%;
     --header-foreground: 96 36% 95%;
     --footer-background: 146 41% 17%;
@@ -283,14 +243,6 @@ All colors MUST be HSL.
     --border: 240 22% 27%;
     --input: 240 22% 27%;
     --ring: 263 87% 71%;
-    --sidebar-background: 238 27% 11%;
-    --sidebar-foreground: 230 35% 95%;
-    --sidebar-primary: 263 87% 71%;
-    --sidebar-primary-foreground: 240 30% 10%;
-    --sidebar-accent: 261 34% 25%;
-    --sidebar-accent-foreground: 254 75% 93%;
-    --sidebar-border: 240 22% 25%;
-    --sidebar-ring: 263 87% 71%;
     --header-background: 239 34% 11%;
     --header-foreground: 254 60% 96%;
     --footer-background: 240 36% 7%;
@@ -318,6 +270,14 @@ All colors MUST be HSL.
 /* User-controlled accessibility preferences. Root attributes keep component layouts intact. */
 html {
   font-size: var(--accessibility-font-size, 100%);
+  /* What the keyboard reaches is not under the header or the bar at the bottom. */
+  scroll-padding-top: calc(var(--site-header-height) + var(--header-greeting-height) + 1rem);
+  scroll-padding-bottom: calc(var(--site-bottom-clearance) + 1rem);
+}
+
+.yarl__button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
 }
 
 html[data-accessibility-contrast="high"] {
@@ -426,19 +386,18 @@ html[data-accessibility-focus="enhanced"] :is(
   opacity: 1;
 }
 
-html[data-accessibility-cursor="large"] .accessibility-custom-cursor-ring {
-  width: 3.5rem !important;
-  height: 3.5rem !important;
-  border-width: 4px !important;
-  border-color: #ffeb3b !important;
-  background: rgb(0 0 0 / 72%) !important;
-  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #000 !important;
+html[data-accessibility-cursor="large"],
+html[data-accessibility-cursor="large"] * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11.5-7 .9L8 21z' fill='%23000' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 8 4, auto !important;
 }
 
-html[data-accessibility-cursor="large"] .accessibility-custom-cursor-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  background: #fff;
+html[data-accessibility-cursor="large"] :is(a[href], button, label, select, summary, [role="button"], [role="link"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], [role="slider"]),
+html[data-accessibility-cursor="large"] :is(a[href], button, label, summary, [role="button"], [role="link"]) * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M9 11V4a1.6 1.6 0 0 1 3.2 0v5.4l5.3 1c1.2.2 2 1.3 1.8 2.5l-.7 4.6c-.4 2.3-2 3.5-4.300 3.500h-1.500c-1.500 0-2.700-.6-3.600-1.800L5 14.700a1.500 1.500 0 0 1 2.300-1.900z' fill='%23fff' stroke='%23000' stroke-width='1.600' stroke-linejoin='round'/%3E%3C/svg%3E") 21 5, pointer !important;
+}
+
+html[data-accessibility-cursor="large"] :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"]), textarea, [contenteditable="true"]) {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M8 3h3l1 1 1-1h3M12 4v16M8 21h3l1-1 1 1h3' fill='none' stroke='%23fff' stroke-width='4.500'/%3E%3Cpath d='M8 3h3l1 1 1-1h3M12 4v16M8 21h3l1-1 1 1h3' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E") 24 24, text !important;
 }
 
 html[data-accessibility-motion="reduce"] {
@@ -535,6 +494,10 @@ html[data-accessibility-motion="reduce"] *::after {
 
 .home-primary-cta {
   animation: home-cta-glow 3.2s ease-in-out infinite;
+}
+
+.home-primary-cta:focus-visible {
+  animation: none; /* it would draw over the ring of the focus */
 }
 
 .home-stagger-item {

@@ -58,7 +58,7 @@
         <ol class="divide-y divide-border-subtle">
             {% for post in top_posts %}
             <li class="ux-bar-row flex items-center justify-between gap-4 px-5 py-3" style="--part: {% widthratio post.views_last_30_days most_views 100 %}%">
-                <a href="{% url 'admin:blog_posts_change' post.pk %}" class="min-w-0 truncate font-medium text-primary-600 hover:underline dark:text-primary-400">
+                <a href="{% if perms.blog.view_posts or perms.blog.change_posts %}{% url 'admin:blog_posts_change' post.pk %}{% else %}/post/{{ post.pk }}{% endif %}" class="min-w-0 truncate font-medium text-primary-600 hover:underline dark:text-primary-400">
                     {{ forloop.counter }}. {{ post.title }}
                 </a>
                 <span class="shrink-0 text-sm text-font-subtle">{{ post.views_last_30_days }} {% trans "прегледа" %}</span>

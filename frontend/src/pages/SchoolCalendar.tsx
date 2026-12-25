@@ -21,6 +21,7 @@ import { eventCoversDay, eventDayKeys, isCurrentOrUpcoming } from '@/lib/event-d
 const SchoolCalendar = () => {
   const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => toSiteCalendarDate(new Date()) ?? new Date());
+  const [month, setMonth] = useState<Date | undefined>(selectedDate);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchParams] = useSearchParams();
   const isMobile = useIsMobile();
@@ -41,7 +42,9 @@ const SchoolCalendar = () => {
     if (!requestedEventId || !events?.length) return;
     const requestedEvent = events.find((event) => event.id === requestedEventId);
     if (!requestedEvent) return;
-    setSelectedDate(toSiteCalendarDate(requestedEvent.start_datetime) ?? undefined);
+    const day = toSiteCalendarDate(requestedEvent.start_datetime) ?? undefined;
+    setSelectedDate(day);
+    setMonth(day);
     requestAnimationFrame(() => {
       document.getElementById(`event-${requestedEventId}`)?.scrollIntoView({ block: 'center' });
     });
@@ -107,6 +110,8 @@ const SchoolCalendar = () => {
                   mode="single"
                   selected={selectedDate}
                   onSelect={setSelectedDate}
+                  month={month}
+                  onMonthChange={setMonth}
                   eventsByDate={eventsByDate}
                   className="mx-auto min-w-[280px] rounded-xl border-0"
                   classNames={{
@@ -123,7 +128,7 @@ const SchoolCalendar = () => {
                     cell: "h-10 w-10 text-center text-sm p-0 relative [&:has([aria-selected])]:bg-primary/10 [&:has([aria-selected])]:rounded-xl focus-within:relative focus-within:z-20 sm:h-12 sm:w-12",
                     day: "h-10 w-10 rounded-xl p-0 font-semibold aria-selected:opacity-100 sm:h-12 sm:w-12",
                     day_selected: "bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary hover:text-primary-foreground",
-                    day_today: "border border-primary/40 bg-primary/5 text-primary",
+                    day_today: "border-2 border-primary [&:not([aria-selected])]:bg-primary/10 [&:not([aria-selected])]:text-primary",
                     day_outside: "text-muted-foreground opacity-35",
                   }}
                 />

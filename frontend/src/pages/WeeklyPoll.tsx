@@ -14,7 +14,8 @@ import { PollStatistics } from "@/components/PollStatistics";
 import hljs from '@/lib/syntax-highlighter';
 import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
 import { formatSiteDateTime } from '@/lib/date-time';
-import { POLL_LINES, pickRandom } from '@/lib/playful-messages';
+import { useSiteContent } from '@/hooks/use-site-content';
+import { pickRandom } from '@/lib/playful-messages';
 import { SiteArt } from '@/components/art/SiteArt';
 import { ConfettiBurst } from '@/components/art/ConfettiBurst';
 
@@ -30,6 +31,7 @@ const WeeklyPollContent = () => {
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   // Only right after answering; a revisit shows the locked notice and the marked options instead.
   const [answerMoment, setAnswerMoment] = useState<AnswerMoment | null>(null);
+  const { jokes } = useSiteContent();
   const queryClient = useQueryClient();
   const codeBlockRef = useRef<HTMLElement>(null); // Ref for the <code> element
 
@@ -44,13 +46,14 @@ const WeeklyPollContent = () => {
       submitWeeklyPollAnswer(questionId, optionId),
     onSuccess: (data) => {
       queryClient.setQueryData(["weeklyPollStatus"], data);
+      void queryClient.invalidateQueries({ queryKey: ["pollStatistics"] });
       const result = data.last_result;
       if (!result) return;
       const correct = result.selected === result.correct;
       setAnswerMoment({
         correct,
         correctKey: result.correct?.toUpperCase() ?? "",
-        line: pickRandom(correct ? POLL_LINES.correct : POLL_LINES.wrong),
+        line: pickRandom(correct ? jokes.poll_right : jokes.poll_wrong),
       });
     },
     onError: (err) => {
@@ -180,6 +183,7 @@ const WeeklyPollContent = () => {
 
 
         <RadioGroup
+          aria-label="Отговори"
           onValueChange={(val) => setSelectedOptionId(Number(val))}
           className="space-y-3" // Increased space for larger elements
           disabled={isLocked || isSubmitting}

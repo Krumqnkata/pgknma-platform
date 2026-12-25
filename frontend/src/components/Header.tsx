@@ -9,6 +9,7 @@ import { NavLink } from "@/components/NavLink";
 import { useAuth } from "@/hooks/use-auth";
 import { useAccessibility } from "@/hooks/use-accessibility";
 import { useSettings } from "@/hooks/use-settings";
+import SafePart from "@/components/SafePart";
 import SeasonalLogo from "@/components/SeasonalLogo";
 import { UserDropdown } from "@/components/UserDropdown";
 import AccessibilityWidget from "@/components/AccessibilityWidget";
@@ -20,16 +21,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { loginPath } from "@/lib/auth-paths";
-import { shownLinks } from "@/lib/site-content";
+import { useShownLinks } from "@/hooks/use-shown-links";
 import { isNavLinkActive } from "@/lib/site-navigation";
 import { cn } from "@/lib/utils";
 import { SiteArt } from "@/components/art/SiteArt";
 
-const desktopLinkClass = "relative inline-flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
+const desktopLinkClass = "relative inline-flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-white/95 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
 
 const DesktopNavigation = () => {
   const { pathname } = useLocation();
-  const links = shownLinks(useSiteContent().menus.main);
+  const links = useShownLinks(useSiteContent().menus.main);
   const headerLinks = links.filter(({ place }) => place === "top");
   const headerMoreLinks = links.filter(({ place }) => place !== "top");
   const moreActive = headerMoreLinks.some(({ link }) => isNavLinkActive(link, pathname));
@@ -106,9 +107,11 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[hsl(var(--header-background)/0.96)] pt-[env(safe-area-inset-top,0px)] text-[hsl(var(--header-foreground))] shadow-sm backdrop-blur-md">
       {effect && (
-        <Suspense fallback={null}>
-          <SeasonalEffect effect={effect} />
-        </Suspense>
+        <SafePart>
+          <Suspense fallback={null}>
+            <SeasonalEffect effect={effect} />
+          </Suspense>
+        </SafePart>
       )}
       <nav aria-label="Горна навигация" className="container relative mx-auto flex h-[var(--site-header-height)] items-center justify-between gap-2 px-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-4 xl:gap-8">
@@ -124,16 +127,18 @@ const Header = () => {
         </div>
 
         <div className="site-header-actions flex shrink-0 items-center gap-0 sm:gap-1 md:gap-2">
-          <Button type="button" variant="ghost" className="w-10 gap-2 rounded-full px-0 text-white/85 hover:bg-white/10 hover:text-white md:w-auto md:border md:border-white/10 md:px-3 lg:w-10 lg:px-0 xl:w-auto xl:px-3" onClick={() => setSearchOpen(true)} aria-label="Отвори глобалното търсене">
+          <Button type="button" variant="ghost" className="w-10 gap-2 rounded-full px-0 text-white/95 hover:bg-white/10 hover:text-white md:w-auto md:border md:border-white/10 md:px-3 lg:w-10 lg:px-0 xl:w-auto xl:px-3" onClick={() => setSearchOpen(true)} aria-label="Отвори глобалното търсене">
             <SiteArt name="magnifier" className="!size-6 drop-shadow-sm" />
             <span className="hidden text-sm md:inline lg:hidden xl:inline">Търсене</span>
-            <kbd className="hidden rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/60 xl:inline">Ctrl K</kbd>
+            <kbd className="hidden rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white xl:inline">Ctrl K</kbd>
           </Button>
           <AccessibilityWidget />
           <ThemeSelector />
-          <Suspense fallback={<div className="h-10 w-10" aria-hidden="true" />}>
-            <NotificationBell />
-          </Suspense>
+          <SafePart>
+            <Suspense fallback={<div className="h-10 w-10" aria-hidden="true" />}>
+              <NotificationBell />
+            </Suspense>
+          </SafePart>
           {isAuthenticated ? (
             <UserDropdown />
           ) : (
@@ -147,14 +152,14 @@ const Header = () => {
       </nav>
       {greeting && (
         // On wide screens the greeting sits under the logo; narrower screens get this slim strip.
-        <p aria-hidden="true" className="site-header-greeting relative flex h-[var(--header-greeting-height)] items-center justify-center border-t border-white/10 px-4 text-xs font-semibold tracking-wide text-white/90 xl:hidden">
+        <p aria-hidden="true" className="site-header-greeting relative flex h-[var(--header-greeting-height)] items-center justify-center border-t border-white/10 px-4 text-xs font-semibold tracking-wide text-white xl:hidden">
           <span className="truncate">{greeting}</span>
         </p>
       )}
 
       <Suspense fallback={null}>
-        {searchOpen && <SearchDialog open onOpenChange={setSearchOpen} />}
-        {sessionExpired && !isAuthPage && <SessionExpiredDialog />}
+        {searchOpen && <SafePart><SearchDialog open onOpenChange={setSearchOpen} /></SafePart>}
+        {sessionExpired && !isAuthPage && <SafePart><SessionExpiredDialog /></SafePart>}
       </Suspense>
     </header>
   );

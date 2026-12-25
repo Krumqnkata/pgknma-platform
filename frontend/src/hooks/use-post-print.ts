@@ -5,12 +5,12 @@ export const PRINT_ASSETS_TIMEOUT_MS = 15_000;
 
 // The print view starts as display: none, so the browser would not fetch these on its own.
 const PRINT_FONTS = [
-  '700 16px "Commissioner"',
-  '900 16px "Commissioner"',
-  '400 16px "Source Serif 4"',
-  '600 16px "Source Serif 4"',
-  '700 16px "Source Serif 4"',
-  'italic 400 16px "Source Serif 4"',
+  '700 16px "Commissioner Variable"',
+  '900 16px "Commissioner Variable"',
+  '400 16px "Source Serif 4 Variable"',
+  '600 16px "Source Serif 4 Variable"',
+  '700 16px "Source Serif 4 Variable"',
+  'italic 400 16px "Source Serif 4 Variable"',
 ];
 
 const waitForPrintAssets = async (view: HTMLElement | null) => {

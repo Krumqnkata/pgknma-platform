@@ -12,6 +12,12 @@ import { toast } from "@/components/ui/use-toast";
 import { approvePreview, getPreview, type Post, type PostCard, type SitePage } from "@/lib/api";
 import { formatSiteDate } from "@/lib/date-time";
 import { usePreviewMessage } from "@/lib/preview-frame";
+import { AssistantExamples, AssistantGreeting } from "@/components/AIAssistant";
+import { SiteText } from "@/components/pencil/SiteText";
+import { useSiteContent } from "@/hooks/use-site-content";
+import type { JokeKind } from "@/lib/site-content";
+import FeatureDisabledPage from "@/pages/FeatureDisabledPage";
+import MaintenancePage from "@/pages/MaintenancePage";
 import { PostView } from "@/pages/Post";
 import { SitePageView } from "@/pages/SitePage";
 
@@ -80,11 +86,47 @@ const Shared = ({ secret }: { secret: string }) => {
   );
 };
 
+const AssistantPreview = () => (
+  <InteriorPage>
+    <InteriorSection containerClassName="max-w-md">
+      <p className="mb-6 w-fit max-w-[15rem] rounded-2xl rounded-bl-md border border-primary/25 bg-card px-3 py-2.5 text-sm shadow-xl"><span className="font-semibold">Здравейте! 👋</span> <SiteText doc="assistant" at="bubble" /></p>
+      <div className="rounded-3xl border border-border bg-card p-5 shadow-sm"><AssistantGreeting /><AssistantExamples onChoose={() => undefined} /></div>
+    </InteriorSection>
+  </InteriorPage>
+);
+
+const JOKES: [JokeKind, string][] = [
+  ["not_found", "Страницата липсва"], ["errors", "Нещо не се зареди"], ["game_won", "Спечелена игра"], ["game_lost", "Загубена игра"],
+  ["game_expired", "Времето изтече"], ["poll_right", "Верен отговор в анкетата"], ["poll_wrong", "Грешен отговор в анкетата"],
+];
+
+const JokesPreview = () => {
+  const { jokes } = useSiteContent();
+  return (
+    <InteriorPage>
+      <InteriorSection containerClassName="max-w-3xl">
+        <div className="space-y-6">
+          {JOKES.map(([kind, name]) => (
+            <section key={kind} className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+              <h2 className="mb-3 text-lg font-black">{name}</h2>
+              <ul className="list-disc space-y-1.5 pl-5">{jokes[kind].map((joke) => <li key={joke}>{joke}</li>)}</ul>
+            </section>
+          ))}
+        </div>
+      </InteriorSection>
+    </InteriorPage>
+  );
+};
+
 const Preview = () => {
   const { key = "" } = useParams<{ key: string }>();
   if (key === "draft") return <Draft />;
   // The rules are in the profile, behind the sign-in; their form in the admin shows them here.
   if (key === "rules") return <InteriorPage><InteriorSection containerClassName="max-w-4xl"><RulesContent /></InteriorSection></InteriorPage>;
+  // The same for what is seen only at a special moment.
+  if (key === "maintenance") return <><MaintenancePage /><FeatureDisabledPage /></>;
+  if (key === "assistant") return <AssistantPreview />;
+  if (key === "jokes") return <JokesPreview />;
   return <Shared secret={key} />;
 };
 

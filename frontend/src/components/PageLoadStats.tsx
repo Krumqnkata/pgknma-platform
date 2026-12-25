@@ -32,9 +32,9 @@ const PageLoadStats = () => {
   if (loadTime === null) return null;
 
   return (
-    <div className="flex items-center justify-center gap-2 text-xs text-foreground">
-      <Zap className="h-3 w-3" />
-      <span>Страницата зареди за {loadTime}ms</span>
+    <div className="flex items-center justify-center gap-2 text-xs text-[hsl(var(--footer-foreground)/0.75)]">
+      <Zap className="h-3 w-3" aria-hidden="true" />
+      <span>Страницата се зареди за {(loadTime / 1000).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} сек.</span>
     </div>
   );
 };

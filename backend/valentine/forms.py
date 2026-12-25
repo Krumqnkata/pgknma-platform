@@ -6,14 +6,14 @@ from .models import (
     ValentineCampaign,
     Valenitines,
     default_academic_year_start,
+    normalize_access_code,
     normalize_class_code,
 )
 
 
 class AccessCodeForm(forms.Form):
     code = forms.CharField(
-        min_length=6,
-        max_length=6,
+        max_length=20,
         label="Код за достъп",
         widget=forms.TextInput(
             attrs={
@@ -26,7 +26,10 @@ class AccessCodeForm(forms.Form):
     )
 
     def clean_code(self):
-        return self.cleaned_data["code"].strip().upper()
+        code = normalize_access_code(self.cleaned_data["code"])
+        if len(code) != 6:
+            raise forms.ValidationError("Кодът е от точно 6 букви и цифри.")
+        return code
 
 
 class PinAuthenticationForm(forms.Form):
@@ -223,6 +226,14 @@ class ValentineCreateForm(forms.Form):
             self.add_error("target_type", "Невалиден тип получател.")
             return cleaned_data
 
+        if (
+            target_type != Valenitines.AudienceType.INDIVIDUAL
+            and self.sender is not None
+            and normalize_class_code(self.sender.clas) == target_class
+        ):
+            # Without a copy the sender would be the only one in the class with nothing, which gives them away.
+            recipients.append(self.sender)
+
         cleaned_data["target_type"] = target_type
         cleaned_data["target_class"] = target_class
         cleaned_data["recipients"] = recipients
@@ -298,6 +309,20 @@ class ProfilePromotionForm(forms.Form):
         max_value=2100,
         help_text="Например 2026 означава учебната 2026/2027 година.",
     )
+
+    @staticmethod
+    def latest_year():
+        """The school year that runs, and from June on the next one: a second press must not move everybody again."""
+        today = timezone.localdate()
+        return today.year if today.month >= 6 else today.year - 1
+
+    def clean_target_academic_year_start(self):
+        year = self.cleaned_data["target_academic_year_start"]
+        if year > self.latest_year():
+            raise forms.ValidationError(
+                f"Учебната {year}/{year + 1} още е далеч. Към нея се минава от юни {year} г."
+            )
+        return year
 
 
 class SystemValentineForm(forms.Form):

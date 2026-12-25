@@ -36,7 +36,7 @@ class EmailVerificationTests(TestCase):
         response.json.return_value = {'success': True}
         return response
 
-    @patch('blog.serializer.requests.post')
+    @patch('blog.turnstile.requests.post')
     def test_password_registration_sends_one_time_email(self, post):
         post.return_value = self._turnstile_success()
 
@@ -57,7 +57,7 @@ class EmailVerificationTests(TestCase):
         self.assertIn('/api/auth/verify-email/?token=', mail.outbox[0].body)
         html_body = mail.outbox[0].alternatives[0].content
         self.assertIn(
-            'src="data:image/svg+xml;base64,',
+            'src="https://pgknma.space/logo-dark.png"',
             html_body,
         )
 
@@ -70,7 +70,7 @@ class EmailVerificationTests(TestCase):
         self.assertNotEqual(token.token_hash, raw_token)
         self.assertEqual(len(token.token_hash), 64)
 
-    @patch('blog.serializer.requests.post')
+    @patch('blog.turnstile.requests.post')
     def test_registration_reports_daily_resend_quota(self, post):
         post.return_value = self._turnstile_success()
         resend_response = Mock()
@@ -136,7 +136,7 @@ class EmailVerificationTests(TestCase):
             'https://pgknma.space/verify-email?status=already-verified',
         )
 
-    @patch('blog.serializer.requests.post')
+    @patch('blog.turnstile.requests.post')
     def test_unverified_password_account_cannot_create_session(self, post):
         post.return_value = self._turnstile_success()
         user = User.objects.create_user(

@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -241,6 +242,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'blog.one_login.OneLoginMiddleware',
+    'valentine.middleware.MaintenanceMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'cms.middleware.AdminDroppedFilesMiddleware',
@@ -356,6 +358,7 @@ else:
             "HOST": os.getenv("DB_HOST", "localhost").strip(),
             "PORT": os.getenv("DB_PORT", "").strip(),
             "CONN_MAX_AGE": env_int("DB_CONN_MAX_AGE", 60),
+            "CONN_HEALTH_CHECKS": True,  # after a restart of MySQL the kept connection is dead
         }
     }
     if DB_ENGINE == "django.db.backends.mysql":
@@ -366,6 +369,10 @@ else:
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
+
+if 'test' in sys.argv[1:2]:
+    # The real way to keep a password is slow on purpose; hundreds of tests make people just to sign in.
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -408,6 +415,17 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
+# To the journal of the service (journalctl -u waitress), with the hour and the part of the site.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'line': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'}},
+    'handlers': {'journal': {'class': 'logging.StreamHandler', 'formatter': 'line'}},
+    'loggers': {name: {'handlers': ['journal'], 'level': level, 'propagate': True} for name, level in (
+        ('blog', 'INFO'), ('valentine', 'INFO'), ('django.request', 'ERROR'), ('django.security', 'WARNING'),
+    )} if 'test' not in sys.argv[1:2] else {},
+}
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'blog.session_auth.SessionJWTAuthentication',
@@ -425,59 +443,36 @@ REST_FRAMEWORK = {
         'blog.throttling.TrustedProxyUserRateThrottle',
         'blog.throttling.TrustedProxyScopedRateThrottle',
     ),
+    # Per person when signed in, otherwise per address. The whole school has ONE address, so what a visitor does
+    # without a profile has room for a class at once; Turnstile and the settings in the admin do the rest.
     'DEFAULT_THROTTLE_RATES': {
-        'anon': os.getenv("THROTTLE_ANON", "60/minute"),
-        'user': os.getenv("THROTTLE_USER", "300/minute"),
-        'login': os.getenv("THROTTLE_LOGIN", "5/minute"),
-        'register': os.getenv("THROTTLE_REGISTER", "5/hour"),
-        'google_auth': os.getenv("THROTTLE_GOOGLE_AUTH", "10/minute"),
-        'contact': os.getenv("THROTTLE_CONTACT", "5/hour"),
-        # A whole class in the school signs up from one address.
-        'site_form': os.getenv("THROTTLE_SITE_FORM", "120/hour"),
-        'consent': os.getenv("THROTTLE_CONSENT", "30/hour"),
-        'username_check': os.getenv(
-            "THROTTLE_USERNAME_CHECK",
-            "30/minute",
-        ),
-        'password_validate': os.getenv(
-            "THROTTLE_PASSWORD_VALIDATE",
-            "20/minute",
-        ),
-        'song_submit': os.getenv("THROTTLE_SONG_SUBMIT", "5/day"),
-        'meme_submit': os.getenv("THROTTLE_MEME_SUBMIT", "5/day"),
-        'vote': os.getenv("THROTTLE_VOTE", "60/hour"),
-        'session_management': os.getenv(
-            "THROTTLE_SESSION_MANAGEMENT",
-            "30/hour",
-        ),
-        'personal_data_export': os.getenv(
-            "THROTTLE_PERSONAL_DATA_EXPORT",
-            "3/day",
-        ),
-        'search': os.getenv("THROTTLE_SEARCH", "60/minute"),
-        'push_subscription': os.getenv("THROTTLE_PUSH_SUBSCRIPTION", "30/hour"),
-        'profile_avatar': os.getenv(
-            "THROTTLE_PROFILE_AVATAR",
-            "10/hour",
-        ),
-        'email_verification_resend': os.getenv(
-            "THROTTLE_EMAIL_VERIFICATION_RESEND",
-            "3/hour",
-        ),
-        'gamification_activity': os.getenv(
-            "THROTTLE_GAMIFICATION_ACTIVITY",
-            "120/hour",
-        ),
-        # The whole school shares one address, and every page sends two or three small requests.
-        'analytics': os.getenv("THROTTLE_ANALYTICS", "6000/hour"),
-        'ai_assistant_user': os.getenv(
-            "THROTTLE_AI_ASSISTANT_USER",
-            "60/day",
-        ),
-        'ai_assistant_anon': os.getenv(
-            "THROTTLE_AI_ASSISTANT_ANON",
-            "30/day",
-        ),
+        scope: os.getenv(f'LIMIT_{scope.upper()}', rate) for scope, rate in {
+            'anon_read': '3000/minute',
+            'anon': '120/minute',
+            'user': '300/minute',
+            'login': '40/minute',
+            'google_auth': '40/minute',
+            'register': '60/hour',
+            'username_check': '200/minute',
+            'password_validate': '200/minute',
+            'email_verification_resend': '20/hour',
+            'contact': '30/hour',
+            'site_form': '120/hour',
+            'consent': '1000/hour',
+            'search': '300/minute',
+            'push_subscription': '300/hour',
+            'analytics': '20000/hour',
+            'ai_assistant_anon': '60/day',
+            # Only for signed-in people. How many songs, memes and comments are accepted is in the settings of
+            # the admin; `submit` counts the attempts, also the refused ones.
+            'submit': '40/day',
+            'vote': '60/hour',
+            'session_management': '30/hour',
+            'personal_data_export': '3/day',
+            'profile_avatar': '10/hour',
+            'gamification_activity': '120/hour',
+            'ai_assistant_user': '60/day',
+        }.items()
     },
 }
 
@@ -602,10 +597,6 @@ DATA_UPLOAD_MAX_NUMBER_FILES = env_int(
     "DATA_UPLOAD_MAX_NUMBER_FILES",
     25,
 )
-MAX_MEME_UPLOAD_SIZE = env_int(
-    "MAX_MEME_UPLOAD_SIZE",
-    5 * 1024 * 1024,
-)
 MAX_IMAGE_UPLOAD_SIZE = env_int(
     "MAX_IMAGE_UPLOAD_SIZE",
     10 * 1024 * 1024,
@@ -628,8 +619,8 @@ VALENTINE_TRUSTED_PROXY_IPS = env_list(
     () if DEBUG else ("127.0.0.1", "::1"),
 )
 VALENTINE_LOGIN_MAX_ATTEMPTS = env_int(
-    "VALENTINE_LOGIN_MAX_ATTEMPTS",
-    5,
+    "VALENTINE_LOGIN_LIMIT",
+    40,  # wrong codes in 15 minutes from one address, which is the whole school; the PIN is locked per person
 )
 VALENTINE_LOGIN_WINDOW_SECONDS = env_int(
     "VALENTINE_LOGIN_WINDOW_SECONDS",
@@ -697,7 +688,7 @@ UNFOLD = {
         "navigation": "blog.admin_navigation.build_admin_navigation",
     },
     "SCRIPTS": [
-        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261225c",
+        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261225d",
         # Lists as cards on a phone (column names for each cell).
         lambda request: static("admin/js/admin_ux.js") + "?v=20261225c",
         lambda request: static("admin/js/admin_frame.js") + "?v=20261225e",

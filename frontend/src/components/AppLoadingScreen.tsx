@@ -3,6 +3,7 @@ import { CheckCircle2, Circle, Loader2, RefreshCw, WifiOff } from "lucide-react"
 
 import { PencilLoader } from "@/components/art/PencilLoader";
 import { Button } from "@/components/ui/button";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { getRouteLoadingInfo } from "@/lib/route-labels";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ interface AppLoadingScreenProps {
  */
 export default function AppLoadingScreen({ fullScreen = true }: AppLoadingScreenProps) {
   // Rendered both inside and outside the router, so read the address directly.
-  const { title, content } = getRouteLoadingInfo(window.location.pathname);
+  const { title, content } = getRouteLoadingInfo(window.location.pathname, useSiteContent().pages);
   const [elapsed, setElapsed] = useState<"normal" | "slow" | "stuck">("normal");
   const [online, setOnline] = useState(() => navigator.onLine);
 

@@ -240,6 +240,24 @@ def create_holiday_events(today=None):
     return len(events)
 
 
+def day_off(day, class_name=''):
+    """Why this class has no lessons on this day („Коледна ваканция“), or ''. The weekend is not counted here."""
+    if (7, 1) <= (day.month, day.day) <= (9, 14):
+        return 'Лятна ваканция'
+    grade = re.match(r'\d+', class_name or '')
+    start, end = _day_start(day), _day_start(day + timedelta(days=1))
+    events = Event.objects.filter(published=True, category=HOLIDAY_CATEGORY, start_datetime__lt=end).filter(
+        Q(end_datetime__gt=start) | Q(end_datetime__isnull=True, start_datetime__gte=start)
+    ).order_by('start_datetime')
+    for event in events:
+        # „… (VIII – XI клас)“: a day off only for them.
+        written = _GRADES_BEFORE_KLAS.findall(f'{event.title} {event.attendees_text}')
+        grades = set().union(*(grade_numbers(part) or set() for part in written)) if written else set()
+        if not grades or not grade or int(grade[0]) in grades:
+            return event.title
+    return ''
+
+
 # --- Observed days (not days off) ----------------------------------------------
 
 OBSERVANCE_NOTE = 'Отбелязва се в училище. Това не е почивен ден.'
@@ -283,13 +301,17 @@ def create_observance_events(today=None, observances=None):
 def refresh_observance(observance, today=None):
     """After an edit in the admin: replace the observance's upcoming events."""
     today = today or timezone.localdate()
-    Event.objects.filter(
+    events = Event.objects.filter(
         auto_key__startswith=f'observance:{observance.pk}:',
         end_datetime__gte=_day_start(today),
-    ).delete()
-    if observance.is_active:
-        return create_observance_events(today, [observance])
-    return 0
+    )
+    hidden = list(events.filter(published=False).values_list('auto_key', flat=True))
+    events.delete()
+    if not observance.is_active:
+        return 0
+    count = create_observance_events(today, [observance])
+    Event.objects.filter(auto_key__in=hidden).update(published=False)  # somebody has hidden them by hand
+    return count
 
 
 # --- The MON page ------------------------------------------------------------
@@ -619,6 +641,28 @@ def _replace_older(calendar_import, statuses):
         previous.save(update_fields=['status'])
 
 
+def _keep_changed_by_hand(calendar_import):
+    """A vacation with the same days and classes that somebody has edited or hidden stays as they left it."""
+    from django.contrib.admin.models import LogEntry
+    from django.contrib.contenttypes.models import ContentType
+
+    fresh = {event.auto_key: event for event in calendar_import.events.all()}
+    old = Event.objects.filter(
+        auto_key__in=fresh, calendar_import__school_year=calendar_import.school_year,
+        calendar_import__status=SchoolCalendarImport.Status.PUBLISHED,
+    ).exclude(calendar_import=calendar_import)
+    touched = set(LogEntry.objects.filter(
+        content_type=ContentType.objects.get_for_model(Event), object_id__in=[str(event.pk) for event in old],
+    ).values_list('object_id', flat=True))
+    kept = []
+    for event in old:
+        if str(event.pk) in touched and event.auto_key in fresh:
+            fresh.pop(event.auto_key).delete()
+            Event.objects.filter(pk=event.pk).update(calendar_import=calendar_import)
+            kept.append(event.pk)
+    return kept
+
+
 def block_hash(block):
     return hashlib.sha256(block.encode('utf-8')).hexdigest()
 
@@ -676,8 +720,9 @@ def publish_import(calendar_import, now=None):
         calendar_import = SchoolCalendarImport.objects.select_for_update().get(pk=calendar_import.pk)
         if calendar_import.status == SchoolCalendarImport.Status.PUBLISHED:
             return calendar_import
+        kept = _keep_changed_by_hand(calendar_import)
         _replace_older(calendar_import, (SchoolCalendarImport.Status.PUBLISHED,))
-        calendar_import.events.update(published=True)
+        calendar_import.events.exclude(pk__in=kept).update(published=True)
         calendar_import.status = SchoolCalendarImport.Status.PUBLISHED
         calendar_import.published_at = now
         calendar_import.auto_publish_at = None

@@ -13,8 +13,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
-import requests
 import re
+from urllib.parse import parse_qs, urlsplit
 from django.utils.html import escape
 from rest_framework_simplejwt.serializers import (
     TokenObtainPairSerializer,
@@ -24,10 +24,12 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.response import Response
 from rest_framework import status
 from .network import get_client_ip
-from . import site_content
+from . import site_content, turnstile
 from .one_login import open_admin
 from .session_auth import issue_session_tokens
 from .site_roles import get_site_role
+from .turnstile import ask_turnstile
+from .usernames import is_taken
 from .visit_stats import counted_path
 from .notification_retention import notification_is_expired
 from .push_endpoints import UnsafePushEndpoint, validate_web_push_endpoint
@@ -444,17 +446,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         value = value.strip()
         if not value:
             raise serializers.ValidationError("Потребителското име е задължително.")
-        if User.objects.filter(username__iexact=value).exists():
+        if is_taken(value):
             raise serializers.ValidationError("Това потребителско име вече е заето.")
         return value
 
     def validate_email(self, value):
-        email = User.objects.normalize_email(value).strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError(
-                "Вече съществува акаунт с този имейл адрес."
-            )
-        return email
+        return User.objects.normalize_email(value).strip().lower()
 
     def validate(self, attrs):
         # 1. Проверка на паролите
@@ -472,42 +469,17 @@ class RegisterSerializer(serializers.ModelSerializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({'password': exc.messages})
 
-        # 2. Вземаме токена и Secret Key
-        captcha_token = attrs.get('captcha_answer')
-        secret_key = getattr(settings, 'TURNSTILE_SECRET_KEY', '').strip()
-        verify_url = getattr(
-            settings,
-            'TURNSTILE_VERIFY_URL',
-            'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-        )
-        if not secret_key:
-            raise serializers.ValidationError({
-                "captcha": "Регистрацията временно не е достъпна. Опитайте по-късно."
-            })
-
-        # 3. Валидация през API-то на Cloudflare
-        try:
-            request = self.context.get('request')
-            remote_ip = get_client_ip(request) if request else None
-            payload = {
-                'secret': secret_key,
-                'response': captcha_token,
-            }
-            if remote_ip:
-                payload['remoteip'] = remote_ip
-            verify_response = requests.post(
-                verify_url,
-                data=payload,
-                timeout=5,
-            )
-            verify_response.raise_for_status()
-            result = verify_response.json()
-
-            if not result.get('success'):
-                raise serializers.ValidationError({"captcha": "Проверката, че не сте робот, не успя. Опитайте пак."})
-
-        except (requests.exceptions.RequestException, ValueError):
-            raise serializers.ValidationError({"captcha": "Проверката, че не сте робот, не отговаря. Опитайте пак след малко."})
+        request = self.context.get('request')
+        answer = ask_turnstile(attrs['captcha_answer'], get_client_ip(request) if request else None)
+        if answer != turnstile.OK:
+            raise serializers.ValidationError({'captcha': {
+                turnstile.NOT_SET: 'Регистрацията временно не е достъпна. Опитайте по-късно.',
+                turnstile.REFUSED: 'Проверката, че не сте робот, не успя. Опитайте пак.',
+                turnstile.UNAVAILABLE: 'Проверката, че не сте робот, не отговаря. Опитайте пак след малко.',
+            }[answer]})
+        # Only a person may learn that somebody has a profile with this e-mail.
+        if User.objects.filter(email__iexact=attrs['email']).exists():
+            raise serializers.ValidationError({'email': 'Вече съществува акаунт с този имейл адрес.'})
 
         # Премахваме помощните полета
         attrs.pop('password2')
@@ -534,9 +506,7 @@ class RegisterSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError({
                         'email': "Вече съществува акаунт с този имейл адрес."
                     })
-                if User.objects.filter(
-                    username__iexact=validated_data['username']
-                ).exists():
+                if is_taken(validated_data['username']):
                     raise serializers.ValidationError({
                         'username': "Това потребителско име вече е заето."
                     })
@@ -585,7 +555,7 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 
 class UsernameChangeSerializer(serializers.Serializer):
-    current_password = serializers.CharField(style={"input_type": "password"}, required=True)
+    current_password = serializers.CharField(style={"input_type": "password"}, required=False, allow_blank=True, default='')
     new_username = serializers.CharField(
         required=True,
         allow_blank=False,
@@ -597,7 +567,7 @@ class UsernameChangeSerializer(serializers.Serializer):
     def validate_new_username(self, value):
         value = value.strip()
         user = self.context['request'].user
-        if User.objects.exclude(pk=user.pk).filter(username__iexact=value).exists():
+        if is_taken(value, except_user=user):
             raise serializers.ValidationError("Това потребителско име вече е заето.")
         return value
 
@@ -631,12 +601,12 @@ class CommentSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at', 'username', 'avatar_url', 'site_role', 'equipped_rewards', 'post_id', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
 
     def get_parent_username(self, obj):
-        if obj.parent:
-            return obj.parent.user.username if obj.parent.user else None
-        return None
+        answered = obj.reply_to or obj.parent
+        return answered.user.username if answered and answered.user else None
 
     def get_parent_site_role(self, obj) -> str | None:
-        return get_site_role(obj.parent.user) if obj.parent else None
+        answered = obj.reply_to or obj.parent
+        return get_site_role(answered.user) if answered else None
 
     def get_username(self, obj):
         return obj.user.username if obj.user else None
@@ -669,8 +639,7 @@ class CommentSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         parent = validated_data.get('parent')
         if parent and parent.parent:
-            validated_data['parent'] = parent.parent
-        
+            validated_data.update(parent=parent.parent, reply_to=parent)
         return super().create(validated_data)
 
 
@@ -752,6 +721,11 @@ class ContactSubmissionSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContactSubmission
         fields = ['name', 'email', 'message', 'reason']
+
+    def validate_reason(self, value):
+        if value not in site_content.load('contact')['reasons']:
+            raise serializers.ValidationError('Изберете причина от списъка. Ако я няма, презаредете страницата.')
+        return value
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -1110,14 +1084,20 @@ class BellSongSuggestionSerializer(serializers.ModelSerializer):
 
 
     def validate_link(self, value):
-        # YouTube regex
-        youtube_regex = r'(?:https?://)?(?:www\.)?(?:m\.)?(?:youtube\.com|youtu\.be)/(?:watch\?v=|embed/|v/|)([\w-]{11})(?:\S+)?'
-        # Spotify regex (track or episode)
-        spotify_regex = r'(?:https?://)?(?:www\.)?(?:open\.spotify\.com)/(?:track|episode)/([a-zA-Z0-9]{22})(?:\S+)?'
-
-        if re.match(youtube_regex, value) or re.match(spotify_regex, value):
-            return value
-        raise serializers.ValidationError("Линкът трябва да е към песен в YouTube или Spotify.")
+        """Every ordinary way to share a song, kept as one short address that the site can play."""
+        parts = urlsplit(value.strip())
+        host = re.sub(r'^(www|m|music)\.', '', (parts.hostname or '').lower())
+        if host in ('youtube.com', 'youtu.be'):
+            found = parse_qs(parts.query).get('v', [''])[0] or re.sub(r'^/(shorts/|live/|embed/|v/)?', '', parts.path).split('/')[0]
+            if re.fullmatch(r'[\w-]{11}', found):
+                return f'https://www.youtube.com/watch?v={found}'
+        elif host == 'open.spotify.com':
+            found = re.match(r'/(?:intl-[\w-]+/)?(track|episode)/([a-zA-Z0-9]{22})', parts.path)
+            if found:
+                return f'https://open.spotify.com/{found[1]}/{found[2]}'
+        elif host == 'spotify.link':
+            raise serializers.ValidationError('Това е съкратен линк. Отворете го и копирайте адреса, който започва с open.spotify.com.')
+        raise serializers.ValidationError('Линкът трябва да е към една песен в YouTube или Spotify, а не към плейлист или канал.')
 
 
 class MemeOfWeekSerializer(serializers.ModelSerializer):
@@ -1182,14 +1162,18 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
     header_logo = serializers.SerializerMethodField()
     ai_summaries_enabled = serializers.SerializerMethodField()
     ai_assistant_enabled = serializers.SerializerMethodField()
+    bell_rules = serializers.SerializerMethodField(help_text='Адресът на качения регламент за звънеца или празно.')
     content_version = serializers.SerializerMethodField(help_text='Сменя се, щом някой промени текстовете на сайта.')
 
     class Meta:
         model = SiteSettings
-        fields = ['maintenance_mode', 'enable_bell_suggestions', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_user_registration', 'enable_program_page', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled', 'content_version']
+        fields = ['maintenance_mode', 'enable_bell_suggestions', 'bell_rules', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_comments', 'enable_user_registration', 'enable_program_page', 'enable_push_prompt', 'enable_install_prompt', 'meme_max_mb', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled', 'content_version']
 
     def get_header_logo(self, obj):
         return current_header_logo()
+
+    def get_bell_rules(self, obj) -> str:
+        return obj.bell_rules.url if obj.bell_rules else ''
 
     def get_content_version(self, obj) -> str:
         return site_content.version()
@@ -1354,53 +1338,14 @@ class MyTokenObtainPairView(TokenObtainPairView):
     throttle_scope = 'login'
 
     def post(self, request, *args, **kwargs):
-        # 1. Взимаме токена от React (captcha_answer)
-        captcha_token = request.data.get('captcha_answer')
-        
-        secret_key = getattr(settings, 'TURNSTILE_SECRET_KEY', '').strip()
-        verify_url = getattr(
-            settings,
-            'TURNSTILE_VERIFY_URL',
-            'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-        )
+        token = request.data.get('captcha_answer')
+        answer = ask_turnstile(token, get_client_ip(request))
+        if answer != turnstile.OK:
+            text, code = {
+                turnstile.NOT_SET: ('Входът временно не е достъпен.', status.HTTP_503_SERVICE_UNAVAILABLE),
+                turnstile.UNAVAILABLE: ('Проверката, че не сте робот, не отговаря. Опитайте пак след малко.', status.HTTP_503_SERVICE_UNAVAILABLE),
+                turnstile.REFUSED: ('Проверката, че не сте робот, не успя. Опитайте пак.', status.HTTP_403_FORBIDDEN),
+            }[answer] if token or answer == turnstile.NOT_SET else ('Потвърдете, че не сте робот.', status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': text}, status=code)
 
-        if not secret_key:
-            return Response(
-                {"detail": "Входът временно не е достъпен."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-
-        if not captcha_token:
-            return Response(
-                {"detail": "Потвърдете, че не сте робот."}, 
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # 2. Проверка към Cloudflare
-        try:
-            payload = {
-                'secret': secret_key,
-                'response': captcha_token,
-            }
-            remote_ip = get_client_ip(request)
-            if remote_ip:
-                payload['remoteip'] = remote_ip
-            verify_res = requests.post(
-                verify_url,
-                data=payload,
-                timeout=5
-            )
-            verify_res.raise_for_status()
-            if not verify_res.json().get('success'):
-                return Response(
-                    {"detail": "Проверката, че не сте робот, не успя. Опитайте пак."}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
-        except (requests.exceptions.RequestException, ValueError):
-            return Response(
-                {"detail": "Проверката, че не сте робот, не отговаря. Опитайте пак след малко."}, 
-                status=status.HTTP_503_SERVICE_UNAVAILABLE
-            )
-
-        # 3. Ако всичко е наред, викаме оригиналния логин (проверка на име и парола)
         return super().post(request, *args, **kwargs)

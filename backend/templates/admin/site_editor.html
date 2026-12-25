@@ -9,7 +9,7 @@
 
 {% block extrastyle %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'admin/css/text_editor.css' %}?v=20261225a">
+    <link rel="stylesheet" href="{% static 'admin/css/text_editor.css' %}?v=20261225b">
     <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261225d">
     <link rel="stylesheet" href="{% static 'admin/css/media_library.css' %}?v=20261225e">
     <link rel="stylesheet" href="{% static 'admin/css/site_editor.css' %}?v=20261225a">
@@ -17,10 +17,10 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="{% static 'admin/js/text_editor.js' %}?v=20261225a" defer></script>
+    <script src="{% static 'admin/js/text_editor.js' %}?v=20261225b" defer></script>
     {% if can_pick %}<script src="{% static 'admin/js/media_library.js' %}?v=20261225c" data-library-items="{% url 'admin:blog_mediaitem_items' %}" defer></script>{% endif %}
     <script src="{% static 'admin/js/site_preview.js' %}?v=20261225a" defer></script>
-    <script src="{% static 'admin/js/site_editor.js' %}?v=20261225a" defer></script>
+    <script src="{% static 'admin/js/site_editor.js' %}?v=20261225b" defer></script>
 {% endblock %}
 
 {% block content %}

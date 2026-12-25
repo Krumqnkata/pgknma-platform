@@ -7,24 +7,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Event } from "@/lib/api";
-import { formatSiteDate, formatSiteDateTime } from "@/lib/date-time";
+import { formatSiteDate, shortMonth } from "@/lib/date-time";
+import { eventDates, eventHours } from "@/lib/event-dates";
+import { plainText } from "@/lib/plain-text";
 import { getEventCategoryStyle, getEventCategoryLabel } from "@/lib/event-categories";
 
 const EventDetails = ({ event }: { event: Event }) => {
-  const startDate = event.start_datetime;
-  const endDate = event.end_datetime;
-
   return (
     <div className="mt-4 space-y-4">
       <Badge className={getEventCategoryStyle(event.category)}>{getEventCategoryLabel(event.category)}</Badge>
       <dl className="space-y-2 text-sm">
         <DetailRow icon={Calendar} label="Дата">
-          {formatSiteDate(startDate)}
-          {endDate && ` – ${formatSiteDate(endDate)}`}
+          {eventDates(event)}
         </DetailRow>
         <DetailRow icon={Clock} label="Час">
-          {formatSiteDateTime(startDate, { hour: "2-digit", minute: "2-digit" })}
-          {endDate && ` – ${formatSiteDateTime(endDate, { hour: "2-digit", minute: "2-digit" })}`}
+          {eventHours(event)}
         </DetailRow>
         <DetailRow icon={MapPin} label="Място">{event.location}</DetailRow>
         {event.attendees_text && <DetailRow icon={Users} label="Участници">{event.attendees_text}</DetailRow>}
@@ -60,8 +57,7 @@ interface EventCardProps {
 const EventCard = ({ event, isMobile, compact = false, initialOpen = false }: EventCardProps) => {
   const [open, setOpen] = useState(initialOpen);
   const startDate = event.start_datetime;
-  const endDate = event.end_datetime;
-  const formattedSummary = `${formatSiteDate(startDate)} • ${formatSiteDateTime(startDate, { hour: "2-digit", minute: "2-digit" })}`;
+  const formattedSummary = `${eventDates(event)} • ${eventHours(event)}`;
 
   useEffect(() => {
     if (initialOpen) setOpen(true);
@@ -74,7 +70,7 @@ const EventCard = ({ event, isMobile, compact = false, initialOpen = false }: Ev
           <div className="flex gap-3">
             <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/15 transition-transform duration-300 group-hover:scale-105">
               <span className="text-xl font-black text-primary">{formatSiteDate(startDate, { day: "numeric" })}</span>
-              <span className="text-xs font-bold uppercase text-muted-foreground">{formatSiteDate(startDate, { month: "short" })}</span>
+              <span className="text-xs font-bold uppercase text-muted-foreground">{shortMonth(startDate)}</span>
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-start justify-between gap-2">
@@ -83,11 +79,11 @@ const EventCard = ({ event, isMobile, compact = false, initialOpen = false }: Ev
               </div>
               {compact && <Badge className={`text-[10px] sm:text-xs ${getEventCategoryStyle(event.category)}`}>{getEventCategoryLabel(event.category)}</Badge>}
               <div className="space-y-1 text-xs text-muted-foreground">
-                <p className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 flex-shrink-0" />{formatSiteDate(startDate)}{endDate && ` – ${formatSiteDate(endDate)}`}</p>
-                <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 flex-shrink-0" />{formatSiteDateTime(startDate, { hour: "2-digit", minute: "2-digit" })}{endDate && ` – ${formatSiteDateTime(endDate, { hour: "2-digit", minute: "2-digit" })}`}</p>
+                <p className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 flex-shrink-0" />{eventDates(event)}</p>
+                <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 flex-shrink-0" />{eventHours(event)}</p>
                 {!compact && <p className="flex items-center gap-1.5 truncate"><MapPin className="h-3.5 w-3.5 flex-shrink-0" />{event.location}</p>}
               </div>
-              <p className="line-clamp-2 text-xs text-muted-foreground">{event.description}</p>
+              <p className="line-clamp-2 text-xs text-muted-foreground">{plainText(event.description)}</p>
             </div>
           </div>
         </CardContent>

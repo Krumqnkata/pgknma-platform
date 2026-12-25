@@ -32,7 +32,7 @@ class SuperuserTestCase(TestCase):
 
 class DateAndLabelTests(SuperuserTestCase):
     def test_lists_show_day_month_year(self):
-        ContactSubmission.objects.create(name='Иван', email='i@example.com', reason='general', message='Здравейте')
+        ContactSubmission.objects.create(name='Иван', email='i@example.com', reason='Общо запитване', message='Здравейте')
         content = self.client.get(reverse('admin:blog_contactsubmission_changelist')).content.decode()
         self.assertIn(timezone.localdate().strftime('%d.%m.%Y'), content)
         self.assertNotIn('преди обяд', content)
