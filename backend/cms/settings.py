@@ -718,6 +718,6 @@ UNFOLD = {
         lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
         lambda request: static("admin/css/admin_look.css") + "?v=20261225c",
         # The rail, the panel, the top bar and the title of the page.
-        lambda request: static("admin/css/admin_frame.css") + "?v=20261225a",
+        lambda request: static("admin/css/admin_frame.css") + "?v=20261225c",
 ],
 }

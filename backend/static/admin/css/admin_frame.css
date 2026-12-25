@@ -152,7 +152,7 @@ html.dark {
 }
 
 .fr-me > button {
-    display: block;
+    display: grid; /* a picture in a line of text gets a gap below it, and the ring becomes an egg */
     padding: 2px;
     border: 2px solid rgb(255 255 255 / 0.55);
     border-radius: 50%;
