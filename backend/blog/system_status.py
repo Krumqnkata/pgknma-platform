@@ -22,7 +22,7 @@ from django.db.models import Count, Q
 from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
 
-from .models import AIProvider, PersonalDataCleanupRun, PostVideo, PushDelivery, SiteSettings
+from .models import AIProvider, CodeActivity, PersonalDataCleanupRun, PostVideo, PushDelivery, SiteSettings
 
 logger = logging.getLogger(__name__)
 
@@ -172,6 +172,21 @@ def video_queue(site_settings, now):
     return row('Обработка на видеа', f'{text[0].upper()}{text[1:]}.', WARN if counts['failed'] or counts['stuck'] else OK)
 
 
+def code_from_github(site_settings, now):
+    """The page keeps the last good answer, so only a whole day without a new one is a problem."""
+    from . import site_content
+
+    label, team = 'Промени от GitHub за „Разработчици“', site_content.load('team')
+    if not team['code_show']:
+        return row(label, 'Изключени от „Разработчици“.', INFO)
+    found = CodeActivity.objects.filter(pk=team['code_repository']).first()
+    if found is None:
+        return row(label, 'Още не са четени. Четат се до няколко минути.', INFO)
+    text = f'Последно прочетени: {ago(found.read_at, now)}.' if found.read_at else 'Още не са прочетени.'
+    late = found.error and (found.read_at is None or now - found.read_at > timedelta(days=1))
+    return row(label, text + (f' Проблем: {found.error}.' if found.error else ''), WARN if late else OK)
+
+
 # --- AI --------------------------------------------------------------------------
 
 def ai(site_settings, now):
@@ -243,7 +258,7 @@ def registrations(site_settings, now):
 
 GROUPS = (
     ('Сайт и сървър', (site, web_server, database, cache_store, disk, memory_and_load, versions)),
-    ('Автоматични задачи', (ai_timer, notifications_timer, cleanup_timer, video_queue)),
+    ('Автоматични задачи', (ai_timer, notifications_timer, cleanup_timer, video_queue, code_from_github)),
     ('Изкуствен интелект', (ai, ai_providers, assistant_today)),
     ('Хора и съобщения', (registrations, email, push)),
 )

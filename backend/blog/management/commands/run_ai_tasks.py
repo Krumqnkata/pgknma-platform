@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
+from blog import code_activity
 from blog.ai import config
 from blog.ai.client import AINoConnection, AIQuotaExceeded
 from blog.ai.knowledge_index import sync_knowledge
@@ -18,8 +19,9 @@ from blog.videos import delete_unused, process_queue
 logger = logging.getLogger(__name__)
 
 # videos first: normally there are none, it only finishes what an interrupted
-# process_videos left behind. rule_drafts last: it searches the fresh index.
-TASKS = ('videos', 'polls', 'calendar', 'summaries', 'moderation', 'knowledge', 'rule_drafts')
+# process_videos left behind. rule_drafts after knowledge: it searches the fresh index.
+# code last: when GitHub is slow, nothing waits for it.
+TASKS = ('videos', 'polls', 'calendar', 'summaries', 'moderation', 'knowledge', 'rule_drafts', 'code')
 QUOTA_TEXT = (
     'Лимитът на ИИ доставчика е изчерпан. Опитва пак при следващите пускания '
     '(безплатният лимит на Cloudflare се подновява в 00:00 UTC).'
@@ -31,7 +33,8 @@ class Command(BaseCommand):
         'Прави ИИ резюметата на статиите, ИИ проверката на ново съдържание и '
         'обновява знанията на ИИ асистента. Подготвя ИИ черновите за седмичната '
         'анкета (от четвъртък) и пуска избраната в понеделник. Добавя празниците и '
-        'ваканциите от МОН в „Събития“ и пише чернови на правила за асистента. '
+        'ваканциите от МОН в „Събития“, пише чернови на правила за асистента и чете '
+        'от GitHub промените за страницата „Разработчици“. '
         'Пуска се от systemd таймер на всеки 5 минути.'
     )
 
@@ -128,6 +131,9 @@ class Command(BaseCommand):
             **run_rule_drafts(self.site_settings)
         )
 
+    def code(self):
+        return code_activity.refresh(force=self.forced)
+
     OFF = 'изключено (копче в админа или липсващи ключове).'
 
     # ---------- --dry-run ----------
@@ -144,4 +150,5 @@ class Command(BaseCommand):
             'calendar': 'празниците се добавят при всяко пускане, МОН се проверява веднъж дневно.',
             'knowledge': 'знанията се обновяват при всяко пускане.',
             'rule_drafts': 'черновите се правят за въпросите без отговор.',
+            'code': 'GitHub се чете на половин час.',
         }[task]
