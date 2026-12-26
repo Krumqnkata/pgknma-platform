@@ -121,7 +121,7 @@ def collect(ctx, rule=None):
     posts = latest_posts()
     if posts:
         parts.append('Най-новите публикации (/news):\n' + '\n'.join(
-            f'{post.title} ({post.visible_at:%d.%m.%Y}, /post/{post.pk})' for post in posts
+            f'{post.title} ({timezone.localtime(post.visible_at):%d.%m.%Y}, /post/{post.pk})' for post in posts
         ))
     timetable = week_timetable(ctx)
     if timetable:
