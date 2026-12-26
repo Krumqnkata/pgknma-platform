@@ -80,6 +80,8 @@ urlpatterns = [
     path('auth/profile/change-password/', blog_views.PasswordChangeView.as_view(), name='password-change'),
     path('auth/profile/change-username/', blog_views.UsernameChangeView.as_view(), name='username-change'),
     path('auth/profile/deactivate/', blog_views.AccountDeactivateView.as_view(), name='account-deactivate'),
+    path('auth/profile/delete/', blog_views.AccountDeleteView.as_view(), name='account-delete'),
+    path('auth/profile/return/', blog_views.AccountReturnView.as_view(), name='account-return'),
     path('auth/logout/', blog_views.LogoutView.as_view(), name='logout'),
     path(
         'profile/',

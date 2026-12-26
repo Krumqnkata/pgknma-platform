@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .accounts import STOPPED_BY_TEAM, bring_back, stopped_by_owner
 from .models import GoogleIdentity, SiteSettings, UserProfile
 from .avatars import AvatarImportError, import_google_avatar_once
 from .email_verification import mark_google_email_verified
@@ -101,8 +102,10 @@ def verify_google_credential(credential):
 
             if identity:
                 user = identity.user
+                if stopped_by_owner(user):
+                    user.was_waiting = bring_back(user)
                 if not user.is_active:
-                    raise GoogleAuthError('Този профил е деактивиран.')
+                    raise GoogleAuthError(STOPPED_BY_TEAM)
                 if identity.email_at_link_time != email:
                     identity.email_at_link_time = email
                     identity.save(update_fields=['email_at_link_time', 'updated_at'])
@@ -216,10 +219,12 @@ class GoogleAuthView(APIView):
             request,
             auth_method='google',
         )
+        returned = {'was_waiting': user.was_waiting} if hasattr(user, 'was_waiting') else None
         user = User.objects.select_related('userprofile').get(pk=user.pk)
         open_admin(request, user, login_session)
         return Response(
             {
+                'returned': returned,
                 'access': str(refresh.access_token),
                 'refresh': str(refresh),
                 'user': CurrentUserSerializer(

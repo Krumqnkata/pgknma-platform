@@ -9,6 +9,9 @@
     <div class="rv-who">
         {{ card.picture }}
         <span>{% if card.person_url %}<a href="{{ card.person_url }}">{{ card.person }}</a>{% else %}<b>{{ card.person }}</b>{% endif %}{% if card.username and card.username != card.person %} <small>@{{ card.username }}</small>{% endif %}</span>
+        {% if card.writing_url %}
+            <a class="rv-stop" href="{{ card.writing_url }}"><span class="material-symbols-outlined" aria-hidden="true">speaker_notes_off</span>{% if card.writing %}Не пише до {{ card.writing.until|date:"j E"|lower }}{% else %}Спри писането{% endif %}</a>
+        {% elif card.writing %}<span class="rv-stop">Не пише до {{ card.writing.until|date:"j E"|lower }}</span>{% endif %}
     </div>
 
     {% if card.check and card.check.flagged %}

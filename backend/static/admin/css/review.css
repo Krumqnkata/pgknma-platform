@@ -142,6 +142,32 @@ html.dark .rv-kind.is-letter { --tint: #134342; --ink: #9beee4; }
     font-size: 0.88rem;
 }
 
+/* „Спри писането“ of the one who has sent it. */
+.rv-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    margin-left: auto;
+    padding: 0 0.8rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+a.rv-stop:hover,
+a.rv-stop:focus-visible {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+    text-decoration: none;
+}
+
+.rv-stop .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
 .rv-card h2 {
     margin: 0;
     color: var(--ux-text);

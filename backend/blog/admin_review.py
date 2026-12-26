@@ -7,7 +7,7 @@ usual deletion, so the rights and the journal are in one place.
 
 import re
 from dataclasses import dataclass
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from django import forms
 from django.contrib import admin, messages
@@ -26,7 +26,9 @@ from django.views.decorators.http import require_POST
 from unfold.admin import ModelAdmin
 
 from .admin import CardsListMixin, status_badge, votes_count
+from . import accounts
 from .admin_people import PersonColumnMixin, ago, avatar, full_name, person_link, tile, user_avatar
+from .admin_person import may_stop_writing
 from .models import AIContentCheck, BellSongSuggestion, Comments, ContactSubmission, MemeOfWeek
 
 YOUTUBE_LINK = re.compile(
@@ -90,6 +92,8 @@ class ReviewAdmin(ModelAdmin):
             'kind': self.kind, 'pk': obj.pk, 'name': self.names[0], 'icon': self.icon, 'when': ago(getattr(obj, self.sent_field)),
             'person': full_name(user) if user else 'Без профил', 'username': user.get_username() if user else '',
             'picture': user_avatar(user, 'is-medium') if user else avatar('?', size='is-medium'), 'person_url': person_link(request, user),
+            'writing': accounts.writing_stop(user) if user else None,
+            'writing_url': f'{reverse("admin:auth_user_writing", args=(user.pk,))}?{urlencode({"next": request.get_full_path()})}' if user and may_stop_writing(request, user) else '',
             'decisions': self.decisions(request, obj), 'check': self.ai_note(obj), **self.about(obj),
         }
 

@@ -98,6 +98,8 @@ permission промени. Режимът `--reset` възстановява т�
 - Vote routes са throttled; game point/activity effects минават през services.
 - Изтриването/скриването на content може да промени публичната видимост, но
   lifetime gamification counters пазят историческата earned activity.
+- „Спри писането“ (`admin:auth_user_writing`) оставя човек само да чете за 3, 7 или 30 дни. Правото е `delete_comments`; екипът се
+  спира само от superuser. Проверява го `accounts.MayWrite`: нов начин за писане трябва да го има в `permission_classes`.
 
 ### Policies и feature flags
 

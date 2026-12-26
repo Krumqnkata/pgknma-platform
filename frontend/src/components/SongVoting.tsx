@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import SongMediaDisplay from './SongMediaDisplay';
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from '@/components/query/QueryStates';
 import { Link } from 'react-router-dom';
-import { publicProfilePath } from '@/lib/public-profile';
+import { nameless, publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDate } from '@/lib/date-time';
 
 export function SongVoting() {
@@ -71,7 +71,7 @@ export function SongVoting() {
             head: [["Песен", "Предложена от", "Гласове", "Дата", "Линк"]],
             body: songs ? songs.map(song => [
                 song.title,
-                song.user_username || "изтрит потребител",
+                song.user_username || nameless(song.user_hidden).toLowerCase(),
                 song.votes,
                 formatSiteDate(song.submitted_at),
                 "Отвори"
@@ -152,7 +152,7 @@ export function SongVoting() {
                             <div className="flex-1">
                                 <h3 className="font-semibold text-lg">{song.title}</h3>
                                 <p className="text-sm text-muted-foreground">
-                                    Предложена от: {song.user_username ? <Link className="font-medium hover:text-primary hover:underline" to={publicProfilePath(song.user_username)}>{song.user_username}</Link> : 'изтрит потребител'}
+                                    Предложена от: {song.user_username ? <Link className="font-medium hover:text-primary hover:underline" to={publicProfilePath(song.user_username)}>{song.user_username}</Link> : nameless(song.user_hidden).toLowerCase()}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
                                     Времеви слот: {(() => {

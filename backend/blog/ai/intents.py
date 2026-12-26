@@ -10,6 +10,7 @@ from datetime import datetime, time, timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from blog.accounts import stopped_by_owner
 from blog.models import (
     BellSongSuggestion,
     Changelog,
@@ -365,6 +366,12 @@ def poll(ctx):
     return RuleAnswer('\n'.join(lines), 'poll', sources)
 
 
+def _author(meme):
+    if meme.user is None:
+        return 'изтрит потребител'
+    return 'скрит потребител' if stopped_by_owner(meme.user) else meme.user.username
+
+
 def memes(ctx):
     if not ctx.has('мем'):
         return None
@@ -382,7 +389,7 @@ def memes(ctx):
     if leaders:
         lines.append('Тази седмица водят:')
         lines.extend(
-            f'• „{meme.title}“ от {meme.user.username if meme.user else "изтрит потребител"} — {meme.votes} гласа'
+            f'• „{meme.title}“ от {_author(meme)} — {meme.votes} гласа'
             for meme in leaders
         )
     else:
@@ -390,8 +397,7 @@ def memes(ctx):
     lines.append(f'Гласуването приключва в неделя в 23:59 ({_date(timezone.localtime(week_end(week)))}).')
     result = latest_winner_result()
     if result:
-        author = result.winner.user.username if result.winner.user else 'изтрит потребител'
-        lines.append(f'Миналото „Меме на седмицата“ е „{result.winner.title}“ от {author} с {result.winner_votes} гласа.')
+        lines.append(f'Миналото „Меме на седмицата“ е „{result.winner.title}“ от {_author(result.winner)} с {result.winner_votes} гласа.')
     return RuleAnswer('\n'.join(lines), 'memes', sources)
 
 
@@ -484,7 +490,7 @@ def leaderboard(ctx):
     if not (asks_ranking or (ctx.has('първ', 'топ', 'водещ') and ctx.has('точк', 'потребител'))):
         return None
     rows = list(
-        UserProfile.objects.filter(leaderboard_opt_in=True, gamification_points__gt=0)
+        UserProfile.objects.filter(user__is_active=True, leaderboard_opt_in=True, gamification_points__gt=0)
         .select_related('user').order_by('-gamification_points', 'user__username')[:5]
     )
     sources = [_source('Класация', '/gamification#leaderboard')]

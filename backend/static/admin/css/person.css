@@ -178,6 +178,59 @@ html.dark .pe-level {
     font-size: 1.2rem;
 }
 
+/* „Спри писането“: templates/admin/stop_writing.html. */
+.pe-stop {
+    display: grid;
+    gap: 1.1rem;
+    max-width: 40rem;
+    margin-top: 1rem;
+    padding: 1.35rem;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    line-height: 1.55;
+}
+
+.pe-stop p {
+    margin: 0;
+}
+
+.pe-stop-who {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.15rem;
+}
+
+.pe-stop .is-wrong {
+    color: #be123c;
+    font-weight: 600;
+}
+
+:is(.dark, [data-theme="dark"]) .pe-stop .is-wrong {
+    color: #fda4af;
+}
+
+/* What the person or the team has done with the account. */
+.pe-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 1.1rem 0 0;
+    padding: 0.85rem 1.1rem;
+    border: 1px solid color-mix(in oklab, #f59e0b 45%, var(--ux-border));
+    border-radius: 1rem;
+    background: color-mix(in oklab, #f59e0b 11%, var(--ux-surface));
+    color: var(--ux-text);
+    line-height: 1.5;
+}
+
+.pe-state > span:nth-child(2) {
+    flex: 1 1 14rem;
+}
+
 .pe-tabs {
     display: flex;
     gap: 0.3rem;

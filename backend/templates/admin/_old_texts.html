@@ -1,0 +1,21 @@
+{% comment %} What the last changes have replaced (blog/old_texts.py): the last ten, for ninety days. {% endcomment %}
+<details class="ot" id="old-texts"{% if not old_texts %} hidden{% endif %}>
+    <summary>
+        <span class="material-symbols-outlined" aria-hidden="true">history</span>Предишни текстове<span class="ot-count">{{ old_texts|length }}</span>
+        <span class="material-symbols-outlined ot-arrow" aria-hidden="true">expand_more</span>
+    </summary>
+    <p>Пазят се последните 10 промени, най-много 90 дни. Отвори някоя, за да видиш как беше преди нея.</p>
+    <ol>
+        {% for change in old_texts %}
+            <li>
+                <div>
+                    <strong><time datetime="{{ change.when|date:'c' }}">{{ change.when|date:"j E, H:i"|lower }}</time></strong>
+                    <span>{% if change.who %}{{ change.who }} смени: {% endif %}{{ change.what }}</span>
+                    {% if change.gone %}<del><span class="sr-only">Махнато: </span>{{ change.gone }}</del>{% endif %}
+                    {% if change.came %}<ins><span class="sr-only">Добавено: </span>{{ change.came }}</ins>{% endif %}
+                </div>
+                <a href="?before={{ change.pk }}" aria-label="Виж как беше преди {{ change.when|date:'j E, H:i'|lower }}">Виж как беше</a>
+            </li>
+        {% endfor %}
+    </ol>
+</details>

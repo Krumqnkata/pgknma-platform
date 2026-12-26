@@ -13,6 +13,7 @@ from datetime import datetime, time, timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from .accounts import seen
 from .automatic_notifications import create_notification_once
 from .models import MemeOfWeek, MemeWeekResult, SiteSettings, meme_week_start
 from .notification_categories import CONTENT_MEME
@@ -68,7 +69,8 @@ def _award_points(result):
 
 def _announce(result):
     winner = result.winner
-    author = winner.user.username if winner.user_id and winner.user else 'анонимен автор'
+    person = seen(winner.user)
+    author = person.username if person else 'анонимен автор'
     votes = result.winner_votes
     votes_text = '1 глас' if votes == 1 else f'{votes} гласа'
     create_notification_once(

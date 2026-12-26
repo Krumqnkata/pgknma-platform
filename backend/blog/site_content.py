@@ -616,7 +616,7 @@ def without_colour(value):
 
 # ---------- Reading and keeping ----------
 
-def _merged(name, changes):
+def merged(name, changes):
     """The default texts with the changes over them. What the file no longer has is left out."""
     whole = copy.deepcopy(DEFAULTS[name])
     if DOCUMENTS[name].get('pages'):
@@ -643,14 +643,14 @@ def _changes(name, data):
 def load(name):
     from .models import SiteContent
 
-    return _merged(name, SiteContent.objects.filter(pk=name).values_list('changes', flat=True).first())
+    return merged(name, SiteContent.objects.filter(pk=name).values_list('changes', flat=True).first())
 
 
 def load_all():
     from .models import SiteContent
 
     changes = dict(SiteContent.objects.values_list('name', 'changes'))
-    return {name: _merged(name, changes.get(name)) for name in DOCUMENTS}
+    return {name: merged(name, changes.get(name)) for name in DOCUMENTS}
 
 
 def save(name, data, user):
@@ -705,7 +705,7 @@ def public_content():
     built_in = SitePage.objects.exclude(built_in='').values_list('built_in', 'published', 'updated_at')
     around = sorted(path for path, published, _ in built_in if published)
     latest = max((*(row.updated_at for row in rows_.values()), *(moment for _, _, moment in built_in)), default=None)
-    hidden = hidden_links(_merged('menus', rows_['menus'].changes if 'menus' in rows_ else None))
+    hidden = hidden_links(merged('menus', rows_['menus'].changes if 'menus' in rows_ else None))
     return {
         'version': _version(latest, hidden),
         # The site has no use for the rules of the search engines.

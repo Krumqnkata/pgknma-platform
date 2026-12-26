@@ -461,6 +461,7 @@ REST_FRAMEWORK = {
             'email_verification_resend': '20/hour',
             'contact': '30/hour',
             'site_form': '120/hour',
+            'account': '10/hour',
             'consent': '1000/hour',
             'search': '300/minute',
             'push_subscription': '300/hour',
@@ -716,7 +717,7 @@ UNFOLD = {
         # The rail, the panel, the top bar and the title of the page.
         lambda request: static("admin/css/admin_frame.css") + "?v=20261226c",
         # „⋯“ and „Запази“, the fields and the dates of every form.
-        lambda request: static("admin/css/admin_forms.css") + "?v=20261226b",
+        lambda request: static("admin/css/admin_forms.css") + "?v=20261226d",
         # „Върни“, the buttons for the ticked rows and the panel on the side.
         lambda request: static("admin/css/admin_lists.css") + "?v=20261226b",
     ],

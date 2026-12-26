@@ -39,7 +39,8 @@ def web_push_is_configured():
 
 
 def _eligible_subscriptions(notification):
-    queryset = PushSubscription.objects.filter(active=True).select_related('user')
+    # A stopped account gets nothing; its devices are there again when it comes back.
+    queryset = PushSubscription.objects.filter(active=True).exclude(user__is_active=False).select_related('user')
     if notification.user_id:
         queryset = queryset.filter(user_id=notification.user_id)
     elif notification.audience == Notification.Audience.AUTHENTICATED:

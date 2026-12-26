@@ -317,6 +317,7 @@ export interface TokenResponse {
     access: string;
     refresh: string;
     user?: User;
+    returned?: Returned | null;
 }
 
 export interface User {
@@ -331,7 +332,12 @@ export interface User {
     site_role?: SiteRole;
     can_access_admin?: boolean;
     equipped_rewards?: PublicDigitalReward[];
+    /** While the team has stopped the person from writing comments, memes and songs. */
+    writing_stopped?: { until: string; reason: string } | null;
 }
+
+/** With the answer of a sign-in that has brought back an account stopped by its owner. */
+export interface Returned { was_waiting: boolean }
 
 export type AvatarSource = 'initials' | 'upload' | 'preset' | 'google';
 export type SiteRole = 'administrator' | 'contributor' | null;
@@ -369,7 +375,9 @@ export interface PublicProfileSettings {
 export interface Comment {
     id: number;
     post_id: number;
-    username: string;
+    /** Empty for a deleted account, and for one that its owner has stopped (`user_hidden`). */
+    username: string | null;
+    user_hidden?: boolean;
     avatar_url: string | null;
     site_role: SiteRole;
     equipped_rewards: PublicDigitalReward[];
@@ -424,6 +432,7 @@ export interface GoogleLoginResponse {
     access: string;
     refresh: string;
     user: User;
+    returned?: Returned | null;
 }
 
 export async function loginWithGoogle(credential: string): Promise<GoogleLoginResponse | null> {
@@ -1191,7 +1200,8 @@ export interface ApprovedSong {
     title: string;
     status: string;
     submitted_at: string;
-    user_username: string;
+    user_username: string | null;
+    user_hidden?: boolean;
     votes: number;
     has_voted: boolean;
 }
@@ -1214,7 +1224,8 @@ export interface Meme {
     id: number;
     title: string;
     image_url: string;
-    user_username: string;
+    user_username: string | null;
+    user_hidden?: boolean;
     created_at: string;
     status: "pending" | "approved" | "rejected";
     votes: number;
@@ -1570,13 +1581,25 @@ export class PencilConflict extends Error {
     }
 }
 
-export async function changeWithPencil(change: { target: string; path: TextPath; before: string; value: string }): Promise<void> {
+/** Answers with the text as the site keeps it. */
+export async function changeWithPencil(change: { target: string; path: TextPath; before: string; value: string }): Promise<string> {
     const response = await apiRequest('/api/pencil/', { method: 'POST', body: JSON.stringify(change) });
     if (response.status === 409) {
         const { detail, value } = await response.json() as { detail: string; value: string };
         throw new PencilConflict(`${detail} „${value}“`, value);
     }
     if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Текстът не се запази. Опитай пак.'));
+    return (await response.json() as { value: string }).value;
+}
+
+/** `gone` and `came`: what the change after it took away and added, for the texts that are too long to be read in a list. */
+export interface EarlierText { when: string; who: string; text: string; gone: string; came: string }
+
+/** What stood in this place before the last changes, the newest first. */
+export async function getEarlierTexts(target: string, path: TextPath): Promise<EarlierText[]> {
+    const response = await apiRequest(`/api/pencil/?${new URLSearchParams({ target, path: JSON.stringify(path) })}`);
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Предишните текстове не се заредиха.'));
+    return response.json();
 }
 
 export type HeaderLogoEffect =
@@ -1694,19 +1717,41 @@ export async function updateUserPassword(data: PasswordChangeData): Promise<{ st
     return response.json();
 }
 
-export async function deactivateMyAccount(currentPassword: string): Promise<{ status: string }> {
-    const response = await apiRequest(`/api/auth/profile/deactivate/`, {
-        method: 'PUT',
-        body: JSON.stringify({ current_password: currentPassword }),
-    });
+/** `letter`: whether a letter has been sent about it. */
+export async function deactivateMyAccount(currentPassword: string): Promise<{ letter: boolean }> {
+    const response = await apiRequest('/api/auth/profile/deactivate/', { method: 'POST', body: JSON.stringify({ current_password: currentPassword }) });
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Профилът не беше спрян.'));
+    return response.json();
+}
 
-    if (!response.ok) {
-        throw new Error(await getApiErrorMessage(
-            response,
-            'Профилът не беше деактивиран.'
-        ));
-    }
+/** What deleting the account means for this person. */
+export interface Leaving {
+    /** False for those who have worked in the admin: another administrator deletes them. */
+    may: boolean;
+    /** To think it over. */
+    days: number;
+    needs_password: boolean;
+    goes: Record<'points' | 'badges' | 'rewards' | 'conversations', number>;
+    stays: Record<'comments' | 'memes' | 'songs' | 'posts', number>;
+}
 
+export async function getLeaving(): Promise<Leaving> {
+    const response = await apiRequest('/api/auth/profile/delete/');
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Не видяхме какво има в профила ви.'));
+    return response.json();
+}
+
+/** Hides the account now; the server deletes it for good on `delete_on`, unless the person signs in. */
+export async function deleteMyAccount(proof: { current_password: string } | { word: string }): Promise<{ delete_on: string; letter: boolean }> {
+    const response = await apiRequest('/api/auth/profile/delete/', { method: 'POST', body: JSON.stringify(proof) });
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Профилът не беше изтрит.'));
+    return response.json();
+}
+
+/** „Не бях аз“ in a letter. */
+export async function returnMyAccount(token: string): Promise<{ username: string }> {
+    const response = await siteFetch(apiUrl('/api/auth/profile/return/'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Профилът не се върна.'));
     return response.json();
 }
 

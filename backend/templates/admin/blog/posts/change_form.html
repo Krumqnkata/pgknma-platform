@@ -26,8 +26,14 @@
     <input type="hidden" name="post_version" value="{{ post_version }}">
 {% endblock %}
 
+{% block form_before %}
+    {{ block.super }}
+    {% include "admin/_old_opened.html" %}
+{% endblock %}
+
 {% block form_after %}
     {{ block.super }}
+    {% include "admin/_old_texts.html" %}
     <button type="button" class="pp-open" id="pp-open" aria-controls="post-preview" aria-expanded="false">
         <span class="material-symbols-outlined" aria-hidden="true">visibility</span>Преглед
     </button>

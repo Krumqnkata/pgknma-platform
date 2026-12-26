@@ -54,7 +54,7 @@ from .avatars import reset_profile_avatar
 from .game_icons import icon_svg
 from .gamification.services import award_badge, change_points
 from .games import admin as games_admin  # noqa: F401
-from . import admin_header_logos  # noqa: F401
+from . import admin_header_logos, old_texts  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
 from .admin_forms import GAME_ART, IconWidget, PreviewFormMixin
 from .admin_library import visible_posts
@@ -389,7 +389,9 @@ class PersonalDataCleanupRunAdmin(ModelAdmin):
 
     RESULT_LABELS = {
         'form_answers': 'Отговори от форми с изтекъл срок',
+        'deleted_accounts': 'Профили, изтрити от хората си',
         'deleted_posts': 'Публикации от кошчето',
+        'old_texts': 'Предишни текстове',
         'consent_records': 'Съгласия за бисквитки',
         'blog_login_sessions': 'Сесии в блога',
         'valentine_sessions': 'Сесии във валентинките',
@@ -1166,6 +1168,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
         if not self.has_change_permission(request, post):
             raise PermissionDenied
         form = QuickPostForm(request.POST or None, instance=post)
+        post.changed_by = request.user  # for old_texts.py
         if request.method == 'POST' and form.is_valid():
             if form.has_changed():
                 form.save()
@@ -1413,6 +1416,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
             raise PermissionDenied
 
         is_new_post = obj.pk is None
+        obj.changed_by = request.user  # for old_texts.py
         pending_banner = obj.banner if is_new_post and obj.banner else None
 
         # ImageField calculates upload_to before an AutoField primary key is
@@ -1496,13 +1500,31 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
 
         general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).values_list('pk', flat=True).first()
         post = self.get_queryset(request).filter(pk=object_id).first() if str(object_id).isdigit() else None
+        may = post is not None and self.has_change_permission(request, post)
+        opened = self._open_old(request, post) if may else None
         return super().changeform_view(request, object_id, form_url, {
+            'old_texts': old_texts.changes_of(f'post:{post.pk}') if may else [], 'opened': opened,
             'ai_writes_summary': config.ai_feature_enabled(config.SUMMARIES),
             'preview_post': self._preview_post(request, post),
             'general_category': general or '',
             'post_version': post_version(object_id) if str(object_id).isdigit() else '',
             **(extra_context or {}),
         })
+
+    @staticmethod
+    def _open_old(request, post):
+        """Shows the post as it was before a change (?before=12). It is back only when the form is saved."""
+        opened, parts = old_texts.before(f'post:{post.pk}', request.GET.get('before')) if request.method == 'GET' else (None, {})
+        if opened:
+            for name, text in parts.items():
+                setattr(post, name, text)
+        return opened
+
+    def get_object(self, request, object_id, from_field=None):
+        post = super().get_object(request, object_id, from_field)
+        if post is not None and 'before' in request.GET:
+            self._open_old(request, post)
+        return post
 
     @staticmethod
     def _preview_post(request, post):

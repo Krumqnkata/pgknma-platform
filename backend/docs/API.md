@@ -57,7 +57,14 @@ filters; не разчитай на frontend тип само като server val
 | `GET /api/profile/export/` | Personal-data export. |
 | `POST /api/auth/profile/change-password/` | Password update and session security flow. |
 | `POST /api/auth/profile/change-username/` | Username update. |
-| `POST /api/auth/profile/deactivate/` | Account deactivation. |
+| `POST /api/auth/profile/deactivate/` | Спира профила (`current_password`; без нея за профил само с Google). Връща го обикновен вход. |
+| `GET /api/auth/profile/delete/` | Какво изчезва и какво остава без име, може ли човекът да се изтрие сам (`may`). |
+| `POST /api/auth/profile/delete/` | Скрива профила и го изтрива след 30 дни (`current_password` или `word: "ИЗТРИЙ"`). |
+| `POST /api/auth/profile/return/` | Връща профила с кода от писмото „Не бях аз“ (`token`), без вход. |
+
+Вход, който е върнал спрян профил, има `returned: {was_waiting}`. Докато писането на някого е спряно, `user.writing_stopped`
+е `{until, reason}`, а коментари, мемета и песни отговарят с 403 и причината. Името на скрит или изтрит профил е `null`;
+`user_hidden` казва, че е само скрит. Правилата са в `blog/accounts.py`.
 
 ## User content and engagement
 
@@ -110,6 +117,7 @@ providers; виж `SECURITY_AND_DATA.md`.
 | `GET /api/pages/<slug>/` | Публикувана страница от блокове. |
 | `GET /api/preview/<key>/` | Чернова по таен линк; `POST` я одобрява (`can_allow_posts`). |
 | `POST /api/pencil/` | Сменя един текст от страницата (екип). |
+| `GET /api/pencil/?target=…&path=[…]` | Предишните текстове на същото място (екип). |
 | `POST /api/auth/from-admin/` | Токени за човек, който вече е в админ панела (сесия + CSRF). |
 | `GET /api/search/?q=` | Public search. |
 | `POST /api/analytics/page-view/` | Anonymized page-view metric. |

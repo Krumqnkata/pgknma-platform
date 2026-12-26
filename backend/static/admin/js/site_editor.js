@@ -632,7 +632,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const read = () => (isPage ? readPage() : readContent());
     if (builtIn) drawBuiltIn(); else if (isPage) drawPage(); else drawContent();
     let version = config.version;
-    let saved = JSON.stringify(read());
+    const opened = JSON.stringify(read());
+    let saved = config.unsaved ? "" : opened; // an old text waits for „Запази“
     let busy = false;
     const isDirty = () => JSON.stringify(read()) !== saved;
 
@@ -680,6 +681,11 @@ document.addEventListener("DOMContentLoaded", () => {
             version = found.version;
             saved = JSON.stringify(sent);
             state.textContent = found.message;
+            document.getElementById("old-texts")?.replaceWith(document.createRange().createContextualFragment(found.old || ""));
+            if (config.unsaved) {
+                document.querySelector(".ot-opened")?.remove();
+                history.replaceState(null, "", location.pathname);
+            }
             if (found.url) { window.location.replace(found.url); return; }
             if (isPage && !builtIn) {
                 config.was_published = found.published;
@@ -699,7 +705,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("keydown", (event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); if (!save.disabled) send(); }
     });
-    window.addEventListener("beforeunload", (event) => { if (!busy && isDirty()) event.preventDefault(); });
+    window.addEventListener("beforeunload", (event) => { if (!busy && isDirty() && JSON.stringify(read()) !== opened) event.preventDefault(); });
     paint();
 
     // ---------- The site next to the form ----------

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Send, FileText } from "lucide-react";
+import { WritingStopped } from "@/components/account/WritingStopped";
 import { SuccessMoment } from "@/components/art/SuccessMoment";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,7 +27,7 @@ type BellSongFormValues = {
 };
 
 const BellSongForm = () => {
-  const { isAuthenticated } = useAuth(); // Use AuthContext
+  const { isAuthenticated, user } = useAuth(); // Use AuthContext
   const goToLogin = useGoToLogin();
   const [sentTitle, setSentTitle] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -101,6 +102,8 @@ const BellSongForm = () => {
             </CardDescription>
             <Button onClick={goToLogin}>Вход</Button>
           </Card>
+        ) : user?.writing_stopped ? (
+          <WritingStopped stopped={user.writing_stopped} className="mx-auto max-w-4xl" />
         ) : sentTitle !== null ? (
           <SuccessMoment art="bell" title="Песента ти е при нас!" actionLabel="Предложи още една песен" onAction={() => setSentTitle(null)}>
             „{sentTitle}“ чака одобрение. Ще те уведомим, когато я разгледаме.

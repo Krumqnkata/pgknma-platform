@@ -905,3 +905,164 @@ html.dark .po .errorlist {
 .change-form .is-last {
     order: 5;
 }
+
+/* ---------- The texts before the last changes (templates/admin/_old_texts.html) ---------- */
+
+.ot {
+    margin-top: 1.25rem;
+    border: 1px solid var(--ux-border);
+    border-radius: var(--ux-radius);
+    background: var(--ux-surface);
+    color: var(--ux-text);
+}
+
+.ot[hidden] {
+    display: none;
+}
+
+.ot summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.25rem;
+    padding: 0.4rem 1.35rem;
+    border-radius: inherit;
+    font-weight: 650;
+    list-style: none;
+    cursor: pointer;
+}
+
+.ot summary::-webkit-details-marker {
+    display: none;
+}
+
+.ot summary:focus-visible,
+.ot a:focus-visible,
+.ot-opened a:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.ot-count {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--ux-accent-soft);
+    font-size: 0.8rem;
+}
+
+.ot-arrow {
+    margin-left: auto;
+    color: var(--ux-muted);
+    transition: transform 0.15s ease;
+}
+
+.ot[open] .ot-arrow {
+    transform: rotate(180deg);
+}
+
+.ot > p {
+    margin: 0;
+    padding: 0 1.35rem 0.85rem;
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+}
+
+.ot ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ot li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1.35rem;
+    border-top: 1px solid var(--ux-border);
+}
+
+.ot li > div {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    line-height: 1.45;
+}
+
+.ot li > div > span {
+    color: var(--ux-muted);
+}
+
+.ot del,
+.ot ins {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.5rem;
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+}
+
+.ot del {
+    background: color-mix(in oklab, #e11d48 11%, transparent);
+}
+
+.ot ins {
+    background: color-mix(in oklab, var(--ux-ok) 13%, transparent);
+    text-decoration: none;
+}
+
+.ot li a,
+.ot-opened a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.8rem;
+    color: var(--ux-accent);
+    font-weight: 650;
+}
+
+.ot li a:hover,
+.ot-opened a:hover {
+    background: var(--ux-accent-soft);
+}
+
+.ot-opened {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+    padding: 0.85rem 1.1rem;
+    border: 1px solid color-mix(in oklab, #f59e0b 45%, var(--ux-border));
+    border-radius: 1rem;
+    background: color-mix(in oklab, #f59e0b 11%, var(--ux-surface));
+    color: var(--ux-text);
+    line-height: 1.5;
+}
+
+.ot-opened p {
+    flex: 1;
+    margin: 0;
+}
+
+@media (max-width: 40rem) {
+    .ot li,
+    .ot-opened {
+        flex-wrap: wrap;
+    }
+
+    .ot li a,
+    .ot-opened a {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ot-arrow {
+        transition: none;
+    }
+}

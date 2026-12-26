@@ -13,8 +13,7 @@ from django.utils import timezone
 
 from . import policy_publishing, stats_questions
 from .ai.client import AIResult, AIUnavailable
-from .models import DailyTotal, PageView, Posts, PrivacyPolicy, SiteAction, SiteSettings, TeamChatMessage
-from .policy_publishing import FILE
+from .models import DailyTotal, PageView, Posts, PrivacyPolicy, SiteAction, SiteSettings, TeamChatMessage, TermsOfService
 from .site_alerts import site_alerts
 from .stats_health import health
 from .stats_journeys import funnels, journey
@@ -277,15 +276,19 @@ class ReportTests(TestCase):
 
 class PolicyTests(TestCase):
     def test_a_new_text_is_published_once_and_only_after_the_known_one(self):
-        with patch.object(policy_publishing, 'FILE', FILE):
-            PrivacyPolicy.objects.create(content='Променена в админа')
-            policy_publishing.publish_policy(apps, policy_publishing.fingerprint('Старата'))
-            self.assertEqual(PrivacyPolicy.objects.count(), 1)
-            for _ in range(2):
-                policy_publishing.publish_policy(apps, policy_publishing.fingerprint('Променена в админа  \r\n'))
-            self.assertEqual(PrivacyPolicy.objects.count(), 2)
+        PrivacyPolicy.objects.create(content='Променена в админа')
+        policy_publishing.publish_policy(apps, policy_publishing.fingerprint('Старата'))
+        self.assertEqual(PrivacyPolicy.objects.count(), 1)
+        for _ in range(2):
+            policy_publishing.publish_policy(apps, policy_publishing.fingerprint('Променена в админа  \r\n'))
+        self.assertEqual(PrivacyPolicy.objects.count(), 2)
         text = PrivacyPolicy.objects.order_by('-date').first().content
-        for words in ('операционната система', 'приблизителните държава и град', 'мобилния или интернет оператора', 'поне 5 души'):
+        for words in ('операционната система', 'приблизителните държава и град', 'мобилния или интернет оператора', 'поне 5 души', 'Спиране и изтриване на профила'):
             self.assertIn(words, text)
-        with patch.object(policy_publishing, 'FILE', FILE.with_name('missing.md')), self.assertRaises(FileNotFoundError):
+        with patch.object(policy_publishing, 'LEGAL', policy_publishing.LEGAL / 'missing'), self.assertRaises(FileNotFoundError):
             policy_publishing.publish_policy(apps, policy_publishing.fingerprint(text))
+
+    def test_the_terms_are_published_in_the_same_way(self):
+        TermsOfService.objects.create(content='Стари условия')
+        policy_publishing.publish_terms(apps, policy_publishing.fingerprint('Стари условия'))
+        self.assertIn('изтрива окончателно след 30 дни', TermsOfService.objects.order_by('-date').first().content)

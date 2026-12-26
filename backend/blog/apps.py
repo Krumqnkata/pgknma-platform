@@ -11,6 +11,7 @@ class BlogConfig(AppConfig):
         from . import push_signals  # noqa: F401
         from . import notification_event_signals  # noqa: F401
         from . import team_chat_bot_signals  # noqa: F401
+        from . import old_texts  # noqa: F401
         from . import one_login  # noqa: F401
         from . import login_failures  # noqa: F401
         from . import photo_privacy

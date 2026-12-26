@@ -7,12 +7,14 @@ import { getEventCategoryLabel } from "@/lib/event-categories";
 import type { TVSection } from "@/lib/site-content";
 import { siteDateKey } from "@/lib/date-time";
 import { eventCoversDay, eventDates, eventHours } from "@/lib/event-dates";
+import { nameless } from "@/lib/public-profile";
 
 export interface ApprovedSong {
   id: number;
   title: string;
   status: string;
-  user_username: string;
+  user_username: string | null;
+  user_hidden?: boolean;
   votes: number;
 }
 
@@ -20,7 +22,8 @@ export interface Meme {
   id: number;
   title: string;
   image_url: string;
-  user_username: string;
+  user_username: string | null;
+  user_hidden?: boolean;
   status: "pending" | "approved" | "rejected";
   votes: number;
 }
@@ -28,7 +31,7 @@ export interface Meme {
 export interface MemeWinner {
   week_start: string;
   winner_votes: number;
-  winner: Pick<Meme, "title" | "user_username"> & { user_username: string | null };
+  winner: Pick<Meme, "title" | "user_username" | "user_hidden">;
 }
 
 export interface LeaderboardEntry {
@@ -121,7 +124,7 @@ function PodiumGrid<T extends { id: number }>({ items, emptyText, renderItem }: 
 export function SongsSection({ songs }: { songs: ApprovedSong[] }) {
   return (
     <SectionShell part="songs" titleClassName="text-blue-400">
-      <PodiumGrid items={songs} emptyText="Все още няма одобрени песни." renderItem={(song) => <><span className="mb-2 text-2xl font-bold leading-tight md:text-4xl">{song.title}</span><span className="mb-4 text-lg text-gray-300 md:text-2xl">({song.user_username})</span><span className="mt-auto text-2xl text-blue-300 md:text-3xl">{song.votes} гласа</span></>} />
+      <PodiumGrid items={songs} emptyText="Все още няма одобрени песни." renderItem={(song) => <><span className="mb-2 text-2xl font-bold leading-tight md:text-4xl">{song.title}</span><span className="mb-4 text-lg text-gray-300 md:text-2xl">({song.user_username ?? nameless(song.user_hidden).toLowerCase()})</span><span className="mt-auto text-2xl text-blue-300 md:text-3xl">{song.votes} гласа</span></>} />
     </SectionShell>
   );
 }
@@ -131,10 +134,10 @@ export function MemesSection({ memes, winner = null }: { memes: Meme[]; winner?:
     <SectionShell part="memes" titleClassName="text-purple-400">
       {winner ? (
         <p className="mx-auto mb-6 max-w-5xl rounded-lg border-2 border-yellow-400/70 bg-yellow-400/10 px-6 py-3 text-center text-2xl font-bold text-yellow-200 md:text-3xl">
-          🏆 Меме на миналата седмица: „{winner.winner.title}“ ({winner.winner.user_username ?? "изтрит потребител"}) — {winner.winner_votes} гласа
+          🏆 Меме на миналата седмица: „{winner.winner.title}“ ({winner.winner.user_username ?? nameless(winner.winner.user_hidden).toLowerCase()}) — {winner.winner_votes} гласа
         </p>
       ) : null}
-      <PodiumGrid items={memes} emptyText="Тази седмица все още няма одобрени мемета." renderItem={(meme) => <><span className="mb-2 text-2xl font-bold leading-tight md:text-4xl">{meme.title}</span><img src={meme.image_url} alt={meme.title} className="mb-4 h-32 w-full flex-grow rounded-md bg-gray-800 object-contain p-2 md:h-40" /><span className="mb-4 text-lg text-gray-300 md:text-2xl">({meme.user_username})</span><span className="mt-auto text-2xl text-blue-300 md:text-3xl">{meme.votes} гласа</span></>} />
+      <PodiumGrid items={memes} emptyText="Тази седмица все още няма одобрени мемета." renderItem={(meme) => <><span className="mb-2 text-2xl font-bold leading-tight md:text-4xl">{meme.title}</span><img src={meme.image_url} alt={meme.title} className="mb-4 h-32 w-full flex-grow rounded-md bg-gray-800 object-contain p-2 md:h-40" /><span className="mb-4 text-lg text-gray-300 md:text-2xl">({meme.user_username ?? nameless(meme.user_hidden).toLowerCase()})</span><span className="mt-auto text-2xl text-blue-300 md:text-3xl">{meme.votes} гласа</span></>} />
     </SectionShell>
   );
 }

@@ -1,5 +1,6 @@
 import io
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from PIL import Image
@@ -11,9 +12,11 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from . import accounts
 from .avatars import AvatarImportError, import_google_avatar_once, reset_profile_avatar
 from .models import Category, Comments, Posts, UserProfile
 from .personal_data_export import build_personal_data_export
+from .serializer import CommentSerializer
 
 
 def image_upload(name='avatar.png', size=(800, 600), color=(92, 45, 145, 255)):
@@ -67,6 +70,14 @@ class AvatarApiTests(APITestCase):
             self.assertFalse(stored.getexif())
         self.assertEqual(response.data['user']['avatar_source'], 'upload')
         self.assertTrue(response.data['user']['avatar_url'].startswith('/files/'))
+
+    def test_the_file_goes_with_the_account(self):
+        self.client.put('/api/profile/avatar/', {'avatar': image_upload()}, format='multipart')
+        file = Path(UserProfile.objects.get(user=self.user).avatar.path)
+        self.assertTrue(file.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            accounts.delete_for_good(self.user)
+        self.assertFalse(file.exists())
 
     def test_profile_endpoint_returns_server_driven_options(self):
         response = self.client.get('/api/profile/')
@@ -200,7 +211,7 @@ class AvatarApiTests(APITestCase):
         self.assertEqual(exported['account']['avatar']['source'], 'preset')
         self.assertEqual(exported['account']['avatar']['preset'], 'code')
 
-    def test_deactivation_resets_avatar_before_disabling_user(self):
+    def test_a_stopped_account_hides_its_picture_and_keeps_it_for_the_return(self):
         profile = UserProfile.objects.get(user=self.user)
         profile.avatar_source = UserProfile.AvatarSource.PRESET
         profile.avatar_preset = 'books'
@@ -215,8 +226,14 @@ class AvatarApiTests(APITestCase):
         self.user.refresh_from_db()
         profile.refresh_from_db()
         self.assertFalse(self.user.is_active)
-        self.assertEqual(profile.avatar_source, UserProfile.AvatarSource.INITIALS)
-        self.assertEqual(profile.avatar_preset, '')
+        self.assertEqual(profile.avatar_preset, 'books')
+        comment = Comments.objects.create(post=Posts.objects.create(title='Т', hook='Х', content='С', author=self.user, published=True, allowed=True), user=self.user, content='Здравей')
+        shown = CommentSerializer(comment).data
+        self.assertEqual((shown['username'], shown['avatar_url'], shown['user_hidden']), (None, None, True))
+        self.user.is_active = True
+        self.user.save()
+        shown = CommentSerializer(Comments.objects.select_related('user__userprofile').get(pk=comment.pk)).data
+        self.assertEqual((shown['username'], shown['avatar_url'], shown['user_hidden']), (self.user.username, '/static/blog/avatars/books.svg', False))
 
 
 class GoogleAvatarImportTests(APITestCase):
