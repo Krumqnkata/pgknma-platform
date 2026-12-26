@@ -79,6 +79,19 @@ html.dark {
     overflow-wrap: anywhere;
 }
 
+.ux-flag {
+    display: block;
+    margin-top: 0.25rem;
+    color: #b45309;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: normal;
+}
+
+html.dark .ux-flag {
+    color: #fcd34d;
+}
+
 .ux-byline {
     display: flex;
     align-items: center;
@@ -181,7 +194,7 @@ html.dark {
 /* ---------- Lists: every row is a card ---------- */
 
 @media (min-width: 1024px) {
-    body:not(.pl-cards) #changelist div:has(> #toolbar) {
+    body:not(.pl-cards) #changelist div:has(> :is(#toolbar, .filter-open-button)) {
         margin-bottom: 0.4rem;
         padding: 0;
         border: 0;
@@ -510,70 +523,6 @@ body.model-memeofweek:not(.pl-cards) :is(.field-cover, .column-cover) img {
     width: auto;
 }
 
-/* Share the record with the team: quiet, the form itself is what matters. */
-.ux-share {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.45rem;
-    margin-bottom: 0.9rem;
-}
-
-.ux-share a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-height: 2.2rem;
-    padding: 0 0.85rem;
-    border: 1px solid var(--ux-border);
-    border-radius: 999px;
-    background: var(--ux-surface);
-    color: var(--ux-text);
-    font-size: 0.85rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.ux-share a:hover {
-    border-color: var(--ux-accent);
-    color: var(--ux-accent);
-}
-
-.ux-share a:focus-visible {
-    outline: 3px solid var(--ux-accent);
-    outline-offset: 2px;
-}
-
-.ux-share .material-symbols-outlined {
-    color: var(--ux-accent);
-    font-size: 1.1rem;
-}
-
-@media (max-width: 767px) {
-    .ux-share {
-        justify-content: stretch;
-        gap: 0.35rem;
-    }
-
-    .ux-share a {
-        flex: 1 1 auto;
-        justify-content: center;
-        min-height: 2.6rem;
-        padding: 0 0.4rem;
-        font-size: 0.8rem;
-    }
-
-    .ux-share a > :nth-child(2) {
-        display: none;
-    }
-}
-
-@media (min-width: 768px) {
-    .ux-share a > :nth-child(3) {
-        display: none;
-    }
-}
-
 /* The switches are as big as on a phone. */
 input[type="checkbox"].appearance-none.rounded-full {
     flex: none;
@@ -808,13 +757,13 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 }
 
 /* „Add another“ beside the roles and the rights has nothing to add here. */
-.related-widget-wrapper:has(.pt, .rc) > :not(:has(.pt, .rc), .pt, .rc),
-.related-widget-wrapper:has(.pt, .rc) .related-widget-wrapper-link,
+.related-widget-wrapper:has(.pt, .rc, .rc-none) > :not(:has(.pt, .rc), .pt, .rc, .rc-none),
+.related-widget-wrapper:has(.pt, .rc, .rc-none) .related-widget-wrapper-link,
 .field-categories .related-widget-wrapper > :not(#id_categories) {
     display: none;
 }
 
-.related-widget-wrapper:has(.pt, .rc) > * {
+.related-widget-wrapper:has(.pt, .rc, .rc-none) > * {
     max-width: none;
 }
 
@@ -892,4 +841,68 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 
 .form-rows:has(.te) {
     overflow: clip; /* „hidden“ would hold the bar in its place */
+}
+
+/* „Прегледай ги един по един“ under what waits (templates/admin/_attention_dashboard.html). */
+.ux-start-review {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.9rem;
+    margin-top: 0.8rem;
+    border-radius: 0.9rem;
+    background: var(--color-primary-600);
+    color: #fff;
+    font-weight: 700;
+}
+
+.ux-start-review:hover {
+    background: var(--color-primary-700);
+}
+
+.ux-start-review:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+/* ---------- What the server says (templates/unfold/helpers/messages.html) ---------- */
+
+.ms {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+}
+
+.ms-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.85rem 1.1rem;
+    border: 1px solid color-mix(in oklab, var(--tone) 35%, var(--ux-border));
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--tone) 9%, var(--ux-surface));
+    color: var(--ux-text);
+    line-height: 1.5;
+}
+
+.ms-note .material-symbols-outlined {
+    color: var(--tone);
+    font-size: 1.4rem;
+}
+
+.ms-note { --tone: #0284c7; }
+.ms-note.is-success { --tone: #16a34a; }
+.ms-note.is-warning { --tone: #d97706; }
+.ms-note.is-error { --tone: #dc2626; }
+
+.ms-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ms-text a {
+    color: var(--ux-accent);
+    font-weight: 600;
+    text-decoration: underline;
 }

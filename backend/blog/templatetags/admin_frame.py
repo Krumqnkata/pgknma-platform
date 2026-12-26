@@ -28,9 +28,9 @@ def _heading(context, cl, areas):
         return str(title or list_title(cl.opts))
     if context.get('own_heading'):
         return context['own_heading']
-    if context.get('add') and context.get('opts'):
-        return add_label(context['opts'])
     original = context.get('original')
+    if context.get('add') and context.get('opts') and original is None:  # „add“ is also in the page for the password of somebody
+        return add_label(context['opts'])
     if original is not None and not isinstance(original, str):
         return Truncator(str(original)).chars(110)
     return str(context.get('content_title') or context.get('title') or '')

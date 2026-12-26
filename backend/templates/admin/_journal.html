@@ -1,0 +1,28 @@
+{% comment %} Who did what, by days (blog/admin_journal.py). With `one_record` the name of the record is not repeated. {% endcomment %}
+{% for day in days %}
+    <section class="jo-day">
+        <h2>{{ day.title }}</h2>
+        <ol>
+            {% for row in day.rows %}
+                <li class="jo-row {{ row.look }}">
+                    <span class="jo-who">{{ row.picture }}<span class="material-symbols-outlined jo-mark" aria-hidden="true">{{ row.icon }}</span></span>
+                    <div>
+                        <p>
+                            {% if row.url %}<a class="jo-name" href="{{ row.url }}">{{ row.name }}</a>{% else %}<b class="jo-name">{{ row.name }}</b>{% endif %}
+                            {{ row.verb }}
+                            {% if one_record %}записа{% if row.times > 1 %} <span class="jo-times">{{ row.times }} пъти</span>{% endif %}
+                            {% elif row.records|length == 1 %}{% with record=row.shown.0 %}{{ row.names.0 }} {% if record.url %}<a href="{{ record.url }}">„{{ record.name }}“</a>{% else %}<b>„{{ record.name }}“</b>{% endif %}{% endwith %}{% if row.times > 1 %} <span class="jo-times">{{ row.times }} пъти</span>{% endif %}
+                            {% else %}{{ row.names.1 }}: <b>{{ row.records|length }}</b>{% endif %}
+                        </p>
+                        {% for text in row.details %}<p class="jo-details">{{ text }}</p>{% endfor %}
+                        {% if not one_record and row.records|length > 1 %}
+                            <ul class="jo-records">{% for record in row.shown %}<li>{% if record.url %}<a href="{{ record.url }}">{{ record.name }}</a>{% else %}{{ record.name }}{% endif %}</li>{% endfor %}</ul>
+                            {% if row.more %}<details><summary>и още {{ row.more|length }}</summary><ul class="jo-records">{% for record in row.more %}<li>{% if record.url %}<a href="{{ record.url }}">{{ record.name }}</a>{% else %}{{ record.name }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+                        {% endif %}
+                    </div>
+                    <span class="jo-when">{{ row.when }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+    </section>
+{% endfor %}

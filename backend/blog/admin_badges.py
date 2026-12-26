@@ -5,10 +5,7 @@ the badge. Counts are global, so they are cached for a minute for everybody;
 permissions are still checked per user on every call.
 """
 
-from datetime import timedelta
-
 from django.core.cache import cache
-from django.utils import timezone
 
 CACHE_SECONDS = 60
 
@@ -85,15 +82,13 @@ def poll_drafts_pending(request):
     ).count()))
 
 
-def contact_recent(request):
+def letters_waiting(request):
     user = _user(request)
     if user is None or not user.has_perm('blog.view_contactsubmission'):
         return None
     from .models import ContactSubmission
 
-    return _badge(_cached_count('contact', lambda: ContactSubmission.objects.filter(
-        submitted_at__gte=timezone.now() - timedelta(days=7),
-    ).count()))
+    return _badge(_cached_count('contact', lambda: ContactSubmission.objects.filter(handled=False).count()))
 
 
 def form_answers_new(request):

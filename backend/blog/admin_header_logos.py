@@ -79,7 +79,7 @@ class HeaderLogoAdmin(ModelAdmin):
     change_list_template = 'admin/headerlogo/change_list.html'
     _current_pk = None
     list_display = ('thumbnail', 'name', 'kind', 'period_display', 'effect', 'is_active', 'showing_now')
-    list_display_links = ('thumbnail', 'name')
+    list_display_links = ('name',)
     list_filter = ('kind', 'is_active', 'date_mode', 'effect')
     search_fields = ('name', 'greeting')
     readonly_fields = ('header_preview',)

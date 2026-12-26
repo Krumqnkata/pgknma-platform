@@ -3,7 +3,6 @@
     The question before something is deleted for good, for one record and for many. Technical
     rows of the database („Group_permissions object (133)“) say nothing to people and are left out.
 {% endcomment %}
-<link rel="stylesheet" href="{% static 'admin/css/post_bin.css' %}?v=20261225c">
 <section class="bin-ask{% if not perms_lacking and not protected %} is-danger{% endif %}">
     {% if perms_lacking or protected %}
         <span class="material-symbols-outlined" aria-hidden="true">lock</span>

@@ -1,27 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
-  BookOpen,
   CalendarCheck,
   CircleHelp,
   ExternalLink,
   Gift,
-  GraduationCap,
   Image as ImageIcon,
   LockKeyhole,
   Mail,
-  Megaphone,
   MessageCircle,
   Music,
   Palette,
   Settings,
   Sparkles,
-  Sprout,
-  Star,
   Trophy,
-  Users,
   Vote,
-  type LucideIcon,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -48,23 +41,7 @@ import {
 import { cn } from '@/lib/utils';
 import { profileBorderStyle, profileThemeStyle, rewardIcon, rewardTitles } from '@/lib/digital-rewards';
 import { formatSiteDate } from '@/lib/date-time';
-
-const iconMap: Record<string, LucideIcon> = {
-  award: Award,
-  'book-open': BookOpen,
-  'calendar-check': CalendarCheck,
-  'graduation-cap': GraduationCap,
-  image: ImageIcon,
-  megaphone: Megaphone,
-  'message-circle': MessageCircle,
-  music: Music,
-  sparkles: Sparkles,
-  sprout: Sprout,
-  star: Star,
-  trophy: Trophy,
-  users: Users,
-  vote: Vote,
-};
+import { gameIcon } from '@/lib/game-icons';
 
 const rarityLabels: Record<GamificationBadgeRarity, string> = {
   common: 'Обикновена',
@@ -129,11 +106,11 @@ export default function PublicProfilePage() {
     );
   }
 
-  const LevelIcon = profile.level ? iconMap[profile.level.icon] || Trophy : Trophy;
+  const LevelIcon = gameIcon(profile.level?.icon, Trophy);
   const equippedRewards = profile.rewards.filter((reward) => reward.selected);
   const equippedTitles = rewardTitles(equippedRewards);
   const equippedIcon = rewardIcon(equippedRewards);
-  const EquippedIcon = equippedIcon ? iconMap[equippedIcon] || Sparkles : null;
+  const EquippedIcon = equippedIcon ? gameIcon(equippedIcon, Sparkles) : null;
   const stats = [
     { label: 'Коментари', value: profile.stats.comments, Icon: MessageCircle },
     { label: 'Анкети', value: profile.stats.poll_answers, Icon: Vote },
@@ -247,7 +224,7 @@ export default function PublicProfilePage() {
           {profile.badges.length ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {profile.badges.map((badge) => {
-                const Icon = iconMap[badge.icon] || CircleHelp;
+                const Icon = gameIcon(badge.icon, CircleHelp);
                 return (
                   <Card key={`${badge.slug}-${badge.awarded_at}`} className="group overflow-hidden transition-[transform,box-shadow,border-color] duration-300 motion-safe:hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg">
                     <CardContent className="flex items-start gap-4 p-5">

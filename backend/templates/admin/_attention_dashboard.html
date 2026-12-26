@@ -22,6 +22,7 @@
                 </li>
                 {% endfor %}
             </ul>
+            {% if can_review %}<a href="{% url 'admin-review' %}" class="ux-start-review"><span class="material-symbols-outlined" aria-hidden="true">playlist_add_check</span>{% trans "Прегледай ги един по един" %}</a>{% endif %}
             {% else %}
             <p class="ux-empty"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>{% trans "Всичко е прегледано. Няма нищо чакащо." %}</p>
             {% endif %}

@@ -1,0 +1,18 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% comment %} The page of a person (blog/admin_person.py): an overview first, and the form of the user in „Данни и роли“. {% endcomment %}
+
+{% block bodyclass %}{{ block.super }}{% if person %} is-person{% if not errors %} is-overview{% endif %}{% endif %}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/game_art.css' %}?v=20261226b">
+    <link rel="stylesheet" href="{% static 'admin/css/person.css' %}?v=20261226b">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/person.js' %}?v=20261226b" defer></script>
+{% endblock %}
+
+{% block form_before %}{{ block.super }}{% if person %}{% include "admin/_person.html" %}{% endif %}{% endblock %}

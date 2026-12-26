@@ -64,6 +64,11 @@
     box-shadow: 0 18px 40px rgb(4 20 19 / 0.22);
 }
 
+/* Nothing else is under the preview of an event or a badge. */
+.has-preview .pp-stage {
+    height: min(46rem, calc(100vh - 14rem));
+}
+
 html.dark .pp-stage[data-view="phone"] {
     border-color: #35504e;
 }
@@ -204,42 +209,27 @@ html.dark .pp-stage[data-view="phone"] {
 }
 
 @media (min-width: 1280px) {
-    :is(.model-posts, .se-page) #content-main {
+    :is(.model-posts, .se-page, .has-preview) #content-main {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem);
         align-items: start;
         column-gap: 1.75rem;
     }
 
-    :is(.model-posts, .se-page) #content-main > * {
+    :is(.model-posts, .se-page, .has-preview) #content-main > * {
         grid-column: 1;
         min-width: 0;
     }
 
-    :is(.model-posts, .se-page) #content-main > .pp {
+    :is(.model-posts, .se-page, .has-preview) #content-main > .pp {
         position: sticky;
-        top: calc(var(--fr-top-height) + 1rem);
+        top: calc(var(--fr-stick) + 0.6rem);
         grid-column: 2;
         grid-row: 1 / span 9;
     }
 
     .pp-close {
         display: none;
-    }
-
-    /* The form is narrower with the preview beside it, so the names go above the fields. */
-    .model-posts #content-main .field-line {
-        flex-direction: column;
-        align-items: stretch;
-        border-left: 0;
-    }
-
-    .model-posts #content-main .field-line > :first-child {
-        width: auto;
-    }
-
-    .model-posts #content-main .field-line > .grow {
-        margin-left: 0;
     }
 }
 
@@ -265,8 +255,8 @@ html.dark .pp-stage[data-view="phone"] {
     .pp-open {
         position: fixed;
         right: 1rem;
-        bottom: 5.5rem;
-        z-index: 40;
+        bottom: 1.2rem;
+        z-index: 46;
         display: inline-flex;
         align-items: center;
         gap: 0.4rem;
@@ -279,9 +269,35 @@ html.dark .pp-stage[data-view="phone"] {
         font-weight: 700;
         cursor: pointer;
     }
+}
 
-    /* At the end of the page the buttons for saving are there. */
-    .pp-open.is-away {
-        visibility: hidden;
+/* On a phone it stands beside „Запази“, at the bottom. */
+@media (max-width: 767px) {
+    .pp-open {
+        right: auto;
+        bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+        left: 0.9rem;
+        min-height: 2.9rem;
+        border: 1px solid var(--ux-border);
+        border-radius: 0.8rem;
+        background: var(--ux-surface);
+        box-shadow: none;
+        color: var(--ux-text);
+        font-weight: 650;
+    }
+
+    .change-form:has(.pp-open) .fr-save .fr-state {
+        order: 0;
+        padding-left: 7.6rem;
+        font-size: 0;
+    }
+
+    .change-form:has(.pp-open) .fr-save .fr-state:not(:empty)::before {
+        width: 0.65rem;
+        height: 0.65rem;
+    }
+
+    .se-page .pp-open {
+        bottom: 5.5rem;
     }
 }

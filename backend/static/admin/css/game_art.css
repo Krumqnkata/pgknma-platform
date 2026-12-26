@@ -1,0 +1,283 @@
+/* Badges, missions and rewards: their small pictures (blog/game_icons.py), the choice of an icon and the lists as a showcase. */
+
+.ga {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    color: var(--one);
+    font-weight: 800;
+}
+
+.ga svg,
+.ip svg {
+    width: 58%;
+    height: 58%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.9;
+}
+
+.ga.is-badge,
+.ga.is-mission {
+    background: color-mix(in oklab, var(--one) 16%, var(--ux-surface));
+}
+
+html.dark .ga.is-badge,
+html.dark .ga.is-mission {
+    background: color-mix(in oklab, var(--one) 32%, var(--ux-surface));
+    color: color-mix(in oklab, var(--one) 45%, #fff);
+}
+
+.ga.is-level {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.8rem;
+    background: #fef3c7;
+    color: #b45309;
+}
+
+html.dark .ga.is-level {
+    background: #4a3712;
+    color: #fde68a;
+}
+
+.ga.is-avatar_frame {
+    border: 3px solid var(--one);
+    border-radius: 50%;
+    background: var(--ux-hover);
+    color: var(--ux-muted);
+    font-size: 1.3rem;
+}
+
+.ga.is-avatar_frame.is-gradient {
+    background: linear-gradient(135deg, var(--one), var(--two));
+    color: #fff;
+}
+
+.ga.is-glow:is(.is-avatar_frame, .is-profile_border) {
+    box-shadow: 0 0 14px var(--one);
+}
+
+.ga:is(.is-profile_border, .is-profile_theme) {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+    align-content: center;
+    padding: 0.45rem;
+    border: 2px solid var(--ux-border);
+    background-color: var(--ux-surface);
+}
+
+.ga.is-profile_border {
+    border-color: var(--one);
+}
+
+.ga.is-profile_border.is-gradient {
+    border-color: transparent;
+    background: linear-gradient(var(--ux-surface), var(--ux-surface)) padding-box, linear-gradient(135deg, var(--one), var(--two)) border-box;
+}
+
+.ga.is-profile_theme {
+    background-image: radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--one) 55%, transparent), transparent 60%), radial-gradient(circle at 96% 100%, color-mix(in srgb, var(--two) 50%, transparent), transparent 60%);
+}
+
+.ga i {
+    justify-self: start;
+    width: 100%;
+    height: 0.25rem;
+    border-radius: 9px;
+    background: color-mix(in oklab, var(--ux-text) 22%, transparent);
+}
+
+.ga i:first-child {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+}
+
+.ga i:nth-child(2) {
+    width: 65%;
+}
+
+.ga.is-user_title {
+    width: auto;
+    max-width: 9rem;
+    height: auto;
+    padding: 0.3rem 0.7rem;
+    border: 1.5px solid var(--one);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.ga.is-special_icon svg {
+    width: 70%;
+    height: 70%;
+}
+
+/* ---------- Choosing a picture ---------- */
+
+.ip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr));
+    gap: 0.35rem;
+    max-height: 13.2rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    background: var(--ux-page);
+    scrollbar-width: thin;
+}
+
+.change-form .field-line .ip label {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 2px solid transparent;
+    border-radius: 0.75rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    cursor: pointer;
+}
+
+.change-form .field-line .ip label:hover {
+    border-color: var(--ux-border);
+    color: var(--ux-accent);
+}
+
+.change-form .field-line .ip label:has(:checked) {
+    border-color: var(--ux-accent);
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+}
+
+.change-form .field-line .ip label:has(:focus-visible) {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 1px;
+}
+
+.ip input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rc label:has(.ga) {
+    align-items: center;
+}
+
+.rc label.is-off {
+    opacity: 0.65;
+}
+
+.rc .ga {
+    display: inline-grid;
+}
+
+/* ---------- The showcase ---------- */
+
+.pl-cards .field-cover:has(.ga) {
+    display: grid !important;
+    place-items: center;
+    aspect-ratio: 16 / 8 !important;
+    background: radial-gradient(circle at 20% 10%, var(--ux-accent-soft), transparent 60%), var(--ux-hover) !important;
+}
+
+.pl-cards .field-cover .ga {
+    width: 5.2rem;
+    height: 5.2rem;
+    border-radius: 1.4rem;
+    transition: transform 0.25s ease;
+}
+
+.pl-cards .field-cover .ga.is-avatar_frame {
+    border-radius: 50%;
+    font-size: 1.9rem;
+}
+
+.pl-cards .field-cover .ga:is(.is-profile_border, .is-profile_theme) {
+    width: 8.5rem;
+    padding: 0.8rem;
+}
+
+.pl-cards .field-cover .ga.is-user_title {
+    width: auto;
+    max-width: 90%;
+    height: auto;
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    font-size: 1rem;
+}
+
+.pl-cards #result_list tbody:hover .field-cover .ga {
+    transform: scale(1.05);
+}
+
+.pl-cards #result_list tbody tr:has(.ga) {
+    grid-template: auto auto auto 1fr / minmax(0, 1fr);
+}
+
+.pl-cards #result_list tbody tr:has(.ga) th.field-title {
+    grid-row: 2;
+    margin-bottom: 0.25rem;
+}
+
+.pl-cards #result_list tbody .field-about {
+    grid-row: 3;
+    color: var(--ux-muted);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+.pl-cards #result_list tbody .field-facts {
+    grid-row: 4;
+    align-self: end;
+    margin-top: 0.7rem;
+}
+
+.gf {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.pl-cards #result_list thead :is(.column-about, .column-facts) {
+    display: none;
+}
+
+body:not(.pl-cards) #result_list .field-about {
+    min-width: 14rem;
+    color: var(--ux-muted);
+    white-space: normal;
+}
+
+/* What is off is paler, so what works now is seen at once. */
+#result_list tbody:has(.is-asleep) :is(.field-cover, .field-title, .field-about) {
+    opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+    .pl-cards .field-cover:has(.ga) {
+        aspect-ratio: 4 / 3 !important;
+    }
+
+    .pl-cards .field-cover .ga {
+        width: 3.8rem;
+        height: 3.8rem;
+        border-radius: 1.1rem;
+    }
+
+    .pl-cards .field-cover .ga:is(.is-profile_border, .is-profile_theme) {
+        width: 6.4rem;
+        padding: 0.6rem;
+    }
+}

@@ -1,0 +1,11 @@
+{% comment %} What the server says after an action, instead of the coloured bars of Unfold (django-unfold 0.102). admin_lists.js reads them, too. {% endcomment %}
+{% if messages %}
+    <ul class="ms">
+        {% for message in messages %}
+            <li class="ms-note is-{{ message.level_tag|default:'info' }}"{% if message.level_tag == "error" %} role="alert"{% else %} role="status"{% endif %}>
+                <span class="material-symbols-outlined" aria-hidden="true">{% if message.level_tag == "success" %}check_circle{% elif message.level_tag == "error" %}error{% elif message.level_tag == "warning" %}warning{% else %}info{% endif %}</span>
+                <span class="ms-text">{{ message }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

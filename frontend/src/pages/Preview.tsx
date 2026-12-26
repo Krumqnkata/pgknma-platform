@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
 import NewsCard from "@/components/news/NewsCard";
+import RecordPreview from "@/components/preview/RecordPreview";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
 import RulesContent from "@/components/RulesContent";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,8 @@ import { SitePageView } from "@/pages/SitePage";
 const Draft = () => {
   const post = usePreviewMessage("post");
   const page = usePreviewMessage("page");
+  const record = usePreviewMessage("record");
+  if (record) return <RecordPreview type={record.type} record={record.record} />;
   if (page) return <SitePageView page={page.page as unknown as SitePage} preview />;
   if (!post) return <InteriorPage><InteriorSection containerClassName="max-w-4xl"><ContentSkeleton variant="detail" label="Зареждане на прегледа" /></InteriorSection></InteriorPage>;
   if (post.view === "card") {

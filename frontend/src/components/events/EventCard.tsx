@@ -12,7 +12,8 @@ import { eventDates, eventHours } from "@/lib/event-dates";
 import { plainText } from "@/lib/plain-text";
 import { getEventCategoryStyle, getEventCategoryLabel } from "@/lib/event-categories";
 
-const EventDetails = ({ event }: { event: Event }) => {
+/** What opens with a press on the card, and next to the form of the event in the admin. */
+export const EventDetails = ({ event }: { event: Event }) => {
   return (
     <div className="mt-4 space-y-4">
       <Badge className={getEventCategoryStyle(event.category)}>{getEventCategoryLabel(event.category)}</Badge>

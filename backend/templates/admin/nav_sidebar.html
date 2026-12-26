@@ -8,6 +8,8 @@
 {% endcomment %}
 {% admin_frame as frame %}
 <div id="nav-sidebar" class="fr" x-bind:class="{'is-open': typeof sidebarOpen === 'function' ? sidebarOpen() : sidebarOpen}" data-order-url="{% url 'admin-shortcut-order' %}">
+    {# Alpine opens the menu a moment later; until then the page would jump. #}
+    <script>if (innerWidth > 1280 && localStorage.getItem("sidebarOpen") !== "0") document.getElementById("nav-sidebar").classList.add("is-open");</script>
     <div class="fr-shade" x-on:click="sidebarToggle()"></div>
 
     <nav class="fr-rail" aria-label="Раздели">

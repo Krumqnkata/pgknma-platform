@@ -1375,9 +1375,6 @@ def install_team_chat_admin_sharing():
             return actions
 
         model_admin.get_actions = get_actions
-        model_admin.change_form_outer_before_template = (
-            'admin/team_chat/share_button.html'
-        )
         model_admin._team_chat_sharing_installed = True
 
 

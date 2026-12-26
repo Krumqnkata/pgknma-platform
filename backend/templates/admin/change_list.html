@@ -1,0 +1,16 @@
+{% extends "admin/change_list.html" %}
+{% load admin_screens static %}
+{% comment %}
+    Every list of the admin: „Върни“ after a decision, a row that opens in a panel on the side and new records that come
+    by themselves (admin_lists.js). „whole_page“ is for records whose form needs the whole screen.
+{% endcomment %}
+
+{% block bodyclass %}{{ block.super }}{% if cl.model_admin.whole_page %} is-whole{% endif %}{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {% if not is_popup %}
+        {% if cl.model_admin.kind %}<meta name="admin-live" content="{{ cl.model_admin.kind }}" data-url="{% url 'admin-review-waiting' %}" data-newest="{% newest_record cl.model_admin %}">{% endif %}
+        <script src="{% static 'admin/js/admin_lists.js' %}?v=20261226b" defer></script>
+    {% endif %}
+{% endblock %}

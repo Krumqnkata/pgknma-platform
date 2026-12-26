@@ -1,8 +1,7 @@
 {% extends "admin/base_site.html" %}
-{% load admin_urls static %}
+{% load admin_urls %}
 
 {% block content %}
-<link rel="stylesheet" href="{% static 'admin/css/post_bin.css' %}?v=20261225c">
 <section class="bin-ask is-danger">
     <span class="material-symbols-outlined" aria-hidden="true">warning</span>
     <h2>{{ title }}: {{ profiles|length }} {% if profiles|length == 1 %}профил{% else %}профила{% endif %}</h2>

@@ -1,0 +1,28 @@
+{% comment %} The answers of a poll as rows with a letter, a picture and „Верен“ (PollOptionInline), instead of Unfold's table. {% endcomment %}
+{% with formset=inline_admin_formset.formset %}
+<fieldset class="module po" id="{{ formset.prefix }}-group" aria-labelledby="{{ formset.prefix }}-heading">
+    <h2 id="{{ formset.prefix }}-heading">Отговори</h2>
+    <p class="po-note">От 2 до 4. Отбележи кой е верният.</p>
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    {% for row in formset.forms %}
+        <div class="po-row">
+            {{ row.id }}{{ row.question }}
+            <span class="po-key" aria-hidden="true"></span>
+            <div class="po-text">{{ row.text }}</div>
+            <label class="po-picture{% if row.instance.image %} is-full{% endif %}" title="Картинка към отговора">
+                {% if row.instance.image %}<img src="{{ row.instance.image.url }}" alt="">{% else %}<span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>{% endif %}
+                <input type="file" name="{{ row.image.html_name }}" accept="image/*" data-ux-file="own" aria-label="Картинка към отговор {{ forloop.counter }}">
+            </label>
+            <label class="po-right">{{ row.is_correct }}<span class="material-symbols-outlined" aria-hidden="true">check</span>Верен</label>
+            {% if row.instance.pk %}
+                <div class="po-extra">
+                    {% if row.instance.image %}<label><input type="checkbox" name="{{ row.image.html_name }}-clear">Махни картинката</label>{% endif %}
+                    <label>{{ row.DELETE }}Изтрий отговора</label>
+                </div>
+            {% endif %}
+            {{ row.non_field_errors }}{{ row.text.errors }}{{ row.image.errors }}
+        </div>
+    {% endfor %}
+</fieldset>
+{% endwith %}

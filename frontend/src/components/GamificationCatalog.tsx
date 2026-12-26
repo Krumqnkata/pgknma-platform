@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Award, BookOpen, CalendarCheck, Gift, GraduationCap, Image, Megaphone, MessageCircle, Music, Sparkles, Sprout, Star, Trophy, Users, Vote, type LucideIcon } from 'lucide-react';
+import { Gift, Trophy } from 'lucide-react';
 
+import { CatalogBadgeCard, CatalogRewardCard } from '@/components/game/CatalogCards';
 import { InteriorSection, SectionHeading } from '@/components/InteriorPage';
 import { ContentSkeleton, QueryErrorState } from '@/components/query/QueryStates';
 import { Badge } from '@/components/ui/badge';
@@ -10,21 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
-import { getGamificationCatalog, type CatalogBadge, type CatalogReward } from '@/lib/api';
-import { formatSiteDate } from '@/lib/date-time';
-import { avatarFrameStyle, profileBorderStyle, profileThemeStyle, rewardIcon, rewardTitles, safeRewardColor } from '@/lib/digital-rewards';
+import { getGamificationCatalog } from '@/lib/api';
+import { REWARD_KINDS } from '@/lib/digital-rewards';
+import { gameIcon } from '@/lib/game-icons';
 
-const icons: Record<string, LucideIcon> = {
-  award: Award, 'book-open': BookOpen, 'calendar-check': CalendarCheck,
-  'graduation-cap': GraduationCap, image: Image, megaphone: Megaphone,
-  'message-circle': MessageCircle, music: Music, sparkles: Sparkles,
-  sprout: Sprout, star: Star, trophy: Trophy, users: Users, vote: Vote,
-};
-const rarityLabels = { common: 'Обикновена', rare: 'Рядка', epic: 'Епична', seasonal: 'Сезонна' };
-const kindLabels = {
-  avatar_frame: 'Рамки за аватар', profile_border: 'Рамки за профил',
-  profile_theme: 'Теми', user_title: 'Титли', special_icon: 'Икони',
-};
 const activityLinks: Record<string, { path: string; label: string }> = {
   post_read: { path: '/news', label: 'Към новините' },
   comment: { path: '/news', label: 'Намери тема' },
@@ -40,38 +30,6 @@ const activityLinks: Record<string, { path: string; label: string }> = {
   game_hunt: { path: '/games/hunt', label: 'Лов на следи' },
 };
 
-function RewardPreview({ reward }: { reward: CatalogReward }) {
-  const visuals = [{ ...reward, selected: true }];
-  const Icon = icons[rewardIcon(visuals) ?? 'sparkles'] ?? Sparkles;
-  const color = safeRewardColor(reward.config.color, '#8b5cf6');
-  return (
-    <div className="flex min-h-36 items-center justify-center rounded-xl border bg-background p-5" aria-label={`Преглед: ${reward.title}`}>
-      {reward.kind === 'avatar_frame' ? (
-        <div style={avatarFrameStyle(visuals)} className="flex size-20 items-center justify-center rounded-full bg-muted text-2xl font-bold text-muted-foreground">А</div>
-      ) : reward.kind === 'user_title' ? (
-        <span className="max-w-full rounded-full border px-4 py-2 text-center text-sm font-bold [overflow-wrap:anywhere]" style={{ borderColor: color, color }}>{rewardTitles(visuals)[0]}</span>
-      ) : reward.kind === 'special_icon' ? (
-        <Icon className="size-12" style={{ color }} aria-hidden="true" />
-      ) : (
-        <div className="w-full max-w-56 rounded-xl border-2 bg-card p-4" style={{ ...profileBorderStyle(visuals), ...profileThemeStyle(visuals) }}>
-          <div className="mb-3 size-8 rounded-full bg-muted" />
-          <div className="h-2 w-2/3 rounded bg-foreground/20" />
-          <div className="mt-2 h-2 w-full rounded bg-foreground/10" />
-        </div>
-      )}
-    </div>
-  );
-}
-
-function UnlockCondition({ badge }: { badge: CatalogBadge }) {
-  return (
-    <>
-      <p className="text-sm leading-relaxed text-muted-foreground">{badge.condition}</p>
-      {badge.ends_at && <p className="mt-1 text-xs text-muted-foreground">Налично до {formatSiteDate(badge.ends_at)}</p>}
-    </>
-  );
-}
-
 export default function GamificationCatalog() {
   const { user } = useAuth();
   const goToLogin = useGoToLogin();
@@ -82,7 +40,7 @@ export default function GamificationCatalog() {
   const data = catalog.data;
   const filters = [
     { key: 'all', label: 'Всички' }, { key: 'badges', label: 'Значки' },
-    ...Object.entries(kindLabels).map(([key, label]) => ({ key, label })),
+    ...Object.entries(REWARD_KINDS).map(([key, label]) => ({ key, label })),
   ];
   const rewards = data?.rewards.filter((reward) => filter === 'all' || filter === reward.kind) ?? [];
   const badges = filter === 'all' || filter === 'badges' ? data?.badges ?? [] : [];
@@ -136,7 +94,7 @@ export default function GamificationCatalog() {
           ) : data.levels.length ? (
             <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Всички нива">
               {data.levels.map((level, index) => {
-                const Icon = icons[level.icon] ?? Trophy;
+                const Icon = gameIcon(level.icon, Trophy);
                 return (
                   <li key={level.number} className="min-w-0 rounded-2xl border bg-card p-5 [overflow-wrap:anywhere]">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -165,29 +123,8 @@ export default function GamificationCatalog() {
                 {filters.map(({ key, label }) => <Button key={key} variant={filter === key ? 'default' : 'outline'} size="sm" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</Button>)}
               </div>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {badges.map((badge) => {
-                  const Icon = icons[badge.icon] ?? Award;
-                  return (
-                    <article key={badge.slug} className="min-w-0 rounded-2xl border bg-card p-5 [overflow-wrap:anywhere]">
-                      <div className="mb-4 flex min-h-36 items-center justify-center rounded-xl border border-primary/15 bg-primary/5"><Icon className="size-16 text-primary" aria-hidden="true" /></div>
-                      <div className="mb-3 flex flex-wrap gap-2"><Badge variant="secondary">Значка</Badge><Badge variant="outline">{rarityLabels[badge.rarity]}</Badge>{badge.points_reward > 0 && <Badge variant="outline">+{badge.points_reward} точки</Badge>}</div>
-                      <h3 className="text-lg font-bold">{badge.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{badge.description}</p>
-                      <div className="mt-4 border-t pt-3"><p className="mb-1 text-xs font-bold uppercase tracking-wide">Как се отключва</p><UnlockCondition badge={badge} /></div>
-                    </article>
-                  );
-                })}
-                {rewards.map((reward) => (
-                  <article key={reward.key} className="min-w-0 rounded-2xl border bg-card p-5 [overflow-wrap:anywhere]">
-                    <RewardPreview reward={reward} />
-                    <Badge variant="secondary" className="mb-3 mt-4">{kindLabels[reward.kind]}</Badge>
-                    <h3 className="text-lg font-bold">{reward.title}</h3>
-                    <div className="mt-4 border-t pt-3">
-                      <p className="mb-3 text-xs font-bold uppercase tracking-wide">{reward.badges.length > 1 ? 'Отключи с една от значките' : 'Отключи със значката'}</p>
-                      <ul className="space-y-3">{reward.badges.map((badge) => <li key={badge.slug}><p className="mb-1 text-sm font-semibold">{badge.title}</p><UnlockCondition badge={badge} /></li>)}</ul>
-                    </div>
-                  </article>
-                ))}
+                {badges.map((badge) => <CatalogBadgeCard key={badge.slug} badge={badge} />)}
+                {rewards.map((reward) => <CatalogRewardCard key={reward.key} reward={reward} />)}
               </div>
               {!badges.length && !rewards.length && <div className="rounded-2xl border border-dashed p-8 text-center"><Gift className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden="true" /><p className="text-sm text-muted-foreground">В момента няма налични награди в тази категория.</p></div>}
             </>

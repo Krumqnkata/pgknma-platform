@@ -1,0 +1,750 @@
+/* What happens with the records of a list: „Върни“, the buttons for the ticked rows and the panel on the side. */
+
+/* ---------- „Върни“ (admin_undo.js) ---------- */
+
+.un {
+    position: fixed;
+    bottom: 1.4rem;
+    left: 50%;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    max-width: min(34rem, calc(100vw - 1.6rem));
+    padding: 0.65rem 0.7rem 0.65rem 1.1rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #0f2221;
+    box-shadow: 0 14px 40px -12px rgb(0 0 0 / 0.55);
+    color: #f5faf9;
+    font-size: 0.97rem;
+    translate: -50% 0;
+    animation: un-in 0.2s ease-out;
+}
+
+html.dark .un {
+    border: 1px solid #48605f;
+    background: #1d3231;
+}
+
+.un.is-problem {
+    background: #7f1d1d;
+}
+
+@keyframes un-in {
+    from { opacity: 0; translate: -50% 1rem; }
+}
+
+.un-text {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.un-text:only-child {
+    padding-right: 0.4rem;
+}
+
+.un-back {
+    flex: none;
+    min-height: 2.4rem;
+    margin-left: auto;
+    padding: 0 0.95rem;
+    border-radius: 0.7rem;
+    background: rgb(255 255 255 / 0.14);
+    color: #9beee4;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.un.is-problem .un-back {
+    color: #fff;
+}
+
+.un-back:hover {
+    background: rgb(255 255 255 / 0.24);
+}
+
+.un-back:focus-visible {
+    outline: 3px solid #60ddd2;
+    outline-offset: 1px;
+}
+
+/* How long it can still be taken back. */
+.un-time {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: #2cc3b8;
+    transform-origin: left;
+    transition: scale 0.2s linear;
+}
+
+@media (max-width: 767px) {
+    .un {
+        bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); /* above „Запази“ and the decisions */
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .un {
+        animation: none;
+    }
+}
+
+/* ---------- Questions: a page of their own, or a small window over the list ---------- */
+
+.bin-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.6rem;
+    padding: 0 1.05rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    color: var(--ux-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.bin-button::-webkit-details-marker {
+    display: none;
+}
+
+.bin-button:hover {
+    background: var(--ux-hover);
+}
+
+.bin-button:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.bin-button .material-symbols-outlined {
+    font-size: 1.15rem;
+}
+
+.bin-button.is-main {
+    border-color: transparent;
+    background: var(--color-primary-600);
+    color: #fff;
+}
+
+.bin-button.is-main:hover {
+    background: var(--color-primary-700);
+}
+
+.bin-button.is-danger {
+    border-color: transparent;
+    background: #b91c1c;
+    color: #fff;
+}
+
+.bin-button.is-danger:hover {
+    background: #991b1b;
+}
+
+.bin-ask {
+    display: grid;
+    justify-items: center;
+    gap: 0.8rem;
+    max-width: 34rem;
+    margin: 2rem auto;
+    padding: 2rem 1.5rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    text-align: center;
+}
+
+.bin-ask > .material-symbols-outlined {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    background: var(--ux-accent-soft);
+    color: var(--ux-accent);
+    font-size: 2rem;
+}
+
+.bin-ask.is-danger > .material-symbols-outlined {
+    background: rgb(185 28 28 / 0.12);
+    color: #b91c1c;
+}
+
+.dark .bin-ask.is-danger > .material-symbols-outlined {
+    color: #fca5a5;
+}
+
+.bin-ask h2 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.bin-ask ul {
+    margin: 0;
+    padding: 0;
+    font-weight: 600;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.bin-ask p {
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+.bin-ask form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+}
+
+.ask {
+    width: min(34rem, calc(100vw - 1.6rem));
+    max-width: none;
+    margin: auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+}
+
+.ask::backdrop {
+    background: rgb(3 25 24 / 0.5);
+}
+
+.ask .bin-ask {
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    margin: 0;
+    overflow-y: auto;
+    box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.5);
+}
+
+.ask[open] {
+    animation: ask-in 0.16s ease-out;
+}
+
+@keyframes ask-in {
+    from { opacity: 0; scale: 0.96; }
+}
+
+/* ---------- The ticked rows (templates/admin/actions.html) ---------- */
+
+.bk {
+    position: fixed;
+    bottom: 1.2rem;
+    left: 50%;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: calc(100vw - 1.6rem);
+    padding: 0.45rem;
+    border: 1px solid #48605f;
+    border-radius: 1.2rem;
+    background: #0f2221;
+    box-shadow: 0 16px 44px -14px rgb(0 0 0 / 0.6);
+    color: #f5faf9;
+    translate: -50% 0;
+}
+
+html.dark .bk {
+    background: #1d3231;
+}
+
+#changelist-form:has(input.action-select:checked) .bk {
+    display: flex;
+    animation: un-in 0.18s ease-out;
+}
+
+.bk .action-counter,
+.bk-across.is-off {
+    display: none;
+}
+
+.bk-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.8rem;
+    color: #bacdcb;
+    cursor: pointer;
+}
+
+.bk-count {
+    white-space: nowrap;
+}
+
+.bk-count b {
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-across a {
+    color: #9beee4;
+    font-weight: 600;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.bk-across:has(.all:not(.hidden)) {
+    display: inline-flex;
+    gap: 0.5rem;
+}
+
+.bk-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: 0.4rem;
+    padding-left: 0.6rem;
+    border-left: 1px solid #48605f;
+}
+
+.bk-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.6rem;
+    padding: 0 0.85rem;
+    border-radius: 0.8rem;
+    color: #f5faf9;
+    font-size: 0.93rem;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.bk-button .material-symbols-outlined {
+    font-size: 1.25rem;
+}
+
+.bk :is(.bk-close, .bk-button):hover {
+    background: rgb(255 255 255 / 0.13);
+}
+
+.bk :is(.bk-close, .bk-button, a):focus-visible {
+    outline: 3px solid #60ddd2;
+    outline-offset: 1px;
+}
+
+.bk-button.is-ok {
+    background: #15803d;
+}
+
+.bk .bk-button.is-ok:hover {
+    background: #166534;
+}
+
+.bk-button.is-no {
+    color: #fca5a5;
+}
+
+.bk-more {
+    position: relative;
+}
+
+.bk-more .fr-menu {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 0.7rem);
+    left: auto;
+}
+
+@media (max-width: 767px) {
+    .bk {
+        inset: auto 0 0;
+        flex-wrap: wrap;
+        max-width: none;
+        padding: 0.4rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+        border-width: 1px 0 0;
+        border-radius: 1.1rem 1.1rem 0 0;
+        translate: none;
+    }
+
+    .bk-across {
+        margin-left: auto;
+        padding-right: 0.5rem;
+    }
+
+    .bk-buttons {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .bk-button {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.1rem;
+        min-width: 0;
+        min-height: 3.2rem;
+        padding: 0.2rem;
+        font-size: 0.8rem;
+        line-height: 1.15;
+        text-align: center;
+        white-space: normal;
+    }
+
+    .bk-more {
+        display: flex;
+        flex: 1;
+    }
+}
+
+/* ---------- Rows ---------- */
+
+/* Long words go on a second line, so that no column is cut on the right. */
+@media (min-width: 768px) {
+    #result_list,
+    #result_list thead th {
+        white-space: normal;
+    }
+
+    #result_list tbody :is(td, th) {
+        overflow-wrap: break-word;
+    }
+
+    #result_list :is(time, .ux-stat, .ux-quick, .ux-rate, .pl-quick) {
+        white-space: nowrap;
+    }
+
+    #result_list .ux-person {
+        min-width: 11rem;
+    }
+}
+
+/* A week of lessons: seven columns of long words. */
+.model-scheduleentry #result_list {
+    font-size: 0.85rem;
+}
+
+@media (min-width: 768px) {
+    .model-scheduleentry #result_list td:not(.action-checkbox) {
+        hyphens: auto;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1500px) {
+    #result_list :is(td, th):not(.action-checkbox, .action-checkbox-column) {
+        padding-inline: 0.5rem;
+    }
+}
+
+/* The order of a list that is sorted by two columns; the arrows say enough. */
+#result_list .sortpriority {
+    display: none;
+}
+
+/* Two lines in a cell: the main thing, and small what goes with it. */
+.ux-two {
+    display: grid;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ux-two b {
+    color: var(--ux-text);
+    font-weight: 600;
+}
+
+.ux-two small {
+    color: var(--ux-muted);
+    font-size: 0.82rem;
+}
+
+/* ---------- Short rows on a phone: the name, a few words under it and the buttons ---------- */
+
+@media (max-width: 767px) {
+    #result_list.ux-labelled tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.65rem;
+        margin-bottom: 0.5rem;
+        padding: 0.7rem 0.85rem !important;
+    }
+
+    #result_list.ux-labelled tbody :is(td, th) {
+        display: inline-flex;
+        justify-content: flex-start;
+        gap: 0.3rem;
+        width: auto;
+        min-height: 0;
+        padding: 0 !important;
+        color: var(--ux-muted);
+        font-size: 0.88rem;
+        text-align: left;
+    }
+
+    #result_list.ux-labelled tbody :is(td, th)[data-label]::before {
+        display: none;
+    }
+
+    /* The name of the record (th) comes first; in a list without links it is the first cell. */
+    #result_list.ux-labelled tbody tr > :is(th, .action-checkbox + td:not(:has(~ th))) {
+        flex: 1 0 100%;
+        order: -1;
+        margin: 0;
+        padding-right: 2rem !important;
+        color: var(--ux-text);
+        font-size: 1rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    #result_list.ux-labelled tbody th > a {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* A picture stands on the left of the name, and an empty place for one is not shown. */
+    #result_list.ux-labelled tbody td:not(.action-checkbox):has(+ th) {
+        display: none;
+    }
+
+    #result_list.ux-labelled tbody td:not(.action-checkbox):has(+ th):has(img) {
+        display: block;
+        order: -2;
+    }
+
+    #result_list.ux-labelled tbody td:has(+ th):has(img) img {
+        width: 4.6rem !important;
+        height: 3rem !important;
+        object-fit: cover;
+    }
+
+    #result_list.ux-labelled tbody tr > td:not(.action-checkbox):has(img) + th {
+        flex: 1 1 55%;
+    }
+
+    /* Three things about it are enough here; the rest is on its page. */
+    #result_list.ux-labelled tbody tr > th ~ :nth-child(n + 6 of td, th):not(:has(.ux-quick, input, select, textarea)),
+    #result_list.ux-labelled tbody tr:not(:has(> th)) > :nth-child(n + 6):not(:has(.ux-quick, input, select, textarea)) {
+        display: none;
+    }
+
+    /* A tick or a date alone says nothing: the name of the column goes with it. What is „no“ is not said. */
+    #result_list.ux-labelled tbody td:has(> div > .material-symbols-outlined)::after {
+        content: attr(data-label);
+    }
+
+    #result_list.ux-labelled tbody td.ux-bare[data-label]::before,
+    #result_list.ux-labelled tbody td[data-label]:has(> time)::before {
+        display: inline;
+        flex: none;
+        color: inherit;
+        font-size: inherit;
+        font-weight: 400;
+        content: attr(data-label) ":";
+    }
+
+    #result_list.ux-labelled tbody td:is(.ux-none, :has(> .bg-red-100)) {
+        display: none;
+    }
+
+    /* Fields right in the list have their names above them. */
+    #result_list.ux-labelled tbody td[data-label]:has(input:not([type="checkbox"], [type="hidden"]), select, textarea) {
+        display: grid;
+        flex: 1 1 7rem;
+    }
+
+    #result_list.ux-labelled tbody td[data-label]:has(input:not([type="checkbox"], [type="hidden"]), select, textarea)::before {
+        display: block;
+    }
+
+    #result_list.ux-labelled tbody td :is(input:not([type="checkbox"]), select, textarea) {
+        width: 100%;
+        min-width: 0;
+    }
+
+    #result_list.ux-labelled .ux-two {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 0.4rem;
+    }
+
+    #result_list.ux-labelled tbody th .ux-two {
+        display: grid;
+    }
+
+    #result_list.ux-labelled tbody :is(td, th):has(.ux-quick) {
+        flex: 1 0 100%;
+        order: 9;
+        margin-top: 0.3rem;
+    }
+
+    #result_list.ux-labelled .ux-quick-btn {
+        padding-block: 0.45rem;
+    }
+
+    #result_list.ux-labelled :is(.ux-person, .ux-comment) {
+        gap: 0.7rem;
+    }
+
+    #result_list.ux-labelled tbody td:not(.action-checkbox):is(:empty, :has(> :empty:only-child:not(input, img, textarea))) {
+        display: none;
+    }
+
+    /* The search and „Филтри“ share a row. */
+    #changelist div:has(> #toolbar) {
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.7rem;
+    }
+
+    #toolbar {
+        flex: 1 1 9rem;
+        min-width: 0;
+    }
+
+    #changelist div:has(> #toolbar) > .filter-open-button {
+        flex: none;
+        align-self: stretch;
+        justify-content: center;
+        width: 2.75rem;
+        min-height: 2.5rem;
+        padding: 0;
+        font-size: 0;
+    }
+
+    #changelist div:has(> #toolbar) > .filter-open-button .material-symbols-outlined {
+        margin: 0;
+    }
+
+    #toolbar kbd {
+        display: none;
+    }
+}
+
+#result_list tbody.is-decided {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+#result_list tbody.is-decided .ux-quick {
+    visibility: hidden;
+}
+
+@media (min-width: 1100px) {
+    body:not(.pl-cards) #result_list tbody:has(a[href*="/change/"]) {
+        cursor: pointer;
+    }
+}
+
+body:not(.pl-cards) #result_list tbody.is-open tr > * {
+    border-color: var(--ux-accent) !important;
+    background: var(--ux-accent-soft) !important;
+}
+
+.pl-cards #result_list tbody.is-open {
+    outline: 2px solid var(--ux-accent);
+}
+
+/* Somebody has just sent it. */
+#result_list tbody.is-new {
+    animation: row-new 2.4s ease-out;
+}
+
+@keyframes row-new {
+    from { opacity: 0; translate: 0 -0.6rem; }
+    15% { opacity: 1; translate: none; filter: drop-shadow(0 0 0.7rem var(--ux-accent)); }
+}
+
+/* ---------- The panel on the side ---------- */
+
+.sd {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    width: clamp(31rem, 46vw, 50rem);
+    border-left: 1px solid var(--ux-border);
+    background: var(--ux-page);
+    box-shadow: -24px 0 60px -30px rgb(3 40 39 / 0.45);
+    animation: sd-in 0.2s ease-out;
+}
+
+@keyframes sd-in {
+    from { transform: translateX(100%); }
+}
+
+.sd header {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--ux-border);
+    background: var(--ux-surface);
+}
+
+.sd header .fr-round:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.sd iframe {
+    flex: 1;
+    width: 100%;
+    border: 0;
+    background: var(--ux-page);
+    transition: opacity 0.12s;
+}
+
+.sd.is-loading iframe {
+    opacity: 0;
+}
+
+.sd.is-loading header::after {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ux-accent), transparent) 0 0 / 40% 100% no-repeat;
+    content: "";
+    animation: sd-wait 1s linear infinite;
+}
+
+@keyframes sd-wait {
+    from { background-position: -60% 0; }
+    to { background-position: 160% 0; }
+}
+
+/* The page inside: only the form. */
+html.is-side {
+    --fr-top-height: 0px;
+}
+
+html.is-side :is(#nav-sidebar, .fr-top, .team-chat-floating-root),
+body.has-side .team-chat-floating-root {
+    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #changelist-form:has(input.action-select:checked) .bk,
+    #result_list tbody.is-new,
+    .ask[open],
+    .sd {
+        animation: none;
+    }
+}

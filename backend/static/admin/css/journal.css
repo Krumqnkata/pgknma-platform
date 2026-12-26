@@ -1,0 +1,155 @@
+/* „Журнал на действията“ and the history of a record, as a feed (templates/admin/_journal.html). */
+
+.jo {
+    max-width: 58rem;
+}
+
+.jo-day h2 {
+    position: sticky;
+    top: var(--fr-top-height);
+    z-index: 5;
+    margin: 0;
+    padding: 1.1rem 0.2rem 0.6rem;
+    background: var(--ux-page);
+    color: var(--ux-text);
+    font-size: 1.05rem;
+}
+
+.jo-day:first-child h2 {
+    padding-top: 0.6rem;
+}
+
+.jo-day ol {
+    border: 1px solid var(--ux-border);
+    border-radius: 1.3rem;
+    background: var(--ux-surface);
+}
+
+.jo-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.9rem;
+    padding: 0.9rem 1.2rem;
+    border-top: 1px solid color-mix(in oklab, var(--ux-border) 65%, transparent);
+    font-size: 0.97rem;
+    line-height: 1.5;
+}
+
+.jo-row:first-child {
+    border-top: 0;
+}
+
+.jo-row p {
+    margin: 0;
+    color: var(--ux-text);
+    overflow-wrap: anywhere;
+}
+
+.jo-who {
+    position: relative;
+    align-self: start;
+}
+
+.jo-mark {
+    position: absolute;
+    right: -0.35rem;
+    bottom: -0.3rem;
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 2px solid var(--ux-surface);
+    border-radius: 50%;
+    background: #0b7f78;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.jo-row.is-added .jo-mark {
+    background: #15803d;
+}
+
+.jo-row.is-deleted .jo-mark {
+    background: #b91c1c;
+}
+
+.jo-name {
+    color: var(--ux-text);
+    font-weight: 700;
+}
+
+.jo-row a:not(.jo-name) {
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.jo-row a:hover {
+    text-decoration: underline;
+}
+
+.jo-row a:focus-visible,
+.jo-row summary:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.jo-row .jo-details,
+.jo-when,
+.jo-times {
+    color: var(--ux-muted);
+    font-size: 0.89rem;
+}
+
+.jo-times {
+    white-space: nowrap;
+}
+
+.jo-when {
+    padding-top: 0.1rem;
+    white-space: nowrap;
+}
+
+.jo-records {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.3rem;
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--ux-border);
+    color: var(--ux-muted);
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.jo-row summary {
+    width: fit-content;
+    margin-top: 0.35rem;
+    color: var(--ux-accent);
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.jo-none {
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+    padding: 4rem 1rem;
+    color: var(--ux-muted);
+}
+
+.jo-none .material-symbols-outlined {
+    font-size: 3rem;
+}
+
+@media (max-width: 640px) {
+    .jo-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.2rem 0.8rem;
+        padding: 0.8rem 0.9rem;
+    }
+
+    .jo-when {
+        grid-column: 2;
+    }
+}

@@ -136,7 +136,8 @@ class RoleTests(TestCase):
 
     def user_form(self, user, **data):
         return self.client.post(reverse('admin:auth_user_change', args=(user.pk,)), {
-            'username': user.username, 'is_active': 'on', 'date_joined_0': '01.01.2026', 'date_joined_1': '10:00:00', **data,
+            'username': user.username, 'is_active': 'on', 'date_joined_0': '01.01.2026', 'date_joined_1': '10:00:00',
+            'userprofile-TOTAL_FORMS': '0', 'userprofile-INITIAL_FORMS': '0', **data,
         }, follow=True)
 
     def test_a_role_gives_access_by_itself(self):
@@ -187,7 +188,7 @@ class TidyScreensTests(TestCase):
         self.client.force_login(self.boss)
 
     def heading(self, url):
-        found = re.search(r'<h1>(.*?)</h1>', self.client.get(url).content.decode(), re.S)
+        found = re.search(r'<h1(?: title="[^"]*")?>(.*?)</h1>', self.client.get(url).content.decode(), re.S)
         return found.group(1).strip() if found else None
 
     def test_every_record_has_a_name_for_people(self):

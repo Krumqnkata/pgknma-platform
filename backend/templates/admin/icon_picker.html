@@ -1,0 +1,5 @@
+<div class="ip" role="radiogroup" aria-label="Картинка">
+    {% for icon in icons %}
+        <label title="{{ icon.label }}"><input type="radio" name="{{ widget.name }}" value="{{ icon.name }}"{% if icon.name == chosen %} checked{% endif %}>{{ icon.svg }}<span class="sr-only">{{ icon.label }}</span></label>
+    {% endfor %}
+</div>

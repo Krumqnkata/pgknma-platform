@@ -1,0 +1,7 @@
+{% if rewards %}
+<div class="rc">
+    {% for reward in rewards %}
+        <label{% if reward.off %} class="is-off"{% endif %}><input type="checkbox" name="{{ widget.name }}" value="{{ reward.id }}"{% if reward.checked %} checked{% endif %}>{{ reward.art }}<span><b>{{ reward.title }}</b><small>{{ reward.kind }}{% if reward.off %}, изключена{% endif %}</small></span></label>
+    {% endfor %}
+</div>
+{% else %}<p class="rc-none">Още няма дигитални награди. Правят се в „Участие“ → „Дигитални награди“.</p>{% endif %}

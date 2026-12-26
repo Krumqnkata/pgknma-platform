@@ -1,0 +1,31 @@
+{% load admin_screens %}
+{% comment %}
+    What can be done with the ticked rows, as buttons, instead of „Изберете действие“ of Unfold (django-unfold 0.102).
+    Django's actions.js counts the ticks and needs its own elements: div.actions, span.action-counter, .select-across,
+    .question, .clear, .all and button[name=index]. admin_lists.js adds „Върни“ and asks before a deletion.
+{% endcomment %}
+{% bulk_buttons action_form as bulk %}
+<div class="actions bk" id="changelist-actions" role="toolbar" aria-label="С избраните">
+    <button type="submit" name="index" value="0" class="hidden" tabindex="-1" aria-hidden="true"></button>
+    <input type="hidden" name="index" value="0">
+    <input type="hidden" name="select_across" value="0" class="select-across">
+    <button type="button" class="bk-close" title="Махни отметките" aria-label="Махни отметките"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    <span class="bk-count" role="status">Избрани: <b></b></span>
+    <span class="action-counter" data-actions-icnt="{{ cl.result_list|length }}"></span>
+    <span class="bk-across{% if cl.result_count == cl.result_list|length or cl.model_admin.list_disable_select_all %} is-off{% endif %}">
+        <span class="all hidden">Всички {{ cl.result_count }}</span>
+        <span class="question hidden"><a href="#">Избери всички {{ cl.result_count }}</a></span>
+        <span class="clear hidden"><a href="#">Махни</a></span>
+    </span>
+    <span class="bk-buttons">
+        {% for row in bulk.shown %}<button type="submit" name="action" value="{{ row.name }}" class="bk-button is-{{ row.tone|default:'plain' }}" title="{{ row.title }}"{% if row.done %} data-done="{{ row.done }}"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span><span>{{ row.label }}</span></button>{% endfor %}
+        {% if bulk.more %}
+            <span class="bk-more" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
+                <button type="button" class="bk-button is-plain" x-on:click="open = !open" x-bind:aria-expanded="open" aria-haspopup="true"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span><span>Още</span></button>
+                <span class="fr-menu" x-show="open" x-cloak x-transition.opacity>
+                    {% for row in bulk.more %}<button type="submit" name="action" value="{{ row.name }}" title="{{ row.title }}"{% if row.done %} data-done="{{ row.done }}"{% endif %} x-on:click="open = false"><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{{ row.label }}</button>{% endfor %}
+                </span>
+            </span>
+        {% endif %}
+    </span>
+</div>

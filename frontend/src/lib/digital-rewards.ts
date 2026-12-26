@@ -4,6 +4,11 @@ import type { PublicDigitalReward } from '@/lib/api';
 
 type RewardVisual = Pick<PublicDigitalReward, 'title' | 'kind' | 'config' | 'selected'>;
 
+/** The names of the kinds in „Открий наградите“. */
+export const REWARD_KINDS: Record<PublicDigitalReward['kind'], string> = {
+  avatar_frame: 'Рамки за аватар', profile_border: 'Рамки за профил', profile_theme: 'Теми', user_title: 'Титли', special_icon: 'Икони',
+};
+
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 export const safeRewardColor = (value: unknown, fallback: string) => (

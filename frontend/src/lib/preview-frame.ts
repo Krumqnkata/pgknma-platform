@@ -8,11 +8,15 @@ const NAME = "site-preview";
 
 export const isPreviewFrame = window.name === NAME && window.parent !== window;
 
+/** One thing of the admin with a card on the site (components/preview/RecordPreview.tsx). */
+export interface PreviewRecord { type: "event" | "poll" | "notification" | "mission" | "badge" | "reward"; record: Record<string, unknown> }
+
 export type PreviewMessage =
   | { kind: "content"; documents: Record<string, Record<string, unknown>> }
   | { kind: "post"; post: Record<string, unknown>; view: "article" | "card" }
   | { kind: "page"; page: Record<string, unknown> }
-  | { kind: "around"; page: Record<string, unknown> };
+  | { kind: "around"; page: Record<string, unknown> }
+  | ({ kind: "record" } & PreviewRecord);
 
 /** What is being written is not checked by the server yet: an address that would run something is left out. */
 const withoutScripts = <T>(value: T): T => {

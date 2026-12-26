@@ -10,6 +10,36 @@
 Admin access не е равно на superuser. Superuser има всички права; останалите
 staff users получават права чрез Django Groups и explicit permissions.
 
+### Какво е наше и какво е на Unfold
+
+Unfold остава отдолу: правата, формите и списъците са обикновени `ModelAdmin`. Изгледът е наш:
+
+| Част | Къде е |
+| --- | --- |
+| Меню, горна лента, заглавие, „⋯“ | `templates/admin/nav_sidebar.html`, `templates/unfold/helpers/header.html`, `templatetags/admin_screens.py` |
+| Бутонът „Запази“, предупреждението за незаписано, Ctrl+S | `templates/admin/submit_line.html`, `static/admin/js/admin_forms.js` |
+| Дата и час в едно поле | `static/admin/js/date_field.js` (върху полетата на Django, които остават скрити) |
+| Форма със сайта до нея | `PreviewFormMixin` в `blog/admin_forms.py`; рисува я `frontend/src/components/preview/RecordPreview.tsx` |
+| Значки, мисии, награди като витрина | `blog/admin_game.py`; рисунките са в `blog/game_icons.json`, нова се добавя с `frontend/scripts/game-icon.mjs` |
+| „Преглед един по един“ и картата на коментар, песен, меме и писмо | `blog/admin_review.py`, `static/admin/js/review.js` |
+| Страницата на човек | `blog/admin_person.py` |
+| Журналът като лента | `blog/admin_journal.py` |
+| Бутони при отметнати редове, панел отстрани, нови редове от само себе си | `templates/admin/actions.html`, `static/admin/js/admin_lists.js` |
+| „Върни“ | `static/admin/js/admin_undo.js` |
+
+**„Върни“** не връща нищо на сървъра. Решението чака 6 секунди в браузъра и чак тогава се изпраща (по-рано, ако
+страницата се затвори или се вземе следващо решение). Причината: одобрението дава точки и праща известие веднага.
+
+Ново масово действие: напиши го с `@admin.action`, а късото му име, иконата и думите за „Върни“ сложи в `BULK`
+(`templatetags/admin_screens.py`). Тест пада, ако липсва. Само действия, които стават веднага и връщат `None`,
+имат думи за „Върни“.
+
+Панелът отстрани е `iframe` със същата форма, затова `X_FRAME_OPTIONS` е `SAMEORIGIN`. Форма, на която ѝ трябва
+целият екран, слага `whole_page = True` в своя `ModelAdmin`.
+
+При обновяване на Unfold сравни шаблоните ни в `templates/unfold/helpers/` и `templates/admin/` с новите: в
+коментара на всеки пише от коя версия е.
+
 ## Състояние на системата
 
 Началната страница показва на хората с право `change_sitesettings` дали работят
