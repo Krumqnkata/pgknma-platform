@@ -4206,6 +4206,24 @@ class SiteContent(models.Model):
         return DOCUMENTS[self.name]['title'] if self.name in DOCUMENTS else self.name
 
 
+class CodeActivity(models.Model):
+    """What GitHub said about the code of the site (blog/code_activity.py). A row for each repository."""
+
+    repository = models.CharField(max_length=140, primary_key=True, verbose_name='Хранилище')
+    data = models.JSONField(default=dict, blank=True, verbose_name='Прочетено')
+    checked_at = models.DateTimeField(null=True, blank=True, verbose_name='Последен опит')
+    read_at = models.DateTimeField(null=True, blank=True, verbose_name='Последно прочетено')
+    error = models.CharField(max_length=200, blank=True, verbose_name='Проблем')
+
+    class Meta:
+        verbose_name = 'Промени от GitHub'
+        verbose_name_plural = 'Промени от GitHub'
+        default_permissions = ()
+
+    def __str__(self):
+        return self.repository
+
+
 class GuideVideo(models.Model):
     """The film of one topic in the admin guide (blog/guide_videos.py). It is kept in the library."""
 

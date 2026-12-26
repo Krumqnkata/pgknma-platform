@@ -258,6 +258,13 @@ DOCUMENTS = {
             ('Покана към нови хора', '', {
                 'join_title': text('Заглавие', 80), 'join_text': long('Текст', 400), 'join_button': text('Бутон', 40), 'note': text('Бележката най-долу', 160),
             }),
+            ('Какво се прави по сайта', 'Приетите промени и дните, в които се работи, идват сами от GitHub на половин час.', {
+                'code_show': {'type': 'switch', 'label': 'Показва се на страницата'},
+                'code_repository': text('Хранилище в GitHub', 140, placeholder='Krumqnkata/pgknma-platform', help='Това, което е след github.com/. Трябва да е публично.'),
+                'code_label': text('Малкият ред над заглавието', 80), 'code_title': text('Заглавие', 80), 'code_text': long('Текст под него', 400),
+                'code_button': text('Бутон към GitHub', 40),
+                'code_bulgarian': {'type': 'switch', 'label': 'ИИ превежда английските заглавия на български'},
+            }),
         ],
     },
     'rules': {
@@ -537,6 +544,16 @@ def _check_notice(data, errors):
 _ROBOTS_LINE = re.compile(r'(user-agent|allow|disallow|sitemap|crawl-delay|host|clean-param|content-signal)\s*:\s*(.*)', re.IGNORECASE)
 
 
+_REPOSITORY = re.compile(r'[A-Za-z0-9-]{1,39}/(?!\.+$)[A-Za-z0-9._-]{1,100}')
+
+
+def _check_team(data, errors):
+    """The name of the repository. People copy its whole address."""
+    data['code_repository'] = re.sub(r'^(https?://)?(www\.)?github\.com/|(\.git)?/*$', '', data['code_repository'])
+    if not _REPOSITORY.fullmatch(data['code_repository']):
+        errors['code_repository'] = 'Напиши го като име/хранилище, например Krumqnkata/pgknma-platform.'
+
+
 def _check_robots(data, errors):
     """One wrong line can take the whole site out of Google, and nobody would notice for weeks."""
     agents, in_rules = [], False
@@ -587,6 +604,8 @@ def clean_document(name, data):
         _check_notice(cleaned, errors)
     if name == 'robots' and not errors:
         _check_robots(cleaned, errors)
+    if name == 'team' and not errors:
+        _check_team(cleaned, errors)
     return cleaned, errors
 
 

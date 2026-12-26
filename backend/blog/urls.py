@@ -8,7 +8,7 @@ from blog.auth import GoogleAuthView, GoogleLinkView
 from blog.gamification.catalog import GamificationCatalogView
 from blog.games.views import GameActionView, GameCatalogView, GameSessionView, GameStartView
 from blog.one_login import FromAdminView
-from blog.site_api import PencilView, PreviewView, SiteContentView, SiteFormView, SitePageView
+from blog.site_api import CodeActivityView, PencilView, PreviewView, SiteContentView, SiteFormView, SitePageView
 
 # Основен рутер за ViewSet-ове
 router = DefaultRouter()
@@ -228,6 +228,7 @@ urlpatterns = [
 
     # The texts and pages from the admin („Сайт“)
     path('site-content/', SiteContentView.as_view(), name='site-content'),
+    path('code-activity/', CodeActivityView.as_view(), name='code-activity'),
     path('pages/<slug:slug>/', SitePageView.as_view(), name='site-page'),
     path('preview/<str:key>/', PreviewView.as_view(), name='preview'),
     path('pages/<slug:slug>/form/<slug:key>/', SiteFormView.as_view(), name='site-form'),

@@ -43,6 +43,22 @@ export function formatSiteDateTime(
   return formatSiteDate(value, options);
 }
 
+const DAY = 86_400_000;
+
+/** „преди 4 часа“, „вчера“, and after a week the day itself: „14 декември“. */
+export function siteTimeAgo(value: DateValue, now: Date = new Date()): string {
+  const date = asValidDate(value);
+  if (!date) return "";
+  const words = new Intl.RelativeTimeFormat("bg", { numeric: "auto" });
+  const minutes = Math.min(-1, Math.round((date.getTime() - now.getTime()) / 60_000));
+  if (minutes > -60) return words.format(minutes, "minute");
+  const days = Math.round((Date.parse(siteDateKey(date)) - Date.parse(siteDateKey(now))) / DAY);
+  if (days === 0) return words.format(Math.trunc(minutes / 60), "hour");
+  if (days > -7) return words.format(days, "day");
+  const thisYear = siteDateKey(date).slice(0, 4) === siteDateKey(now).slice(0, 4);
+  return formatSiteDate(date, { day: "numeric", month: "long", ...(thisYear ? {} : { year: "numeric" }) });
+}
+
 export function siteDateKey(value: DateValue): string {
   const date = asValidDate(value);
   if (!date) return "";

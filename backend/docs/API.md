@@ -106,6 +106,7 @@ providers; виж `SECURITY_AND_DATA.md`.
 | `POST /api/consent/` | Cookie consent record; throttled. |
 | `GET /api/site-status/` | Maintenance/feature flags и `content_version`. |
 | `GET /api/site-content/` | Променените текстове и менюта на сайта. |
+| `GET /api/code-activity/` | Приетите промени и дните с работа, прочетени от GitHub. Празно, ако са спрени. |
 | `GET /api/pages/<slug>/` | Публикувана страница от блокове. |
 | `GET /api/preview/<key>/` | Чернова по таен линк; `POST` я одобрява (`can_allow_posts`). |
 | `POST /api/pencil/` | Сменя един текст от страницата (екип). |

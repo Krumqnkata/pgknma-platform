@@ -1447,6 +1447,27 @@ export async function getSiteContent(): Promise<SiteContentChanges> {
     return response.json();
 }
 
+/** The accepted changes of the code and the days of work, as the server read them from GitHub. */
+export interface CodeActivity {
+    repository: string;
+    commits: number;
+    merged: number;
+    days_of_work: number;
+    /** A Monday; `days` has the changes of each day from it until today. */
+    from: string;
+    days: number[];
+    changes: { number: number; title: string; translated: boolean; author: string; at: string; added: number; removed: number; files: number }[];
+    languages: { name: string; share: number }[];
+}
+
+/** Nothing, when it is switched off or GitHub has not been read yet. */
+export async function getCodeActivity(): Promise<CodeActivity | null> {
+    const response = await siteFetch(apiUrl('/api/code-activity/'));
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Промените от GitHub не се заредиха.'));
+    const data = await response.json();
+    return data.repository ? data : null;
+}
+
 export type PageBlock =
     /** In the blocks around a page of the site: the page itself. */
     | { type: 'itself' }

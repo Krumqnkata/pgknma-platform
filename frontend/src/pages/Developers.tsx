@@ -4,9 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Github, Rocket, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { CodeActivity } from "@/components/developers/CodeActivity";
 import { InteriorPage, PageHero, InteriorSection } from "@/components/InteriorPage";
 import { SiteText } from "@/components/pencil/SiteText";
 import { useSiteContent } from "@/hooks/use-site-content";
+import { cn } from "@/lib/utils";
 
 const Developers = () => {
   const { members } = useSiteContent().team;
@@ -16,7 +18,8 @@ const Developers = () => {
       <PageHero path="/developers" art="laptop" />
       <InteriorSection>
 
-        <div className="mb-16 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Four people: two by two, or all in a row where there is place. Never one alone below three. */}
+        <div className={cn("mb-16 grid gap-6 md:grid-cols-2", members.length === 4 ? "mx-auto max-w-4xl min-[1400px]:max-w-none min-[1400px]:grid-cols-4" : "lg:grid-cols-3")}>
           {members.map((dev, index) => (
             <Card 
               key={index} 
@@ -101,6 +104,8 @@ const Developers = () => {
             </div>
           </Card>
         </div>
+
+        <CodeActivity />
 
         <div className="text-center text-muted-foreground text-sm opacity-60 italic">
           * <SiteText doc="team" at="note" />

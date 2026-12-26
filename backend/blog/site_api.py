@@ -15,7 +15,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import site_content
+from . import code_activity, site_content
 from .models import OldPageAddress, Posts, PreviewLink, SiteContent, SitePage
 from .permissions import SiteIsAvailable
 from .site_forms import FormRefused, send
@@ -30,6 +30,16 @@ class SiteContentView(APIView):
 
     def get(self, request):
         return Response(site_content.public_content())
+
+
+class CodeActivityView(APIView):
+    """The accepted changes and the days of work in /developers. Empty while there is nothing to show."""
+
+    authentication_classes = ()
+    permission_classes = (SiteIsAvailable, AllowAny)
+
+    def get(self, request):
+        return Response(code_activity.public())
 
 
 class SitePageView(APIView):

@@ -73,8 +73,8 @@ journalctl -u pgknma-notifications.service -n 100 --no-pager
 Файлове: `deployment/systemd/pgknma-ai.service` и `.timer`.
 Timer-ът е на всеки 5 минути и изпълнява `run_ai_tasks` (недовършени видеа,
 резюмета на статии,
-ИИ проверка на ново съдържание и обновяване на индекса на знанията на
-асистента). Без работещ ИИ доставчик резюметата и проверките не се
+ИИ проверка на ново съдържание, обновяване на индекса на знанията на
+асистента и промените от GitHub за „Разработчици“). Без работещ ИИ доставчик резюметата и проверките не се
 правят, а индексът се обновява без embeddings (търсене само по думи). При
 изключено копче в админа командата не прави нищо. Подробно: [AI.md](AI.md).
 
@@ -86,6 +86,7 @@ journalctl -u pgknma-ai.service -n 100 --no-pager
 python manage.py run_ai_tasks --dry-run         # колко записа чакат, без да вика ИИ
 python manage.py run_ai_tasks --only knowledge  # обнови индекса на асистента веднага
 python manage.py run_ai_tasks --only calendar   # празници + провери МОН веднага
+python manage.py run_ai_tasks --only code       # прочети промените от GitHub веднага
 ```
 
 ### Data retention

@@ -272,8 +272,11 @@
     gap: 0.55rem;
     min-height: 2.75rem;
     font-weight: 600;
-    white-space: nowrap;
     cursor: pointer;
+}
+
+.se-bar .se-switch {
+    white-space: nowrap;
 }
 
 .se-switch input {

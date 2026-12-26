@@ -109,7 +109,7 @@ export const PageBlocks = ({ page, preview = false, from = 0, to = page.blocks.l
             <div key={index} className={cn("grid gap-5 sm:grid-cols-2", block.rows.length > 2 && "lg:grid-cols-3")}>
               {block.rows.map(({ title, picture, text }, place) => (
                 <div key={place} className="min-w-0 overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
-                  {picture && <span className="relative block aspect-[16/10] bg-muted"><FittedImage src={picture} alt="" loading="lazy" decoding="async" /></span>}
+                  {picture && <span className="relative block aspect-[16/10] overflow-hidden bg-muted"><FittedImage src={picture} alt="" loading="lazy" decoding="async" /></span>}
                   <div className="p-5 sm:p-6">
                     {title && <h2 className="mb-2 text-xl font-bold">{words(title, "rows", place, "title")}</h2>}
                     {text && reading(text, "rows", place, "text")}
