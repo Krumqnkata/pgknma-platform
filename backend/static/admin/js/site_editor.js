@@ -518,13 +518,8 @@ document.addEventListener("DOMContentLoaded", () => {
         config.documents.forEach(drawDocument);
         if (config.with_blocks) drawBlocks("Твои блокове", "Добави снимки, текст, форма или друго. Премести го над или под „Самата страница“.");
         form.append(card("В браузъра, в Google и при споделяне", "", ...["name", "description", "picture"].map(simple)));
-        if (config.more.length) {
-            form.append(card("Още на тази страница", "Това има свое място в админа.", make("ul", "se-elsewhere", ...config.more.map(({ title, about, icon: sign, url }) => {
-                const link = make("a", "", icon(sign), make("span", "", make("strong", "", title), make("small", "", about)), icon("chevron_right"));
-                link.href = `${location.origin}${url}`;
-                return make("li", "", link);
-            }))));
-        }
+        const elsewhere = document.getElementById("se-elsewhere");
+        if (elsewhere) form.append(card("Още на тази страница", "Това има свое място в админа.", elsewhere.content));
     }
 
     function drawPage() {

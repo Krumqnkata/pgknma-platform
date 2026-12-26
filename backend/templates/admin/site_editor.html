@@ -30,6 +30,9 @@
         {% if can_upload_video %}data-video-url="{% url 'admin:blog_posts_video_start' %}" data-video-extensions="mp4,mov,webm"{% endif %}>
         {% csrf_token %}
         {{ config|json_script:"site-editor-config" }}
+        {% if config.more %}
+            <template id="se-elsewhere"><ul class="se-elsewhere">{% for item in config.more %}<li><a href="{{ item.url }}"><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><span><strong>{{ item.title }}</strong><small>{{ item.about }}</small></span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a></li>{% endfor %}</ul></template>
+        {% endif %}
         <datalist id="se-links">{% for address, name in links %}<option value="{{ address }}">{{ name }}</option>{% endfor %}</datalist>
         {% if about %}<p class="se-lead">{{ about }}. Промените излизат на сайта веднага щом запазиш.</p>{% endif %}
         {% if not config.can_change %}<p class="se-lead"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Можеш само да разглеждаш. Промените са за „Управление на сайта“.</p>{% endif %}
