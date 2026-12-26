@@ -3307,7 +3307,7 @@ class Changelog(models.Model):
         ordering = ['-updated_at']
 
     def __str__(self):
-        return f"Промени от {self.updated_at.strftime('%Y-%m-%d %H:%M')}"
+        return f'Промени от {timezone.localtime(self.updated_at):%d.%m.%Y %H:%M}'
 
 
 class AIProvider(models.Model):
@@ -4020,7 +4020,7 @@ class BlogLoginSession(models.Model):
         return self.revoked_at is None and self.expires_at > timezone.now()
 
     def __str__(self):
-        return f'{self.user} · {self.get_auth_method_display()} · {self.created_at:%d.%m.%Y %H:%M}'
+        return f'{self.user} · {self.get_auth_method_display()} · {timezone.localtime(self.created_at):%d.%m.%Y %H:%M}'
 
 
 class PersonalDataCleanupRun(models.Model):
@@ -4095,7 +4095,7 @@ class PersonalDataCleanupRun(models.Model):
         )
 
     def __str__(self):
-        return f'{self.get_status_display()} · {self.started_at:%d.%m.%Y %H:%M}'
+        return f'{self.get_status_display()} · {timezone.localtime(self.started_at):%d.%m.%Y %H:%M}'
 
 
 def _sync_song_votes(song_ids):

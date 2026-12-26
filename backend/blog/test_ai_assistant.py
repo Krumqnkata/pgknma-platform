@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from unittest.mock import Mock, patch
 
 from django.contrib.auth.models import User
@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from . import site_content
-from .ai import retrieval
+from .ai import facts, retrieval
 from .ai.assistant import answer_question
 from .ai.client import EMBEDDING_MODEL
 from .ai.intents import AskContext, match_builtin
@@ -112,6 +112,12 @@ class BuiltinRuleTests(TestCase):
         answer = self.ask('а в понеделник?', history=history)
         self.assertEqual(answer.key, 'schedule')
         self.assertIn('1. час — История', answer.text)
+
+    def test_a_post_from_after_midnight_keeps_its_day(self):
+        moment = timezone.make_aware(datetime(2025, 12, 26, 0, 30))
+        post = Posts.objects.create(title='Нощна новина', hook='Успех', content='Текст', published=True, allowed=True, published_at=moment)
+        text, _, _ = facts.collect(AskContext('Какво ново?', site_settings=self.site_settings, today=self.wednesday))
+        self.assertIn(f'Нощна новина (26.12.2025, /post/{post.pk})', text)
 
     def test_schedule_asks_for_the_class_and_respects_the_switch(self):
         self.assertIn('За кой клас?', self.ask('покажи програмата').text)

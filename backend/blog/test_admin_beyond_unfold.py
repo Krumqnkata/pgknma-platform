@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -25,11 +25,13 @@ from .models import (
     BellSongSuggestion,
     BlogLoginSession,
     Category,
+    Changelog,
     Comments,
     ContactSubmission,
     Event,
     MemeOfWeek,
     Notification,
+    PersonalDataCleanupRun,
     PointTransaction,
     Posts,
     UserBadge,
@@ -57,6 +59,12 @@ class WordsTests(SimpleTestCase):
             'Текстове и менюта на сайта': 'текстовете и менютата на сайта', 'Push абонамент': 'Push абонамента',
         }.items():
             self.assertEqual(definite(name), wanted)
+
+    def test_names_with_an_hour_show_ours(self):
+        moment = datetime(2026, 12, 26, 9, 59, tzinfo=UTC)
+        self.assertEqual(str(Changelog(updated_at=moment)), 'Промени от 26.12.2026 11:59')
+        for record in (BlogLoginSession(user=User(username='ani'), created_at=moment), PersonalDataCleanupRun(started_at=moment)):
+            self.assertTrue(str(record).endswith(' · 26.12.2026 11:59'), str(record))
 
     def test_the_site_can_draw_every_icon_of_the_admin(self):
         file = Path(settings.BASE_DIR).parent / 'frontend/src/lib/game-icons.ts'
