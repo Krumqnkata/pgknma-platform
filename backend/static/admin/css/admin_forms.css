@@ -9,6 +9,11 @@
     --fr-stick: var(--fr-top-height); /* what stays on the screen above a long page */
 }
 
+/* A field that gets the cursor stops below what stays at the top, and above „Запази“ on a phone. */
+html:has(.fr-head.is-form) {
+    scroll-padding: calc(var(--fr-top-height) + 0.8rem) 0 5rem;
+}
+
 .fr-menu.is-down {
     top: calc(100% + 0.45rem);
     right: 0;
@@ -150,6 +155,10 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 @media (min-width: 768px) {
     .change-form {
         --fr-stick: calc(var(--fr-top-height) + 4.4rem);
+    }
+
+    html:has(.fr-head.is-form) {
+        scroll-padding: calc(var(--fr-top-height) + 5.4rem) 0 1rem;
     }
 
     .fr-head.is-form {

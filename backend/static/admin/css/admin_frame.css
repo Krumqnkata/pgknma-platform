@@ -636,6 +636,11 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     color: #dc2626;
 }
 
+/* „?“ opens the guide at a section: its name stops below the top bar. */
+details[id^="guide-"] {
+    scroll-margin-top: calc(var(--fr-top-height) + 0.8rem);
+}
+
 /* ---------- The title of the page ---------- */
 
 .fr-head {

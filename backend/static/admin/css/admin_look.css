@@ -836,7 +836,7 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 
 /* The bar of the text editor stays under the top bar while a long text is scrolled. */
 .te {
-    --te-top: var(--fr-top-height, 0px);
+    --te-top: var(--fr-stick, var(--fr-top-height, 0px)); /* under the name of the record and „Запази“ */
 }
 
 .form-rows:has(.te) {
