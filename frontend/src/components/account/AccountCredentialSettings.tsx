@@ -20,8 +20,9 @@ const passwordSchema = z.object({
   new_password_confirm: z.string(),
 });
 
-const usernameSchema = z.object({
-  current_password: z.string().min(1, "Напиши сегашната си парола, за да потвърдим, че си ти."),
+/** Who signs in with Google has no password, so nothing may wait for it: the field is not even shown. */
+const usernameSchema = (hasPassword: boolean) => z.object({
+  current_password: hasPassword ? z.string().min(1, "Напиши сегашната си парола, за да потвърдим, че си ти.") : z.string(),
   new_username: z.string().min(3, "Името е твърде кратко. Нужни са поне 3 символа."),
 });
 
@@ -29,19 +30,19 @@ const AccountCredentialSettings = () => {
   const { toast } = useToast();
   const { user, leave } = useAuth();
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const hasPassword = user?.has_password !== false;
 
   const passwordForm = useForm<z.infer<typeof passwordSchema>>({
     resolver: zodResolver(passwordSchema),
     defaultValues: { current_password: "", new_password: "", new_password_confirm: "" },
     mode: "onChange",
   });
-  const usernameForm = useForm<z.infer<typeof usernameSchema>>({
-    resolver: zodResolver(usernameSchema),
+  const usernameForm = useForm<z.infer<ReturnType<typeof usernameSchema>>>({
+    resolver: zodResolver(usernameSchema(hasPassword)),
     defaultValues: { current_password: "", new_username: "" },
     mode: "onChange",
   });
 
-  const hasPassword = user?.has_password !== false;
   const newUsername = usernameForm.watch("new_username");
   const newPassword = passwordForm.watch("new_password");
   const passwordConfirmation = passwordForm.watch("new_password_confirm");
@@ -84,12 +85,10 @@ const AccountCredentialSettings = () => {
               <FormField control={usernameForm.control} name="new_username" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Ново потребителско име</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Input {...field} autoComplete="username" aria-invalid={usernameValidation.isValid === false} className={usernameValidation.isValid === true ? "border-emerald-500 pr-10 ring-emerald-500/10" : "pr-10"} />
-                      <ValidationIcon isChecking={usernameValidation.isChecking} isValid={usernameValidation.isValid} />
-                    </div>
-                  </FormControl>
+                  <div className="relative">
+                    <FormControl><Input {...field} autoComplete="username" aria-invalid={usernameValidation.isValid === false} className={usernameValidation.isValid === true ? "border-emerald-500 pr-10 ring-emerald-500/10" : "pr-10"} /></FormControl>
+                    <ValidationIcon isChecking={usernameValidation.isChecking} isValid={usernameValidation.isValid} />
+                  </div>
                   <FormMessage>{usernameValidation.errors[0]}</FormMessage>
                 </FormItem>
               )} />
@@ -131,15 +130,13 @@ const AccountCredentialSettings = () => {
               <FormField control={passwordForm.control} name="new_password" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Нова парола</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Input type={showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" aria-invalid={passwordValidation.isValid === false} className={passwordValidation.isValid === true ? "border-emerald-500 pr-20 ring-emerald-500/10" : "pr-20"} {...field} />
-                      <ValidationIcon isChecking={passwordValidation.isChecking} isValid={passwordValidation.isValid} className="right-10" />
-                      <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Скрий паролата" : "Покажи паролата"}>
-                        {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                  </FormControl>
+                  <div className="relative">
+                    <FormControl><Input type={showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" aria-invalid={passwordValidation.isValid === false} className={passwordValidation.isValid === true ? "border-emerald-500 pr-20 ring-emerald-500/10" : "pr-20"} {...field} /></FormControl>
+                    <ValidationIcon isChecking={passwordValidation.isChecking} isValid={passwordValidation.isValid} className="right-10" />
+                    <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Скрий паролата" : "Покажи паролата"}>
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
                   <FormMessage>{passwordValidation.errors.length > 0 && <span>{passwordValidation.errors.join(" ")}</span>}</FormMessage>
                 </FormItem>
               )} />
