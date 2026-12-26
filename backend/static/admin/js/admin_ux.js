@@ -117,6 +117,7 @@
                 return;
             }
             input.dataset.uxFile = "true";
+            input.hasChangeListener = true; // app.js of Unfold looks for its own field for the name and breaks without it
 
             var picker = document.createElement("span");
             picker.className = "ux-file";
