@@ -521,7 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (config.more.length) {
             form.append(card("Още на тази страница", "Това има свое място в админа.", make("ul", "se-elsewhere", ...config.more.map(({ title, about, icon: sign, url }) => {
                 const link = make("a", "", icon(sign), make("span", "", make("strong", "", title), make("small", "", about)), icon("chevron_right"));
-                link.href = url;
+                link.href = `${location.origin}${url}`;
                 return make("li", "", link);
             }))));
         }

@@ -6,15 +6,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!box) return;
     box.querySelectorAll("input[type=file]").forEach((input) => {
         input.hasChangeListener = true; // app.js of Unfold would write the name of the file in the first answer
-        input.addEventListener("change", () => {
+        input.addEventListener("change", async () => {
             const [file] = input.files;
             const place = input.closest(".po-picture");
             if (!file) return;
-            const image = document.createElement("img");
-            image.src = URL.createObjectURL(file);
-            image.alt = "";
-            place.querySelector("img, .material-symbols-outlined")?.replaceWith(image);
             place.classList.add("is-full");
+            // Drawn small: the photo of a phone is thousands of pixels wide, the box is 42.
+            const small = await createImageBitmap(file, { resizeWidth: 168 }).catch(() => null);
+            if (!small) return; // the server says what is wrong with the file
+            const picture = document.createElement("canvas");
+            [picture.width, picture.height] = [small.width, small.height];
+            picture.getContext("bitmaprenderer").transferFromImageBitmap(small);
+            place.querySelector("img, canvas, .material-symbols-outlined")?.replaceWith(picture);
         });
     });
     box.addEventListener("change", ({ target }) => {
