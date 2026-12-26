@@ -332,10 +332,10 @@ const AIAssistant = () => {
         </div>
       )}
       <SheetTrigger asChild>
-        {/* Bottom left, mirroring the "back to top" rocket on the right. */}
+        {/* Bottom left, mirroring the "back to top" rocket on the right. Away it goes below the whole screen, not onto the menu at the bottom of a phone. */}
         <Button
           size="icon"
-          className={cn("ai-assistant-fab fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-4 z-40 h-12 w-12 rounded-full shadow-lg transition-transform duration-300 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100 md:left-8 [&_svg]:size-9", isAway && "max-lg:pointer-events-none max-lg:translate-y-24")}
+          className={cn("ai-assistant-fab fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-4 z-40 h-12 w-12 rounded-full shadow-lg transition-transform duration-300 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100 md:left-8 [&_svg]:size-9", isAway && "max-lg:pointer-events-none max-lg:translate-y-[calc(100%+var(--site-bottom-clearance)+2rem)]")}
           aria-label="Отвори ИИ асистента"
           title="ИИ асистент"
         >
