@@ -8,7 +8,7 @@
         {% endif %}
     </div>
     <div class="pe-who">
-        <p class="pe-tags">{% if not user.is_active %}<span class="ux-badge ux-badge-danger">Спрян профил</span>{% endif %}{{ person_roles }}</p>
+        <p class="pe-tags">{% if not user.is_active %}<span class="ux-badge ux-badge-danger">Спрян профил</span>{% elif person.writing %}<span class="ux-badge ux-badge-warn">Не може да пише</span>{% endif %}{{ person_roles }}</p>
         <p class="pe-line"><b>@{{ user.get_username }}</b>{% if person_roles and user.email %}<a href="mailto:{{ user.email }}">{{ user.email }}</a>{% endif %}</p>
         <p class="pe-line"><span>Регистрация: {{ person.joined }}</span><span>Последен вход: {{ person.seen|default:"още няма" }}</span></p>
     </div>
@@ -25,9 +25,21 @@
             <button type="button" data-open="pe-points-dialog"><span class="material-symbols-outlined" aria-hidden="true">stars</span>Дай точки</button>
             <button type="button" data-open="pe-badge-dialog"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>Дай значка</button>
         {% endif %}
+        {% if person.can_stop_writing and not person.writing %}
+            <a href="{% url 'admin:auth_user_writing' user.pk %}"><span class="material-symbols-outlined" aria-hidden="true">speaker_notes_off</span>Спри писането</a>
+        {% endif %}
         {% if person.site %}<a href="{{ person.site }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Профилът в сайта</a>{% endif %}
     </div>
 </section>
+
+{% if person.state %}<p class="pe-state"><span class="material-symbols-outlined" aria-hidden="true">person_off</span><span>{{ person.state }}</span></p>{% endif %}
+{% if person.writing %}
+    <div class="pe-state">
+        <span class="material-symbols-outlined" aria-hidden="true">speaker_notes_off</span>
+        <span>Може само да чете до <b>{{ person.writing.until|date:"j E, H:i"|lower }}</b>. Причина: {{ person.writing.reason }}</span>
+        {% if person.can_stop_writing %}<a class="bin-button" href="{% url 'admin:auth_user_writing' user.pk %}">Промени</a>{% endif %}
+    </div>
+{% endif %}
 
 <div class="pe-tabs" role="tablist" aria-label="Части">
     <button type="button" role="tab" id="pe-tab-overview" data-tab="overview" aria-controls="pe-overview" aria-selected="{{ errors|yesno:'false,true' }}">Общо</button>

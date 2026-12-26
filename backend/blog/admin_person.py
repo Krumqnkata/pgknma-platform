@@ -5,17 +5,22 @@ It is the usual page of the user with an overview before the form. What somebody
 
 from django import forms
 from django.contrib import messages
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import Truncator
 from django.views.decorators.http import require_POST
 from unfold.admin import StackedInline
 from unfold.widgets import UnfoldAdminIntegerFieldWidget, UnfoldAdminSelectWidget, UnfoldAdminTextareaWidget, UnfoldAdminTextInputWidget
 
-from .admin_people import ago, full_name, user_avatar
+from . import accounts
+from .admin_people import ago, full_name, person_link, user_avatar
 from .avatars import reset_profile_avatar
 from .game_icons import badge_art, icon_svg
 from .gamification.services import award_badge, change_points, level_state
@@ -61,6 +66,15 @@ class BadgeAwardForm(forms.Form):
         max_length=255,
         required=False,
         widget=UnfoldAdminTextInputWidget,
+    )
+
+
+class WritingStopForm(forms.Form):
+    days = forms.TypedChoiceField(
+        label='За колко', coerce=int, choices=[(days, f'{days} дни') for days in accounts.STOP_DAYS], initial=accounts.STOP_DAYS[0], widget=UnfoldAdminSelectWidget,
+    )
+    reason = forms.CharField(
+        label='Причина', max_length=200, help_text='Човекът я вижда, когато се опита да пише.', widget=UnfoldAdminTextareaWidget(attrs={'rows': 3}),
     )
 
 
@@ -113,9 +127,31 @@ def _sign_ins(request, user):
     }
 
 
+WRITING_STOPPED = 'Спряно писане'
+
+
+def may_stop_writing(request, user):
+    """Who may delete comments; the staff is stopped only by somebody with full access, and nobody by themselves."""
+    if user == request.user or user.is_superuser or (user.is_staff and not request.user.is_superuser):
+        return False
+    return request.user.has_perm('blog.delete_comments')
+
+
+def _state(user, profile):
+    """What the person or the team has done with the account."""
+    if user.is_active:
+        return ''
+    if not accounts.stopped_by_owner(user):
+        return 'Спрян е от екипа. Човекът не може да се върне сам.'
+    if profile.delete_on:
+        return f'Човекът сам поиска да го изтрие. Изтрива се на {profile.delete_on:%d.%m.%Y}, ако дотогава не влезе.'
+    return f'Човекът сам го спря на {timezone.localtime(profile.stopped_at):%d.%m.%Y}. Връща се, щом влезе.'
+
+
 def overview(request, user):
     can = request.user.has_perm
     profile = getattr(user, 'userprofile', None)  # none for accounts made before the profiles
+    stopped = accounts.writing_stop(user)
     points = profile.gamification_points if profile else 0
     level = level_state(points)
     sent, totals = _sent(request, user)
@@ -133,6 +169,8 @@ def overview(request, user):
         'badges': None if earned is None else [{'art': badge_art(row.badge), 'title': row.badge.title, 'when': ago(row.awarded_at)} for row in earned],
         'sent': sent, 'totals': totals, 'votes': PollAnswer.objects.filter(user=user).count() if can('blog.view_pollanswer') else None,
         **_sign_ins(request, user),
+        'state': _state(user, profile), 'writing': stopped and {'until': stopped['until'], 'reason': stopped['reason']},
+        'can_stop_writing': may_stop_writing(request, user),
         'can_reward': can('blog.change_userprofile'),
         'points_form': PointAdjustmentForm(prefix='points'),
         'badge_form': BadgeAwardForm(prefix='badge'),
@@ -150,6 +188,7 @@ class PersonPageMixin:
 
         return [
             address('points', self.give_points), address('badge', self.give_badge), address('sessions', self.stop_sessions), address('picture', self.reset_picture),
+            path('<int:pk>/writing/', self.admin_site.admin_view(self.writing_view), name='auth_user_writing'),
         ] + super().get_urls()
 
     def get_inline_instances(self, request, obj=None):
@@ -193,6 +232,33 @@ class PersonPageMixin:
             return self._back(request, user, f'{full_name(user)} вече има „{badge.title}“ или тя не се дава сега.', messages.INFO)
         self.log_change(request, user, f'Дадена значка „{badge.title}“.')
         return self._back(request, user, f'Дадена е значката „{badge.title}“.')
+
+    def writing_view(self, request, pk):
+        """Only reading for some days, or writing again with `allow`. A page of its own, because the moderators
+        come here from a comment and do not see the accounts."""
+        user = get_object_or_404(User, pk=pk)
+        if not may_stop_writing(request, user):
+            raise PermissionDenied
+        back = request.POST.get('next') or request.GET.get('next', '')
+        if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            back = person_link(request, user) or reverse('admin-review')
+        form = WritingStopForm(request.POST if request.method == 'POST' and 'allow' not in request.POST else None)
+        if request.method == 'POST' and 'allow' in request.POST:
+            if accounts.let_write(user):
+                self.log_change(request, user, 'Пуснато писане преди срока.')
+            self.message_user(request, f'{full_name(user)} отново може да пише.', messages.SUCCESS)
+            return redirect(back)
+        if form.is_valid():
+            until = accounts.stop_writing(user, form.cleaned_data['days'], form.cleaned_data['reason'])
+            self.log_change(request, user, f'{WRITING_STOPPED} до {timezone.localtime(until):%d.%m.%Y %H:%M}. {form.cleaned_data["reason"]}')
+            self.message_user(request, f'{full_name(user)} не може да пише до {timezone.localtime(until):%d.%m.%Y, %H:%M}. После се пуска само.', messages.SUCCESS)
+            return redirect(back)
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, 'admin/stop_writing.html', {
+            **self.admin_site.each_context(request), 'title': 'Спиране на писането', 'content_title': 'Спиране на писането', 'opts': self.opts,
+            'form': form, 'name': full_name(user), 'picture': user_avatar(user, 'is-medium'), 'writing': accounts.writing_stop(user), 'back': back,
+            'times_stopped': LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(User), object_id=user.pk, change_message__startswith=WRITING_STOPPED).count(),
+        }, status=400 if form.errors else 200)
 
     def stop_sessions(self, request, pk):
         """One sign-in, or all of them without `session`."""

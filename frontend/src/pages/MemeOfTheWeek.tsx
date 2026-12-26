@@ -18,16 +18,17 @@ import { useGoToLogin } from '@/hooks/use-go-to-login';
 import { getMemes, getMemeWeeks, getMemeWinner, submitMeme, voteForMeme } from '@/lib/api';
 import type { Meme, MemeWeekSummary } from '@/lib/api';
 import { formatMemeWeek, votingDeadlineText } from '@/lib/meme-weeks';
-import { publicProfilePath } from '@/lib/public-profile';
+import { nameless, publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDate } from '@/lib/date-time';
 import { cn } from '@/lib/utils';
+import { WritingStopped } from '@/components/account/WritingStopped';
 import { SiteText } from '@/components/pencil/SiteText';
 import { useSettings } from '@/hooks/use-settings';
 
-const Author = ({ username }: { username: string | null | undefined }) => (
+const Author = ({ username, hidden }: { username: string | null | undefined; hidden?: boolean }) => (
   username
     ? <Link className="font-medium hover:text-primary hover:underline" to={publicProfilePath(username)}>{username}</Link>
-    : <>изтрит потребител</>
+    : <>{nameless(hidden).toLowerCase()}</>
 );
 
 interface MemeCardProps {
@@ -54,7 +55,7 @@ const MemeCard = ({ meme, canVote, onVote, isWinner = false }: MemeCardProps) =>
     </CardContent>
     <div className="p-5">
       <CardTitle className="text-lg">{meme.title}</CardTitle>
-      <CardDescription>Качено от: <Author username={meme.user_username} /> на {formatSiteDate(meme.created_at)}</CardDescription>
+      <CardDescription>Качено от: <Author username={meme.user_username} hidden={meme.user_hidden} /> на {formatSiteDate(meme.created_at)}</CardDescription>
       <div className="mt-4 flex items-center justify-between">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Heart className="h-4 w-4 text-rose-500" aria-hidden="true" />
@@ -158,7 +159,7 @@ const MemeOfTheWeek: React.FC = () => {
   const [hasMoreOlder, setHasMoreOlder] = useState<boolean | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const { toast } = useToast();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const maxMegabytes = useSettings().settings.meme_max_mb;
   const goToLogin = useGoToLogin();
 
@@ -304,7 +305,7 @@ const MemeOfTheWeek: React.FC = () => {
                   </p>
                   <h2 id="meme-winner-heading" className="text-2xl font-black leading-tight">{winner.winner.title}</h2>
                   <p className="text-sm text-muted-foreground">{formatMemeWeek(winner.week_start)}</p>
-                  <p className="text-sm">От <Author username={winner.winner.user_username} /> · <span className="font-bold">{winner.winner_votes} гласа</span></p>
+                  <p className="text-sm">От <Author username={winner.winner.user_username} hidden={winner.winner.user_hidden} /> · <span className="font-bold">{winner.winner_votes} гласа</span></p>
                 </div>
               </div>
             </section>
@@ -314,6 +315,8 @@ const MemeOfTheWeek: React.FC = () => {
             <SuccessMoment art="meme" title="Мемето ти е на път!" actionLabel="Качи още едно меме" onAction={() => setMemeSent(false)} className="mb-12">
               Екипът ще го прегледа и след одобрение то ще участва в седмицата, в която бъде одобрено.
             </SuccessMoment>
+          ) : user?.writing_stopped ? (
+            <WritingStopped stopped={user.writing_stopped} className="mx-auto mb-12 max-w-2xl" />
           ) : isAuthenticated ? (
             <Card className="mx-auto mb-12 max-w-2xl overflow-hidden shadow-xl shadow-primary/5">
               <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">

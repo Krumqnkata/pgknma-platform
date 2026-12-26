@@ -1,5 +1,6 @@
 """What the site asks for: its changed texts, the pages from blocks, a preview and the pencil."""
 
+import json
 import secrets
 from datetime import timedelta
 
@@ -15,7 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import code_activity, site_content
+from . import code_activity, old_texts, site_content
 from .models import OldPageAddress, Posts, PreviewLink, SiteContent, SitePage
 from .permissions import SiteIsAvailable
 from .site_forms import FormRefused, send
@@ -150,14 +151,38 @@ class PencilView(APIView):
 
     permission_classes = (IsAuthenticated,)
 
-    def post(self, request):
-        kind, _, key = str(request.data.get('target', '')).partition(':')
-        path, before, value = request.data.get('path'), request.data.get('before'), request.data.get('value')
+    def _asked(self, request, target, path):
+        """(kind, key), when this person may change this text."""
+        kind, _, key = str(target or '').partition(':')
         if not request.user.is_staff or not isinstance(path, list) or not 1 <= len(path) <= 5 or not all(isinstance(step, (str, int)) for step in path):
             raise PermissionDenied('Моливът е само за екипа на сайта.')
-        change = {'content': self._content, 'post': self._post, 'page': self._page}.get(kind)
-        if change is None:
+        if kind not in ('content', 'post', 'page'):
             raise ValidationError('Този текст не се сменя оттук.')
+        if kind == 'content' and not request.user.has_perm('blog.change_sitecontent'):
+            raise PermissionDenied('Нямате право да сменяте текстовете на сайта.')
+        if kind == 'page' and not request.user.has_perm('blog.change_sitepage'):
+            raise PermissionDenied('Нямате право да променяте страниците.')
+        return kind, key
+
+    def get(self, request):
+        """The earlier texts of one place, the newest first."""
+        try:
+            path = json.loads(request.query_params.get('path', ''))
+        except ValueError:
+            path = None
+        target = request.query_params.get('target', '')
+        kind, key = self._asked(request, target, path)
+        if kind == 'post':
+            self._post_of(request, key)
+        try:
+            return Response(old_texts.texts_at(target, path))
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ValidationError('Този текст вече го няма. Презаредете страницата.') from exc
+
+    def post(self, request):
+        path, before, value = request.data.get('path'), request.data.get('before'), request.data.get('value')
+        kind, key = self._asked(request, request.data.get('target'), path)
+        change = {'content': self._content, 'post': self._post, 'page': self._page}[kind]
         try:
             new = change(request, key, path, before, value)
         except (KeyError, IndexError, TypeError) as exc:
@@ -172,8 +197,6 @@ class PencilView(APIView):
         return Response({'detail': 'Някой промени този текст междувременно. Ето какво пише сега.', 'value': now}, status=status.HTTP_409_CONFLICT)
 
     def _content(self, request, name, path, before, value):
-        if not request.user.has_perm('blog.change_sitecontent'):
-            raise PermissionDenied('Нямате право да сменяте текстовете на сайта.')
         field = site_content.field_at(name, path)
         if field is None:
             raise ValidationError('Този текст не се сменя оттук.')
@@ -189,11 +212,15 @@ class PencilView(APIView):
             _admin_of(SiteContent).log_change(request._request, SiteContent.objects.get(pk=name), CHANGED_ON_SITE.format(field['label']))
         return value
 
-    def _post(self, request, key, path, before, value):
+    def _post_of(self, request, key):
         posts = _admin_of(Posts)
         post = get_object_or_404(posts.get_queryset(request._request), pk=key if key.isdigit() else 0)
         if not posts.has_change_permission(request._request, post):
             raise PermissionDenied('Нямате право да променяте тази публикация.')
+        return posts, post
+
+    def _post(self, request, key, path, before, value):
+        posts, post = self._post_of(request, key)
         if len(path) != 1 or path[0] not in ('title', 'hook', 'content'):
             raise ValidationError('Този текст не се сменя оттук.')
         name = path[0]
@@ -203,13 +230,12 @@ class PencilView(APIView):
         if not form.is_valid():
             raise ValidationError(form.errors[name][0])
         if form.has_changed():
+            post.changed_by = request.user  # for old_texts.py
             form.save()
             posts.log_change(request._request, post, CHANGED_ON_SITE.format(form.fields[name].label))
         return getattr(post, name)
 
     def _page(self, request, key, path, before, value):
-        if not request.user.has_perm('blog.change_sitepage'):
-            raise PermissionDenied('Нямате право да променяте страниците.')
         page = get_object_or_404(SitePage, pk=key if key.isdigit() else 0)
         data = as_data(page)
         field = field_at(page.blocks, path)

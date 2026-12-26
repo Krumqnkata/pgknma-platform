@@ -1,0 +1,7 @@
+{% if opened %}
+    <div class="ot-opened" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">history</span>
+        <p><strong>Така беше преди промяната от {{ opened.replaced_at|date:"j E, H:i"|lower }}.</strong> На сайта още е новият текст. Натисни „Запази“, за да се върне този.</p>
+        <a href="{{ request.path }}">Остави новия</a>
+    </div>
+{% endif %}

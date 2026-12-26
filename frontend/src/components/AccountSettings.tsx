@@ -6,22 +6,12 @@ import { AlertTriangle, Loader2, LockKeyhole, Palette, ShieldCheck, UserRound } 
 import { useSearchParams } from "react-router-dom";
 
 import AccountCredentialSettings from "@/components/account/AccountCredentialSettings";
+import { LeaveAccount } from "@/components/account/LeaveAccount";
 import PersonalDataExportCard from "@/components/PersonalDataExportCard";
 import ProfileAvatarSettings from "@/components/ProfileAvatarSettings";
 import PublicProfileSettingsCard from '@/components/PublicProfileSettingsCard';
 import NotificationPreferencesCard from '@/components/NotificationPreferencesCard';
 import ThemeSettingsCard from '@/components/ThemeSettingsCard';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,15 +19,12 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { deactivateMyAccount, linkGoogleAccount } from "@/lib/api";
+import { linkGoogleAccount } from "@/lib/api";
 
 const AccountSettings = () => {
   const { toast } = useToast();
   const { leave, user } = useAuth();
-  const [isDeactivateDialogOpen, setIsDeactivateDialogOpen] = useState(false);
-  const [deactivatePassword, setDeactivatePassword] = useState("");
   const [googleLinkPassword, setGoogleLinkPassword] = useState("");
-  const deactivateCancelRef = useRef<HTMLButtonElement>(null);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSection = searchParams.get('section');
@@ -51,15 +38,6 @@ const AccountSettings = () => {
     next.set('section', section);
     setSearchParams(next);
   };
-
-  const deactivateAccountMutation = useMutation({
-    mutationFn: deactivateMyAccount,
-    onSuccess: () => {
-      setIsDeactivateDialogOpen(false);
-      toast({ title: "Профилът е деактивиран", description: "Профилът ви беше деактивиран. Ще бъдете отписани." });
-      window.setTimeout(() => leave(true), 2000);
-    },
-  });
 
   const googleLinkMutation = useMutation({
     mutationFn: ({ credential, currentPassword }: { credential: string; currentPassword: string }) => linkGoogleAccount(credential, currentPassword),
@@ -125,49 +103,7 @@ const AccountSettings = () => {
           <PersonalDataExportCard />
         </div>
 
-        <Card className="overflow-hidden border-destructive/35 bg-destructive/[0.025]">
-          <CardHeader className="border-b border-destructive/15 bg-destructive/5">
-            <CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" aria-hidden="true" />Деактивиране на акаунт</CardTitle>
-            <CardDescription>Профилът ще бъде скрит и достъпът до него ще бъде спрян. За повторно активиране се свържете с администратор.</CardDescription>
-          </CardHeader>
-          <CardFooter>
-            <AlertDialog open={isDeactivateDialogOpen} onOpenChange={(open) => {
-              if (deactivateAccountMutation.isPending) return;
-              setIsDeactivateDialogOpen(open);
-              setDeactivatePassword("");
-              deactivateAccountMutation.reset();
-            }}>
-              <AlertDialogTrigger asChild><Button variant="destructive" className="w-full sm:w-auto">Деактивирай акаунта</Button></AlertDialogTrigger>
-              <AlertDialogContent
-                onOpenAutoFocus={(event) => {
-                  event.preventDefault();
-                  deactivateCancelRef.current?.focus();
-                }}
-                onEscapeKeyDown={(event) => {
-                  if (deactivateAccountMutation.isPending) event.preventDefault();
-                }}
-              >
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Да деактивираме ли акаунта?</AlertDialogTitle>
-                  <AlertDialogDescription>Няма да можете да влизате, докато администратор не активира профила отново.</AlertDialogDescription>
-                </AlertDialogHeader>
-                {user?.has_password !== false && (
-                  <div className="space-y-2">
-                    <Label htmlFor="deactivate-password">Паролата ви, за да сме сигурни, че сте вие</Label>
-                    <Input id="deactivate-password" type="password" autoComplete="current-password" value={deactivatePassword} onChange={(event) => setDeactivatePassword(event.target.value)} />
-                  </div>
-                )}
-                {deactivateAccountMutation.error && <p role="alert" className="text-sm font-medium text-destructive">{deactivateAccountMutation.error.message}</p>}
-                <AlertDialogFooter>
-                  <AlertDialogCancel ref={deactivateCancelRef} disabled={deactivateAccountMutation.isPending}>Отказ</AlertDialogCancel>
-                  <AlertDialogAction onClick={(event) => { event.preventDefault(); deactivateAccountMutation.mutate(deactivatePassword); }} disabled={deactivateAccountMutation.isPending || (user?.has_password !== false && !deactivatePassword)}>
-                    {deactivateAccountMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Да, деактивирай
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </CardFooter>
-        </Card>
+        <LeaveAccount />
       </TabsContent>
     </Tabs>
   );

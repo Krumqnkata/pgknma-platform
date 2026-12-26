@@ -44,6 +44,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from .visit_stats import is_robot, record_progress, record_view
 from .models import Posts, SitePage, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, LifetimeProfileActivity, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
+from . import accounts
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
 from .network_operator import lookup_network_operator
@@ -403,7 +404,7 @@ class MemeOfWeekViewSet(viewsets.ModelViewSet):
         if self.action in ['list', 'retrieve', 'weeks', 'winner']:
             self.permission_classes = [SiteIsAvailable, AllowAny]
         else:
-            self.permission_classes = [SiteIsAvailable, IsAuthenticated]
+            self.permission_classes = [SiteIsAvailable, IsAuthenticated, accounts.MayWrite]
         return super().get_permissions()
 
     def get_throttles(self):
@@ -890,6 +891,7 @@ class GamificationLeaderboardView(APIView):
         if start_at is None:
             rows = list(
                 UserProfile.objects.filter(
+                    user__is_active=True,
                     leaderboard_opt_in=True,
                     gamification_points__gt=0,
                 )
@@ -904,6 +906,7 @@ class GamificationLeaderboardView(APIView):
         else:
             rows = list(
                 PointTransaction.objects.filter(
+                    user__is_active=True,
                     user__userprofile__leaderboard_opt_in=True,
                     created_at__gte=start_at,
                 )
@@ -1171,52 +1174,64 @@ class UsernameChangeView(generics.UpdateAPIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-class AccountDeactivateView(APIView):
+class LeaveView(APIView):
+    """What stopping and deleting an account have in common: it is really its owner, and somebody stays in the admin."""
+
     permission_classes = (SiteIsAvailable, IsAuthenticated)
+    throttle_scope = 'account'
 
-    def _deactivate(self, request):
-        with transaction.atomic():
-            instance = User.objects.select_for_update().get(
-                pk=request.user.pk
-            )
-            if instance.is_superuser and not User.objects.filter(
-                is_superuser=True, is_active=True,
-            ).exclude(pk=instance.pk).exists():
-                raise PermissionDenied('Вие сте единственият с пълен достъп до админ панела. Първо дайте такъв достъп на друг човек.')
-            # A phone left unlocked must not be enough.
-            if instance.has_usable_password() and not instance.check_password(request.data.get('current_password') or ''):
-                raise RestValidationError({'current_password': ['Грешна парола.']})
-            profile, _ = UserProfile.objects.get_or_create(user=instance)
-            profile = UserProfile.objects.select_for_update().get(pk=profile.pk)
-            reset_profile_avatar(profile, user_selected=True)
-            instance.is_active = False
-            instance.save(update_fields=['is_active'])
-            active_sessions = BlogLoginSession.objects.select_for_update().filter(
-                user=instance,
-                revoked_at__isnull=True,
-            )
-            for login_session in active_sessions:
-                revoke_login_session(
-                    login_session,
-                    BlogLoginSession.REVOKED_ACCOUNT_DEACTIVATED,
-                )
-            create_notification_once(
-                key=f'account-deactivated:{instance.pk}:{timezone.now().isoformat()}',
-                text='Профилът Ви беше деактивиран.',
-                category=SECURITY_ACCOUNT,
-                action_url='/',
-                user=instance,
-            )
-        return Response({"status": "Профилът е деактивиран успешно"}, status=status.HTTP_200_OK)
+    def _refuse_a_stranger(self, request):
+        user = request.user
+        if user.is_superuser and not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk).exists():
+            raise PermissionDenied('Вие сте единственият с пълен достъп до админ панела. Първо дайте такъв достъп на друг човек.')
+        # A phone left unlocked must not be enough.
+        if user.has_usable_password() and not user.check_password(request.data.get('current_password') or ''):
+            raise RestValidationError({'current_password': ['Грешна парола.']})
 
-    def post(self, request, *args, **kwargs):
-        return self._deactivate(request)
 
-    def put(self, request, *args, **kwargs):
-        return self._deactivate(request)
+class AccountDeactivateView(LeaveView):
+    def _stop(self, request):
+        self._refuse_a_stranger(request)
+        profile = accounts.stop(request.user)
+        return Response({'status': 'Профилът е спрян.', 'letter': accounts.send_letter(profile, 'stopped')})
 
-    def patch(self, request, *args, **kwargs):
-        return self._deactivate(request)
+    post = put = patch = _stop
+
+
+class AccountDeleteView(LeaveView):
+    """GET: what will be lost. POST: hides the account; after 30 days it is deleted for good."""
+
+    def get(self, request):
+        return Response({
+            'may': accounts.may_delete_alone(request.user), 'days': accounts.DAYS_TO_THINK, 'needs_password': request.user.has_usable_password(), **accounts.what_goes(request.user),
+        })
+
+    def get_throttles(self):
+        return super().get_throttles() if self.request.method == 'POST' else []
+
+    def post(self, request):
+        if not accounts.may_delete_alone(request.user):
+            raise PermissionDenied('Работили сте в админ панела и журналът му пази вашите записи. Профила ви може да изтрие само друг администратор.')
+        self._refuse_a_stranger(request)
+        # Who signs in with Google has no password here.
+        if not request.user.has_usable_password() and str(request.data.get('word', '')).strip().upper() != 'ИЗТРИЙ':
+            raise RestValidationError({'word': ['Напишете думата ИЗТРИЙ.']})
+        profile = accounts.stop(request.user, delete=True)
+        return Response({'delete_on': profile.delete_on, 'letter': accounts.send_letter(profile, 'deleting')})
+
+
+class AccountReturnView(APIView):
+    """„Не бях аз“ in a letter: brings the account back without a sign-in."""
+
+    permission_classes = (SiteIsAvailable, AllowAny)
+    authentication_classes = ()
+    throttle_scope = 'account'
+
+    def post(self, request):
+        user = accounts.return_with(str(request.data.get('token') or '')[:300])
+        if user is None:
+            raise RestValidationError({'detail': 'Връзката вече не важи. Влезте в профила си или ни пишете от „Контакти“.'})
+        return Response({'username': user.username})
 
 
 class LogoutView(APIView):
@@ -1662,7 +1677,7 @@ class MyMemeDeleteView(generics.DestroyAPIView):
 class BellSongSuggestionCreateAPIView(generics.CreateAPIView):
     queryset = BellSongSuggestion.objects.all()
     serializer_class = BellSongSuggestionSerializer
-    permission_classes = [SiteIsAvailable, IsAuthenticated]
+    permission_classes = [SiteIsAvailable, IsAuthenticated, accounts.MayWrite]
     throttle_scope = 'submit'
     def perform_create(self, serializer):
         site_settings, created = SiteSettings.objects.get_or_create(pk=1)
@@ -1785,7 +1800,7 @@ class CommentList(generics.ListAPIView):
 
 
 class AddCommentAPIView(APIView):
-    permission_classes = [SiteIsAvailable, IsAuthenticated]
+    permission_classes = [SiteIsAvailable, IsAuthenticated, accounts.MayWrite]
 
     def post(self, request, post_pk):
         user = request.user

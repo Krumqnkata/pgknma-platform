@@ -841,6 +841,12 @@ class UserProfile(models.Model):
         null=True,
         verbose_name='Имейлът е потвърден на',
     )
+    # What the owner has done with the account; see blog/accounts.py.
+    stopped_at = models.DateTimeField(blank=True, null=True, editable=False, verbose_name='Спрян от самия човек на')
+    delete_on = models.DateField(blank=True, null=True, editable=False, db_index=True, verbose_name='Изтрива се на')
+    delete_reminded_at = models.DateTimeField(blank=True, null=True, editable=False, verbose_name='Напомнено преди изтриването на')
+    writing_stopped_until = models.DateTimeField(blank=True, null=True, editable=False, verbose_name='Не може да пише до')
+    writing_stopped_reason = models.CharField(max_length=200, blank=True, default='', editable=False, verbose_name='Защо не може да пише')
     gamification_points = models.PositiveIntegerField(
         default=0,
         db_index=True,
@@ -4204,6 +4210,39 @@ class SiteContent(models.Model):
         from .site_content import DOCUMENTS
 
         return DOCUMENTS[self.name]['title'] if self.name in DOCUMENTS else self.name
+
+
+class KeptName(models.Model):
+    """The name of a deleted account, unreadable, so that for some time nobody else takes it (blog/accounts.py)."""
+
+    digest = models.CharField(max_length=64, primary_key=True, verbose_name='Отпечатък на името')
+    until = models.DateField(db_index=True, verbose_name='Пази се до')
+
+    class Meta:
+        verbose_name = 'Запазено име'
+        verbose_name_plural = 'Запазени имена'
+        default_permissions = ()
+
+    def __str__(self):
+        return f'до {self.until:%d.%m.%Y}'
+
+
+class OldText(models.Model):
+    """What a change has replaced in a post, in a page or in the texts of the site (blog/old_texts.py)."""
+
+    target = models.CharField(max_length=80, db_index=True, verbose_name='Къде')
+    parts = models.JSONField(default=dict, verbose_name='Старите текстове')
+    replaced_at = models.DateTimeField(auto_now_add=True, verbose_name='Сменени на')
+    replaced_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Сменени от')
+
+    class Meta:
+        verbose_name = 'Стар текст'
+        verbose_name_plural = 'Стари текстове'
+        ordering = ('-pk',)
+        default_permissions = ()
+
+    def __str__(self):
+        return self.target
 
 
 class CodeActivity(models.Model):

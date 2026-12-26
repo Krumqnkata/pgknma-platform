@@ -29,6 +29,8 @@ from .one_login import open_admin
 from .session_auth import issue_session_tokens
 from .site_roles import get_site_role
 from .turnstile import ask_turnstile
+from . import accounts
+from .accounts import seen, writing_stop
 from .usernames import is_taken
 from .visit_stats import counted_path
 from .notification_retention import notification_is_expired
@@ -44,8 +46,22 @@ def _user_profile(user):
         return None
 
 
+class HiddenPersonMixin(serializers.Serializer):
+    """The name is empty for a deleted account and for one that its owner has stopped; this tells them apart."""
+
+    user_hidden = serializers.SerializerMethodField()
+
+    def get_user_hidden(self, obj) -> bool:
+        return obj.user is not None and seen(obj.user) is None
+
+
+def _seen_name(user):
+    user = seen(user)
+    return user.username if user else None
+
+
 def _user_avatar_url(user):
-    profile = _user_profile(user)
+    profile = _user_profile(seen(user))
     return profile.avatar_url if profile else None
 
 
@@ -85,6 +101,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     site_role = serializers.SerializerMethodField()
     can_access_admin = serializers.SerializerMethodField()
     equipped_rewards = serializers.SerializerMethodField()
+    writing_stopped = serializers.SerializerMethodField(help_text='Докога и защо човекът не може да пише; null, когато може.')
 
     class Meta:
         model = User
@@ -93,6 +110,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
             'username',
             'email',
             'has_password',
+            'writing_stopped',
             'avatar_url',
             'avatar_source',
             'avatar_preset',
@@ -105,6 +123,9 @@ class CurrentUserSerializer(serializers.ModelSerializer):
 
     def get_has_password(self, obj) -> bool:
         return obj.has_usable_password()
+
+    def get_writing_stopped(self, obj) -> dict | None:
+        return writing_stop(obj)
 
     def get_avatar_url(self, obj) -> str | None:
         return _user_avatar_url(obj)
@@ -326,16 +347,16 @@ class PostSerializer(serializers.ModelSerializer):
         ]
 
     def get_author_username(self, obj):
-        return obj.author.username if obj.author else None
+        return _seen_name(obj.author)
 
     def get_author_avatar_url(self, obj) -> str | None:
         return _user_avatar_url(obj.author)
 
     def get_author_site_role(self, obj) -> str | None:
-        return get_site_role(obj.author)
+        return get_site_role(seen(obj.author))
 
     def get_author_equipped_rewards(self, obj) -> list[dict]:
-        return _user_equipped_rewards(obj.author)
+        return _user_equipped_rewards(seen(obj.author))
 
     def get_images(self, obj):
         images = obj.images.all()
@@ -575,7 +596,7 @@ class UsernameChangeSerializer(serializers.Serializer):
 
 
 
-class CommentSerializer(serializers.ModelSerializer):
+class CommentSerializer(HiddenPersonMixin, serializers.ModelSerializer):
     content = serializers.CharField(
         required=True,
         allow_blank=False,
@@ -594,31 +615,31 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comments
-        fields = ['id', 'post_id', 'username', 'avatar_url', 'site_role', 'equipped_rewards', 'content', 'created_at', 'parent', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
+        fields = ['id', 'post_id', 'username', 'user_hidden', 'avatar_url', 'site_role', 'equipped_rewards', 'content', 'created_at', 'parent', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
         extra_kwargs = {
             'parent': {'write_only': True, 'required': False, 'allow_null': True, 'queryset': Comments.objects.all()},
         }
-        read_only_fields = ['id', 'created_at', 'username', 'avatar_url', 'site_role', 'equipped_rewards', 'post_id', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
+        read_only_fields = ['id', 'created_at', 'username', 'user_hidden', 'avatar_url', 'site_role', 'equipped_rewards', 'post_id', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
 
     def get_parent_username(self, obj):
         answered = obj.reply_to or obj.parent
-        return answered.user.username if answered and answered.user else None
+        return _seen_name(answered.user) if answered else None
 
     def get_parent_site_role(self, obj) -> str | None:
         answered = obj.reply_to or obj.parent
-        return get_site_role(answered.user) if answered else None
+        return get_site_role(seen(answered.user)) if answered else None
 
     def get_username(self, obj):
-        return obj.user.username if obj.user else None
+        return _seen_name(obj.user)
 
     def get_avatar_url(self, obj) -> str | None:
         return _user_avatar_url(obj.user)
 
     def get_site_role(self, obj) -> str | None:
-        return get_site_role(obj.user)
+        return get_site_role(seen(obj.user))
 
     def get_equipped_rewards(self, obj) -> list[dict]:
-        return _user_equipped_rewards(obj.user)
+        return _user_equipped_rewards(seen(obj.user))
 
     def get_reply_count(self, obj):
         if obj.parent is None:
@@ -1045,7 +1066,7 @@ class PrivacyPolicySerializer(serializers.ModelSerializer):
         fields = ['content', 'date']
 
 
-class BellSongSuggestionSerializer(serializers.ModelSerializer):
+class BellSongSuggestionSerializer(HiddenPersonMixin, serializers.ModelSerializer):
     title = serializers.CharField(
         required=True,
         allow_blank=False,
@@ -1064,8 +1085,8 @@ class BellSongSuggestionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BellSongSuggestion
-        fields = ['id', 'link', 'slot', 'note', 'title', 'status', 'submitted_at', 'user_username', 'votes', 'has_voted']
-        read_only_fields = ['user', 'status', 'submitted_at', 'votes', 'user_username', 'has_voted']
+        fields = ['id', 'link', 'slot', 'note', 'title', 'status', 'submitted_at', 'user_username', 'user_hidden', 'votes', 'has_voted']
+        read_only_fields = ['user', 'status', 'submitted_at', 'votes', 'user_username', 'user_hidden', 'has_voted']
 
     def get_has_voted(self, obj):
         request = self.context.get('request')
@@ -1080,7 +1101,7 @@ class BellSongSuggestionSerializer(serializers.ModelSerializer):
         return False
 
     def get_user_username(self, obj):
-        return obj.user.username if obj.user else None
+        return _seen_name(obj.user)
 
 
     def validate_link(self, value):
@@ -1100,7 +1121,7 @@ class BellSongSuggestionSerializer(serializers.ModelSerializer):
         raise serializers.ValidationError('Линкът трябва да е към една песен в YouTube или Spotify, а не към плейлист или канал.')
 
 
-class MemeOfWeekSerializer(serializers.ModelSerializer):
+class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
     title = serializers.CharField(
         required=True,
         allow_blank=False,
@@ -1121,8 +1142,8 @@ class MemeOfWeekSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MemeOfWeek
-        fields = ['id', 'title', 'image', 'image_url', 'user_username', 'created_at', 'status', 'votes', 'has_voted', 'week_start', 'is_current_week']
-        read_only_fields = ['id', 'user_username', 'created_at', 'image_url', 'status', 'votes', 'has_voted', 'week_start', 'is_current_week']
+        fields = ['id', 'title', 'image', 'image_url', 'user_username', 'user_hidden', 'created_at', 'status', 'votes', 'has_voted', 'week_start', 'is_current_week']
+        read_only_fields = ['id', 'user_username', 'user_hidden', 'created_at', 'image_url', 'status', 'votes', 'has_voted', 'week_start', 'is_current_week']
 
     def get_is_current_week(self, obj) -> bool:
         # Voting is open only for memes of the running week.
@@ -1150,7 +1171,7 @@ class MemeOfWeekSerializer(serializers.ModelSerializer):
         return False
 
     def get_user_username(self, obj):
-        return obj.user.username if obj.user else None
+        return _seen_name(obj.user)
 
 class ConsentRecordSerializer(serializers.ModelSerializer):
     class Meta:
@@ -1307,6 +1328,7 @@ class PersonalDataExportSchemaSerializer(serializers.Serializer):
 
 class BlogTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
+        returned = accounts.wake(attrs.get(self.username_field), attrs.get('password'))
         data = TokenObtainSerializer.validate(self, attrs)
         profile, _ = UserProfile.objects.get_or_create(user=self.user)
         if not profile.email_verified:
@@ -1321,6 +1343,7 @@ class BlogTokenObtainPairSerializer(TokenObtainPairSerializer):
             self.context['request'],
             auth_method='password',
         )
+        data['returned'] = returned  # „Добре дошли отново“
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)
         data['user'] = CurrentUserSerializer(

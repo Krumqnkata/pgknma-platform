@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% comment %} Somebody may only read for some days (PersonPageMixin.writing_view, blog/accounts.py). {% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/person.css' %}?v=20261226d">
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+    <form method="post" class="pe-stop">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ back }}">
+        <p class="pe-stop-who">{{ picture }}<b>{{ name }}</b></p>
+        {% if writing %}
+            <p class="pe-state"><span class="material-symbols-outlined" aria-hidden="true">speaker_notes_off</span><span>Може само да чете до <b>{{ writing.until|date:"j E, H:i"|lower }}</b>. Причина: {{ writing.reason }}</span></p>
+        {% endif %}
+        <p>Човекът може да влиза, да чете и да гласува, но не и да пише коментари или да праща мемета и песни. Щом срокът мине, пак може.</p>
+        {% if times_stopped %}<p><b>Досега е спиран {{ times_stopped }} {% if times_stopped == 1 %}път{% else %}пъти{% endif %}.</b></p>{% endif %}
+        {% for field in form %}
+            <div class="pe-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="is-wrong" role="alert">{{ field.errors.0 }}</small>{% elif field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>
+        {% endfor %}
+        <p class="pe-buttons">
+            <a class="bin-button" href="{{ back }}">Отказ</a>
+            {% if writing %}<button type="submit" name="allow" value="1" class="bin-button" formnovalidate>Пусни го сега</button>{% endif %}
+            <button type="submit" class="bin-button is-main">{% if writing %}Спри от днес{% else %}Спри писането{% endif %}</button>
+        </p>
+    </form>
+</div>
+{% endblock %}

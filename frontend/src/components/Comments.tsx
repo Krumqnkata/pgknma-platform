@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
 import { useSettings } from '@/hooks/use-settings';
+import { WritingStopped } from '@/components/account/WritingStopped';
 import { SiteText } from '@/components/pencil/SiteText';
 import { getComments, addComment, Comment as CommentType, User } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import SiteRoleBadge from '@/components/SiteRoleBadge';
 import { toast } from 'sonner';
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from '@/components/query/QueryStates';
 import { Link } from 'react-router-dom';
-import { publicProfilePath } from '@/lib/public-profile';
+import { nameless, publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDateTime } from '@/lib/date-time';
 
 interface CommentItemProps {
@@ -42,7 +43,7 @@ const containsComment = (comment: CommentType, targetId: number | null): boolean
 const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthenticated, currentUser, goToLogin }: CommentItemProps) => {
     const [showReplyForm, setShowReplyForm] = useState(false);
     const [replyContent, setReplyContent] = useState('');
-    const canWrite = useSettings().settings.enable_comments;
+    const canWrite = useSettings().settings.enable_comments && !currentUser?.writing_stopped;
     const [submittingReply, setSubmittingReply] = useState(false);
     const targetCommentId = requestedCommentId();
     const [showReplies, setShowReplies] = useState(() => containsComment(comment, targetCommentId));
@@ -115,7 +116,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                     <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {comment.username ? (
                             <Link className="font-semibold hover:text-primary hover:underline" to={publicProfilePath(comment.username)}>{comment.username}</Link>
-                        ) : <span className="font-semibold">Изтрит потребител</span>}
+                        ) : <span className="font-semibold">{nameless(comment.user_hidden)}</span>}
                         <SiteRoleBadge role={comment.site_role} compact />
                         <span className="text-xs text-muted-foreground">
                             {formatSiteDateTime(comment.created_at)}
@@ -156,7 +157,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                                     ref={replyFormRef}
                                     value={replyContent}
                                     onChange={(e) => setReplyContent(e.target.value)}
-                                    placeholder={`Отговори на ${comment.username}...`}
+                                    placeholder={comment.username ? `Отговори на ${comment.username}...` : 'Отговори...'}
                                     aria-label="Твоят отговор"
                                     className="mb-2 text-sm"
                                     rows={2}
@@ -291,6 +292,8 @@ const Comments = ({ postId }: CommentsProps) => {
 
             {!settings.enable_comments ? (
                 <p className="mb-8 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">Новите коментари са спрени за момента. Старите остават видими.</p>
+            ) : user?.writing_stopped ? (
+                <WritingStopped stopped={user.writing_stopped} className="mb-8" />
             ) : isAuthenticated ? (
                 <div className="mb-8">
                     <div className="flex items-start gap-4">

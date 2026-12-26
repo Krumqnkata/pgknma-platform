@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { login as apiLogin, register as apiRegister, loginWithGoogle as apiLoginWithGoogle, logoutCurrentBlogSession, getCurrentProfile, GoogleLoginResponse, LoginCredentials, RegisterCredentials, User } from '@/lib/api';
+import { login as apiLogin, register as apiRegister, loginWithGoogle as apiLoginWithGoogle, logoutCurrentBlogSession, getCurrentProfile, GoogleLoginResponse, LoginCredentials, RegisterCredentials, Returned, User } from '@/lib/api';
 import { forgetTokens, getAccessToken, setTokens, signInFromAdmin } from '@/lib/api_auth';
 import { isPreviewFrame } from '@/lib/preview-frame';
 import { useToast } from '@/components/ui/use-toast';
@@ -158,16 +158,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return () => window.removeEventListener('auth:session-ended', handleSessionEnded);
     }, [toast]);
 
+    /** An account that its owner had stopped is back with this sign-in. */
+    const greet = useCallback((returned?: Returned | null) => {
+        if (!returned) return;
+        toast({ title: 'Добре дошли отново', description: `Профилът ви пак е активен${returned.was_waiting ? ' и няма да бъде изтрит' : ''}.`, duration: 10_000 });
+    }, [toast]);
+
     const login = useCallback(async (credentials: LoginCredentials) => {
         setLoading(true);
         try {
             const data = await apiLogin(credentials);
             if (!data?.access || !data.refresh) throw new Error('Входът не успя. Опитайте пак след малко.');
             await arrived(data.access, data.refresh, data.user || { id: 0, username: credentials.username || '' });
+            greet(data.returned);
         } finally {
             setLoading(false);
         }
-    }, [arrived]);
+    }, [arrived, greet]);
 
     const loginWithGoogle = useCallback(async (credential: string) => {
         setLoading(true);
@@ -175,10 +182,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const data = await apiLoginWithGoogle(credential);
             if (!data?.access || !data.refresh) throw new Error('Входът с Google не успя. Опитайте пак след малко.');
             await arrived(data.access, data.refresh, data.user);
+            greet(data.returned);
         } finally {
             setLoading(false);
         }
-    }, [arrived]);
+    }, [arrived, greet]);
 
     const register = useCallback(async (credentials: RegisterCredentials) => {
         setLoading(true);

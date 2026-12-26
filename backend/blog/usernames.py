@@ -16,6 +16,10 @@ def look(name):
 
 
 def is_taken(name, *, except_user=None):
+    from .accounts import name_is_kept
+
+    if name_is_kept(name):
+        return True
     others = get_user_model().objects.all()
     if except_user is not None:
         others = others.exclude(pk=except_user.pk)

@@ -15,6 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Max, Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
@@ -22,7 +23,7 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 from unfold.admin import ModelAdmin
 
-from . import page_state, site_content, site_pages
+from . import old_texts, page_state, site_content, site_pages
 from .admin_library import describe
 from .admin_people import full_name
 from .models import FormAnswer, Posts, PreviewLink, SiteContent, SitePage
@@ -89,13 +90,21 @@ class PreviewLinkMixin:
 class EditorMixin:
     """A form with the site next to it instead of the usual one of Django."""
 
-    def editor(self, request, *, title, config, **context):
+    def editor(self, request, *, title, config, target='', opened=None, **context):
         request.current_app = self.admin_site.name
+        # An old text is only opened here: until „Запази“ the site shows the present one.
+        config['unsaved'] = opened is not None
         return TemplateResponse(request, 'admin/site_editor.html', {
             **self.admin_site.each_context(request), 'title': title, 'content_title': title, 'art': list(site_content.ART), 'links': site_links(),
             'can_upload': request.user.has_perm('blog.add_mediaitem'), 'can_upload_video': request.user.has_perm('blog.add_postvideo'),
-            'can_pick': request.user.has_perm('blog.view_mediaitem'), 'has_text_editor': True, 'config': config, **context,
+            'can_pick': request.user.has_perm('blog.view_mediaitem'), 'has_text_editor': True, 'config': config,
+            'old_texts': old_texts.changes_of(target) if target and config['can_change'] else [], 'opened': opened, **context,
         })
+
+    @staticmethod
+    def _old(target):
+        """The list of the old texts as it is after saving."""
+        return render_to_string('admin/_old_texts.html', {'old_texts': old_texts.changes_of(target)})
 
     @staticmethod
     def _who_saved(row, sent):
@@ -179,6 +188,7 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         document, row = site_content.DOCUMENTS[name], SiteContent.objects.select_related('updated_by').filter(pk=name).first()
         if request.method == 'POST':
             return self._save(request, name, row)
+        opened, parts = old_texts.before(f'content:{name}', request.GET.get('before'))
         if document.get('pages'):
             groups = [
                 {'title': page['name'], 'about': address, 'path': address, 'fields': site_content.page_fields(address), 'page': address, 'closed': True}
@@ -187,8 +197,8 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         else:
             groups = [{'title': title, 'about': about, 'fields': fields} for title, about, fields in document['groups']]
         part = next((part for part, (_, _, names) in site_content.PARTS.items() if name in names), None)
-        return self.editor(request, title=document['title'], about=document['about'], up=part and reverse(f'admin:blog_sitecontent_{part}'), config={
-            'kind': 'content', 'name': name, 'groups': groups, 'data': site_content.load(name), 'defaults': site_content.DEFAULTS[name],
+        return self.editor(request, title=document['title'], about=document['about'], up=part and reverse(f'admin:blog_sitecontent_{part}'), target=f'content:{name}', opened=opened, config={
+            'kind': 'content', 'name': name, 'groups': groups, 'data': {key.removeprefix(f'{name}.'): value for key, value in parts.items()}, 'defaults': site_content.DEFAULTS[name],
             'version': row.updated_at.isoformat() if row else '', 'page': document['page'], 'can_change': self.has_change_permission(request),
             'hidden': site_content.hidden_links() if name == 'menus' else [], 'place_url': reverse('admin:blog_sitepage_place'),
         })
@@ -204,7 +214,7 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
             return _refuse({'': warning}, version=row.updated_at.isoformat())
         self.keep(request, name, data)
         row = SiteContent.objects.get(pk=name)
-        return JsonResponse({'data': data, 'version': row.updated_at.isoformat(), 'message': 'Запазено. Вече е на сайта.'})
+        return JsonResponse({'data': data, 'version': row.updated_at.isoformat(), 'message': 'Запазено. Вече е на сайта.', 'old': self._old(f'content:{name}')})
 
     def keep(self, request, name, data):
         """Keeps a checked document and writes in the journal what was changed."""
@@ -305,15 +315,17 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         if request.method == 'POST':
             return self._save_built_in(request, address, row, texts_row)
         pages = site_content.load('pages')
-        blocks, names, on = site_pages.around(address), self._own_texts(address), address not in page_state.off_pages()
+        opened, parts = old_texts.before(f'site:{address}', request.GET.get('before'))
+        shown = {name: {key: parts[f'{name}.{key}'] for key in texts} for name, texts in (('pages', pages[address]), *((name, site_content.load(name)) for name in self._own_texts(address)))}
+        blocks, names, on = parts['blocks'], self._own_texts(address), address not in page_state.off_pages()
         media = [(('v' if block['type'] == 'video' else 'm'), item['id']) for block in blocks for item in block.get('items', ())]
-        return self.editor(request, title=pages[address]['name'], opts=self.opts, up=reverse('admin:blog_sitecontent_special') if address in NOT_IN_PAGES else None, config={
-            'kind': 'page', 'built_in': address, 'fields': site_content.page_fields(address), 'dates': [], 'data': {**pages[address], 'blocks': blocks},
+        return self.editor(request, title=pages[address]['name'], opts=self.opts, up=reverse('admin:blog_sitecontent_special') if address in NOT_IN_PAGES else None, target=f'site:{address}', opened=opened, config={
+            'kind': 'page', 'built_in': address, 'fields': site_content.page_fields(address), 'dates': [], 'data': {**shown['pages'], 'blocks': blocks},
             'defaults': site_content.DEFAULTS['pages'][address], 'pages': pages, 'blocks': site_pages.AROUND, 'most_blocks': site_pages.MOST_BLOCKS,
             'with_blocks': address not in site_pages.WITHOUT_BLOCKS, 'media': {item['key']: item for item in describe(media, request.user)}, 'more': self._more(request, address),
             'documents': [
                 {'name': name, 'groups': [{'title': title, 'about': about, 'fields': fields} for title, about, fields in site_content.DOCUMENTS[name]['groups']],
-                 'data': site_content.load(name), 'defaults': site_content.DEFAULTS[name]}
+                 'data': shown[name], 'defaults': site_content.DEFAULTS[name]}
                 for name in names
             ],
             'switch': {'on': on, 'may': self._may_switch(request, address)} if page_state.can_be_off(address) else None,
@@ -394,7 +406,7 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         is_off = address in page_state.off_pages()
         return JsonResponse({
             'data': {**pages[address], 'blocks': blocks}, 'version': self._built_in_version(address), 'title': name, 'path': address, 'published': not is_off, 'live': not is_off,
-            'url': '', 'message': 'Запазено. Страницата е спряна и посетителите не я виждат.' if is_off else 'Запазено. Вече е на сайта.',
+            'url': '', 'message': 'Запазено. Страницата е спряна и посетителите не я виждат.' if is_off else 'Запазено. Вече е на сайта.', 'old': self._old(f'site:{address}'),
         })
 
     def add_view(self, request, form_url='', extra_context=None):
@@ -437,9 +449,11 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         data = site_pages.as_data(page) if page else start or {
             **{key: '' for key in (*site_pages.FIELDS, *site_pages.DATES)}, 'slug': '', 'art': 'document', 'blocks': [{'type': 'text', 'text': ''}], 'published': False,
         }
+        opened, parts = old_texts.before(f'page:{page.pk}', request.GET.get('before')) if page else (None, {})
+        data.update(parts)
         media = [(('v' if block['type'] == 'video' else 'm'), row['id']) for block in data['blocks'] for row in block.get('items', ())]
         menus = site_content.load('menus')
-        return self.editor(request, title=page.title if page else 'Нова страница', original=page, opts=self.opts, add=page is None, config={
+        return self.editor(request, title=page.title if page else 'Нова страница', original=page, opts=self.opts, add=page is None, target=page and f'page:{page.pk}', opened=opened, config={
             'kind': 'page', 'fields': {**site_pages.FIELDS, **site_pages.DATES}, 'dates': list(site_pages.DATES), 'blocks': site_pages.BLOCKS, 'most_blocks': site_pages.MOST_BLOCKS, 'data': data,
             'media': {item['key']: item for item in describe(media, request.user)}, 'version': page.updated_at.isoformat() if page else '',
             'page': '/preview/draft', 'can_change': self.has_change_permission(request, page) if page else True, 'was_published': bool(page and page.published),
@@ -469,7 +483,7 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         return JsonResponse({
             'data': site_pages.as_data(page), 'version': page.updated_at.isoformat(), 'title': page.title, 'path': page.path, 'published': page.published, 'live': page.stage == 'live',
             'url': reverse('admin:blog_sitepage_change', args=(page.pk,)) if is_new else '',
-            'message': f'Запазено. {self._status(page)}',
+            'message': f'Запазено. {self._status(page)}', 'old': self._old(f'page:{page.pk}'),
         })
 
 

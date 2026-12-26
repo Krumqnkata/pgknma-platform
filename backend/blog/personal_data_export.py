@@ -331,6 +331,9 @@ def build_personal_data_export(user):
             },
             'avatar': avatar,
             'google_identity': google_identity,
+            'writing_stopped': {
+                'until': _iso(profile.writing_stopped_until), 'reason': profile.writing_stopped_reason,
+            } if profile and profile.writing_stopped_until else None,
         },
         'created_content': {
             'posts': posts,

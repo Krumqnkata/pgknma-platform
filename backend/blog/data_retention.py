@@ -16,6 +16,7 @@ from .models import (
     EmailVerificationToken,
     FormAnswer,
     Notification,
+    OldText,
     PageView,
     Posts,
     SiteAction,
@@ -23,6 +24,8 @@ from .models import (
     TeamChatMessage,
     VisitorSalt,
 )
+from . import accounts
+from .old_texts import KEPT_DAYS
 from .visit_stats import keep_totals
 
 
@@ -68,12 +71,16 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
 
     old_deleted_posts = Posts.with_deleted.filter(deleted_at__lt=now - timedelta(days=Posts.BIN_DAYS))
 
+    old_texts = OldText.objects.filter(replaced_at__lt=now - timedelta(days=KEPT_DAYS))
+
     # Each form says how long its answers are kept.
     old_form_answers = FormAnswer.objects.filter(delete_on__lte=timezone.localdate(now))
 
     counts = {
         'form_answers': old_form_answers.count(),
+        'deleted_accounts': accounts.to_delete(now).count(),
         'deleted_posts': old_deleted_posts.count(),
+        'old_texts': old_texts.count(),
         'consent_records': old_consents.count(),
         'blog_login_sessions': old_blog_sessions.count(),
         'valentine_sessions': old_valentine_sessions.count(),
@@ -92,6 +99,9 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
     if dry_run:
         return counts
 
+    accounts.remind_waiting(now)
+    accounts.forget_old_stops(now)
+    counts['deleted_accounts'] = accounts.delete_waiting(now)
     with transaction.atomic():
         # Deleting the persisted BlogLoginSession invalidates both access and
         # refresh tokens immediately through SessionJWTAuthentication.
@@ -116,6 +126,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
         old_assistant_conversations.delete()
         old_unanswered_questions.delete()
         old_form_answers.delete()
+        old_texts.delete()
         # Everything in a post goes with it; django-cleanup removes the files.
         old_deleted_posts.delete()
 
