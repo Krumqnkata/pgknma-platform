@@ -32,30 +32,28 @@ from rest_framework.exceptions import (
 )
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from django.utils.html import escape, strip_tags
-from django.utils.text import Truncator
+from django.utils.html import escape
 from datetime import datetime, timedelta
 import re
 from urllib.parse import urljoin
 from django.db.models import BooleanField, Count, DateTimeField, Exists, F, OuterRef, Prefetch, Q, Subquery, Sum, Value
-from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from .visit_stats import is_robot, record_progress, record_view
-from .models import Posts, SitePage, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, LifetimeProfileActivity, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
-from . import accounts
+from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, LifetimeProfileActivity, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
+from . import accounts, search
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
 from .network_operator import lookup_network_operator
 from .serializer import (
-    PostCardSerializer, PostSerializer, RegisterSerializer, CommentSerializer,
-    PollQuestionSerializer, UserPollStatusSerializer, PollAnswerSerializer,
+    PostCardSerializer, PostSerializer, RegisterSerializer, CommentSerializer, MyCommentSerializer,
+    PastPollSerializer, UserPollStatusSerializer, PollAnswerSerializer,
     PollStatisticsSerializer, ContactSubmissionSerializer, NotificationSerializer,
     NotificationPreferenceSerializer, PushSubscriptionSerializer, PageProgressSerializer, PageViewCreateSerializer, SiteActionSerializer,
     EventSerializer, TermsOfServiceSerializer, BellSongSuggestionSerializer,
     PrivacyPolicySerializer, MemeOfWeekSerializer, ConsentRecordSerializer, SiteSettingsSerializer,
-    ChangelogSerializer, PasswordChangeSerializer, UsernameChangeSerializer, ScheduleEntrySerializer, BlogLoginSessionSerializer,
+    ChangelogSerializer, EmailChangeSerializer, PasswordChangeSerializer, UsernameChangeSerializer, ScheduleEntrySerializer, BlogLoginSessionSerializer,
     ApiDetailResponseSerializer, BlogSessionRevokeOthersResponseSerializer, PersonalDataExportSchemaSerializer,
     CurrentUserSerializer, ProfileAvatarUpdateSerializer,
     CurrentProfileResponseSerializer, AvatarUpdateResponseSerializer,
@@ -74,6 +72,7 @@ from .gamification.services import (
     record_mission_activity,
     select_digital_reward,
 )
+from .gamification.signals import take_back_approval
 from .profile_stats import lifetime_activity_counts
 from .avatars import (
     avatar_options_payload,
@@ -81,8 +80,6 @@ from .avatars import (
     set_profile_avatar,
     set_profile_preset,
 )
-from .ai.summaries import markdown_to_text
-from .site_pages import written
 from .personal_data_export import build_personal_data_export
 from .email_verification import (
     DAILY_QUOTA_EXCEEDED,
@@ -96,10 +93,12 @@ from .session_auth import (
     SESSION_ID_CLAIM,
     SessionJWTAuthentication,
     get_current_session_id,
+    issue_session_tokens,
     revoke_login_session,
 )
 from . import site_shell
-from .one_login import close_admin, close_other_admins
+from .auth import GoogleAuthError, google_confirms
+from .one_login import close_admin, close_other_admins, open_admin
 from .site_roles import get_site_role
 from .team_bar import team_bar
 from .notification_categories import (
@@ -117,6 +116,7 @@ from .notification_categories import (
     PUBLIC_PUSH_CATEGORIES,
 )
 from .automatic_notifications import create_notification_once
+from .event_calendar import calendar_file
 from .notification_sources import notification_target_is_available
 from .notification_retention import (
     active_notification_q,
@@ -129,19 +129,18 @@ from .push import (
 )
 from .post_analytics import with_current_month_views
 from .meme_weeks import latest_winner_result, week_end as meme_week_end
-from .public_content import (
-    event_search_q,
-    post_search_q,
-    public_events_queryset,
-    public_posts_queryset as _public_posts_queryset,
-)
-from .usernames import is_taken
+from .public_content import public_posts_queryset as _public_posts_queryset
+from .usernames import is_taken, refusal
 
 
 logger = logging.getLogger(__name__)
 
 
 MEME_WEEKS_PAGE_SIZE = 12
+PAST_POLLS_PAGE_SIZE = 6
+
+
+LIVE_REPLIES = Count('replies', filter=Q(replies__deleted_at__isnull=True))
 
 
 def _with_vote_status(queryset, request, relation):
@@ -197,10 +196,7 @@ class PostViewSet(viewsets.ModelViewSet):
         term = self.request.query_params.get('search', '').strip()[:100]
         if self.action != 'list' or not term:
             return queryset
-        # A subquery instead of a join, so a post in several categories comes once.
-        return queryset.filter(
-            pk__in=Posts.objects.filter(post_search_q(term) | Q(author__username__icontains=term)).values('pk')
-        )
+        return queryset.filter(pk__in=search.post_ids(term))
 
     def get_queryset(self):
         if self._wants_cards():
@@ -1066,58 +1062,97 @@ class ProfileAvatarView(APIView):
         return self._response(request)
 
 
-class PasswordChangeView(generics.UpdateAPIView):
-    serializer_class = PasswordChangeSerializer
-    model = User
-    permission_classes = (SiteIsAvailable, IsAuthenticated)
+def confirm_person(request):
+    """A phone left unlocked must not be enough: the password or, for those who have none, the window of Google."""
+    if request.user.has_usable_password():
+        if not request.user.check_password(request.data.get('current_password') or ''):
+            raise RestValidationError({'current_password': ['Грешна парола.']})
+        return
+    try:
+        google_confirms(request.user, request.data.get('google_credential'))
+    except GoogleAuthError as exc:
+        raise RestValidationError({'detail': exc.words}) from exc
 
-    def get_object(self, queryset=None):
-        return self.request.user
+
+class PasswordChangeView(generics.UpdateAPIView):
+    """Changes the password, or gives the first one to somebody who signs in with Google.
+
+    All the other devices are signed out. This one gets a new session in the answer.
+    """
+
+    serializer_class = PasswordChangeSerializer
+    permission_classes = (SiteIsAvailable, IsAuthenticated)
+    throttle_scope = 'account'
 
     def update(self, request, *args, **kwargs):
+        confirm_person(request)
         serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            is_first = not user.has_usable_password()
+            user.set_password(serializer.validated_data['new_password'])
+            user.save(update_fields=['password'])
+            for login_session in BlogLoginSession.objects.select_for_update().filter(user=user, revoked_at__isnull=True):
+                revoke_login_session(login_session, BlogLoginSession.REVOKED_PASSWORD_CHANGE)
+            create_notification_once(
+                key=f'password-changed:{user.pk}:{timezone.now().isoformat()}',
+                text='На профила Ви беше сложена парола. Вече можете да влизате и с нея.' if is_first else 'Паролата на профила Ви беше променена.',
+                category=SECURITY_ACCOUNT, action_url='/profile?tab=settings', user=user,
+            )
+        login_session, refresh = issue_session_tokens(user, request, auth_method='password')
+        user = User.objects.select_related('userprofile').get(pk=user.pk)
+        open_admin(request, user, login_session)
+        return Response({
+            'status': 'Паролата е сложена.' if is_first else 'Паролата е сменена успешно',
+            'access': str(refresh.access_token), 'refresh': str(refresh), 'user': CurrentUserSerializer(user, context={'request': request}).data,
+        })
 
-        if serializer.is_valid():
-            with transaction.atomic():
-                self.object = User.objects.select_for_update().get(
-                    pk=request.user.pk
-                )
-                if not self.object.check_password(
-                    serializer.validated_data["current_password"]
-                ):
-                    return Response(
-                        {"current_password": ["Грешна парола."]},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                self.object.set_password(
-                    serializer.validated_data["new_password"]
-                )
-                self.object.save(update_fields=['password'])
-                active_sessions = BlogLoginSession.objects.select_for_update().filter(
-                    user=self.object,
-                    revoked_at__isnull=True,
-                )
-                for login_session in active_sessions:
-                    revoke_login_session(
-                        login_session,
-                        BlogLoginSession.REVOKED_PASSWORD_CHANGE,
-                    )
-                create_notification_once(
-                    key=f'password-changed:{self.object.pk}:{timezone.now().isoformat()}',
-                    text='Паролата на профила Ви беше променена.',
-                    category=SECURITY_ACCOUNT,
-                    action_url='/profile?tab=settings',
-                    user=self.object,
-                )
-            return Response({"status": "Паролата е сменена успешно"}, status=status.HTTP_200_OK)
 
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+class EmailChangeView(APIView):
+    """GET: the e-mail and the one that waits. POST: a letter goes to the new address. DELETE: the new one is given up."""
+
+    permission_classes = (SiteIsAvailable, IsAuthenticated)
+
+    def get_throttles(self):
+        self.throttle_scope = 'account' if self.request.method == 'POST' else None
+        return super().get_throttles()
+
+    def get(self, request):
+        waits = accounts.new_email_of(request.user)
+        return Response({'email': request.user.email, 'waits': waits.new_email if waits else '', 'until': waits.expires_at if waits else None})
+
+    def post(self, request):
+        confirm_person(request)
+        serializer = EmailChangeSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        if not accounts.ask_for_email(request.user, serializer.validated_data['new_email']):
+            raise RestValidationError({'detail': 'Писмото не можа да се изпрати. Имейлът остава същият. Опитайте пак утре.'})
+        return self.get(request)
+
+    def delete(self, request):
+        accounts.forget_new_email(request.user)
+        return self.get(request)
+
+
+class EmailLetterView(APIView):
+    """The buttons in the two letters about another e-mail. The page asks with POST, because mail programs open links by themselves."""
+
+    permission_classes = (SiteIsAvailable, AllowAny)
+    authentication_classes = ()
+    throttle_scope = 'login'  # by address, and the whole school has one
+
+    def post(self, request):
+        new, old = (str(request.data.get(name) or '')[:400] for name in ('new', 'old'))
+        result = accounts.take_new_email(new) if new else 'returned' if accounts.take_old_email(old) else 'invalid'
+        return Response({'result': result}, status=status.HTTP_200_OK if result in ('changed', 'returned') else status.HTTP_400_BAD_REQUEST)
 
 
 class UsernameChangeView(generics.UpdateAPIView):
     serializer_class = UsernameChangeSerializer
     model = User
     permission_classes = (SiteIsAvailable, IsAuthenticated)
+    throttle_scope = 'account'
 
     def get_object(self, queryset=None):
         return self.request.user
@@ -1141,15 +1176,8 @@ class UsernameChangeView(generics.UpdateAPIView):
                             status=status.HTTP_400_BAD_REQUEST,
                         )
                     new_username = serializer.validated_data["new_username"]
-                    if is_taken(new_username, except_user=self.object):
-                        return Response(
-                            {
-                                "new_username": [
-                                    "Това потребителско име вече е заето."
-                                ]
-                            },
-                            status=status.HTTP_400_BAD_REQUEST,
-                        )
+                    if why := refusal(new_username, except_user=self.object):
+                        return Response({"new_username": [why]}, status=status.HTTP_400_BAD_REQUEST)
                     old_username = self.object.username
                     self.object.username = new_username
                     self.object.save(update_fields=['username'])
@@ -1169,7 +1197,10 @@ class UsernameChangeView(generics.UpdateAPIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            return Response({"status": "Потребителското име е сменено успешно"}, status=status.HTTP_200_OK)
+            user = User.objects.select_related('userprofile').get(pk=self.object.pk)
+            return Response({
+                "status": "Потребителското име е сменено успешно", 'user': CurrentUserSerializer(user, context={'request': request}).data,
+            }, status=status.HTTP_200_OK)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1622,20 +1653,43 @@ class MyMemesView(generics.ListAPIView):
         return {'request': self.request}
 
 class MyCommentsView(generics.ListAPIView):
-    serializer_class = CommentSerializer
+    serializer_class = MyCommentSerializer
     permission_classes = (SiteIsAvailable, IsAuthenticated)
 
     def get_queryset(self):
         return (
             Comments.objects.filter(user=self.request.user)
             .select_related('user', 'post', 'parent__user', 'reply_to__user')
-            .annotate(reply_count_value=Count('replies'))
+            .annotate(reply_count_value=LIVE_REPLIES)
+            .order_by('-created_at')
         )
+
+
+class MyCommentEditView(APIView):
+    """„Поправи“ under an own comment."""
+
+    permission_classes = (SiteIsAvailable, IsAuthenticated, accounts.MayWrite)
+    throttle_scope = 'submit'
+
+    def patch(self, request, pk):
+        if not SiteSettings.objects.get_or_create(pk=1)[0].enable_comments:
+            raise PermissionDenied('Коментарите са спрени за момента.')
+        comment = get_object_or_404(Comments, pk=pk, user=request.user)
+        serializer = CommentSerializer(comment, data={'content': request.data.get('content')}, partial=True)
+        serializer.is_valid(raise_exception=True)
+        if serializer.validated_data['content'] != comment.content:
+            serializer.save(edited_at=timezone.now())
+            comment.ai_checks.all().delete()  # what was read before is another text
+        return Response(CommentSerializer(comment).data)
+
 
 class MyCommentDeleteView(generics.DestroyAPIView):
     queryset = Comments.objects.all()
     serializer_class = CommentSerializer
     permission_classes = (SiteIsAvailable, IsAuthenticated, IsOwner)
+
+    def perform_destroy(self, instance):
+        instance.remove()
 
 
 class MySongSuggestionDeleteView(generics.DestroyAPIView):
@@ -1650,8 +1704,7 @@ class MySongSuggestionDeleteView(generics.DestroyAPIView):
                 pk=kwargs['pk'],
             )
             self.check_object_permissions(request, instance)
-            if instance.status != 'pending':
-                return Response({"detail": "Можете да триете само чакащи предложения."}, status=status.HTTP_403_FORBIDDEN)
+            take_back_approval(instance)
             self.perform_destroy(instance)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -1668,8 +1721,7 @@ class MyMemeDeleteView(generics.DestroyAPIView):
                 pk=kwargs['pk'],
             )
             self.check_object_permissions(request, instance)
-            if instance.status != 'pending':
-                return Response({"detail": "Можете да триете само чакащи мемета."}, status=status.HTTP_403_FORBIDDEN)
+            take_back_approval(instance)
             self.perform_destroy(instance)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -1786,7 +1838,7 @@ class CommentList(generics.ListAPIView):
         # Fetch all comments for the post, ordered by creation date.
         # The frontend will be responsible for grouping replies.
         return (
-            Comments.objects.filter(post=post)
+            Comments.with_deleted.filter(post=post)
             .select_related(
                 'user',
                 'user__userprofile',
@@ -1794,7 +1846,7 @@ class CommentList(generics.ListAPIView):
                 'parent__user__userprofile',
                 'reply_to__user',
             )
-            .annotate(reply_count_value=Count('replies'))
+            .annotate(reply_count_value=LIVE_REPLIES)
             .order_by('created_at')
         )
 
@@ -1873,9 +1925,24 @@ class WeeklyPollViewSet(viewsets.ViewSet):
             return PollAnswerSerializer
         elif self.action == 'statistics':
             return PollStatisticsSerializer
+        elif self.action == 'history':
+            return PastPollSerializer
         return UserPollStatusSerializer
 
-    @action(detail=False, methods=['get'])
+    @staticmethod
+    def _state(question, selected=None):
+        """What the page shows; the right answer and why it is right only after the person has answered."""
+        correct = next((option.key for option in question.options.all() if option.is_correct), None)
+        return Response(UserPollStatusSerializer({
+            'is_locked': selected is not None,
+            'unlocks_at': question.end_date if selected else None,
+            'question': question,
+            'last_result': {
+                'questionId': question.pk, 'selected': selected.key, 'correct': correct, 'explanation': question.explanation,
+            } if selected else None,
+        }).data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['get'], permission_classes=[SiteIsAvailable, AllowAny])
     def status(self, request):
         site_settings, created = SiteSettings.objects.get_or_create(pk=1)
         if not site_settings.enable_weekly_poll:
@@ -1893,33 +1960,27 @@ class WeeklyPollViewSet(viewsets.ViewSet):
         if not active_question:
             return Response({"detail": "В момента няма активна анкета."}, status=status.HTTP_404_NOT_FOUND)
 
-        latest_answer = (
-            PollAnswer.objects.filter(user=user, question=active_question)
-            .select_related('selected_option')
-            .first()
-        )
+        answer = PollAnswer.objects.filter(user=user, question=active_question).select_related('selected_option').first() if user.is_authenticated else None
+        return self._state(active_question, answer.selected_option if answer else None)
 
-        if latest_answer:
-            correct_option = PollOption.objects.filter(question=active_question, is_correct=True).first()
-            data = {
-                'is_locked': True,
-                'unlocks_at': active_question.end_date,
-                'question': active_question,
-                'last_result': {
-                    'questionId': active_question.id,
-                    'selected': latest_answer.selected_option.key,
-                    'correct': correct_option.key if correct_option else None
-                }
-            }
-            return Response(UserPollStatusSerializer(data).data)
-        else:
-            data = {
-                'is_locked': False,
-                'unlocks_at': None,
-                'question': active_question,
-                'last_result': None
-            }
-            return Response(UserPollStatusSerializer(data).data)
+    @action(detail=False, methods=['get'], permission_classes=[SiteIsAvailable, AllowAny])
+    def history(self, request):
+        """„Минали въпроси“: the newest first, some at a time."""
+        site_settings, _ = SiteSettings.objects.get_or_create(pk=1)
+        if not site_settings.enable_weekly_poll:
+            return Response({'detail': 'Анкетите в момента са изключени.'}, status=status.HTTP_404_NOT_FOUND)
+        page = request.query_params.get('page', '1')
+        start = (max(int(page), 1) - 1) * PAST_POLLS_PAGE_SIZE if page.isdigit() and len(page) < 6 else 0
+        found = list(
+            PollQuestion.objects.filter(end_date__lt=timezone.now()).prefetch_related('options').annotate(
+                answer_total=Count('pollanswer'), answer_correct=Count('pollanswer', filter=Q(pollanswer__selected_option__is_correct=True)),
+            ).order_by('-end_date', '-pk')[start:start + PAST_POLLS_PAGE_SIZE + 1]
+        )
+        shown = found[:PAST_POLLS_PAGE_SIZE]
+        selected = dict(
+            PollAnswer.objects.filter(user=request.user, question__in=shown).values_list('question_id', 'selected_option__key')
+        ) if request.user.is_authenticated else {}
+        return Response({'results': PastPollSerializer(shown, many=True, context={'selected': selected}).data, 'has_more': len(found) > len(shown)})
 
     @action(detail=False, methods=['post'])
     def submit(self, request):
@@ -1974,18 +2035,9 @@ class WeeklyPollViewSet(viewsets.ViewSet):
                 status=status.HTTP_409_CONFLICT,
             )
 
-        correct_option = PollOption.objects.filter(question=active_question, is_correct=True).first()
-        data = {
-            'is_locked': True,
-            'unlocks_at': active_question.end_date,
-            'question': active_question,
-            'last_result': {
-                'questionId': active_question.id,
-                'selected': selected_option.key,
-                'correct': correct_option.key if correct_option else None
-            }
-        }
-        return Response(UserPollStatusSerializer(data).data, status=status.HTTP_201_CREATED)
+        answer = self._state(active_question, selected_option)
+        answer.status_code = status.HTTP_201_CREATED
+        return answer
 
     @action(
         detail=False,
@@ -2542,87 +2594,9 @@ class GlobalSearchView(APIView):
     def get(self, request):
         query = str(request.query_params.get('q', '')).strip()[:100]
         if len(query) < 2:
-            return Response({'query': query, 'results': []})
-
-        results = []
-        posts = _public_posts_queryset().filter(
-            post_search_q(query)
-        ).distinct().prefetch_related('categories')[:6]
-        for post in posts:
-            first_category = post.categories.first()
-            meta = first_category.full_name if first_category else ''
-            results.append({
-                'kind': 'post',
-                'id': post.pk,
-                'title': post.title,
-                'description': Truncator(post.hook or markdown_to_text(post.content)).chars(140),
-                'url': f'/post/{post.pk}',
-                'image_url': post.banner.url if post.banner else '',
-                'meta': meta,
-            })
-
-        # What is coming first, then the past from the newest.
-        found_events = public_events_queryset().filter(event_search_q(query)).annotate(
-            ends=Coalesce('end_datetime', 'start_datetime'),
-        )
-        now = timezone.now()
-        events = list(found_events.filter(ends__gte=now).order_by('start_datetime')[:5])
-        events += found_events.filter(ends__lt=now).order_by('-start_datetime')[:5 - len(events)]
-        for event in events:
-            results.append({
-                'kind': 'event',
-                'id': event.pk,
-                'title': event.title,
-                'description': Truncator(markdown_to_text(event.description)).chars(140),
-                'url': f'/events?event={event.pk}',
-                'image_url': '',
-                'meta': f'{event.location} · {event.start_datetime.isoformat()}',
-            })
-
-        # A few dozen pages at most, and the words are inside their blocks.
-        # The pages of the site itself are found by the browser; here are only the blocks added to them.
-        for page in SitePage.objects.shown():
-            words = [markdown_to_text(part) for part in written(page)[1 if page.built_in else 0:]]
-            found = next((part for part in words if query.casefold() in part.casefold()), None)
-            if found is None:
-                continue
-            results.append({
-                'kind': 'page',
-                'id': page.pk,
-                'title': page.title,
-                'description': Truncator(page.text or (found if found != page.title else ' '.join(words[1:]))).chars(140),
-                'url': page.path,
-                'image_url': '',
-                'meta': 'Страница',
-            })
-
-        songs = BellSongSuggestion.objects.filter(status='approved').filter(
-            Q(title__icontains=query) | Q(note__icontains=query)
-        ).order_by('-submitted_at')[:4]
-        for song in songs:
-            results.append({
-                'kind': 'song',
-                'id': song.pk,
-                'title': song.title,
-                'description': Truncator(strip_tags(song.note or 'Одобрено предложение за училищния звънец.')).chars(140),
-                'url': '/bell-suggest#approved-songs',
-                'image_url': '',
-                'meta': song.get_slot_display(),
-            })
-
-        memes = MemeOfWeek.objects.filter(status='approved', title__icontains=query).order_by('-created_at')[:4]
-        for meme in memes:
-            results.append({
-                'kind': 'meme',
-                'id': meme.pk,
-                'title': meme.title or 'Меме на седмицата',
-                'description': 'Одобрено меме от училищната общност.',
-                'url': '/meme-of-the-week',
-                'image_url': '',
-                'meta': 'Меме',
-            })
-
-        return Response({'query': query, 'results': results})
+            return Response({'query': query, 'results': [], 'exact': True})
+        results, is_whole = search.results(query)
+        return Response({'query': query, 'results': results, 'exact': is_whole})
 
 
 class PageViewCreateView(APIView):
@@ -2691,9 +2665,22 @@ class SiteActionView(APIView):
 
 
 class EventListView(generics.ListAPIView):
-    queryset = Event.objects.filter(published=True).order_by('-start_datetime')
+    queryset = Event.objects.filter(published=True).select_related('post').order_by('-start_datetime')
     serializer_class = EventSerializer
     permission_classes = [SiteIsAvailable, AllowAny]
+
+
+class EventCalendarFileView(APIView):
+    """„Добави в календара“ for the calendars that open a file."""
+
+    authentication_classes = ()
+    permission_classes = [SiteIsAvailable, AllowAny]
+
+    def get(self, request, pk):
+        event = get_object_or_404(Event, pk=pk, published=True)
+        response = HttpResponse(calendar_file(event), content_type='text/calendar; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="pgknma-event-{event.pk}.ics"'
+        return response
 
 
 class ProgramScheduleView(APIView):
@@ -2800,6 +2787,8 @@ class CheckUsernameView(APIView):
                 {'is_available': False, 'errors': exc.messages},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        if '@' in username:
+            return Response({'is_available': False, 'errors': [refusal(username)]}, status=status.HTTP_400_BAD_REQUEST)
         is_available = not is_taken(username, except_user=request.user if request.user.is_authenticated else None)
         return Response({'is_available': is_available})
 class ValidatePasswordView(APIView):

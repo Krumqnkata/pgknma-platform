@@ -231,7 +231,7 @@ def schedule(ctx):
 def _event_line(event):
     end = f' – {_datetime(event.end_datetime)}' if event.end_datetime else ''
     place = f', {event.location}' if event.location else ''
-    return f'• {event.title} — {_datetime(event.start_datetime)}{end}{place}'
+    return f'• {event.shown_title} — {_datetime(event.start_datetime)}{end}{place}'
 
 
 _NAMED_BREAKS = (
@@ -318,7 +318,7 @@ def events(ctx):
         nxt = queryset.filter(start_datetime__gte=end).order_by('start_datetime').first()
         text = f'На {_date(day)} няма събития в календара.'
         if nxt:
-            text += f' Следващото е „{nxt.title}“ на {_datetime(nxt.start_datetime)}.'
+            text += f' Следващото е „{nxt.shown_title}“ на {_datetime(nxt.start_datetime)}.'
         return RuleAnswer(text, 'events_on_day', sources)
     upcoming = list(queryset.filter(start_datetime__gte=timezone.now()).order_by('start_datetime')[:5])
     if not upcoming:

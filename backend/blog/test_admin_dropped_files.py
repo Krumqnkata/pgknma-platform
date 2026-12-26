@@ -7,6 +7,21 @@ from django.urls import reverse
 MARK = 'pgknma-admin-reloads'
 
 
+class AdminAddressesTests(TestCase):
+    def test_cloudflare_is_asked_to_leave_the_addresses_on_every_whole_page(self):
+        self.client.force_login(User.objects.create_superuser('drop-admin', 'drop@example.com', 'x'))
+        for name in ('admin:index', 'admin:auth_user_changelist', 'admin-help', 'admin-content-calendar'):
+            response = self.client.get(reverse(name))
+            page = response.content.decode()
+            start, end = page.index('<!--email_off-->'), page.rindex('<!--/email_off-->')
+            self.assertLess(start, page.index('<body'), name)
+            self.assertEqual(page[end:].split(), ['<!--/email_off--></body>', '</html>'], name)
+            self.assertEqual(int(response.headers['Content-Length']), len(response.content), name)
+        self.assertLess(page.index('<!--email_off-->'), page.index('<body'))
+        self.assertNotIn(b'email_off', self.client.get('/api/site-status/').content)
+        self.assertNotContains(self.client.get(reverse('team-chat-unread')), 'email_off')
+
+
 class AdminDroppedFilesTests(TestCase):
     def test_script_comes_before_every_file_of_the_page(self):
         self.client.force_login(User.objects.create_superuser('drop-admin', 'drop@example.com', 'x'))

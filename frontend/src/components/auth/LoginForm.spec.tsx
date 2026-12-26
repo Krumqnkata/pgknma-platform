@@ -30,7 +30,7 @@ describe("LoginForm", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     renderWithProviders(<LoginForm />);
 
-    fireEvent.change(screen.getByLabelText("Потребителско име"), { target: { value: "ivan" } });
+    fireEvent.change(screen.getByLabelText("Потребителско име или имейл"), { target: { value: "ivan" } });
     fireEvent.change(screen.getByLabelText("Парола"), { target: { value: "грешна" } });
     fireEvent.click(screen.getByRole("button", { name: "Влез" }));
 

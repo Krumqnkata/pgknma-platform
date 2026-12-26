@@ -38,7 +38,7 @@ const Events = () => {
 
   const upcomingEvents = Array.isArray(events)
     ? events
-        .filter((event) => isCurrentOrUpcoming(event))
+        .filter((event) => !event.cancelled && isCurrentOrUpcoming(event))
         .sort((a, b) => parseISO(a.start_datetime).getTime() - parseISO(b.start_datetime).getTime())
         .slice(0, 3)
     : []; 
@@ -102,7 +102,7 @@ const Events = () => {
 
                   {/* Event Details */}
                   <div className="space-y-4">
-                    <h3 className="text-2xl font-black leading-tight group-hover:text-primary transition-colors">{event.title}</h3>
+                    <h3 className="text-2xl font-black leading-tight group-hover:text-primary transition-colors"><Link to={`/events?event=${event.id}`} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring">{event.title}</Link></h3>
 
                     <div className="space-y-3 text-sm font-medium text-muted-foreground">
                       <div className="flex items-center gap-3">

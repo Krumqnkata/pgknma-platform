@@ -56,7 +56,7 @@ def _period(event):
 def _event_text(event, today, holidays):
     start = timezone.localtime(event.start_datetime)
     first, last = _period(event)
-    text = f'{event.title}: {day_text(start.date())}'
+    text = f'{event.shown_title}: {day_text(start.date())}'
     if start.hour or start.minute:
         text += f' от {start:%H:%M}'
     if last != first:

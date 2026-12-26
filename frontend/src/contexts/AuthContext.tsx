@@ -234,7 +234,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             saidGoodbye,
             dismissSessionExpired,
             updateUser,
-    }), [accessToken, dismissSessionExpired, leave, loading, login, loginWithGoogle, logout, register, saidGoodbye, sessionExpired, updateUser, user]);
+            renew: signedIn,
+    }), [accessToken, dismissSessionExpired, leave, loading, login, loginWithGoogle, logout, register, saidGoodbye, sessionExpired, signedIn, updateUser, user]);
 
     return (
         <AuthContext.Provider value={value}>

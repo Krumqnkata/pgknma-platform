@@ -61,6 +61,7 @@
 2. Без токен, но с отворен админ панел, `AuthProvider` взима токени от `/api/auth/from-admin/`
    (един вход). Иначе при startup извиква `getCurrentProfile()` за authoritative
    server sync. Local cached user е само временно UI удобство.
+   След нова парола `renew(access, refresh, user)` сменя токените, без да отписва човека.
 3. Login/logout/session-ended invalidира relevant React Query notification/
    user queries и sync-ва/откача browser push subscription.
 4. `ProtectedRoute` изчаква initial auth loading, след което не допуска

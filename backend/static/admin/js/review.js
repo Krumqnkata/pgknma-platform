@@ -19,16 +19,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     const stopSound = (card) => card.querySelectorAll("iframe").forEach((frame) => { frame.src = frame.src; });
     const fields = (button) => (button.name ? [[button.name, button.value]] : []);
+    /** What goes with a refusal; nothing for the other buttons, and null when the person has changed their mind. */
+    async function because(button) {
+        if (!button.dataset.why) return [];
+        const reason = await window.adminUndo.why(button);
+        return reason === null ? null : [["reason", reason]];
+    }
 
     // ---------- One record ----------
 
     if (page.classList.contains("is-single")) {
-        page.addEventListener("click", (event) => {
+        page.addEventListener("click", async (event) => {
             const button = event.target.closest("button[formaction]");
             if (!button) return;
             event.preventDefault();
+            const reason = await because(button);
+            if (!reason) return;
             const card = page.querySelector(".rv-card");
-            const task = { text: button.dataset.done, url: button.formAction, fields: fields(button) };
+            const task = { text: button.dataset.done, url: button.formAction, fields: [...fields(button), ...reason] };
             if (button.name === "post") { // deleted: there is nothing more to see here
                 if (window.adminSide) window.adminSide.remove(task);
                 else window.adminUndo.pass(task, page.dataset.list);
@@ -120,13 +128,19 @@ document.addEventListener("DOMContentLoaded", () => {
             queue.unshift(card);
             show();
         };
-        count(card.dataset.kind, -1);
-        window.adminUndo.later({ text: button.dataset.done, url: button.formAction, fields: fields(button), json: true, back: again, failed: again });
-        leave(card, button.classList.contains("is-no") ? -1 : 1);
+        because(button).then((reason) => {
+            if (!reason) return;
+            count(card.dataset.kind, -1);
+            window.adminUndo.later({
+                text: button.dataset.done, url: button.formAction, fields: [...fields(button), ...reason], json: true, back: again, failed: again,
+                refused: () => setTimeout(() => location.reload(), 4000), // it was changed meanwhile, so the card has to be read again
+            });
+            leave(card, button.classList.contains("is-no") ? -1 : 1);
+        });
     });
 
     document.addEventListener("keydown", (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.target.closest?.("input, textarea, select, [contenteditable=true], dialog")) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
         const letter = event.code === "ArrowRight" ? "s" : event.code.replace("Key", "").toLowerCase(); // the key, not the letter: Cyrillic, too
         const button = queue[0]?.querySelector(`.rv-btn[data-key="${letter}"]:not([hidden])`);
         if (!button || box.inert) return;

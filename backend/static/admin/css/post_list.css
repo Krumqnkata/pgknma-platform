@@ -291,6 +291,18 @@ body:not(.pl-cards) .field-cover img {
     pointer-events: none;
 }
 
+/* „Публикувана“ and under it „Има промяна“. */
+.field-publication_status .ux-badge + .ux-badge {
+    display: block;
+    width: fit-content;
+    margin-top: 0.3rem;
+}
+
+.pl-cards #result_list tbody .field-publication_status:has(.ux-badge + .ux-badge) {
+    display: grid;
+    justify-items: end;
+}
+
 .pl-cards .field-publication_status .ux-badge {
     background: var(--ux-surface);
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);

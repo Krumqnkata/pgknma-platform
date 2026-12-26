@@ -1,4 +1,12 @@
-{% comment %} One comment, song, meme or letter with the decisions about it (ReviewAdmin.card). It stands inside a form with the CSRF token. {% endcomment %}
+{% comment %} One post, comment, song, meme or letter with the decisions about it (ReviewAdmin.card). It stands inside a form with the CSRF token. {% endcomment %}
+{% partialdef pictures %}
+    {% if card.pictures %}
+        <div class="rv-pictures{% if card.pictures|length == 1 %} is-one{% endif %}">
+            {% for picture in card.pictures %}<img src="{{ picture }}" alt="" loading="lazy" decoding="async">{% endfor %}
+            {% if card.more_pictures %}<span>и още {{ card.more_pictures }}</span>{% endif %}
+        </div>
+    {% endif %}
+{% endpartialdef %}
 <article class="rv-card" data-kind="{{ card.kind }}" data-id="{{ card.kind }}-{{ card.pk }}" tabindex="-1" aria-label="{{ card.name }}">
     <header class="rv-head">
         <span class="rv-kind is-{{ card.kind }}"><span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>{{ card.name }}</span>
@@ -19,9 +27,26 @@
     {% endif %}
 
     {% if card.media %}<div class="rv-media is-{{ card.kind }}">{{ card.media }}</div>{% endif %}
+    {% if not card.changes %}{% partial pictures %}{% endif %}
     {% if card.title %}<h2>{{ card.title }}</h2>{% endif %}
     {% if card.quote %}<blockquote class="rv-quote"><b>{{ card.quote.name }}</b> {{ card.quote.text|truncatechars:220 }}</blockquote>{% endif %}
     {% if card.text %}<p class="rv-text{% if card.title %} is-smaller{% endif %}">{{ card.text }}</p>{% endif %}
+    {% if card.changes %}
+        <ul class="rv-changes">
+            {% for change in card.changes %}
+                <li>
+                    <strong>{{ change.what }}</strong>
+                    {% for place in change.places %}
+                        {% if place.gone %}<del><span class="sr-only">Сега на сайта: </span>{{ place.gone }}</del>{% endif %}
+                        {% if place.came %}<ins><span class="sr-only">Ново: </span>{{ place.came }}</ins>{% endif %}
+                    {% endfor %}
+                    {% if change.more %}<small>И още {{ change.more }} {% if change.more == 1 %}място{% else %}места{% endif %} в текста. Виж я цялата по-долу.</small>{% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+        {% partial pictures %}
+    {% endif %}
+    {% if card.read %}<a class="rv-read" href="{{ card.read }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">visibility</span>{% if card.changes %}Виж я цялата, както ще изглежда{% else %}Прочети я, както ще изглежда на сайта{% endif %}</a>{% endif %}
 
     {% if card.facts %}
         <dl class="rv-facts">

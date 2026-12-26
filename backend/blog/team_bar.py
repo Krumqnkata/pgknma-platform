@@ -70,6 +70,8 @@ def _statistics(request, path, post):
 
 
 def team_bar(request, path):
+    from .post_changes import must_wait  # it needs the list of the texts above
+
     path = path.split('?')[0].rstrip('/') or '/'
     found = re.fullmatch(r'/(?:post|gallery)/(\d{1,9})', path)
     post = _model_admin('blog', 'posts').get_queryset(request).filter(pk=found.group(1)).first() if found else None
@@ -80,6 +82,7 @@ def team_bar(request, path):
         'pencil': {
             'content': request.user.has_perm('blog.change_sitecontent'), 'page': page is not None or (path in DEFAULTS['pages'] and request.user.has_perm('blog.change_sitepage')),
             'post': post is not None and path.startswith('/post/') and _model_admin('blog', 'posts').has_change_permission(request, post),
+            'post_waits': post is not None and must_wait(request.user, post),
         },
         'new': [{'title': row['title'], 'url': row['link']} for row in new_links(request)], 'admin': reverse('admin:index'),
     }

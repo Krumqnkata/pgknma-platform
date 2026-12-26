@@ -46,7 +46,7 @@ class AlbumSitemap(CanonicalSitemap):
     def items(self):
         if not self.rules['albums'] or '/gallery' in page_state.off_pages():
             return []
-        return public_posts_queryset().filter(images__isnull=False).exclude(pk__in=self.rules['hidden_posts']).distinct().order_by('pk')
+        return public_posts_queryset().filter(images__waiting=False).exclude(pk__in=self.rules['hidden_posts']).distinct().order_by('pk')
 
     def location(self, post):
         return f'/gallery/{post.pk}'

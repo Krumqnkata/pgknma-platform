@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useNavigationType, useSearchParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, SlidersHorizontal } from "lucide-react";
@@ -16,8 +16,25 @@ const ITEMS_PER_PAGE = 9;
 
 const News = () => {
     const [searchParams, setSearchParams] = useSearchParams();
-    const [searchQuery, setSearchQuery] = useState('');
+    // The search is in the address (?q=), so „Назад“ from an article finds it as it was.
+    const inAddress = searchParams.get('q') ?? '';
+    const [searchQuery, setSearchQuery] = useState(inAddress);
     const debouncedSearch = useDebouncedValue(searchQuery, 300).trim();
+    const navigation = useNavigationType();
+    useEffect(() => {
+      if (navigation === 'POP') setSearchQuery(inAddress);
+    }, [inAddress, navigation]);
+    useEffect(() => {
+      if (inAddress === debouncedSearch) return;
+      setSearchParams((params) => {
+        const next = new URLSearchParams(params);
+        if (debouncedSearch) next.set('q', debouncedSearch);
+        else next.delete('q');
+        next.delete('page');
+        return next;
+      }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what was typed goes to the address
+    }, [debouncedSearch]);
     const allPosts = usePosts();
     const posts = useMemo(() => allPosts.data ?? [], [allPosts.data]);
     // The list has no article text, so the server does the searching.
@@ -43,11 +60,13 @@ const News = () => {
     }, [posts]);
 
     const setSelectedCategory = (name: string | null) => {
-      if (name) {
-        setSearchParams({ category: name });
-      } else {
-        setSearchParams({});
-      }
+      setSearchParams((params) => {
+        const next = new URLSearchParams(params);
+        if (name) next.set('category', name);
+        else next.delete('category');
+        next.delete('page');
+        return next;
+      });
     };
 
     const filteredPosts = useMemo(() => (foundPosts ?? []).filter(
@@ -62,17 +81,6 @@ const News = () => {
       () => filteredPosts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
       [currentPage, filteredPosts],
     );
-
-    const handleSearchChange = (value: string) => {
-      setSearchQuery(value);
-      if (searchParams.has('page')) {
-        setSearchParams((params) => {
-          const next = new URLSearchParams(params);
-          next.delete('page');
-          return next;
-        }, { replace: true });
-      }
-    };
 
     const handlePageChange = (page: number) => {
       if (page === currentPage) return;
@@ -89,7 +97,7 @@ const News = () => {
 
     const clearFilters = () => {
       setSearchQuery('');
-      setSelectedCategory(null);
+      setSearchParams({});
     };
 
     return (
@@ -111,7 +119,7 @@ const News = () => {
                   type="search"
                   placeholder="Търсене по заглавие, съдържание или автор..."
                   value={searchQuery}
-                  onChange={(event) => handleSearchChange(event.target.value)}
+                  onChange={(event) => setSearchQuery(event.target.value)}
                   className="h-12 pl-11"
                   aria-label="Търсене в публикациите"
                 />

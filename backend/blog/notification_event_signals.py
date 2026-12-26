@@ -4,6 +4,7 @@ from django.dispatch import receiver
 from .automatic_notifications import (
     create_notification_once,
     notify_changelog_if_active,
+    notify_event_change,
     notify_event_if_published,
     notify_mission_if_available,
     notify_poll_if_active,
@@ -34,6 +35,9 @@ def notify_first_post_publication(sender, instance, **kwargs):
 def notify_first_event_publication(sender, instance, **kwargs):
     sync_notifications_for_source(instance)
     notify_event_if_published(instance.pk)
+    before = instance.__dict__.pop('_before', None)
+    if before:
+        notify_event_change(instance, before)
 
 
 @receiver(post_save, sender=PollQuestion, dispatch_uid='blog.notify_first_poll_activation')
@@ -56,27 +60,35 @@ def notify_first_changelog_publication(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Comments, dispatch_uid='blog.notify_comment_reply')
 def notify_comment_reply(sender, instance, created, **kwargs):
-    answered = instance.reply_to or instance.parent
-    if not created or answered is None or not answered.user_id or answered.user_id == instance.user_id:
+    if not created:
         return
+    answered, post = instance.reply_to or instance.parent, instance.post
     author = instance.user.username if instance.user_id else 'Посетител'
-    create_notification_once(
-        key=f'comment-reply:{instance.pk}',
-        text=f'{author} отговори на Ваш коментар.',
-        category=COMMENT_REPLY,
-        action_url=f'/post/{instance.post_id}#comment-{instance.pk}',
-        user=answered.user,
-        source=instance,
-        source_policy=Notification.SourcePolicy.DETACH,
-    )
+    told = {instance.user_id}
+    for key, user, text in (
+        ('comment-reply', answered.user if answered else None, f'{author} отговори на Ваш коментар.'),
+        ('comment-post', post.author, f'{author} коментира публикацията Ви „{post.title}“.'),
+    ):
+        if user is None or user.pk in told:
+            continue
+        told.add(user.pk)  # the author of the post, answered under it, gets one message
+        create_notification_once(
+            key=f'{key}:{instance.pk}',
+            text=text,
+            category=COMMENT_REPLY,
+            action_url=f'/post/{instance.post_id}#comment-{instance.pk}',
+            user=user,
+            source=instance,
+            source_policy=Notification.SourcePolicy.DETACH,
+        )
 
 
 @receiver(pre_save, sender=Event, dispatch_uid='blog.remind_again_for_a_moved_event')
-def remind_again_for_a_moved_event(sender, instance, **kwargs):
-    if not instance.pk or not instance.reminder_notified_at or instance.auto_key:
+def remind_again_for_a_moved_event(sender, instance, raw=False, **kwargs):
+    if raw or not instance.pk or instance.auto_key:
         return
-    before = Event.objects.filter(pk=instance.pk).values_list('start_datetime', flat=True).first()
-    if before and before != instance.start_datetime:
+    instance._before = Event.objects.filter(pk=instance.pk).values('start_datetime', 'location', 'published', 'cancelled').first()
+    if instance._before and instance._before['start_datetime'] != instance.start_datetime:
         instance.reminder_notified_at = None
 
 
@@ -107,6 +119,8 @@ def _notify_submission_status(instance, *, kind, action_url):
     if getattr(instance, '_notification_previous_status', None) == instance.status:
         return
     status_text = 'одобрено' if instance.status == 'approved' else 'отхвърлено'
+    if instance.status == 'rejected' and instance.refusal:
+        status_text = f'{status_text}: {instance.refusal.rstrip(".")}'
     create_notification_once(
         key=f'{kind}-status:{instance.pk}:{instance.status}',
         text=f'Вашето предложение „{instance.title or kind}“ беше {status_text}.',

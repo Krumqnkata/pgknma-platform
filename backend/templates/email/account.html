@@ -25,11 +25,17 @@
                 {% elif kind == 'deleting' %}
                   <p style="margin:0 0 14px 0;">Профилът ти вече е скрит и на <strong>{{ delete_on|date:"j E Y"|lower }} г.</strong> ще бъде изтрит завинаги.</p>
                   <p style="margin:0 0 14px 0;">Ако размислиш, просто влез в него преди този ден и всичко се връща.</p>
+                {% elif kind == 'new_email' %}
+                  <p style="margin:0 0 14px 0;">Някой поиска това да е новият имейл на профила <strong>{{ username }}</strong>. Ако си ти, натисни бутона до {{ until|date:"j E, H:i"|lower }}.</p>
+                  <p style="margin:0;">Ако не си ти, не прави нищо. Без бутона нищо не се променя.</p>
+                {% elif kind == 'email_changed' %}
+                  <p style="margin:0 0 14px 0;">Имейлът на профила ти вече е <strong>{{ new_email }}</strong>. Ако си го сменил ти, не прави нищо.</p>
+                  <p style="margin:0;">Ако не си ти, върни стария с бутона в следващите 14 дни. Това отписва всички устройства. После влез и веднага смени паролата си.</p>
                 {% else %}
                   <p style="margin:0 0 14px 0;">На <strong>{{ delete_on|date:"j E Y"|lower }} г.</strong> профилът ти ще бъде изтрит завинаги, както поиска. След това няма как да го върнем.</p>
                   <p style="margin:0 0 14px 0;">Ако не си размислил, не прави нищо.</p>
                 {% endif %}
-                {% if kind != 'reminder' %}<p style="margin:0;">Ако не си го направил ти, върни профила си с бутона и веднага смени паролата си.</p>{% endif %}
+                {% if kind == 'stopped' or kind == 'deleting' %}<p style="margin:0;">Ако не си го направил ти, върни профила си с бутона и веднага смени паролата си.</p>{% endif %}
               </td>
             </tr>
             <tr>

@@ -24,11 +24,11 @@ const Record = ({ type, record }: PreviewRecord) => {
       const event = record as unknown as Event;
       return (
         <>
-          <Part title="В календара"><EventCard event={event} isMobile={false} /></Part>
+          <Part title="В календара"><EventCard event={event} onOpen={nothing} /></Part>
           <Part title="Като се отвори">
             <article className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
               <h3 className="text-xl font-bold [overflow-wrap:anywhere]">{event.title}</h3>
-              <EventDetails event={event} />
+              <div className="mt-4"><EventDetails event={event} preview /></div>
             </article>
           </Part>
         </>

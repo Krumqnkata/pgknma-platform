@@ -36,6 +36,9 @@ const Draft = () => {
   return <PostView post={post.post as unknown as Post} preview />;
 };
 
+/** Approved, published, and its day has come. */
+const isOut = (post?: Post) => Boolean(post?.published && post.allowed && (!post.published_at || new Date(post.published_at) <= new Date()));
+
 /** A draft on its secret address: „/preview/<ключ>“ from „Таен линк“ in the admin. */
 const Shared = ({ secret }: { secret: string }) => {
   const queryClient = useQueryClient();
@@ -57,15 +60,20 @@ const Shared = ({ secret }: { secret: string }) => {
   const approve = async () => {
     setApproving(true);
     try {
-      queryClient.setQueryData(["preview", secret], await approvePreview(secret));
-      toast({ title: "Одобрена", description: "Публикацията излиза на сайта, щом авторът ѝ я пусне." });
+      const after = await approvePreview(secret, data.version);
+      queryClient.setQueryData(["preview", secret], after);
+      const { post } = after ?? {};
+      toast({
+        title: "Одобрена",
+        description: isOut(post) ? "Вече е на сайта." : post?.published && post.published_at ? `Излиза на сайта на ${formatSiteDate(post.published_at)}` : "Публикацията излиза на сайта, щом авторът ѝ я пусне.",
+      });
     } catch (problem) {
       toast({ title: "Не стана", description: problem instanceof Error ? problem.message : undefined, variant: "destructive" });
     } finally {
       setApproving(false);
     }
   };
-  const isPublic = data.post ? data.post.published && data.post.allowed : false;
+  const isPublic = isOut(data.post) && !data.change;
 
   return (
     <>
@@ -73,7 +81,7 @@ const Shared = ({ secret }: { secret: string }) => {
         <div className="container mx-auto flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <EyeOff className="h-5 w-5 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1 basis-60 text-sm">
-            <strong>{isPublic ? "Това вече е на сайта." : "Това е чернова и още не е на сайта."}</strong> Пратена от {data.sent_by}. Линкът работи до {formatSiteDate(data.expires_at)}
+            <strong>{data.change ? "Така ще изглежда с промяната. На сайта още е старата версия." : isPublic ? "Това вече е на сайта." : "Това е чернова и още не е на сайта."}</strong> Пратена от {data.sent_by}. Линкът работи до {formatSiteDate(data.expires_at)}
           </p>
           {data.approved && !isPublic && <span className="inline-flex items-center gap-1.5 text-sm font-bold"><BadgeCheck className="h-5 w-5" aria-hidden="true" />Одобрена</span>}
           {isPublic && data.post && <Button asChild size="sm" className="bg-amber-950 text-white hover:bg-amber-900"><Link to={`/post/${data.post.id}`}>Виж я на сайта</Link></Button>}

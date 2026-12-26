@@ -105,11 +105,13 @@
 .rv-kind.is-song { --tint: #fce7f3; --ink: #be185d; }
 .rv-kind.is-meme { --tint: #fef3c7; --ink: #92400e; }
 .rv-kind.is-letter { --tint: #ccf7f1; --ink: #0e6662; }
+.rv-kind.is-post { --tint: #ede9fe; --ink: #5b21b6; }
 
 html.dark .rv-kind.is-comment { --tint: #1e3a5f; --ink: #bfdbfe; }
 html.dark .rv-kind.is-song { --tint: #54223c; --ink: #fbcfe8; }
 html.dark .rv-kind.is-meme { --tint: #4a3712; --ink: #fde68a; }
 html.dark .rv-kind.is-letter { --tint: #134342; --ink: #9beee4; }
+html.dark .rv-kind.is-post { --tint: #3b2a63; --ink: #ddd6fe; }
 
 .rv-when {
     color: var(--ux-muted);
@@ -284,6 +286,117 @@ html.dark .rv-ai {
 
 .rv-video:hover .material-symbols-outlined {
     background: var(--color-primary-600);
+}
+
+/* What an author has changed in a post that is on the site: the old words, and under them the new ones. */
+.rv-changes {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rv-changes li {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.rv-changes strong {
+    color: var(--ux-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.rv-changes :is(del, ins) {
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.8rem;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.rv-changes del {
+    background: color-mix(in oklab, #dc2626 9%, var(--ux-surface));
+    color: var(--ux-muted);
+}
+
+.rv-changes ins {
+    background: color-mix(in oklab, #16a34a 13%, var(--ux-surface));
+    color: var(--ux-text);
+}
+
+.rv-changes ins:has(+ del) {
+    margin-bottom: 0.5rem;
+}
+
+/* The words that differ; without them the whole paragraph is new, or is gone. */
+.rv-changes mark {
+    padding: 0.05em 0.15em;
+    border-radius: 0.3em;
+    background: color-mix(in oklab, #16a34a 38%, transparent);
+    color: inherit;
+}
+
+.rv-changes del mark {
+    background: color-mix(in oklab, #dc2626 26%, transparent);
+}
+
+.rv-changes del:not(:has(mark)),
+.rv-changes del mark {
+    text-decoration: line-through;
+}
+
+.rv-changes small {
+    color: var(--ux-muted);
+    font-size: 0.92rem;
+}
+
+.rv-read {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.9rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-accent);
+    border-radius: 1rem;
+    color: var(--ux-accent);
+    font-weight: 650;
+}
+
+.rv-read:hover {
+    background: var(--ux-accent-soft);
+}
+
+.rv-pictures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.rv-pictures img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.9rem;
+    object-fit: cover;
+}
+
+.rv-pictures.is-one {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.rv-pictures.is-one img {
+    max-height: 18rem;
+    aspect-ratio: 16 / 9;
+}
+
+.rv-pictures span {
+    color: var(--ux-muted);
+    font-size: 0.92rem;
 }
 
 .rv-facts {

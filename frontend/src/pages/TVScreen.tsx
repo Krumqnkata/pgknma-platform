@@ -64,7 +64,7 @@ const TVScreen = () => {
 
   // Counted again with every turn: the screen stays on for days and events end meanwhile.
   const upcoming = (events.data ?? [])
-    .filter((event) => isCurrentOrUpcoming(event))
+    .filter((event) => !event.cancelled && isCurrentOrUpcoming(event))
     .sort((a, b) => new Date(a.start_datetime).getTime() - new Date(b.start_datetime).getTime())
     .slice(0, 3);
   const parts: Record<TVSection, ReactNode> = {

@@ -47,7 +47,7 @@ const setup = async (page: Page, { registration = true } = {}) => {
 };
 
 const signIn = async (scope: Page | ReturnType<Page["getByRole"]>) => {
-  await scope.getByLabel("Потребителско име").fill("test_uchenik");
+  await scope.getByLabel("Потребителско име или имейл").fill("test_uchenik");
   await scope.getByLabel("Парола", { exact: true }).fill("test-password");
   const submit = scope.getByRole("button", { name: "Влез", exact: true });
   await expect(submit).toBeEnabled();
@@ -76,7 +76,7 @@ test("signing in from a page comes back to that page", async ({ page }) => {
 test("Enter in the password field submits the form", async ({ page }) => {
   await setup(page);
   await page.goto("/login");
-  await page.getByLabel("Потребителско име").fill("test_uchenik");
+  await page.getByLabel("Потребителско име или имейл").fill("test_uchenik");
   await page.getByLabel("Парола", { exact: true }).fill("test-password");
   await expect(page.getByRole("button", { name: "Влез", exact: true })).toBeEnabled();
   await page.getByLabel("Парола", { exact: true }).press("Enter");

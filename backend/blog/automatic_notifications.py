@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from .models import Changelog, Event, Mission, Notification, PollQuestion, Posts
 from .notification_categories import (
@@ -73,15 +74,56 @@ def notify_post_if_due(post_id, *, now=None):
         return notification
 
 
+def event_moment(event, start=None, *, now=None):
+    """„12 януари в 18:00“; with `now` also „днес“ and „утре“. Without the hour for something that lasts the whole day."""
+    local = timezone.localtime(start or event.start_datetime)
+    today = timezone.localdate(now)
+    day = date_format(local, 'j E' if local.year == today.year else 'j E Y').lower()
+    if now is not None:
+        day = {0: 'днес', 1: 'утре'}.get((local.date() - today).days, f'на {day}')
+    return f'{day} в {local:%H:%M}' if (local.hour, local.minute) != (0, 0) else day
+
+
+CALM = timedelta(minutes=15)  # what is corrected right after it was announced worries nobody
+
+
+def notify_event_change(event, before, *, now=None):
+    """An announced event is moved, cancelled, or will take place after all."""
+    now = now or timezone.now()
+    announced = event.publication_notified_at
+    if not (event.published and before['published']) or not announced or announced > now - CALM or event.auto_key:
+        return None
+    if (event.end_datetime or event.start_datetime) <= now:
+        return None
+    when, was = event_moment(event), event_moment(event, before['start_datetime'])
+    policy = Notification.SourcePolicy.DEACTIVATE
+    if event.cancelled and not before['cancelled']:
+        # It stays also when somebody hides the event afterwards.
+        text, kind, policy = f'Отменено: „{event.title}“ на {was} няма да се проведе.', 'cancelled', Notification.SourcePolicy.DETACH
+    elif event.cancelled:
+        return None
+    elif before['cancelled']:
+        text, kind = f'„{event.title}“ все пак ще се проведе: {when}, {event.location}.', 'again'
+    elif before['start_datetime'] != event.start_datetime:
+        text, kind = f'Преместено: „{event.title}“ вече е на {when}, {event.location}. Беше на {was}.', 'moved'
+    elif before['location'] != event.location:
+        text, kind = f'Ново място: „{event.title}“ на {when} ще бъде в „{event.location}“.', 'place'
+    else:
+        return None
+    return create_notification_once(
+        key=f'event-{kind}:{event.pk}:{now:%Y%m%d%H%M%S}', text=text, category=CONTENT_EVENT, action_url=f'/events?event={event.pk}', source=event, source_policy=policy,
+    )[0]
+
+
 def notify_event_if_published(event_id, *, now=None):
     now = now or timezone.now()
     with transaction.atomic():
         event = Event.objects.select_for_update().filter(pk=event_id).first()
-        if event is None or event.publication_notified_at or not event.published:
+        if event is None or event.publication_notified_at or not event.published or event.cancelled:
             return None
         notification, _ = create_notification_once(
             key=f'event-published:{event.pk}',
-            text=f'Ново събитие: {event.title}',
+            text=f'Ново събитие: „{event.title}“, {event_moment(event)}, {event.location}.',
             category=CONTENT_EVENT,
             action_url=f'/events?event={event.pk}',
             source=event,
@@ -100,6 +142,7 @@ def notify_event_reminder_if_due(event_id, *, now=None, reminder_hours=24):
             event is None
             or event.reminder_notified_at
             or not event.published
+            or event.cancelled
             or event.start_datetime <= now
             or event.start_datetime > reminder_until
             or (
@@ -110,7 +153,7 @@ def notify_event_reminder_if_due(event_id, *, now=None, reminder_hours=24):
             return None
         notification, _ = create_notification_once(
             key=f'event-reminder:{event.pk}:{event.start_datetime:%Y%m%d%H%M}',  # a moved event has a new reminder
-            text=f'Напомняне: „{event.title}“ започва скоро.',
+            text=f'Напомняне: „{event.title}“ е {event_moment(event, now=now)}, {event.location}.',
             category=EVENT_REMINDER,
             action_url=f'/events?event={event.pk}',
             source=event,

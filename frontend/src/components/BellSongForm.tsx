@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from '@/hooks/use-auth';
 import { useGoToLogin } from '@/hooks/use-go-to-login';
-import { submitBellSongSuggestion } from '@/lib/api';
+import { ApiResponseError, submitBellSongSuggestion } from '@/lib/api';
 import { SiteText } from "@/components/pencil/SiteText";
 import { useSettings } from "@/hooks/use-settings";
 import { resolveApiUrl } from "@/lib/api_auth";
@@ -38,6 +38,7 @@ const BellSongForm = () => {
     handleSubmit,
     control,
     reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<BellSongFormValues>({
     defaultValues: {
@@ -65,6 +66,10 @@ const BellSongForm = () => {
       reset();
     } catch (error: unknown) {
       console.error("Submission error:", error);
+      if (error instanceof ApiResponseError && error.fields.includes("link")) { // a wrong link, or the same song again
+        setError("link", { message: error.message.replace(/^Линк: /, "") }, { shouldFocus: true });
+        return;
+      }
       toast({
         title: "Грешка при изпращане!",
         description: error instanceof Error
@@ -126,7 +131,7 @@ const BellSongForm = () => {
                     placeholder="https://www.youtube.com/watch?v=..."
                     {...register("link", { required: "Липсва линкът към песента. Постави го тук." })}
                   />
-                  {errors.link && <p id="link-error" className="text-sm text-destructive">{errors.link.message}</p>}
+                  {errors.link && <p id="link-error" role="alert" className="text-sm font-medium text-destructive">{errors.link.message}</p>}
                 </div>
 
                 <div className="space-y-2">

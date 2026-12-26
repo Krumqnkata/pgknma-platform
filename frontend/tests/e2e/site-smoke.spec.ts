@@ -38,6 +38,7 @@ test('FAQ renders and the keyboard skip link reaches the main content', async ({
 test('mobile navigation and header actions fit a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.route('**/api/privacy-policy/', (route) => route.fulfill({ json: { date: '2026-09-23', content: 'Политика' } }));
+  await page.route('**/api/program/', (route) => route.fulfill({ json: { classes: [], rows: [] } }));
   await page.goto('/faq');
   await expect(page.getByRole('heading', { name: /Често задавани въпроси/i })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Само необходими' })).toBeVisible();
@@ -49,6 +50,8 @@ test('mobile navigation and header actions fit a narrow screen', async ({ page }
   await expect(bottomNavigation.getByRole('link', { name: 'Програма' })).toBeVisible();
   await bottomNavigation.getByRole('link', { name: 'Програма' }).click();
   await expect(page).toHaveURL(/\/program$/);
+  // The address changes before the page does, and „Още“ closes when the page comes.
+  await expect(page.getByRole('heading', { level: 1, name: /програма/i })).toBeVisible();
   await bottomNavigation.getByRole('button', { name: 'Още' }).click();
   await expect(page.getByRole('navigation', { name: 'Още раздели' }).getByRole('link', { name: 'Седмична анкета' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Още раздели' }).getByRole('link', { name: 'Помощ и въпроси' }).click();

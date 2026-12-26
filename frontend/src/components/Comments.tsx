@@ -8,11 +8,12 @@ import { SiteText } from '@/components/pencil/SiteText';
 import { getComments, addComment, Comment as CommentType, User } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, MessageSquare, ReplyIcon, CornerDownRight } from 'lucide-react';
+import { Loader2, MessageSquare, Pencil, ReplyIcon, CornerDownRight } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import SiteRoleBadge from '@/components/SiteRoleBadge';
 import { toast } from 'sonner';
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from '@/components/query/QueryStates';
+import { DeleteComment, EditComment } from '@/components/OwnComment';
 import { Link } from 'react-router-dom';
 import { nameless, publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDateTime } from '@/lib/date-time';
@@ -42,7 +43,9 @@ const containsComment = (comment: CommentType, targetId: number | null): boolean
 
 const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthenticated, currentUser, goToLogin }: CommentItemProps) => {
     const [showReplyForm, setShowReplyForm] = useState(false);
+    const [editing, setEditing] = useState(false);
     const [replyContent, setReplyContent] = useState('');
+    const isMine = Boolean(currentUser && comment.username === currentUser.username);
     const canWrite = useSettings().settings.enable_comments && !currentUser?.writing_stopped;
     const [submittingReply, setSubmittingReply] = useState(false);
     const targetCommentId = requestedCommentId();
@@ -95,18 +98,19 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
     }, [comment, targetCommentId]);
 
     const hasReplies = comment.replies && comment.replies.length > 0;
+    const action = 'h-auto px-0 mt-2 text-xs text-primary';
 
     return (
         <div
             id={`comment-${comment.id}`}
             ref={commentRef}
             tabIndex={comment.id === targetCommentId ? -1 : undefined}
-            className={`scroll-mt-24 rounded-xl py-4 border-b last:border-b-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${level > 0 ? 'pl-12 relative' : ''}`}
+            className={`scroll-mt-24 py-4 border-b last:border-b-0 focus:outline-none focus-visible:rounded-xl focus-visible:ring-2 focus-visible:ring-ring ${level > 0 ? 'pl-12 relative' : ''}`}
         >
              {level > 0 && (
                 <CornerDownRight className="absolute left-4 top-7 h-5 w-5 text-gray-400" />
             )}
-            <div className="flex items-start gap-4">
+            {comment.is_deleted ? <p className="rounded-xl bg-muted/50 px-4 py-3 text-sm italic text-muted-foreground">Коментарът е изтрит.</p> : <div className="flex items-start gap-4">
                 {comment.username ? (
                     <Link to={publicProfilePath(comment.username)} aria-label={`Профил на ${comment.username}`} className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <UserAvatar username={comment.username} avatarUrl={comment.avatar_url} siteRole={comment.site_role} equippedRewards={comment.equipped_rewards} />
@@ -120,18 +124,20 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                         <SiteRoleBadge role={comment.site_role} compact />
                         <span className="text-xs text-muted-foreground">
                             {formatSiteDateTime(comment.created_at)}
+                            {comment.edited_at && <span title={formatSiteDateTime(comment.edited_at)}>, поправен</span>}
                         </span>
                     </div>
-                     <p className="whitespace-pre-wrap text-sm text-foreground [overflow-wrap:anywhere]">
+                    {editing ? <EditComment comment={comment} onClose={() => setEditing(false)} /> : <p className="whitespace-pre-wrap text-sm text-foreground [overflow-wrap:anywhere]">
                         {comment.parent_username && level > 0 && (
                             <Link className="mr-1 font-medium text-primary hover:underline" to={publicProfilePath(comment.parent_username)}>@{comment.parent_username}</Link>
                         )}
                         {comment.content}
-                    </p>
+                    </p>}
+                    {!editing && <div className="flex flex-wrap items-center gap-x-4">
                     {canWrite && <Button
                         variant="link"
                         size="sm"
-                        className="h-auto px-0 mt-2 text-xs text-primary"
+                        className={action}
                         onClick={() => {
                             if (!isAuthenticated) {
                                 goToLogin();
@@ -140,8 +146,11 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                             setShowReplyForm(!showReplyForm);
                         }}
                     >
-                        <ReplyIcon className="h-3 w-3 mr-1" /> Отговор
+                        <ReplyIcon className="h-3 w-3" aria-hidden="true" />Отговор
                     </Button>}
+                    {isMine && canWrite && <Button variant="link" size="sm" className={action} onClick={() => setEditing(true)}><Pencil className="h-3 w-3" aria-hidden="true" />Поправи</Button>}
+                    {isMine && <DeleteComment comment={comment} answered={level > 0 ? "maybe" : hasReplies ? "yes" : "no"} small />}
+                    </div>}
 
                     {showReplyForm && (
                         <div className="mt-3 flex items-start gap-3">
@@ -185,7 +194,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                         </div>
                     )}
                 </div>
-            </div>
+            </div>}
 
             {hasReplies && level === 0 && (
                 <div className="mt-4 pl-12">

@@ -1,6 +1,7 @@
 import logging
 import random
 import string
+import time
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -181,6 +182,24 @@ def verify_google_credential(credential):
 
     mark_google_email_verified(user)
     return user, id_info
+
+
+FRESH = 600  # seconds
+
+
+def google_confirms(user, credential):
+    """For somebody without a password: the window of Google says just now that it is the same person."""
+    try:
+        id_info = id_token.verify_oauth2_token(credential or '', google_requests.Request(), settings.GOOGLE_CLIENT_ID)
+    except ValueError as exc:
+        raise GoogleAuthError('Потвърдете с Google, че сте вие.') from exc
+    except Exception as exc:
+        logger.exception('Google token verification failed unexpectedly')
+        raise GoogleAuthError(GOOGLE_UNAVAILABLE_MESSAGE, status.HTTP_503_SERVICE_UNAVAILABLE) from exc
+    if id_info.get('iss') not in VALID_GOOGLE_ISSUERS or time.time() - id_info.get('iat', 0) > FRESH:
+        raise GoogleAuthError('Потвърдете пак с Google, че сте вие.')
+    if not GoogleIdentity.objects.filter(user=user, issuer=GOOGLE_ISSUER, subject=id_info.get('sub') or '').exists():
+        raise GoogleAuthError('Това не е Google акаунтът, с който влизате в сайта. Изберете същия.')
 
 
 class GoogleAuthView(APIView):

@@ -54,13 +54,14 @@ from .avatars import reset_profile_avatar
 from .game_icons import icon_svg
 from .gamification.services import award_badge, change_points
 from .games import admin as games_admin  # noqa: F401
-from . import admin_header_logos, old_texts  # noqa: F401
+from . import admin_header_logos, old_texts, post_changes  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
 from .admin_forms import GAME_ART, IconWidget, PreviewFormMixin
 from .admin_library import visible_posts
 from .admin_person import BadgeAwardForm, PersonPageMixin, PointAdjustmentForm
 from .admin_site import PreviewLinkMixin
-from .admin_videos import PostVideoUploadMixin, save_field as save_video_field
+from .site_api import preview_link
+from .admin_videos import HeldWordsMixin, PostVideoUploadMixin, save_field as save_video_field
 from .admin_permissions import PermissionTableWidget, RoleCardsWidget
 from .admin_roles import ADMIN_ROLE_BY_NAME, role_difference
 from .notification_categories import GENERAL
@@ -167,7 +168,7 @@ class PostStatusFilter(admin.SimpleListFilter):
         if self.value() == 'draft':
             return queryset.filter(published=False)
         if self.value() == 'pending':
-            return queryset.filter(published=True, allowed=False)
+            return post_changes.waiting_posts(queryset)
         if self.value() == 'scheduled':
             return queryset.filter(published=True, allowed=True, published_at__gt=now)
         if self.value() == 'live':
@@ -1167,10 +1168,14 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
         post = get_object_or_404(self.get_queryset(request), pk=pk)
         if not self.has_change_permission(request, post):
             raise PermissionDenied
+        waits = post_changes.must_wait(request.user, post)
+        self._open_waiting(request, post)
         form = QuickPostForm(request.POST or None, instance=post)
         post.changed_by = request.user  # for old_texts.py
         if request.method == 'POST' and form.is_valid():
-            if form.has_changed():
+            if form.has_changed() and waits:
+                self._say_waits(request, post, post_changes.keep(post, request.user, post_changes.parts_of(form.cleaned_data)))
+            elif form.has_changed():
                 form.save()
                 self.log_change(request, post, self.construct_change_message(request, form, []))
                 self.message_user(request, f'„{post.title}“ е променена.', messages.SUCCESS)
@@ -1207,6 +1212,8 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
         return [
             path('bin/', view(self.bin_view), name='blog_posts_bin'),
             path('<int:pk>/quick/', view(self.quick_view), name='blog_posts_quick'),
+            path('<int:pk>/drop-change/', view(require_POST(self.drop_change_view)), name='blog_posts_drop_change'),
+            path('<int:pk>/see/', view(self.see_view), name='blog_posts_see'),
             path('bin/<int:pk>/restore/', view(require_POST(self.bin_restore)), name='blog_posts_bin_restore'),
             path('bin/<int:pk>/delete/', view(require_POST(self.bin_delete)), name='blog_posts_bin_delete'),
         ] + super().get_urls()
@@ -1352,15 +1359,19 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
 
     @admin.display(description='Статус', ordering='published_at')
     def publication_status(self, obj):
+        change = getattr(obj, 'waiting_change', None)
+        note = ''
+        if change:
+            note = status_badge('За поправка', 'danger') if change.given_back_at else status_badge('Има промяна', 'warn')
         if not obj.published:
-            return status_badge('Чернова', 'muted')
+            return format_html('{}{}', status_badge('Чернова', 'muted'), note)
         if not obj.allowed:
             return status_badge('Чака одобрение', 'warn')
         if obj.published_at and obj.published_at > timezone.now():
             local = timezone.localtime(obj.published_at)
             when = format_html(' <span class="pl-when">за {}</span>', f'{local:%d.%m.%Y %H:%M}')
-            return status_badge(format_html('Планирана{}', when), 'info')
-        return status_badge('Публикувана', 'ok')
+            return format_html('{}{}', status_badge(format_html('Планирана{}', when), 'info'), note)
+        return format_html('{}{}', status_badge('Публикувана', 'ok'), note)
 
     @admin.display(description='Прегледи (30 дни)', ordering='views_30')
     def views_30_days(self, obj):
@@ -1392,23 +1403,83 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
             base_fields.append('allowed')
         return tuple(base_fields)
 
+    # ---------- Approval: what is on the site is what was approved (post_changes.py) ----------
+
     def _ask_again_for_approval(self, request, obj):
-        """What was approved is what is on the site: a change by somebody who may not approve waits for approval."""
+        """An approved post that is not on the site: with a change by somebody who may not approve it waits as a whole."""
         if not obj.allowed or request.user.has_perm('blog.can_allow_posts'):
             return False
         obj.allowed = False
         self.message_user(
-            request,
-            'Публикацията беше одобрена, но я променихте. Скрита е от сайта, докато редактор я одобри отново.',
-            messages.WARNING,
+            request, 'Публикацията беше одобрена, но я променихте. Преди да излезе на сайта, редактор трябва да я одобри отново.', messages.WARNING,
         )
         return True
 
+    @staticmethod
+    def _open_waiting(request, post):
+        """The author goes on from the text that waits, not from the one on the site."""
+        change = None if request.user.has_perm('blog.can_allow_posts') else post_changes.of(post)
+        if change:
+            post_changes.put_on(post, change)
+
+    def _say_waits(self, request, post, change):
+        if change:
+            self.log_change(request, post, 'Промяна, която чака одобрение.')
+            self.message_user(request, f'Промяната на „{post.title}“ чака одобрение. Дотогава на сайта остава досегашната версия.', messages.SUCCESS)
+        else:
+            self.message_user(request, 'Няма нищо ново: така е и на сайта.', messages.INFO)
+
+    def drop_change_view(self, request, pk):
+        post = get_object_or_404(self.get_queryset(request), pk=pk)
+        if not self.has_change_permission(request, post):
+            raise PermissionDenied
+        post_changes.drop(post)
+        self.log_change(request, post, 'Отказана промяна, която чакаше одобрение.')
+        self.message_user(request, 'Промяната е махната. Публикацията остава, както е на сайта.', messages.SUCCESS)
+        return redirect('admin:blog_posts_change', pk)
+
+    def see_view(self, request, pk):
+        """The post as it will look on the site, on its secret address."""
+        post = get_object_or_404(self.get_queryset(request), pk=pk)
+        if not self.has_change_permission(request, post):
+            raise PermissionDenied
+        return redirect(f'/preview/{preview_link(post, request.user).key}')
+
     def save_related(self, request, form, formsets, change):
+        if form.held is not None:
+            for formset in formsets:
+                for photo_form in formset.forms:
+                    photo = photo_form.instance
+                    if photo.pk is None:
+                        photo.waiting = True
+                    elif photo_form.has_changed() and not photo_form.cleaned_data.get('DELETE'):
+                        post_changes.hold_photo(photo, form.held)
+                self.save_formset(request, form, formset, change=change)
+            form.instance.waits = post_changes.keep(
+                form.instance, request.user, post_changes.parts_of(form.cleaned_data), banner=form.new_banner, held=form.held,
+            )
+            return
         super().save_related(request, form, formsets, change)
         # The photos and their descriptions are in forms of their own.
         if change and any(formset.has_changed() for formset in formsets) and self._ask_again_for_approval(request, form.instance):
             form.instance.save(update_fields=['allowed'])
+
+    def _hold_banner(self, obj, form):
+        """The new banner that waits, '' when there is none any more, None when nobody has touched it."""
+        if 'banner' not in (getattr(form, 'changed_data', None) or ()):
+            return None
+        if obj.banner:
+            return obj.banner
+        live = Posts.objects.get(pk=obj.pk)
+        if live.banner:
+            live.banner = None
+            live.save(update_fields=('banner',))
+        return ''
+
+    def construct_change_message(self, request, form, formsets, add=False):
+        if getattr(form, 'held', None) is not None:
+            return 'Промяна, която чака одобрение.'
+        return super().construct_change_message(request, form, formsets, add)
 
     def save_model(self, request, obj, form, change):
         documents_to_delete = form.cleaned_data.get('delete_documents') or []
@@ -1417,6 +1488,11 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
 
         is_new_post = obj.pk is None
         obj.changed_by = request.user  # for old_texts.py
+        # What an author changes in a post of the site waits; {} collects the words of its photos and videos.
+        form.held = {} if change and obj.published and post_changes.must_wait(request.user, obj) else None
+        waits = form.held is not None
+        form.new_banner = self._hold_banner(obj, form) if waits else None
+        was_approved = Posts.objects.filter(pk=obj.pk, published=True, allowed=True).exists()
         pending_banner = obj.banner if is_new_post and obj.banner else None
 
         # ImageField calculates upload_to before an AutoField primary key is
@@ -1427,21 +1503,20 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
 
         if is_new_post:
             obj.author = request.user
-        if 'ai_summary' in (getattr(form, 'changed_data', None) or ()):
-            # A summary typed by a person wins over the AI. Clearing the field
-            # hands it back to the AI, which writes a new one on the next run.
-            obj.ai_summary = (obj.ai_summary or '').strip()
-            obj.ai_summary_manual = bool(obj.ai_summary)
-            obj.ai_summary_updated_at = timezone.now()
-            if not obj.ai_summary:
-                obj.ai_summary_source_hash = ''
-        if change and getattr(form, 'changed_data', None):
+        if 'ai_summary' in (getattr(form, 'changed_data', None) or ()) and not waits:
+            obj.set_summary(obj.ai_summary)
+        if change and getattr(form, 'changed_data', None) and not waits:
             self._ask_again_for_approval(request, obj)
         # An article that waited for approval comes out with the day on which people can read it, not with the
         # day on which it was started.
-        if obj.published and obj.allowed and not obj.published_at and not Posts.objects.filter(pk=obj.pk, published=True, allowed=True).exists():
+        if obj.published and obj.allowed and not obj.published_at and not was_approved:
             obj.published_at = timezone.now()
-        super().save_model(request, obj, form, change)
+        if not waits:
+            if change and not (was_approved and obj.published and obj.allowed):
+                post_changes.off_the_site(obj, request.user)
+            super().save_model(request, obj, form, change)
+            if change and obj.published and obj.allowed and not was_approved:
+                post_changes.tell_approved(obj, request.user)
 
         if pending_banner is not None:
             obj.banner = pending_banner
@@ -1471,6 +1546,7 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
                         post=obj,
                         image=image,
                         file_hash=getattr(image, '_post_image_sha256', None),
+                        waiting=waits,
                         **chosen,
                     ))
         except Exception:
@@ -1487,13 +1563,13 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
         if not isinstance(documents, (list, tuple)):
             documents = [documents]
         for document in documents:
-            PostDocument.objects.create(post=obj, file=document)
+            PostDocument.objects.create(post=obj, file=document, waiting=waits)
 
         # Handle document deletion
         if documents_to_delete:
             PostDocument.objects.filter(pk__in=documents_to_delete, post=obj).delete()
 
-        save_video_field(form.cleaned_data.get('post_videos'), post=obj, user=request.user)
+        save_video_field(form.cleaned_data.get('post_videos'), post=obj, user=request.user, held=form.held)
 
     def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         from .ai import config
@@ -1501,15 +1577,25 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
         general = Category.objects.filter(short_name=GENERAL_CATEGORY_SLUG).values_list('pk', flat=True).first()
         post = self.get_queryset(request).filter(pk=object_id).first() if str(object_id).isdigit() else None
         may = post is not None and self.has_change_permission(request, post)
+        waiting = post_changes.of(post) if may else None
+        if waiting and not request.user.has_perm('blog.can_allow_posts'):
+            post_changes.show_on(post)
         opened = self._open_old(request, post) if may else None
         return super().changeform_view(request, object_id, form_url, {
             'old_texts': old_texts.changes_of(f'post:{post.pk}') if may else [], 'opened': opened,
+            'waiting': waiting, 'waiting_what': self._what_waits(post, waiting) if waiting else '',
+            'must_wait': may and post_changes.must_wait(request.user, post), 'may_approve': request.user.has_perm('blog.can_allow_posts'),
             'ai_writes_summary': config.ai_feature_enabled(config.SUMMARIES),
             'preview_post': self._preview_post(request, post),
             'general_category': general or '',
             'post_version': post_version(object_id) if str(object_id).isdigit() else '',
             **(extra_context or {}),
         })
+
+    @staticmethod
+    def _what_waits(post, change):
+        parts = [row['what'] for row in post_changes.differences(post, change)] + post_changes.new_files(post, change)[1]
+        return ', '.join(dict.fromkeys(parts)).lower()
 
     @staticmethod
     def _open_old(request, post):
@@ -1522,6 +1608,8 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
 
     def get_object(self, request, object_id, from_field=None):
         post = super().get_object(request, object_id, from_field)
+        if post is not None:
+            self._open_waiting(request, post)
         if post is not None and 'before' in request.GET:
             self._open_old(request, post)
         return post
@@ -1550,12 +1638,18 @@ class PostsAdmin(CardsListMixin, CopyMixin, PreviewLinkMixin, PostVideoUploadMix
         return self._saved(request, super().response_add(request, obj, post_url_continue))
 
     def response_change(self, request, obj):
-        return self._saved(request, super().response_change(request, obj))
-
+        if not hasattr(obj, 'waits'):
+            return self._saved(request, super().response_change(request, obj))
+        if obj.waits:
+            text = f'Промяната на „{obj.title}“ чака одобрение. Дотогава на сайта остава досегашната версия.'
+        else:
+            text = 'Няма нищо ново: така е и на сайта.'
+        self.message_user(request, text, messages.SUCCESS if obj.waits else messages.INFO)
+        return self._saved(request, redirect(request.path) if '_continue' in request.POST else self.response_post_save_change(request, obj))
 
     # V V V КОРЕКЦИЯ НА GET_QUERYSET V V V
     def get_queryset(self, request):
-        qs = super().get_queryset(request).select_related('author__userprofile').prefetch_related('categories').annotate(
+        qs = super().get_queryset(request).select_related('author__userprofile', 'waiting_change').prefetch_related('categories').annotate(
             views_30=models.Count(
                 'page_views',
                 filter=models.Q(page_views__created_at__gte=timezone.now() - timedelta(days=30)),
@@ -1636,10 +1730,11 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, Mode
     field_words = {
         'title': 'Въпрос', 'subtitle': ('Подзаглавие', 'По избор.'), 'image': ('Картинка към въпроса', 'По избор.'),
         'task_description': ('Код или пояснение', 'По избор. Сайтът го показва като код, точно както е написано.'),
-        'start_date': 'Излиза на', 'end_date': 'Свършва на',
+        'start_date': 'Излиза на', 'end_date': 'Свършва на', 'explanation': ('Защо е верен отговорът', 'Човекът го вижда, след като отговори.'),
     }
     fieldset_groups = (
         ('Въпрос', {'fields': ('title', 'subtitle', 'task_description', 'image')}),
+        ('Обяснение', {'fields': ('explanation',)}),
         ('Кога се показва', {
             'classes': ('is-last',),
             'description': 'На сайта има една анкета наведнъж. Обикновено е от понеделник до неделя.',
@@ -1691,7 +1786,7 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, Mode
         rate = round(100 * obj.answer_correct / obj.answer_total)
         return format_html('<span class="ux-rate"><span><i style="width:{}%"></i></span>{}%</span>', rate, rate)
 
-    fields = ('title', 'subtitle', 'task_description', 'image', 'start_date', 'end_date')
+    fields = ('title', 'subtitle', 'task_description', 'image', 'explanation', 'start_date', 'end_date')
 
     def preview_data(self, request, obj):
         return {
@@ -1773,7 +1868,7 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, Mode
             monday += timedelta(days=7)
         start, end = week_bounds(monday)
         return {
-            'title': source.title, 'subtitle': source.subtitle, 'task_description': source.task_description,
+            'title': source.title, 'subtitle': source.subtitle, 'task_description': source.task_description, 'explanation': source.explanation,
             'start_date': start, 'end_date': end,
         }
 
@@ -1825,13 +1920,13 @@ class PollDraftAdmin(ModelAdmin):
             'fields': ('ai_model', 'created_at'),
         }),
     )
-    editable_fields = ('title', 'task_description', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_key')
+    editable_fields = ('title', 'task_description', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_key', 'explanation')
 
     def has_add_permission(self, request):
         return False
 
     def get_readonly_fields(self, request, obj=None):
-        always = ('week_display', 'status', 'verification', 'verification_note', 'poll_link', 'explanation', 'ai_model', 'created_at')
+        always = ('week_display', 'status', 'verification', 'verification_note', 'poll_link', 'ai_model', 'created_at')
         if obj is None or obj.status == PollDraft.Status.PENDING:
             return always
         return always + self.editable_fields
@@ -2189,8 +2284,9 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, ModelAdmin)
     chips = ('category',)
     field_words = {
         'title': 'Как се казва', 'start_datetime': 'Начало', 'end_datetime': ('Край', 'По избор.'), 'location': 'Къде', 'attendees_text': ('За кого е', 'Например „Всички ученици“ или „8–12 клас“.'),
-        'category': 'Вид', 'description': 'Какво ще има', 'published': ('На сайта', 'Изключеното не се вижда в календара.'),
+        'category': 'Вид', 'description': 'Какво ще има', 'published': ('На сайта', 'Изключеното не се вижда в календара. Ако няма да се проведе, по-добре включи „Отменено“: хората ще научат.'),
     }
+    autocomplete_fields = ('post',)
     list_display = ('event', 'time_display', 'category_display', 'published')
     list_filter = (EventTimeFilter, 'published', 'category', 'start_datetime')
     search_fields = ('title', 'description', 'location', 'attendees_text')
@@ -2254,7 +2350,8 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, ModelAdmin)
 
     fieldset_groups = (
         ('Събитието', {'fields': ('title', ('start_datetime', 'end_datetime'), ('location', 'attendees_text'), 'category', 'description')}),
-        (None, {'fields': ('published',)}),
+        (None, {'fields': ('published', 'cancelled')}),
+        ('След събитието', {'fields': ('post',)}),
     )
 
     def _hide_automatic(self, request, events):
@@ -2295,7 +2392,9 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, ModelAdmin)
         # Date and „след 2 дни“ in one column.
         now = timezone.now()
         end = obj.end_datetime or obj.start_datetime
-        if obj.start_datetime > now:
+        if obj.cancelled:
+            badge = status_badge('Отменено', 'danger')
+        elif obj.start_datetime > now:
             days = (timezone.localdate(obj.start_datetime) - timezone.localdate()).days
             label = 'Днес' if days == 0 else ('Утре' if days == 1 else f'След {days} дни')
             badge = status_badge(label, 'info')
@@ -2303,6 +2402,8 @@ class EventAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, ModelAdmin)
             badge = status_badge('Тече сега', 'ok')
         else:
             badge = status_badge('Мина', 'muted')
+        if obj.post_id:
+            badge = format_html('{}<small class="ux-with-post">{}</small>', badge, 'има публикация')
         return badge
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):
@@ -2323,7 +2424,7 @@ class ChangelogAdmin(ModelAdmin):
         return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 @admin.register(PostImage)
-class PostImageAdmin(CardsListMixin, ModelAdmin):
+class PostImageAdmin(HeldWordsMixin, CardsListMixin, ModelAdmin):
     # The description is written right under the picture, for many pictures at once.
     list_display = ('cover', 'alt_text', 'post', 'title', 'is_featured')
     list_display_links = ('cover',)
@@ -2404,8 +2505,8 @@ class PostDocumentAdmin(ModelAdmin):
     def get_file_name(self, obj):
         if obj.file:
             return obj.file.name.split('/')[-1]
-        return "N/A"
-    get_file_name.short_description = 'File Name'
+        return '—'
+    get_file_name.short_description = 'Файл'
 
     def has_add_permission(self, request):
         # Documents are added via the Post admin, not directly
@@ -3036,6 +3137,10 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
             'description': 'Пазят сайта от наводняване. Важат веднага.',
             'fields': ('memes_per_day', 'meme_max_mb', 'songs_per_day', 'comments_per_half_hour'),
         }),
+        ('Причини при отказ', {
+            'description': 'Излизат като бутони, когато натиснеш „Откажи“ или „Върни“. Винаги можеш да напишеш и друга причина.',
+            'fields': ('song_refusals', 'meme_refusals', 'post_returns'),
+        }),
         ('Изкуствен интелект (ИИ)', {
             'description': (
                 'Общото копче спира всички ИИ функции наведнъж. Отделните '
@@ -3122,6 +3227,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
                 'team_chat_notify_weekly_stats',
                 'team_chat_notify_site_alerts',
                 'team_chat_notify_ai_flags',
+                'team_chat_notify_comments',
                 'team_chat_notify_contact',
                 'team_chat_notify_ai_drafts',
             ),
@@ -3135,6 +3241,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
     SECTIONS = (
         ('toggle_on', 0, 'Какво работи в сайта: песни, анкета, мемета, регистрации'),
         ('speed', 4, 'Колко мемета, песни и коментари приема сайтът от един човек'),
+        ('rate_review', 5, 'Какво чете човекът, чиято песен, меме или публикация е отказана'),
         ('auto_awesome', 2, 'Общото копче и моделите'),
         ('forum', 1, 'Как отговаря чатът на сайта'),
         ('movie', 3, 'Колко големи и колко дълги може да са'),

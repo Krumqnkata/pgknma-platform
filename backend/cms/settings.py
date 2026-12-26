@@ -246,6 +246,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'cms.middleware.AdminDroppedFilesMiddleware',
+    'cms.middleware.AdminAddressesMiddleware',
 ]
 
 # The admin opens a record in a panel next to its list (static/admin/js/admin_lists.js). Other sites still cannot frame it.
@@ -376,6 +377,9 @@ else:
 if 'test' in sys.argv[1:2]:
     # The real way to keep a password is slow on purpose; hundreds of tests make people just to sign in.
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+# The user name first by Django; an e-mail in its place by us, on the site and in the admin.
+AUTHENTICATION_BACKENDS = ['blog.accounts.EmailBackend', 'django.contrib.auth.backends.ModelBackend']
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -699,7 +703,7 @@ UNFOLD = {
         lambda request: static("admin/js/admin_ux.js") + "?v=20261226c",
         lambda request: static("admin/js/admin_frame.js") + "?v=20261226c",
         # „Върни“ after a decision; the forms and the lists use it.
-        lambda request: static("admin/js/admin_undo.js") + "?v=20261226b",
+        lambda request: static("admin/js/admin_undo.js") + "?v=20261227a",
         lambda request: static("admin/js/admin_forms.js") + "?v=20261226b",
         lambda request: static("admin/js/date_field.js") + "?v=20261226b",
     ],
@@ -715,10 +719,10 @@ UNFOLD = {
         lambda request: static("admin/css/admin_brand.css") + "?v=20261226c",
         lambda request: static("admin/css/admin_look.css") + "?v=20261226c",
         # The rail, the panel, the top bar and the title of the page.
-        lambda request: static("admin/css/admin_frame.css") + "?v=20261226c",
+        lambda request: static("admin/css/admin_frame.css") + "?v=20261227a",
         # „⋯“ and „Запази“, the fields and the dates of every form.
-        lambda request: static("admin/css/admin_forms.css") + "?v=20261226d",
+        lambda request: static("admin/css/admin_forms.css") + "?v=20261227a",
         # „Върни“, the buttons for the ticked rows and the panel on the side.
-        lambda request: static("admin/css/admin_lists.css") + "?v=20261226b",
+        lambda request: static("admin/css/admin_lists.css") + "?v=20261227a",
     ],
 }

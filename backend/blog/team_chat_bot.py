@@ -23,6 +23,7 @@ PENDING_DIGEST = 'team_chat_notify_pending_digest'
 WEEKLY_STATS = 'team_chat_notify_weekly_stats'
 AI_FLAGS = 'team_chat_notify_ai_flags'
 CONTACT = 'team_chat_notify_contact'
+COMMENTS = 'team_chat_notify_comments'
 AI_DRAFTS = 'team_chat_notify_ai_drafts'
 SITE_ALERTS = 'team_chat_notify_site_alerts'
 
@@ -187,6 +188,10 @@ def contact_received(submission):
     return post(text, switch=CONTACT, attach=submission)
 
 
+def comment_received(comment):
+    return post(f'💬 Нов коментар под „{comment.post.title}“.', switch=COMMENTS, attach=comment)
+
+
 def valentine_reported():
     # Without the text and the names: the whole team reads the chat, and few people may see the valentines.
     text = '💌 Докладвана е валентинка и е скрита, докато някой я прегледа. Прегледът е в „Валентинки“ и е за хората с права за тях.'
@@ -202,11 +207,11 @@ def pending_counts():
         BellSongSuggestion,
         Comments,
         MemeOfWeek,
-        Posts,
     )
+    from .post_changes import waiting_posts
 
     return [
-        ('статии за одобрение', Posts.objects.filter(published=True, allowed=False).count()),
+        ('статии за одобрение', waiting_posts().count()),
         ('песни за звънеца', BellSongSuggestion.objects.filter(status='pending').count()),
         ('мемета', MemeOfWeek.objects.filter(status='pending').count()),
         (

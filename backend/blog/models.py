@@ -327,6 +327,14 @@ class Posts(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
 
+    def set_summary(self, text):
+        """A summary typed by a person wins over the AI. An empty one goes back to the AI, which writes a new one."""
+        self.ai_summary = (text or '').strip()
+        self.ai_summary_manual = bool(self.ai_summary)
+        self.ai_summary_updated_at = timezone.now()
+        if not self.ai_summary:
+            self.ai_summary_source_hash = ''
+
     def move_to_bin(self, user=None):
         if self.deleted_at is None:
             self.published_before_bin, self.published = self.published, False
@@ -587,6 +595,13 @@ class AIContentCheck(models.Model):
         return f'{self.content_type} #{self.object_id}: {self.get_verdict_display()}'
 
 
+class LiveCommentsManager(models.Manager):
+    """Without the empty places that stay where a comment with answers was deleted."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
 class Comments(models.Model):
     content = models.TextField(blank=False, verbose_name="Коментар", help_text="Съдържанието на коментара.")
     user = models.ForeignKey(
@@ -602,7 +617,13 @@ class Comments(models.Model):
     parent = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='replies', verbose_name="Отговор на", help_text="Родителският коментар, ако този е отговор.")
     # The site shows two levels. An answer to an answer hangs under the first comment, and here is whom it answers.
     reply_to = models.ForeignKey('self', null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name='answers', verbose_name="Отговаря на")
+    edited_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name="Поправен на")
+    # „Коментарът е изтрит“: its answers go on having a place. The text and the name are really gone.
+    deleted_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name="Изтрит на")
     ai_checks = GenericRelation(AIContentCheck)
+
+    objects = LiveCommentsManager()
+    with_deleted = models.Manager()
 
     class Meta:
         ordering = ['created_at']
@@ -632,6 +653,22 @@ class Comments(models.Model):
     def __str__(self):
         return self.content
 
+    @transaction.atomic
+    def remove(self):
+        """Deletes the comment. If somebody has answered it, an empty place stays, so that the answers keep their meaning."""
+        if Comments.with_deleted.filter(models.Q(parent=self) | models.Q(reply_to=self)).exists():
+            # For everything else it is deleted: the points, the messages and the check go with it.
+            pre_delete.send(Comments, instance=self, using=self._state.db, origin=self)
+            self.ai_checks.all().delete()
+            Comments.with_deleted.filter(pk=self.pk).update(content='', user=None, edited_at=None, deleted_at=timezone.now())
+            post_delete.send(Comments, instance=self, using=self._state.db, origin=self)
+            return
+        places = [place for place in (self.reply_to, self.parent) if place and place.deleted_at]
+        self.delete()
+        for place in places:  # an empty place without answers is not needed any more
+            if Comments.with_deleted.filter(pk=place.pk).exists():
+                place.remove()
+
 
 SLOT_CHOICES = (
     ('startClass', 'Начало на час'),
@@ -654,6 +691,10 @@ STATUS_CHOICES = (
     ('rejected', 'Отхвърлено'),
 )
 
+def refusal_field():
+    return models.CharField(max_length=300, blank=True, default='', verbose_name='Защо е отказано', help_text='Вижда го само човекът, който го е пратил.')
+
+
 class BellSongSuggestion(models.Model):
     user = models.ForeignKey(
         User,
@@ -671,6 +712,8 @@ class BellSongSuggestion(models.Model):
     submitted_at = models.DateTimeField(auto_now_add=True, verbose_name="Изпратено на", help_text="Дата и час на изпращане на предложението.")
     voted_by = models.ManyToManyField(User, related_name='voted_songs', blank=True, verbose_name="Гласували потребители", help_text="Потребители, които са гласували за тази песен.")
     votes = models.IntegerField(default=0, verbose_name="Гласове", help_text="Брой на гласовете за песента.")
+    refusal = refusal_field()
+    playing_since = models.DateField(null=True, blank=True, editable=False, verbose_name="Звучи в училище от")
     ai_checks = GenericRelation(AIContentCheck)
 
     class Meta:
@@ -683,6 +726,13 @@ class BellSongSuggestion(models.Model):
                 name='blog_song_votes_nonnegative',
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.status != 'approved' and self.playing_since:  # a refused song does not play
+            self.playing_since = None
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'playing_since'}
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.title} ({self.get_status_display()})"
@@ -725,6 +775,7 @@ class MemeOfWeek(models.Model):
             "автоматично при одобрение — мемето влиза в седмицата на одобрението."
         ),
     )
+    refusal = refusal_field()
     ai_checks = GenericRelation(AIContentCheck)
 
     class Meta:
@@ -1367,6 +1418,9 @@ class EmailVerificationToken(models.Model):
         null=True,
         verbose_name='Използван на',
     )
+    new_email = models.EmailField(
+        blank=True, default='', verbose_name='Нов имейл', help_text='Празно при регистрация. Иначе: на кой адрес да се смени имейлът на профила.',
+    )
 
     class Meta:
         verbose_name = 'Токен за потвърждение на имейл'
@@ -1479,6 +1533,9 @@ class PollQuestion(models.Model):
     image = models.ImageField(upload_to=poll_media_upload_path, blank=True, null=True, validators=[validate_image_upload_size], verbose_name="Изображение към въпроса", help_text="Изображение, което се показва с въпроса.")
     start_date = models.DateTimeField(verbose_name="Начална дата", default=timezone.now, help_text="Дата и час, от които анкетата е активна.")
     end_date = models.DateTimeField(verbose_name="Крайна дата", default=default_poll_end_date, help_text="Дата и час, до които анкетата е активна.")
+    explanation = models.TextField(
+        blank=True, default='', verbose_name="Защо е верен отговорът", help_text="Вижда го всеки, след като отговори, и после в „Минали въпроси“.",
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Създаден на", help_text="Дата и час на създаване на анкетата.")
     activation_notified_at = models.DateTimeField(
         null=True,
@@ -1616,7 +1673,7 @@ class PollDraft(models.Model):
         blank=True,
         default='',
         verbose_name="Обяснение от ИИ",
-        help_text="Защо отговорът е верен. Вижда се само в админа.",
+        help_text="Защо отговорът е верен. Вижда го всеки, след като отговори, затова го прочети и поправи, ако трябва.",
     )
     verification = models.CharField(
         max_length=20,
@@ -2609,6 +2666,33 @@ class PrivacyPolicy(models.Model):
         verbose_name = "Политика за поверителност"
         verbose_name_plural = "Политики за поверителност"
 
+def waiting_field():
+    return models.BooleanField(default=False, db_default=False, editable=False, verbose_name='Чака одобрение')
+
+
+class PostChange(models.Model):
+    """What somebody without the right to approve has changed in a post that is on the site (post_changes.py).
+
+    A new post that was given back has a row, too, only with the note.
+    """
+
+    post = models.OneToOneField(Posts, on_delete=models.CASCADE, related_name='waiting_change', verbose_name='Публикация')
+    parts = models.JSONField(default=dict, blank=True, verbose_name='Променено')
+    banner = models.ImageField(upload_to=post_banner_upload_path, blank=True, verbose_name='Нов банер')
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Променил')
+    changed_at = models.DateTimeField(default=timezone.now, verbose_name='Променено на')
+    note = models.CharField(max_length=500, blank=True, default='', verbose_name='Защо е върната')
+    given_back_at = models.DateTimeField(null=True, blank=True, verbose_name='Върната на')
+    given_back_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', verbose_name='Върнал')
+
+    class Meta:
+        verbose_name = 'Промяна, която чака одобрение'
+        verbose_name_plural = 'Промени, които чакат одобрение'
+
+    def __str__(self):
+        return f'Промяна в „{self.post}“'
+
+
 class PostImage(models.Model):
     post = models.ForeignKey(Posts, related_name='images', on_delete=models.CASCADE, help_text="Публикацията, към която е свързана тази снимка.", verbose_name="Публикация")
     image = models.ImageField(upload_to=post_gallery_upload_path, validators=[validate_image_upload_size], help_text="Файлът с изображението.", verbose_name="Изображение")
@@ -2661,10 +2745,11 @@ class PostImage(models.Model):
         editable=False,
         verbose_name="SHA-256 отпечатък",
     )
+    waiting = waiting_field()
 
     def __str__(self):
         name = self.title or (self.image.name.rsplit('/', 1)[-1] if self.image else '')
-        return f"Снимка: {name}" if name else "Снимка"
+        return f"{'Чака одобрение' if self.waiting else 'Снимка'}: {name}" if name else "Снимка"
 
     def clean(self):
         """What save() refuses is refused in the form first, next to the field."""
@@ -2726,7 +2811,7 @@ class PostImage(models.Model):
                 raise ValidationError({
                     'image': 'Тази снимка вече присъства в галерията.'
                 })
-            if self.is_featured and self.post_id:
+            if self.is_featured and self.post_id and not self.waiting:
                 type(self).objects.filter(
                     post_id=self.post_id,
                     is_featured=True,
@@ -2770,6 +2855,7 @@ class PostDocument(models.Model):
         verbose_name="Файл",
     )
     uploaded_at = models.DateTimeField(auto_now_add=True, help_text="Дата и час на качване на документа.", verbose_name="Качен на")
+    waiting = waiting_field()
 
     def __str__(self):
         return self.file.name
@@ -2841,6 +2927,7 @@ class PostVideo(models.Model):
         default=False, db_default=False, verbose_name='Качено в библиотеката',
         help_text='Чака в „Медийна библиотека“, докато някой го сложи в публикация. Не се изтрива само.',
     )
+    waiting = waiting_field()
     attempts = models.PositiveSmallIntegerField(default=0, editable=False, verbose_name='Опити за обработка')
     heartbeat_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последен знак от обработката')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Качено на')
@@ -2917,6 +3004,13 @@ class Event(models.Model):
     description = models.TextField(verbose_name="Описание", help_text="Подробно описание на събитието.")
     attendees_text = models.CharField(max_length=255, verbose_name="Участници (текст)", help_text="Кой може да присъства (напр. 'Всички ученици', '8-12 клас').")
     published = models.BooleanField(default=True, verbose_name="Публикувано", help_text="Отбележете, за да се показва събитието на сайта.")
+    cancelled = models.BooleanField(
+        default=False, db_default=False, verbose_name="Отменено", help_text="Остава в календара като отменено и всички получават известие.",
+    )
+    post = models.ForeignKey(
+        Posts, on_delete=models.SET_NULL, null=True, blank=True, related_name='events', verbose_name="Публикация за него",
+        help_text="След събитието: новината със снимките. В календара излиза бутон към нея.",
+    )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Създадено на", help_text="Дата на създаване на записа за събитието.")
     publication_notified_at = models.DateTimeField(
         null=True,
@@ -2951,6 +3045,16 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def shown_title(self):
+        return f'{self.title} (отменено)' if self.cancelled else self.title
+
+    @property
+    def has_hours(self):
+        """An event that starts at 00:00 lasts the whole day."""
+        start = timezone.localtime(self.start_datetime)
+        return (start.hour, start.minute) != (0, 0)
 
     def clean(self):
         super().clean()
@@ -3483,6 +3587,18 @@ class SiteSettings(models.Model):
         default=5, validators=[MinValueValidator(1), MaxValueValidator(30)],
         verbose_name="Коментари от един човек за 30 минути (най-много)", help_text="Между два коментара пак трябва да мине поне минута.",
     )
+    song_refusals = models.TextField(
+        blank=True, default='Текстът не е подходящ за училище\nЛинкът не се отваря\nНе става за звънец', verbose_name="Защо се отказва песен",
+        help_text="Готови причини, по една на ред. Човекът, който е пратил песента, я получава в известието.",
+    )
+    meme_refusals = models.TextField(
+        blank=True, default='Обижда някого\nИма чужда снимка или лични данни\nНе се разбира\nВече е качвано', verbose_name="Защо се отказва меме",
+        help_text="Готови причини, по една на ред.",
+    )
+    post_returns = models.TextField(
+        blank=True, default='Провери фактите и датите\nИма правописни грешки\nЛипсва снимка или описание', verbose_name="Защо се връща публикация",
+        help_text="Готови причини, по една на ред. Авторът я поправя и я праща пак.",
+    )
     enable_program_page = models.BooleanField(default=True, verbose_name="Активирана страница 'Програма'", help_text="Показва или скрива страницата с учебната програма.")
     enable_ai = models.BooleanField(
         default=False,
@@ -3576,6 +3692,12 @@ class SiteSettings(models.Model):
         default=True,
         verbose_name="Екипен чат: маркирано от ИИ",
         help_text="Веднага, когато ИИ маркира коментар, песен или меме като възможно неподходящо.",
+    )
+    team_chat_notify_comments = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Екипен чат: нов коментар",
+        help_text="Веднага, когато някой извън екипа коментира публикация. В чата е само под коя публикация; самият коментар се вижда от хората с достъп до коментарите.",
     )
     team_chat_notify_contact = models.BooleanField(
         default=True,

@@ -96,12 +96,15 @@ type ApiErrorPayload = Record<string, unknown>;
 export class ApiResponseError extends Error {
     code?: string;
     status: number;
+    /** The fields that the server has something against. */
+    fields: string[];
 
-    constructor(message: string, status: number, code?: string) {
+    constructor(message: string, status: number, code?: string, fields: string[] = []) {
         super(message);
         this.name = 'ApiResponseError';
         this.status = status;
         this.code = code;
+        this.fields = fields;
     }
 }
 
@@ -129,6 +132,7 @@ const errorValueToText = (value: unknown): string[] => {
 const FIELD_LABELS: Record<string, string> = {
     username: 'Потребителско име',
     new_username: 'Ново потребителско име',
+    new_email: 'Нов имейл',
     email: 'Имейл',
     password: 'Парола',
     password2: 'Повторена парола',
@@ -192,7 +196,7 @@ async function createApiResponseError(response: Response, fallback: string) {
         : Array.isArray(rawCode) && typeof rawCode[0] === 'string'
             ? rawCode[0]
             : undefined;
-    return new ApiResponseError(message, response.status, code);
+    return new ApiResponseError(message, response.status, code, Object.keys(payload ?? {}));
 }
 
 const withResolvedPhotoUrls = (image: PostGalleryImage): PostGalleryImage => ({
@@ -246,13 +250,15 @@ const withResolvedPostMedia = (post: Post): Post => {
     };
 };
 
+const withResolvedQuestion = <T extends PollQuestion>(question: T): T => ({
+    ...question,
+    image_url: resolveApiUrl(question.image_url) || null,
+    options: question.options.map((option) => ({ ...option, image_url: resolveApiUrl(option.image_url) || null })),
+});
+
 const withResolvedPollMedia = (status: UserPollStatus): UserPollStatus => ({
     ...status,
-    question: status.question ? {
-        ...status.question,
-        image_url: resolveApiUrl(status.question.image_url) || null,
-        options: status.question.options.map((option) => ({ ...option, image_url: resolveApiUrl(option.image_url) || null })),
-    } : null,
+    question: status.question ? withResolvedQuestion(status.question) : null,
 });
 
 const withResolvedMemeImage = (meme: Meme): Meme => ({ ...meme, image_url: resolveApiUrl(meme.image_url) });
@@ -325,6 +331,8 @@ export interface User {
     username: string;
     email?: string;
     has_password?: boolean;
+    /** Whether a Google account is connected. */
+    has_google?: boolean;
     avatar_url?: string | null;
     avatar_source?: AvatarSource;
     avatar_preset?: string;
@@ -383,6 +391,12 @@ export interface Comment {
     equipped_rewards: PublicDigitalReward[];
     content: string;
     created_at: string;
+    /** When its author has corrected it. */
+    edited_at?: string | null;
+    /** Deleted, but somebody has answered it: an empty place, without a text and a name. */
+    is_deleted?: boolean;
+    /** Only in the list of the own comments. */
+    post_title?: string;
     parent?: number | null; // Optional, can be null for top-level comments
     parent_id: number | null;
     parent_username: string | null;
@@ -535,17 +549,38 @@ export interface UserPollStatus {
         questionId: number;
         selected: string; // 'a', 'b', etc.
         correct: string;
+        /** Why it is right; empty when nobody has written it. */
+        explanation?: string;
     } | null;
 }
 
 export async function getWeeklyPollStatus(): Promise<UserPollStatus> {
     const response = await apiRequest(`/api/poll/status/`, { method: 'GET' });
 
+    if (response.status === 404) return { is_locked: false, unlocks_at: null, question: null, last_result: null }; // none this week
     if (!response.ok) {
         throw new Error(await getApiErrorMessage(response, 'Не можа да се зареди седмичната анкета.'));
     }
 
     return withResolvedPollMedia(await response.json());
+}
+
+/** A question whose time is over: with the right answer and how the school did. */
+export interface PastPoll extends PollQuestion {
+    end_date: string;
+    explanation: string;
+    correct: string | null;
+    /** What this person has answered. */
+    selected: string | null;
+    answers: number;
+    right_answers: number;
+}
+
+export async function getPastPolls(page: number): Promise<{ results: PastPoll[]; has_more: boolean }> {
+    const response = await apiRequest(`/api/poll/history/?page=${page}`, { method: 'GET' });
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Миналите въпроси не се заредиха.'));
+    const data = await response.json() as { results: PastPoll[]; has_more: boolean };
+    return { ...data, results: data.results.map(withResolvedQuestion) };
 }
 
 export async function submitWeeklyPollAnswer(questionId: number, selectedOptionId: number): Promise<UserPollStatus> {
@@ -870,7 +905,7 @@ export async function detachPushSubscription(
     return response.json();
 }
 
-export type GlobalSearchResultKind = 'page' | 'post' | 'event' | 'song' | 'meme';
+export type GlobalSearchResultKind = 'page' | 'question' | 'post' | 'event' | 'song' | 'meme';
 
 export interface GlobalSearchResult {
     kind: GlobalSearchResultKind;
@@ -885,6 +920,8 @@ export interface GlobalSearchResult {
 export interface GlobalSearchResponse {
     query: string;
     results: GlobalSearchResult[];
+    /** False when nothing has all the words and this is only what is nearest. */
+    exact?: boolean;
 }
 
 export async function globalSearch(query: string): Promise<GlobalSearchResponse> {
@@ -1032,6 +1069,10 @@ export interface Event {
     attendees_text: string;
     published: boolean;
     created_at: string;
+    /** It stays in the calendar, but it will not take place. */
+    cancelled?: boolean;
+    /** The news about it, once it is on the site. */
+    post?: { id: number; title: string } | null;
 }
 
 export async function getEvents(): Promise<Event[]> {
@@ -1178,12 +1219,7 @@ export async function submitBellSongSuggestion(data: BellSongSuggestionData): Pr
             body: JSON.stringify(data),
         });
 
-        if (!response.ok) {
-            throw new Error(await getApiErrorMessage(
-                response,
-                'Предложението ви не беше изпратено.'
-            ));
-        }
+        if (!response.ok) throw await createApiResponseError(response, 'Предложението ви не беше изпратено.');
 
         return response.json();
     } catch (error) {
@@ -1204,6 +1240,10 @@ export interface ApprovedSong {
     user_hidden?: boolean;
     votes: number;
     has_voted: boolean;
+    /** Why it was refused; only its person sees it. */
+    refusal?: string;
+    /** The day from which it plays in the school, or null. */
+    playing_since?: string | null;
 }
 
 export async function getApprovedSongs(): Promise<ApprovedSong[]> {
@@ -1228,6 +1268,8 @@ export interface Meme {
     user_hidden?: boolean;
     created_at: string;
     status: "pending" | "approved" | "rejected";
+    /** Why it was refused; only its person sees it. */
+    refusal?: string;
     votes: number;
     has_voted: boolean;
     /** Monday of the meme's week (YYYY-MM-DD). Missing on older backends. */
@@ -1561,6 +1603,10 @@ export interface Preview {
     expires_at: string;
     approved?: boolean;
     can_approve?: boolean;
+    /** The post is on the site already; this is how it will be with a change that waits. */
+    change?: boolean;
+    /** What is on the screen: nobody approves something that was changed meanwhile. */
+    version?: string;
 }
 
 const readPreview = async (response: Response): Promise<Preview | null> => {
@@ -1572,7 +1618,7 @@ const readPreview = async (response: Response): Promise<Preview | null> => {
 
 /** A draft on its secret address, or null when the address has expired. */
 export const getPreview = async (key: string) => readPreview(await apiRequest(`/api/preview/${encodeURIComponent(key)}/`));
-export const approvePreview = async (key: string) => readPreview(await apiRequest(`/api/preview/${encodeURIComponent(key)}/`, { method: 'POST' }));
+export const approvePreview = async (key: string, version?: string) => readPreview(await apiRequest(`/api/preview/${encodeURIComponent(key)}/`, { method: 'POST', body: JSON.stringify({ version }) }));
 
 /** Somebody else has changed the same text; `value` is what is on the site now. */
 export class PencilConflict extends Error {
@@ -1581,15 +1627,16 @@ export class PencilConflict extends Error {
     }
 }
 
-/** Answers with the text as the site keeps it. */
-export async function changeWithPencil(change: { target: string; path: TextPath; before: string; value: string }): Promise<string> {
+/** Answers with the text as the site keeps it. `waiting`: an editor has to approve the new one first, so the old one stays. */
+export async function changeWithPencil(change: { target: string; path: TextPath; before: string; value: string }): Promise<{ value: string; waiting: boolean }> {
     const response = await apiRequest('/api/pencil/', { method: 'POST', body: JSON.stringify(change) });
     if (response.status === 409) {
         const { detail, value } = await response.json() as { detail: string; value: string };
         throw new PencilConflict(`${detail} „${value}“`, value);
     }
     if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Текстът не се запази. Опитай пак.'));
-    return (await response.json() as { value: string }).value;
+    const { value, waiting = false } = await response.json() as { value: string; waiting?: boolean };
+    return { value, waiting };
 }
 
 /** `gone` and `came`: what the change after it took away and added, for the texts that are too long to be read in a list. */
@@ -1674,8 +1721,10 @@ export async function getChangelog(): Promise<ChangelogEntry[]> {
     }
 }
 
-export interface PasswordChangeData {
-    current_password: string;
+/** How somebody shows that it is really them: the password, or the window of Google for those without one. */
+export interface Proof { current_password?: string; google_credential?: string }
+
+export interface PasswordChangeData extends Proof {
     new_password: string;
     new_password_confirm: string;
 }
@@ -1685,7 +1734,7 @@ export interface UsernameChangeData {
     new_username: string;
 }
 
-export async function changeUsername(data: UsernameChangeData): Promise<{ status: string }> {
+export async function changeUsername(data: UsernameChangeData): Promise<{ status: string; user: User }> {
     const response = await apiRequest(`/api/auth/profile/change-username/`, {
         method: 'PUT',
         body: JSON.stringify(data),
@@ -1698,23 +1747,36 @@ export async function changeUsername(data: UsernameChangeData): Promise<{ status
         ));
     }
 
-    return response.json();
+    const answer = await response.json() as { status: string; user: User };
+    return { ...answer, user: withResolvedUserAvatar(answer.user) };
 }
 
-export async function updateUserPassword(data: PasswordChangeData): Promise<{ status: string }> {
-    const response = await apiRequest(`/api/auth/profile/change-password/`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-    });
+/** The other devices are signed out; this one gets a new session in the answer. */
+export async function updateUserPassword(data: PasswordChangeData): Promise<{ status: string; access: string; refresh: string; user: User }> {
+    const response = await apiRequest(`/api/auth/profile/change-password/`, { method: 'PUT', body: JSON.stringify(data) });
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Паролата не беше сменена.'));
+    const answer = await response.json() as { status: string; access: string; refresh: string; user: User };
+    return { ...answer, user: withResolvedUserAvatar(answer.user) };
+}
 
-    if (!response.ok) {
-        throw new Error(await getApiErrorMessage(
-            response,
-            'Паролата не беше сменена.'
-        ));
-    }
+/** `waits`: a new address whose letter is not opened yet; until then the old one stays. */
+export interface EmailState { email: string; waits: string; until: string | null }
 
+const askAboutEmail = async (init: RequestInit, problem: string): Promise<EmailState> => {
+    const response = await apiRequest('/api/auth/profile/email/', init);
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, problem));
     return response.json();
+};
+export const getEmailState = () => askAboutEmail({ method: 'GET' }, 'Имейлът не се зареди.');
+export const changeEmail = (data: Proof & { new_email: string }) => askAboutEmail({ method: 'POST', body: JSON.stringify(data) }, 'Имейлът не беше сменен.');
+export const keepOldEmail = () => askAboutEmail({ method: 'DELETE' }, 'Не стана. Опитайте пак.');
+
+/** The button on the page to which the letters about another e-mail lead. */
+export async function pressEmailLetter(key: { new: string } | { old: string }): Promise<'changed' | 'returned' | 'taken' | 'invalid'> {
+    const response = await siteFetch(`${API_BASE_URL}/api/auth/profile/email/letter/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(key) });
+    const { result } = await response.json() as { result?: 'changed' | 'returned' | 'taken' | 'invalid' };
+    if (!result) throw new Error('Не стана. Опитайте пак след малко.');
+    return result;
 }
 
 /** `letter`: whether a letter has been sent about it. */
@@ -1999,6 +2061,12 @@ export async function getMyComments(): Promise<Comment[]> {
     }
     const data = await response.json();
     return normalizeArray<Comment>(data);
+}
+
+export async function editMyComment(commentId: number, content: string): Promise<Comment> {
+    const response = await apiRequest(`/api/my-content/comments/${commentId}/`, { method: 'PATCH', body: JSON.stringify({ content }) });
+    if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Коментарът не беше поправен.'));
+    return response.json();
 }
 
 export async function deleteMyComment(commentId: number): Promise<void> {

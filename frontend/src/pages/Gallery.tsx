@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { InteriorPage, PageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
@@ -8,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { usePosts } from "@/hooks/use-posts";
+import { getPosts } from "@/lib/api";
 import { albumsFromPosts } from "@/lib/gallery";
 
 export default function Gallery() {
@@ -19,8 +22,13 @@ export default function Gallery() {
   const year = params.get("year") || "";
   const albums = useMemo(() => albumsFromPosts(data || []), [data]);
   const years = [...new Set(albums.map((album) => album.schoolYear))].sort().reverse();
-  const filtered = albums.filter((album) => (!year || album.schoolYear === year)
-    && album.title.toLocaleLowerCase("bg").includes(search.trim().toLocaleLowerCase("bg")));
+  // The server knows the forms of the words and the text of the articles, the same as in „Новини“.
+  const asked = useDebouncedValue(search.trim(), 300);
+  const { data: foundPosts } = useQuery({
+    queryKey: ["posts", "search", asked], queryFn: () => getPosts(asked), enabled: Boolean(asked), staleTime: 5 * 60 * 1000, placeholderData: keepPreviousData,
+  });
+  const found = useMemo(() => asked && foundPosts ? new Set(foundPosts.map((post) => post.id)) : null, [asked, foundPosts]);
+  const filtered = albums.filter((album) => (!year || album.schoolYear === year) && (!found || found.has(album.id)));
   const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
@@ -35,7 +43,7 @@ export default function Gallery() {
         <div className="mb-10 grid gap-5 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-lg shadow-black/5 backdrop-blur sm:grid-cols-[minmax(0,1fr)_220px] sm:p-6">
           <div className="min-w-0 space-y-2">
             <Label htmlFor="gallery-search">Търси албум</Label>
-            <div className="relative"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input id="gallery-search" type="search" placeholder="Заглавие на публикация…" value={search} onChange={(event) => updateFilter("q", event.target.value)} className="h-12 pl-11" /></div>
+            <div className="relative"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input id="gallery-search" type="search" placeholder="Събитие, човек или място…" value={search} onChange={(event) => updateFilter("q", event.target.value)} className="h-12 pl-11" /></div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="gallery-year">Учебна година</Label>

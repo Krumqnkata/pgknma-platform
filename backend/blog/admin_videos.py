@@ -22,8 +22,9 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_POST
 from unfold.admin import ModelAdmin
 
-from . import videos
+from . import post_changes, videos
 from .models import PostVideo, SiteSettings
+from .post_changes import opened
 
 CHUNK_BYTES = 8 * 1024 * 1024
 MAX_UNSAVED_PER_USER = 10
@@ -96,7 +97,8 @@ def setup_field(form, user):
     limits = site_settings()
     post = form.instance if form.instance and form.instance.pk else None
     saved = list(post.videos.all()) if post else []
-    field.initial = json.dumps({'items': [{'id': video.pk, 'title': video.title} for video in saved], 'removed': []})
+    titles = opened(form.instance, 'videos')
+    field.initial = json.dumps({'items': [{'id': video.pk, 'title': titles.get(str(video.pk), video.title)} for video in saved], 'removed': []})
     field.help_text = (
         f'До {limits.video_max_mb} MB и {limits.video_max_minutes} мин., най-много {limits.video_max_per_post} '
         'в публикация. Сайтът сам прави по-лека версия. Можете да запишете публикацията веднага: '
@@ -137,22 +139,25 @@ def validate_field(value, *, post, user):
     return value
 
 
-def save_field(value, *, post, user):
+def save_field(value, *, post, user, held=None):
     """Attach, rename and remove the videos after the post itself is saved.
 
     Videos of the post that are not in the list stay: another tab may have
-    added them meanwhile.
+    added them meanwhile. With `held` the new videos and titles wait for approval (post_changes.py).
     """
     if not value:
         return
     last = post.videos.aggregate(last=Max('position'))['last']
     position = 0 if last is None else last + 1
     for item in value['items']:
-        attached = PostVideo.objects.filter(pk=item['id'], post=post).exclude(title=item['title'])
-        if attached.update(title=item['title']):
+        attached = PostVideo.objects.filter(pk=item['id'], post=post)
+        if held is not None and attached.filter(waiting=False).exists():
+            held.setdefault('videos', {})[str(item['id'])] = None if attached.filter(title=item['title']).exists() else item['title']
+            continue
+        if attached.exclude(title=item['title']).update(title=item['title']):
             continue
         fresh = _usable_by(user).filter(pk=item['id'])
-        position += fresh.update(post=post, title=item['title'], position=position)
+        position += fresh.update(post=post, title=item['title'], position=position, waiting=held is not None)
     for video in post.videos.filter(pk__in=value['removed']):
         video.delete()
 
@@ -299,8 +304,28 @@ STATUS_TONES = {
 }
 
 
+class HeldWordsMixin:
+    """„Снимки“ and „Видеа“: what an author changes in an approved post waits also when it is changed here."""
+
+    def get_object(self, request, object_id, from_field=None):
+        thing = super().get_object(request, object_id, from_field)
+        return post_changes.with_waiting_words(thing) if thing and thing.post and post_changes.must_wait(request.user, thing.post) else thing
+
+    def save_model(self, request, obj, form, change):
+        if obj.post and post_changes.must_wait(request.user, obj.post):
+            # In the list stand the words from the site; those that nobody has touched there go on waiting.
+            written = {name: getattr(obj, name) for name in form.changed_data}
+            post_changes.with_waiting_words(obj)
+            for name, value in written.items():
+                setattr(obj, name, value)
+            if post_changes.hold(obj, request.user) and not getattr(request, 'said_waits', False):
+                request.said_waits = True
+                self.message_user(request, 'Промяната чака одобрение. Дотогава на сайта остава досегашното.')
+        super().save_model(request, obj, form, change)
+
+
 @admin.register(PostVideo)
-class PostVideoAdmin(ModelAdmin):
+class PostVideoAdmin(HeldWordsMixin, ModelAdmin):
     """Overview of all videos. They are added from the post form."""
 
     list_display = ('preview', '__str__', 'post', 'state', 'length', 'sizes', 'created_at')

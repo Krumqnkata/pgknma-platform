@@ -115,7 +115,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const quick = event.target.closest(".ux-quick-btn[formaction]");
         if (!quick) return;
         event.preventDefault();
-        decide([idOf(quick.closest("tbody"))], { text: quick.dataset.done || quick.textContent.trim(), url: quick.formAction });
+        const go = (fields) => decide([idOf(quick.closest("tbody"))], { text: quick.dataset.done || quick.textContent.trim(), url: quick.formAction, fields });
+        if (quick.dataset.why) undo.why(quick).then((reason) => { if (reason !== null) go([["reason", reason]]); });
+        else go();
     });
 
     if (bar) {
@@ -136,6 +138,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if (button.value === "delete_selected") {
                 event.preventDefault();
                 undo.ask({ url: location.href, fields }, (answers) => decide(ids, { ...task, fields: answers }));
+            } else if (button.dataset.why) {
+                event.preventDefault();
+                undo.why(button).then((reason) => { if (reason !== null) decide(ids, { ...task, fields: [...fields, ["reason", reason]] }); });
             } else if (button.dataset.done) {
                 event.preventDefault();
                 decide(ids, task);

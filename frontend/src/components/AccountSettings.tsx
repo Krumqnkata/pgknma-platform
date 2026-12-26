@@ -6,6 +6,7 @@ import { AlertTriangle, Loader2, LockKeyhole, Palette, ShieldCheck, UserRound } 
 import { useSearchParams } from "react-router-dom";
 
 import AccountCredentialSettings from "@/components/account/AccountCredentialSettings";
+import EmailSettings from "@/components/account/EmailSettings";
 import { LeaveAccount } from "@/components/account/LeaveAccount";
 import PersonalDataExportCard from "@/components/PersonalDataExportCard";
 import ProfileAvatarSettings from "@/components/ProfileAvatarSettings";
@@ -23,7 +24,7 @@ import { linkGoogleAccount } from "@/lib/api";
 
 const AccountSettings = () => {
   const { toast } = useToast();
-  const { leave, user } = useAuth();
+  const { updateUser, user } = useAuth();
   const [googleLinkPassword, setGoogleLinkPassword] = useState("");
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,6 +44,7 @@ const AccountSettings = () => {
     mutationFn: ({ credential, currentPassword }: { credential: string; currentPassword: string }) => linkGoogleAccount(credential, currentPassword),
     onSuccess: (data) => {
       setGoogleLinkPassword("");
+      if (user) updateUser({ ...user, has_google: true });
       toast({ title: "Google е свързан", description: data.detail || "Вече можете да влизате и с Google." });
     },
     onError: (error: Error) => toast({ title: "Грешка", description: error.message, variant: "destructive" }),
@@ -74,17 +76,18 @@ const AccountSettings = () => {
       <TabsContent value="security" className="space-y-5">
         <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-          <p>Промените по данните за вход могат да прекратят активната ви сесия. Това предпазва профила от неоторизиран достъп.</p>
+          <p>Влиза се с потребителското име или с имейла. След нова парола всички други устройства се отписват.</p>
         </div>
         <AccountCredentialSettings />
 
         <div className="grid gap-6 xl:grid-cols-2">
+          <EmailSettings />
           <Card className="h-fit overflow-hidden transition-[box-shadow,border-color] duration-300 hover:border-primary/25 hover:shadow-lg">
             <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
               <CardTitle>Вход с Google</CardTitle>
-              <CardDescription>Свържете Google акаунт със същия имейл. При профили с парола се изисква текущата парола.</CardDescription>
+              <CardDescription>{user?.has_google ? "Свързан е. Влизате с един бутон." : "Свържете Google акаунт със същия имейл. При профили с парола се изисква текущата парола."}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            {!user?.has_google && <CardContent className="space-y-4 pt-6">
               <div className="max-w-sm space-y-2.5">
                 <label htmlFor="google-link-password" className="text-sm font-medium">Текуща парола</label>
                 <Input id="google-link-password" type="password" autoComplete="current-password" value={googleLinkPassword} onChange={(event) => setGoogleLinkPassword(event.target.value)} placeholder="••••••••" />
@@ -97,11 +100,11 @@ const AccountSettings = () => {
                 )}
               </div>
               {googleLinkMutation.isPending && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Свързване с Google…</p>}
-            </CardContent>
+            </CardContent>}
           </Card>
 
-          <PersonalDataExportCard />
         </div>
+        <PersonalDataExportCard />
 
         <LeaveAccount />
       </TabsContent>

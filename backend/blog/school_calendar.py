@@ -246,7 +246,7 @@ def day_off(day, class_name=''):
         return 'Лятна ваканция'
     grade = re.match(r'\d+', class_name or '')
     start, end = _day_start(day), _day_start(day + timedelta(days=1))
-    events = Event.objects.filter(published=True, category=HOLIDAY_CATEGORY, start_datetime__lt=end).filter(
+    events = Event.objects.filter(published=True, cancelled=False, category=HOLIDAY_CATEGORY, start_datetime__lt=end).filter(
         Q(end_datetime__gt=start) | Q(end_datetime__isnull=True, start_datetime__gte=start)
     ).order_by('start_datetime')
     for event in events:

@@ -46,6 +46,7 @@ settings.
 ### Content и community
 
 - `Category`, `Posts`, `PostImage`, `PostDocument`, `PostVideo` (виж [VIDEOS.md](VIDEOS.md)), `Comments`.
+- `PostChange`: промяна в одобрена публикация, която чака редактор (виж [ADMIN_AND_ROLES.md](ADMIN_AND_ROLES.md#новини)).
 - `AIProvider`, `AIModel` (виж [AI.md](AI.md)).
 - `Event`, `ScheduleEntry`, `ScheduleImport`.
 - `PollQuestion`, `PollOption`, `PollAnswer`.

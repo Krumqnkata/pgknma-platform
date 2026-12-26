@@ -1,0 +1,35 @@
+{% comment %}
+    A change of an author in a post that is on the site waits for an editor (blog/post_changes.py). The author sees here
+    the new text and what is happening with it; an editor sees what is on the site and the way to the change.
+{% endcomment %}
+{% if may_approve %}
+    {% if waiting.given_back_at and original.published %}
+        <div class="ot-opened is-calm" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+            <p><strong>Промяната на {% firstof waiting.author.get_full_name waiting.author.get_username "автора" %} е върната за поправка.</strong> Долу е това, което е на сайта.{% if waiting.note %} Написано е: „{{ waiting.note }}“{% endif %}</p>
+        </div>
+    {% elif waiting and not waiting.given_back_at %}
+        <div class="ot-opened" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">edit_document</span>
+            <p><strong>{% firstof waiting.author.get_full_name waiting.author.get_username "Авторът" %} предлага промяна: {{ waiting_what }}.</strong> Долу е това, което е на сайта сега.</p>
+            <a href="{% url 'admin-review' %}?kind=post">Прегледай промяната</a>
+        </div>
+    {% endif %}
+{% elif waiting.given_back_at %}
+    <div class="ot-opened is-back" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+        <p><strong>Върната за поправка{% if waiting.given_back_by %} от {% firstof waiting.given_back_by.get_full_name waiting.given_back_by.get_username %}{% endif %}{% if waiting.note %}: „{{ waiting.note }}“{% else %}.{% endif %}</strong> {% if must_wait %}Поправи я и натисни „Запази“, за да се прати пак. На сайта е старата версия.{% else %}Поправи я, отметни „Публикувана“ и я запази, за да се прати пак.{% endif %}</p>
+        {% if must_wait %}<button type="submit" form="drop-change">Откажи се от промяната</button>{% endif %}
+    </div>
+{% elif waiting and must_wait %}
+    <div class="ot-opened" role="status">
+        <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
+        <p><strong>Промяната ти чака одобрение от {{ waiting.changed_at|date:"j E, H:i"|lower }}.</strong> Тук е новата версия, а на сайта още е старата.</p>
+        <button type="submit" form="drop-change">Откажи се от промяната</button>
+    </div>
+{% elif must_wait %}
+    <div class="ot-opened is-calm" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+        <p><strong>Публикацията е одобрена.</strong> Каквото промениш, първо ще го погледне редактор. Дотогава на сайта остава това, което е сега.</p>
+    </div>
+{% endif %}

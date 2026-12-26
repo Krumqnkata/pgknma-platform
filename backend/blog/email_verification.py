@@ -96,6 +96,7 @@ def _mark_verified(user, *, verified_at=None):
     EmailVerificationToken.objects.filter(
         user=user,
         used_at__isnull=True,
+        new_email='',  # a change of the e-mail waits for its own letter (accounts.py)
     ).update(used_at=verified_at)
     return profile
 
@@ -120,6 +121,7 @@ def resend_is_on_cooldown(user):
         user=user,
         used_at__isnull=True,
         created_at__gte=cutoff,
+        new_email='',
     ).exists()
 
 
@@ -135,6 +137,7 @@ def _create_token(user):
         EmailVerificationToken.objects.filter(
             user=locked_user,
             used_at__isnull=True,
+            new_email='',
         ).update(used_at=now)
         token = EmailVerificationToken.objects.create(
             user=locked_user,
@@ -222,7 +225,7 @@ def verify_email_token(raw_token):
         token = (
             EmailVerificationToken.objects.select_for_update()
             .select_related('user')
-            .filter(token_hash=token_digest)
+            .filter(token_hash=token_digest, new_email='')
             .first()
         )
         if token is None:

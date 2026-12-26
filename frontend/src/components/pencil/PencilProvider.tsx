@@ -16,7 +16,7 @@ export const PencilProvider = ({ children }: { children: ReactNode }) => {
   return (
     <PencilContext.Provider value={value}>
       {children}
-      {text && <Suspense fallback={null}><PencilDialog text={text} onClose={() => setText(null)} /></Suspense>}
+      {text && <Suspense fallback={null}><PencilDialog text={text} waits={Boolean(rights?.post_waits) && text.target.startsWith("post:")} onClose={() => setText(null)} /></Suspense>}
     </PencilContext.Provider>
   );
 };

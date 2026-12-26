@@ -1,4 +1,4 @@
-import { useMemo, useState, type ElementType } from "react";
+import { useEffect, useMemo, useState, type ElementType } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -8,7 +8,7 @@ import {
 import { Info, UserPlus, Music, Calendar, ShieldAlert, Code, Zap, Smartphone, MessageSquare, Bug, Globe, HelpCircle, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { InteriorPage, PageHero, InteriorSection } from "@/components/InteriorPage";
 import { QueryEmptyState } from "@/components/query/QueryStates";
@@ -79,9 +79,17 @@ const NEW_STYLES = [
 const FAQ = () => {
   const { questions } = useSiteContent().faq;
   const faqs = useMemo(() => questions.map((entry, index) => ({
-    ...entry, index, ...(FAQ_STYLES[entry.id ?? ""] ?? NEW_STYLES[index % NEW_STYLES.length]),
+    ...entry, index, key: entry.id ?? `faq-${index + 1}`, ...(FAQ_STYLES[entry.id ?? ""] ?? NEW_STYLES[index % NEW_STYLES.length]),
   })), [questions]);
   const [searchQuery, setSearchQuery] = useState("");
+  // The search of the site leads to one question: /faq#faq-05.
+  const wanted = useLocation().hash.slice(1);
+  const [open, setOpen] = useState(wanted);
+  useEffect(() => {
+    if (!wanted) return;
+    setOpen(wanted);
+    document.getElementById(wanted)?.scrollIntoView({ block: "center" });
+  }, [wanted]);
   const filteredFaqs = useMemo(() => {
     const query = searchQuery.trim().toLocaleLowerCase("bg");
     if (!query) return faqs;
@@ -109,11 +117,12 @@ const FAQ = () => {
 
           <div className="overflow-hidden rounded-3xl border border-border/70 bg-card/80 shadow-xl shadow-primary/5 backdrop-blur-md">
             <div className="p-2 sm:p-4 md:p-6">
-              {filteredFaqs.length > 0 ? <Accordion type="single" collapsible className="w-full space-y-2">
+              {filteredFaqs.length > 0 ? <Accordion type="single" collapsible value={open} onValueChange={setOpen} className="w-full space-y-2">
                 {filteredFaqs.map((faq) => (
                   <AccordionItem 
-                    key={faq.id ?? faq.index}
-                    value={faq.id ?? String(faq.index)}
+                    key={faq.key}
+                    id={faq.key}
+                    value={faq.key}
                     className="rounded-2xl border border-transparent bg-muted/25 px-4 transition-[background-color,border-color,box-shadow] duration-300 hover:border-border/70 hover:bg-muted/50 data-[state=open]:border-primary/20 data-[state=open]:bg-primary/5 data-[state=open]:shadow-sm"
                   >
                     <AccordionTrigger className="hover:no-underline py-5 text-left group">

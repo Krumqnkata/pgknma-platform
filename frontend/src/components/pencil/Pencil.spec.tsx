@@ -42,7 +42,7 @@ describe("the pencil", () => {
   });
 
   it("opens the text instead of the link around it and sends what was there before", async () => {
-    vi.mocked(changeWithPencil).mockResolvedValue("Нов адрес");
+    vi.mocked(changeWithPencil).mockResolvedValue({ value: "Нов адрес", waiting: false });
     page(all);
     const text = screen.getByTitle("Промени този текст");
     expect(fireEvent.click(text)).toBe(false); // the link does not lead away
@@ -55,7 +55,7 @@ describe("the pencil", () => {
   });
 
   it("brings the text back with one press after saving", async () => {
-    vi.mocked(changeWithPencil).mockImplementation(async ({ value }) => value.trim());
+    vi.mocked(changeWithPencil).mockImplementation(async ({ value }) => ({ value: value.trim(), waiting: false }));
     page(all);
     fireEvent.click(screen.getByTitle("Промени този текст"));
     const field = await screen.findByRole("textbox", {}, { timeout: 5000 });
@@ -70,7 +70,7 @@ describe("the pencil", () => {
 
   it("puts an earlier text in the field, and it goes on the site only with „Запази“", async () => {
     vi.mocked(getEarlierTexts).mockResolvedValue([{ when: "2026-12-26T12:20:00Z", who: "Крум", text: "Стар адрес", gone: "", came: "" }]);
-    vi.mocked(changeWithPencil).mockResolvedValue("Стар адрес");
+    vi.mocked(changeWithPencil).mockResolvedValue({ value: "Стар адрес", waiting: false });
     page(all);
     fireEvent.click(screen.getByTitle("Промени този текст"));
     const field = await screen.findByRole("textbox", {}, { timeout: 5000 });
@@ -104,8 +104,20 @@ describe("the pencil", () => {
     expect(screen.getByLabelText<HTMLTextAreaElement>("Текст").value).toMatch(/^## Старо дума/);
   });
 
+  it("says that the change of an author waits, before and after saving", async () => {
+    vi.mocked(changeWithPencil).mockResolvedValue({ value: "Старо", waiting: true });
+    const { rerender } = renderWithProviders(<><PencilDialog text={{ target: "post:7", path: ["title"], text: "Старо" }} waits onClose={vi.fn()} /><Toaster /></>);
+    expect(screen.getByText(/промяната първо чака редактор/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Ново" } });
+    fireEvent.click(screen.getByRole("button", { name: "Запази" }));
+    expect(await screen.findByText("Чака одобрение")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Върни" })).toBeNull();
+    rerender(<PencilDialog text={{ target: "post:7", path: ["title"], text: "Старо" }} onClose={vi.fn()} />);
+    expect(screen.getByText("Промяната се вижда веднага от всички.")).toBeInTheDocument();
+  });
+
   it("asks once more when somebody else has changed the same text", async () => {
-    vi.mocked(changeWithPencil).mockRejectedValueOnce(new PencilConflict("Някой промени този текст междувременно.", "Чужд адрес")).mockResolvedValueOnce("Моят адрес");
+    vi.mocked(changeWithPencil).mockRejectedValueOnce(new PencilConflict("Някой промени този текст междувременно.", "Чужд адрес")).mockResolvedValueOnce({ value: "Моят адрес", waiting: false });
     page(all);
     fireEvent.click(screen.getByTitle("Промени този текст"));
     fireEvent.change(await screen.findByRole("textbox", {}, { timeout: 5000 }), { target: { value: "Моят адрес" } });

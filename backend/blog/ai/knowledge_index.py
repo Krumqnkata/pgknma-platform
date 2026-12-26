@@ -108,7 +108,7 @@ def _events():
     for event in public_events_queryset().filter(start_datetime__gte=since):
         end = f' до {_date(event.end_datetime)}' if event.end_datetime else ''
         text = (
-            f'Събитие „{event.title}“ ({event.get_category_display()}): от {_date(event.start_datetime)}{end}, '
+            f'Събитие „{event.shown_title}“ ({event.get_category_display()}): от {_date(event.start_datetime)}{end}, '
             f'място: {event.location}. За кого: {event.attendees_text}.\n\n{markdown_to_text(event.description)}'
         )
         pieces.extend(_pieces('event', event.pk, event.title, f'/events?event={event.pk}', text))
@@ -236,8 +236,8 @@ def _lines(*parts):
     return '\n'.join(part for part in parts if part)
 
 
-def _site_texts():
-    """The texts, menus and pages of the site from „Сайт“ in the admin (blog/site_content.py)."""
+def site_texts():
+    """[(name, title, address, text)]: the texts, menus and pages of the site from „Сайт“ in the admin (blog/site_content.py)."""
     texts = site_content.load_all()
     faq, rules, contact, team, points, patron, home, menus = (texts[name] for name in ('faq', 'rules', 'contact', 'team', 'points', 'patron', 'home', 'menus'))
     plain = site_content.without_colour
@@ -298,7 +298,11 @@ def _site_texts():
             for page in SitePage.objects.shown().exclude(built_in='')
         ),
     ]
-    return [piece for section_id, title, url, text in sections for piece in _pieces('page', section_id, title, url, text)]
+    return sections
+
+
+def _site_pieces():
+    return [piece for section_id, title, url, text in site_texts() for piece in _pieces('page', section_id, title, url, text)]
 
 
 # ------------------------------------------------------------------ sync
@@ -325,7 +329,7 @@ def collect_pieces(site_settings=None):
         *_songs(site_settings), *_changelog(), *_games(), *_gamification(),
         *_legal(TermsOfService, 'terms', 'Условия за ползване', '/terms-of-service'),
         *_legal(PrivacyPolicy, 'privacy', 'Политика за поверителност', '/privacy-policy'),
-        *_site_texts(),
+        *_site_pieces(),
     ]
     rebuilt = {'core', 'post', 'event', 'schedule', 'poll', 'songs', 'changelog', 'game', 'gamification', 'terms', 'privacy', 'page'}
     return pieces, rebuilt

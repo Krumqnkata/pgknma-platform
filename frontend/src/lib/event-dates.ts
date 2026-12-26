@@ -63,3 +63,17 @@ export function isCurrentOrUpcoming(event: EventPeriod, now = Date.now()): boole
   return isAllDayStart(event.start_datetime) && siteDateKey(event.start_datetime) === siteDateKey(now);
 }
 
+/** Opens the event in Google Calendar, ready to be saved. Whole days end on the day after the last one there. */
+export function googleCalendarUrl(event: EventPeriod & { title: string; location: string }, description: string, address: string): string {
+  const moment = (value: string | number) => new Date(value).toISOString().replace(/[-:]|\.\d+/g, "");
+  let dates: string;
+  if (isAllDayStart(event.start_datetime)) {
+    const after = new Date(`${lastDayKey(event)}T12:00:00Z`);
+    after.setUTCDate(after.getUTCDate() + 1);
+    dates = `${siteDateKey(event.start_datetime)}/${after.toISOString().slice(0, 10)}`.replace(/-/g, "");
+  } else {
+    dates = `${moment(event.start_datetime)}/${moment(event.end_datetime ?? new Date(event.start_datetime).getTime() + 3_600_000)}`;
+  }
+  const details = `${description.slice(0, 800)}\n\n${address}`;
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: event.title, dates, details, location: event.location, ctz: "Europe/Sofia" })}`;
+}

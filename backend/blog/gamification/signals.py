@@ -128,6 +128,21 @@ def sync_meme_reward(sender, instance, raw=False, **kwargs):
         reverse_activity(instance, 'meme_approved', 'Отменено одобрение на меме')
 
 
+def take_back_approval(submission):
+    """The person deletes an approved song or meme of theirs: what it has brought goes with it.
+
+    Only then. When the team clears out old ones, everybody keeps what they have earned.
+    """
+    if submission.status != 'approved' or not submission.user_id:
+        return
+    action, activity, reason = {
+        BellSongSuggestion: ('song_approved', LifetimeProfileActivity.Activity.SONG_APPROVED, 'Изтрита от човека песен'),
+        MemeOfWeek: ('meme_approved', LifetimeProfileActivity.Activity.MEME_APPROVED, 'Изтрито от човека меме'),
+    }[type(submission)]
+    remove_lifetime_activity(submission.user_id, activity, submission.pk)
+    reverse_activity(submission, action, reason)
+
+
 @receiver(m2m_changed, sender=Badge.digital_rewards.through)
 def backfill_linked_digital_rewards(sender, instance, action, reverse=False, **kwargs):
     if action != 'post_add':

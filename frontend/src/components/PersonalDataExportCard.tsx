@@ -42,7 +42,7 @@ const PersonalDataExportCard = () => {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3 text-sm text-muted-foreground">
+      <CardContent className="space-y-3 pt-6 text-sm text-muted-foreground">
         <p>
           Файлът съдържа профилни данни, ваши коментари и публикации, отговори,
           съгласия и наличната история на входовете.

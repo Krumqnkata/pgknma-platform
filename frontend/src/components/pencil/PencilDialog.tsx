@@ -54,7 +54,7 @@ const EarlierTexts = ({ text, now, onChoose }: { text: PencilText; now: string; 
 };
 
 /** One text of the site, opened with the pencil. */
-const PencilDialog = ({ text, onClose }: { text: PencilText; onClose: () => void }) => {
+const PencilDialog = ({ text, waits = false, onClose }: { text: PencilText; waits?: boolean; onClose: () => void }) => {
   const id = useId();
   const queryClient = useQueryClient();
   const { refresh } = useContext(SiteContentContext);
@@ -90,8 +90,9 @@ const PencilDialog = ({ text, onClose }: { text: PencilText; onClose: () => void
     setSaving(true);
     setProblem("");
     try {
-      const now = await change(before, value);
-      toast({
+      const { value: now, waiting } = await change(before, value);
+      if (waiting) toast({ title: "Чака одобрение", description: "Щом редактор го одобри, новият текст излиза на сайта. Дотогава остава старият.", duration: 10_000 });
+      else toast({
         title: "Запазено", description: "Новият текст вече е на сайта.", duration: 10_000,
         action: <ToastAction altText="Върни предишния текст" onClick={() => void undo(now)}>Върни</ToastAction>,
       });
@@ -109,7 +110,7 @@ const PencilDialog = ({ text, onClose }: { text: PencilText; onClose: () => void
         <DialogHeader>
           <DialogTitle>Промени текста</DialogTitle>
           <DialogDescription>
-            {text.coloured ? "Думите между *звездички* са в цвета на сайта." : "Промяната се вижда веднага от всички."}
+            {text.coloured ? "Думите между *звездички* са в цвета на сайта." : waits ? "Публикацията е одобрена, затова промяната първо чака редактор." : "Промяната се вижда веднага от всички."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="grid min-w-0 grid-cols-1 gap-4">

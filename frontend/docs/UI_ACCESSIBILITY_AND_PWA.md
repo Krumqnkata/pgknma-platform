@@ -111,6 +111,8 @@ spacing. Преди нов component първо потърси reusable primitiv
 4. SVG/icon-only control има accessible label.
 5. Анимация уважава `prefers-reduced-motion` и site accessibility setting.
 6. Проверявай desktop, narrow mobile и keyboard-only flow.
+7. Което се отваря върху цялата страница (снимка, документ), се затваря и с „Назад“ на телефона: `useBackToClose(open, close)`.
+   Прозорец, който има собствен адрес (събитие), не го ползва.
 
 ## Error handling
 

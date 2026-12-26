@@ -16,7 +16,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import code_activity, old_texts, site_content
+from . import code_activity, old_texts, post_changes, site_content
+from .forms import post_version
 from .models import OldPageAddress, Posts, PreviewLink, SiteContent, SitePage
 from .permissions import SiteIsAvailable
 from .site_forms import FormRefused, send
@@ -120,9 +121,14 @@ class PreviewView(APIView):
         link = self._link(key)
         answer = {'expires_at': link.expires_at, 'sent_by': _name(link.created_by)}
         if link.post:
+            change = post_changes.of(link.post)
+            waits = link.post.allowed and change is not None and change.given_back_at is None
+            if waits:  # the post is on the site; here it is as it will be with the change
+                post_changes.show_on(link.post)
             answer.update(
-                kind='post', post=PostSerializer(link.post, context={'request': request}).data,
-                approved=link.post.allowed, can_approve=not link.post.allowed and _may_approve(request, link.post),
+                kind='post', post=PostSerializer(link.post, context={'request': request}).data, change=waits,
+                approved=link.post.allowed and not waits, can_approve=(waits or not link.post.allowed) and _may_approve(request, link.post),
+                version=post_version(link.post.pk),
             )
         else:
             answer.update(kind='page', page=show_page(link.page))
@@ -133,9 +139,11 @@ class PreviewView(APIView):
         post = self._link(key).post
         if post is None or not _may_approve(request, post):
             raise PermissionDenied('Нямате право да одобрявате публикации.')
-        if not post.allowed:
-            post.allowed = True
-            post.save(update_fields=('allowed',))
+        if request.data.get('version') not in (None, post_version(post.pk)):
+            raise ValidationError('Публикацията е променена, докато я гледаше. Презаредете страницата, за да видите новото.')
+        change = post_changes.of(post)
+        if not post.allowed or change is not None and change.given_back_at is None:
+            post_changes.approve(post, request.user)
             _admin_of(Posts).log_change(request._request, post, 'Одобрена от прегледа с таен линк.')
         return self.get(request, key)
 
@@ -224,11 +232,20 @@ class PencilView(APIView):
         if len(path) != 1 or path[0] not in ('title', 'hook', 'content'):
             raise ValidationError('Този текст не се сменя оттук.')
         name = path[0]
-        if answer := self._changed_meanwhile(getattr(post, name), before):
+        waits, shown = post_changes.must_wait(request.user, post), getattr(post, name)
+        change = post_changes.of(post) if waits else None
+        now = change.parts.get(name, shown) if change else shown
+        if answer := self._changed_meanwhile(now, before):
+            if now != shown:
+                answer.data['detail'] = 'Вече има промяна на този текст, която чака одобрение. Ето я, продължи от нея.'
             return answer
         form = modelform_factory(Posts, fields=(name,))({name: value}, instance=post)
         if not form.is_valid():
             raise ValidationError(form.errors[name][0])
+        if waits:
+            post_changes.keep(post, request.user, {name: form.cleaned_data[name]})
+            posts.log_change(request._request, post, f'Промяна с молива, която чака одобрение: {form.fields[name].label}.')
+            return Response({'value': shown, 'version': site_content.version(), 'waiting': True})
         if form.has_changed():
             post.changed_by = request.user  # for old_texts.py
             form.save()

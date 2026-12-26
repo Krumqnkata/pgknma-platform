@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Posts, UserProfile, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, \
+from .models import GoogleIdentity, Posts, UserProfile, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, \
     Event, TermsOfService, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, PostDocument, Changelog, ScheduleEntry, \
     validate_meme_image_size, BlogLoginSession, Badge, DigitalReward, GamificationLevel, PointTransaction, UserBadge, UserDigitalReward, \
     NotificationPreference, PushSubscription, SiteAction, Category, meme_week_start
@@ -23,6 +23,7 @@ from rest_framework_simplejwt.serializers import (
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.response import Response
 from rest_framework import status
+from drf_spectacular.utils import extend_schema_field
 from .network import get_client_ip
 from . import site_content, turnstile
 from .one_login import open_admin
@@ -31,7 +32,7 @@ from .site_roles import get_site_role
 from .turnstile import ask_turnstile
 from . import accounts
 from .accounts import seen, writing_stop
-from .usernames import is_taken
+from .usernames import is_taken, refusal
 from .visit_stats import counted_path
 from .notification_retention import notification_is_expired
 from .push_endpoints import UnsafePushEndpoint, validate_web_push_endpoint
@@ -94,6 +95,7 @@ def _user_equipped_rewards(user):
 
 class CurrentUserSerializer(serializers.ModelSerializer):
     has_password = serializers.SerializerMethodField()
+    has_google = serializers.SerializerMethodField(help_text='Свързан ли е Google акаунт.')
     avatar_url = serializers.SerializerMethodField()
     avatar_source = serializers.SerializerMethodField()
     avatar_preset = serializers.SerializerMethodField()
@@ -110,6 +112,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
             'username',
             'email',
             'has_password',
+            'has_google',
             'writing_stopped',
             'avatar_url',
             'avatar_source',
@@ -123,6 +126,9 @@ class CurrentUserSerializer(serializers.ModelSerializer):
 
     def get_has_password(self, obj) -> bool:
         return obj.has_usable_password()
+
+    def get_has_google(self, obj) -> bool:
+        return GoogleIdentity.objects.filter(user=obj).exists()
 
     def get_writing_stopped(self, obj) -> dict | None:
         return writing_stop(obj)
@@ -270,7 +276,7 @@ class PostSerializer(serializers.ModelSerializer):
     category_name = serializers.SerializerMethodField()
     categories = serializers.SerializerMethodField()
     images = serializers.SerializerMethodField()
-    gallery = PostImageSerializer(source='images', many=True, read_only=True)
+    gallery = serializers.SerializerMethodField()
     documents = serializers.SerializerMethodField()
     videos = serializers.SerializerMethodField()
     banner = serializers.SerializerMethodField()
@@ -316,7 +322,7 @@ class PostSerializer(serializers.ModelSerializer):
                 'width': video.width,
                 'height': video.height,
             }
-            for video in obj.videos.all() if video.status == video.Status.READY and video.video
+            for video in obj.videos.all() if video.status == video.Status.READY and video.video and not video.waiting
         ]
 
     def get_ai_summary(self, obj) -> str:
@@ -358,13 +364,20 @@ class PostSerializer(serializers.ModelSerializer):
     def get_author_equipped_rewards(self, obj) -> list[dict]:
         return _user_equipped_rewards(seen(obj.author))
 
-    def get_images(self, obj):
-        images = obj.images.all()
-        return [image.image.url for image in images if image.image]
+    def _photos(self, obj):
+        """Without those that wait for approval (post_changes.py)."""
+        return [image for image in obj.images.all() if image.image and not image.waiting]
+
+    def get_images(self, obj) -> list[str]:
+        return [image.image.url for image in self._photos(obj)]
+
+    @extend_schema_field(PostImageSerializer(many=True))
+    def get_gallery(self, obj):
+        return PostImageSerializer(self._photos(obj), many=True, context=self.context).data
 
     def get_documents(self, obj):
         request = self.context.get('request')
-        documents = obj.documents.all()
+        documents = [document for document in obj.documents.all() if not document.waiting]
         return [PostDocumentSerializer(doc, context={'request': request}).data for doc in documents]
 
     def get_views_this_month(self, obj) -> int:
@@ -378,7 +391,6 @@ class PostCardSerializer(PostSerializer):
     so the list stays small.
     """
 
-    gallery = serializers.SerializerMethodField()
     photo_count = serializers.SerializerMethodField()
     read_time = serializers.SerializerMethodField()
 
@@ -402,9 +414,6 @@ class PostCardSerializer(PostSerializer):
             'read_time',
             'views_this_month',
         )
-
-    def _photos(self, obj):
-        return [image for image in obj.images.all() if image.image]
 
     def get_gallery(self, obj) -> list[dict]:
         """Only the cover photo: the featured one, else the first."""
@@ -467,8 +476,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         value = value.strip()
         if not value:
             raise serializers.ValidationError("Потребителското име е задължително.")
-        if is_taken(value):
-            raise serializers.ValidationError("Това потребителско име вече е заето.")
+        if why := refusal(value):
+            raise serializers.ValidationError(why)
         return value
 
     def validate_email(self, value):
@@ -559,7 +568,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class PasswordChangeSerializer(serializers.Serializer):
-    current_password = serializers.CharField(style={"input_type": "password"}, required=True)
     new_password = serializers.CharField(style={"input_type": "password"}, required=True)
     new_password_confirm = serializers.CharField(style={"input_type": "password"}, required=True)
 
@@ -588,12 +596,22 @@ class UsernameChangeSerializer(serializers.Serializer):
     def validate_new_username(self, value):
         value = value.strip()
         user = self.context['request'].user
-        if is_taken(value, except_user=user):
-            raise serializers.ValidationError("Това потребителско име вече е заето.")
+        if why := refusal(value, except_user=user):
+            raise serializers.ValidationError(why)
         return value
 
 
+class EmailChangeSerializer(serializers.Serializer):
+    new_email = serializers.EmailField(required=True, allow_blank=False, max_length=User._meta.get_field('email').max_length)
 
+    def validate_new_email(self, value):
+        value = User.objects.normalize_email(value).strip().lower()
+        user = self.context['request'].user
+        if value == (user.email or '').lower():
+            raise serializers.ValidationError('Това е имейлът, който имате сега.')
+        if User.objects.filter(email__iexact=value).exclude(pk=user.pk).exists():
+            raise serializers.ValidationError('Вече има друг профил с този имейл.')
+        return value
 
 
 class CommentSerializer(HiddenPersonMixin, serializers.ModelSerializer):
@@ -612,14 +630,25 @@ class CommentSerializer(HiddenPersonMixin, serializers.ModelSerializer):
     parent_username = serializers.SerializerMethodField()
     parent_site_role = serializers.SerializerMethodField()
     reply_count = serializers.SerializerMethodField()
+    is_deleted = serializers.SerializerMethodField()
 
     class Meta:
         model = Comments
-        fields = ['id', 'post_id', 'username', 'user_hidden', 'avatar_url', 'site_role', 'equipped_rewards', 'content', 'created_at', 'parent', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
+        fields = [
+            'id', 'post_id', 'username', 'user_hidden', 'avatar_url', 'site_role', 'equipped_rewards', 'content', 'created_at', 'edited_at', 'is_deleted',
+            'parent', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count',
+        ]
         extra_kwargs = {
-            'parent': {'write_only': True, 'required': False, 'allow_null': True, 'queryset': Comments.objects.all()},
+            'parent': {
+                'write_only': True, 'required': False, 'allow_null': True, 'queryset': Comments.objects.all(),
+                'error_messages': {'does_not_exist': 'Този коментар вече е изтрит, затова не може да му се отговори.'},
+            },
         }
-        read_only_fields = ['id', 'created_at', 'username', 'user_hidden', 'avatar_url', 'site_role', 'equipped_rewards', 'post_id', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
+        read_only_fields = ['id', 'created_at', 'edited_at', 'username', 'user_hidden', 'avatar_url', 'site_role', 'equipped_rewards', 'post_id', 'parent_id', 'parent_username', 'parent_site_role', 'reply_count']
+
+    def get_is_deleted(self, obj) -> bool:
+        """An empty place: the comment is gone, its answers are not."""
+        return obj.deleted_at is not None
 
     def get_parent_username(self, obj):
         answered = obj.reply_to or obj.parent
@@ -663,6 +692,14 @@ class CommentSerializer(HiddenPersonMixin, serializers.ModelSerializer):
             validated_data.update(parent=parent.parent, reply_to=parent)
         return super().create(validated_data)
 
+
+class MyCommentSerializer(CommentSerializer):
+    """In the profile, where the post is not on the screen."""
+
+    post_title = serializers.CharField(source='post.title', read_only=True)
+
+    class Meta(CommentSerializer.Meta):
+        fields = [*CommentSerializer.Meta.fields, 'post_title']
 
 
 class PollOptionSerializer(serializers.ModelSerializer):
@@ -715,6 +752,25 @@ class UserPollStatusSerializer(serializers.Serializer):
     unlocks_at = serializers.DateTimeField(allow_null=True)
     last_result = serializers.JSONField(allow_null=True)
     question = PollQuestionSerializer(allow_null=True)
+
+
+class PastPollSerializer(PollQuestionSerializer):
+    """A question whose time is over: with its right answer and how the school did."""
+
+    correct = serializers.SerializerMethodField()
+    selected = serializers.SerializerMethodField()
+    answers = serializers.IntegerField(source='answer_total')
+    right_answers = serializers.IntegerField(source='answer_correct')
+
+    class Meta(PollQuestionSerializer.Meta):
+        fields = [*PollQuestionSerializer.Meta.fields, 'end_date', 'explanation', 'correct', 'selected', 'answers', 'right_answers']
+
+    def get_correct(self, obj) -> str | None:
+        return next((option.key for option in obj.options.all() if option.is_correct), None)
+
+    def get_selected(self, obj) -> str | None:
+        """What this person has answered."""
+        return self.context['selected'].get(obj.pk)
 
 
 class PollLeaderboardEntrySerializer(serializers.Serializer):
@@ -1044,9 +1100,18 @@ class PublicProfileResponseSerializer(serializers.Serializer):
 
 
 class EventSerializer(serializers.ModelSerializer):
+    post = serializers.SerializerMethodField()
+
     class Meta:
         model = Event
         exclude = ('auto_key', 'calendar_import')
+
+    def get_post(self, obj) -> dict | None:
+        """The news about the event, once it is on the site."""
+        post = obj.post
+        if post is None or not (post.published and post.allowed) or post.published_at and post.published_at > timezone.now():
+            return None
+        return {'id': post.pk, 'title': post.title}
 
 
 class ChangelogSerializer(serializers.ModelSerializer):
@@ -1085,8 +1150,8 @@ class BellSongSuggestionSerializer(HiddenPersonMixin, serializers.ModelSerialize
 
     class Meta:
         model = BellSongSuggestion
-        fields = ['id', 'link', 'slot', 'note', 'title', 'status', 'submitted_at', 'user_username', 'user_hidden', 'votes', 'has_voted']
-        read_only_fields = ['user', 'status', 'submitted_at', 'votes', 'user_username', 'user_hidden', 'has_voted']
+        fields = ['id', 'link', 'slot', 'note', 'title', 'status', 'refusal', 'playing_since', 'submitted_at', 'user_username', 'user_hidden', 'votes', 'has_voted']
+        read_only_fields = ['user', 'status', 'refusal', 'playing_since', 'submitted_at', 'votes', 'user_username', 'user_hidden', 'has_voted']
 
     def get_has_voted(self, obj):
         request = self.context.get('request')
@@ -1111,14 +1176,25 @@ class BellSongSuggestionSerializer(HiddenPersonMixin, serializers.ModelSerialize
         if host in ('youtube.com', 'youtu.be'):
             found = parse_qs(parts.query).get('v', [''])[0] or re.sub(r'^/(shorts/|live/|embed/|v/)?', '', parts.path).split('/')[0]
             if re.fullmatch(r'[\w-]{11}', found):
-                return f'https://www.youtube.com/watch?v={found}'
+                return self._new_song(f'https://www.youtube.com/watch?v={found}', found)
         elif host == 'open.spotify.com':
             found = re.match(r'/(?:intl-[\w-]+/)?(track|episode)/([a-zA-Z0-9]{22})', parts.path)
             if found:
-                return f'https://open.spotify.com/{found[1]}/{found[2]}'
+                return self._new_song(f'https://open.spotify.com/{found[1]}/{found[2]}', found[2])
         elif host == 'spotify.link':
             raise serializers.ValidationError('Това е съкратен линк. Отворете го и копирайте адреса, който започва с open.spotify.com.')
         raise serializers.ValidationError('Линкът трябва да е към една песен в YouTube или Spotify, а не към плейлист или канал.')
+
+    def _new_song(self, link, key):
+        """The same song is suggested once. The older links are written in other ways, so only the mark of the song is compared."""
+        sent = BellSongSuggestion.objects.filter(link__contains=key).order_by('status').first()  # approved, pending, rejected
+        if sent is None:
+            return link
+        raise serializers.ValidationError({
+            'approved': f'Тази песен вече е одобрена: „{sent.title}“. Гласувай за нея в списъка.',
+            'pending': 'Тази песен вече е предложена и чака одобрение.',
+            'rejected': f'Тази песен вече беше предложена и отказана{f": {sent.refusal}" if sent.refusal else "."}',
+        }[sent.status])
 
 
 class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
@@ -1142,8 +1218,8 @@ class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
 
     class Meta:
         model = MemeOfWeek
-        fields = ['id', 'title', 'image', 'image_url', 'user_username', 'user_hidden', 'created_at', 'status', 'votes', 'has_voted', 'week_start', 'is_current_week']
-        read_only_fields = ['id', 'user_username', 'user_hidden', 'created_at', 'image_url', 'status', 'votes', 'has_voted', 'week_start', 'is_current_week']
+        fields = ['id', 'title', 'image', 'image_url', 'user_username', 'user_hidden', 'created_at', 'status', 'refusal', 'votes', 'has_voted', 'week_start', 'is_current_week']
+        read_only_fields = ['id', 'user_username', 'user_hidden', 'created_at', 'image_url', 'status', 'refusal', 'votes', 'has_voted', 'week_start', 'is_current_week']
 
     def get_is_current_week(self, obj) -> bool:
         # Voting is open only for memes of the running week.
@@ -1328,7 +1404,7 @@ class PersonalDataExportSchemaSerializer(serializers.Serializer):
 
 class BlogTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
-        returned = accounts.wake(attrs.get(self.username_field), attrs.get('password'))
+        returned = accounts.wake(accounts.sign_in_name(attrs.get(self.username_field)), attrs.get('password'))
         data = TokenObtainSerializer.validate(self, attrs)
         profile, _ = UserProfile.objects.get_or_create(user=self.user)
         if not profile.email_verified:

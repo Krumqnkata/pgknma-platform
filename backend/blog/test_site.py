@@ -378,10 +378,12 @@ class PencilTests(TestCase):
         SitePage.objects.create(title='Прием', slug='priem', published=True)
         self.client.force_authenticate(self.boss)
         bar = lambda path: self.client.get(reverse('team-bar'), {'path': path}).json()  # noqa: E731
-        self.assertEqual(bar('/priem')['pencil'], {'content': True, 'page': True, 'post': False})
+        self.assertEqual(bar('/priem')['pencil'], {'content': True, 'page': True, 'post': False, 'post_waits': False})
         self.assertEqual(bar('/faq')['edit']['url'], reverse('admin:blog_sitepage_built_in', args=('faq',)))
         self.client.force_authenticate(self.author)
-        self.assertEqual(bar(f'/post/{self.post.pk}')['pencil'], {'content': False, 'page': False, 'post': True})
+        self.assertEqual(bar(f'/post/{self.post.pk}')['pencil'], {'content': False, 'page': False, 'post': True, 'post_waits': False})
+        Posts.objects.filter(pk=self.post.pk).update(published=True, allowed=True)
+        self.assertTrue(bar(f'/post/{self.post.pk}')['pencil']['post_waits'])
 
 
 @override_settings(TURNSTILE_SECRET_KEY='test')
