@@ -1,0 +1,508 @@
+/*
+ * The login page: the room of the IT club, with its 3D printer and a computer (templates/admin/login.html).
+ * The colours are those of the room: grey paint over white plaster, a pale desk on yellow cupboards.
+ */
+
+:root {
+    --lg-wall: #b7bcc4;
+    --lg-plaster: #e9eaea;
+    --lg-desk: #e3e6ea;
+    --lg-desk-edge: #a9afb8;
+    --lg-front: #dcc648;
+    --lg-front-line: #b9a535;
+    --lg-case: #17191b;
+    --lg-desk-height: clamp(4.5rem, 15vh, 9rem);
+    --lp-rim: rgb(255 255 255 / 0.24);
+}
+
+html.dark {
+    --lg-wall: #161e24;
+    --lg-plaster: #1d262c;
+    --lg-desk: #1a2228;
+    --lg-desk-edge: #0a0e10;
+    --lg-front: #2b2710;
+    --lg-front-line: #1a1708;
+    --lg-case: #050607;
+    --lp-rim: rgb(126 226 209 / 0.4);
+}
+
+.lg {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 29rem);
+    align-items: end;
+    gap: clamp(1rem, 4vw, 5rem);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 1.5rem clamp(1.5rem, 7vw, 9rem) calc(var(--lg-desk-height) - 1.1rem);
+    overflow: hidden;
+    background:
+        linear-gradient(112deg, rgb(255 255 255 / 0.42), transparent 46%),
+        linear-gradient(var(--lg-wall) 52%, var(--lg-plaster) 52%);
+    color: var(--ux-text);
+}
+
+html.dark .lg {
+    background:
+        radial-gradient(38rem 30rem at 82% 52%, rgb(94 190 176 / 0.17), transparent 70%),
+        linear-gradient(var(--lg-wall) 52%, var(--lg-plaster) 52%);
+}
+
+/* The plaster under the paint is rough. */
+.lg::before {
+    position: absolute;
+    inset: 52% 0 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='1.1'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+    opacity: 0.55;
+    content: "";
+}
+
+html.dark .lg::before {
+    opacity: 0.35;
+}
+
+/* The desk: its top, its edge and the yellow cupboards under it. */
+.lg::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--lg-desk-height);
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(14.9rem - 3px), var(--lg-front-line) calc(14.9rem - 3px) 14.9rem) 0 3.1rem / auto 100% no-repeat,
+        linear-gradient(var(--lg-desk) 2.2rem, var(--lg-desk-edge) 2.2rem 2.75rem, var(--lg-front-line) 2.75rem 3.1rem, var(--lg-front) 3.1rem);
+    box-shadow: 0 -1px 0 rgb(0 0 0 / 0.12);
+    content: "";
+}
+
+/* ---------- The printer ---------- */
+
+.lg-scene {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    align-items: end;
+    min-width: 0;
+}
+
+.lp {
+    position: relative;
+    width: min(100%, (100dvh - var(--lg-desk-height) - 0.6rem) * 600 / 816, 41rem);
+    aspect-ratio: 600 / 816;
+}
+
+.lp > :is(svg, canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.lp-shadow {
+    fill: #2c343d;
+    opacity: 0.3;
+    filter: blur(9px);
+    transform: translate(34px, 20px);
+}
+
+/* The shadow of the head goes with it over the wall. */
+.lp-shade {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 12.4%;
+    height: 9.2%;
+    border-radius: 0.6rem;
+    background: #2c343d;
+    opacity: 0.28;
+    filter: blur(7px);
+}
+
+html.dark :is(.lp-shadow, .lp-shade) {
+    opacity: 0.45;
+    fill: #04070a;
+    background: #04070a;
+}
+
+.lp-brand {
+    fill: #d7dde1;
+    font: 800 23px var(--brand-heading);
+    letter-spacing: 0.02em;
+}
+
+.lp-says,
+.lp-percent {
+    fill: #cfeee7;
+    font: 600 15px var(--brand-text);
+}
+
+.lp-done.is-failed {
+    fill: #f59e0b;
+}
+
+.lp-glow {
+    opacity: 0;
+    transition: opacity 0.6s;
+}
+
+.lp.is-on .lp-glow {
+    opacity: 0.2;
+}
+
+html.dark .lp.is-on .lp-glow {
+    opacity: 0.5;
+}
+
+html.dark .lp-plastic {
+    filter: brightness(0.82) saturate(1.1);
+}
+
+/* From the printer to the computer, over the desk (login.js lays it). */
+.lg-cable {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.lg-cable path {
+    fill: none;
+    stroke: #2f6fd6;
+    stroke-linecap: round;
+    stroke-width: 5px;
+}
+
+/* ---------- The computer ---------- */
+
+.lg-monitor {
+    position: relative;
+    z-index: 2;
+    padding-bottom: clamp(2.6rem, 6vh, 4.4rem);
+}
+
+/* Its foot on the desk. */
+.lg-monitor::before,
+.lg-monitor::after {
+    position: absolute;
+    left: 50%;
+    background: var(--lg-case);
+    content: "";
+    translate: -50% 0;
+}
+
+.lg-monitor::before {
+    bottom: 0.4rem;
+    width: 5.5rem;
+    height: clamp(2.6rem, 6vh, 4.4rem);
+    clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+    filter: brightness(1.5);
+}
+
+.lg-monitor::after {
+    bottom: 0;
+    width: 13rem;
+    height: 0.65rem;
+    border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+    box-shadow: 0 0.7rem 1rem -0.3rem rgb(0 0 0 / 0.45);
+}
+
+.lg-screen {
+    position: relative;
+    z-index: 1;
+    padding: clamp(1.4rem, 3.4vh, 2.4rem) clamp(1.4rem, 2.4vw, 2.3rem) 1.2rem;
+    border: solid var(--lg-case);
+    border-width: 0.8rem 0.8rem 1.5rem;
+    border-radius: 1.1rem;
+    background: var(--ux-surface);
+    box-shadow: 1.8rem 1.4rem 2.6rem -0.6rem rgb(30 38 46 / 0.42), inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+html.dark .lg-screen {
+    box-shadow: 0 0 5rem -0.6rem rgb(94 190 176 / 0.38), inset 0 0 0 1px rgb(126 226 209 / 0.12);
+}
+
+.lg-screen > img {
+    width: 9.4rem;
+    height: auto;
+    margin: -0.7rem 0 0 -0.5rem;
+}
+
+html.dark .lg-screen > img {
+    filter: brightness(1.7) saturate(0.85);
+}
+
+.lg h1 {
+    margin: 0.5rem 0 0.25rem;
+    color: var(--ux-text);
+    font-size: 1.75rem;
+    line-height: 1.12;
+}
+
+.lg-lead {
+    margin: 0 0 1.2rem;
+    color: var(--ux-muted);
+}
+
+.lg form {
+    display: grid;
+}
+
+.lg form label {
+    margin-bottom: 0.35rem;
+    color: var(--ux-text);
+    font-weight: 650;
+}
+
+.lg form input:not([type="hidden"]) {
+    width: 100%;
+    min-height: 3rem;
+    margin-bottom: 1rem;
+    padding: 0 0.95rem;
+    border: 1.5px solid var(--ux-info, var(--ux-border));
+    border-radius: 0.8rem;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 1.05rem;
+}
+
+.lg form input:focus-visible {
+    border-color: var(--ux-accent);
+    outline: 3px solid color-mix(in oklab, var(--ux-accent) 35%, transparent);
+    outline-offset: 0;
+}
+
+.lg-password {
+    position: relative;
+}
+
+.lg form .lg-password input {
+    margin-bottom: 0;
+    padding-right: 3.2rem;
+}
+
+.lg-eye {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.65rem;
+    color: var(--ux-muted);
+    cursor: pointer;
+}
+
+.lg-eye[hidden] {
+    display: none;
+}
+
+.lg-eye:hover {
+    color: var(--ux-accent);
+}
+
+.lg-caps {
+    min-height: 1.35rem;
+    margin: 0.25rem 0 0.35rem;
+    color: #b45309;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+html.dark .lg-caps {
+    color: #fcd34d;
+}
+
+.lg-enter {
+    display: grid;
+    place-items: center;
+    min-height: 3.2rem;
+    border-radius: 0.9rem;
+    background: var(--color-primary-600);
+    color: #fff;
+    font-size: 1.08rem;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+}
+
+.lg-enter:hover {
+    background: var(--color-primary-700);
+}
+
+.lg-enter:active {
+    transform: scale(0.985);
+}
+
+.lg-enter[aria-busy="true"] {
+    opacity: 0.7;
+    cursor: progress;
+}
+
+.lg-other {
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    margin-top: 0.7rem;
+    border: 1.5px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-text);
+    font-weight: 650;
+}
+
+.lg-other:hover {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.lg-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    margin-top: 0.4rem;
+    color: var(--ux-muted);
+}
+
+.lg-back:hover {
+    color: var(--ux-accent);
+}
+
+.lg-back .material-symbols-outlined {
+    font-size: 1.2rem;
+}
+
+.lg :is(button, a):focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.lg-error {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.8rem;
+    background: #fef2f2;
+    color: #991b1b;
+    line-height: 1.45;
+}
+
+html.dark .lg-error {
+    background: #3f1518;
+    color: #fecaca;
+}
+
+/* A low screen, such as a small laptop: everything still fits. */
+@media (min-width: 861px) and (max-height: 760px) and (min-aspect-ratio: 1 / 1) {
+    :root {
+        --lg-desk-height: clamp(3.2rem, 11vh, 5rem);
+    }
+
+    .lg {
+        padding-top: 0.8rem;
+    }
+
+    .lg-screen {
+        padding: 1rem 1.5rem 0.4rem;
+        border-width: 0.65rem 0.65rem 1.1rem;
+    }
+
+    .lg-screen > img {
+        width: 7.6rem;
+    }
+
+    .lg h1 {
+        margin-top: 0.1rem;
+        font-size: 1.45rem;
+    }
+
+    .lg-lead {
+        margin-bottom: 0.6rem;
+    }
+
+    .lg form input:not([type="hidden"]) {
+        min-height: 2.75rem;
+        margin-bottom: 0.7rem;
+    }
+
+    .lg-eye {
+        top: 0.12rem;
+    }
+
+    .lg-enter {
+        min-height: 2.8rem;
+    }
+
+    .lg-monitor {
+        padding-bottom: 2rem;
+    }
+
+    .lg-monitor::before {
+        height: 2.2rem;
+    }
+}
+
+/* ---------- A phone: the printer above, the form below ---------- */
+
+@media (max-width: 860px), (max-aspect-ratio: 1 / 1) {
+    .lg {
+        --lg-desk-height: 0rem;
+
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        gap: 0;
+        padding: 0;
+        background: linear-gradient(112deg, rgb(255 255 255 / 0.42), transparent 46%), var(--lg-wall);
+    }
+
+    .lg::before,
+    .lg::after,
+    .lg-cable,
+    .lg-monitor::before,
+    .lg-monitor::after {
+        display: none;
+    }
+
+    .lg-scene {
+        align-content: end;
+        height: clamp(12rem, 38dvh, 32rem);
+        overflow: hidden;
+        border-bottom: 0.7rem solid var(--lg-desk);
+    }
+
+    .lp {
+        width: min(88vw, 34dvh + 6rem, 34rem);
+    }
+
+    .lg-monitor {
+        z-index: 2;
+        height: 100%;
+        padding: 0;
+    }
+
+    .lg-screen {
+        height: 100%;
+        padding: 1.3rem max(1.3rem, (100% - 27rem) / 2) 1rem;
+        border-width: 0.55rem 0 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .lg-screen > img {
+        display: none; /* the printer is right above it */
+    }
+
+    .lg h1 {
+        margin-top: 0;
+        font-size: 1.55rem;
+    }
+
+    .lg-lead {
+        margin-bottom: 0.9rem;
+    }
+}

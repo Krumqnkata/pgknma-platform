@@ -1,0 +1,12 @@
+{% extends "admin/login.html" %}
+{% load static %}
+{% comment %} After „Изход“: the same room, and the logo on the printer is ready. {% endcomment %}
+
+{% block title %}Изход от админ панела | {{ site_title }}{% endblock %}
+
+{% block content %}
+    <img src="{% static 'images/logo-sm.png' %}" width="1300" height="500" alt="ПГКНМА">
+    <h1>Излезе. До скоро!</h1>
+    <p class="lg-lead">Изходът е и от сайта. На чужд компютър може спокойно да затвориш браузъра.</p>
+    <a class="lg-enter" href="{% url 'admin:index' %}">Влез пак</a>
+{% endblock %}
