@@ -18,7 +18,13 @@ const startWorker = (network: (request: Request) => Promise<Response>) => {
     addEventListener: (type: string, listener: (event: unknown) => void) => { listeners[type] = listener; },
   };
   const caches = { match: async () => undefined, open: async () => ({ put: async () => undefined }) };
-  const fetch = vi.fn((input: Request | string, init?: RequestInit) => network(new SiteRequest(input, init)));
+  // Kept, as a browser does: a request that nobody holds is forgotten when Node cleans its memory, and then it cannot be stopped.
+  const requests: Request[] = [];
+  const fetch = vi.fn((input: Request | string, init?: RequestInit) => {
+    const request = new SiteRequest(input, init);
+    requests.push(request);
+    return network(request);
+  });
   new Function("self", "caches", "fetch", "navigator", "Request", code)(self, caches, fetch, { onLine: true }, SiteRequest);
 
   const ask = (path: string, init?: RequestInit) => {

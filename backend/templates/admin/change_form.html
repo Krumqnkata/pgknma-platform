@@ -1,0 +1,11 @@
+{% extends "admin/change_form.html" %}
+{% comment %}
+    Unfold's form (django-unfold 0.102) with its buttons at the top, next to the name of the
+    record (unfold/helpers/header.html). In a small window for choosing they stay at the bottom.
+{% endcomment %}
+
+{% load static %}
+{# Django puts the cursor on the first button or field of a new record, and here that is „Запази“ (admin_forms.js does it instead). #}
+{% block admin_change_form_document_ready %}<script id="django-admin-form-add-constants" src="{% static 'admin/js/change_form.js' %}" async></script>{% endblock %}
+
+{% block footer %}{% if is_popup %}{{ block.super }}{% endif %}{% endblock %}

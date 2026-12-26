@@ -1,0 +1,454 @@
+/* The page of a person (templates/admin/_person.html). */
+
+.is-person.is-overview :is(#user_form, .fr-save),
+.is-person:not(.is-overview) .pe-overview {
+    display: none;
+}
+
+.pe-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(13rem, auto);
+    align-items: center;
+    gap: 0.4rem 1.4rem;
+    padding: 1.4rem 1.5rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.5rem;
+    background: radial-gradient(circle at 0 0, var(--ux-accent-soft), transparent 60%), var(--ux-surface);
+}
+
+.pe-picture {
+    position: relative;
+    grid-row: span 2;
+}
+
+.pe-picture form {
+    position: absolute;
+    right: -0.3rem;
+    bottom: -0.2rem;
+}
+
+.pe-picture button {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 50%;
+    background: var(--ux-surface);
+    color: var(--ux-muted);
+    cursor: pointer;
+}
+
+.pe-picture button:hover {
+    color: #dc2626;
+}
+
+.pe-picture .material-symbols-outlined {
+    font-size: 1.1rem;
+}
+
+.pe-who {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.pe-who p {
+    margin: 0;
+}
+
+.pe-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.pe-tags:empty {
+    display: none;
+}
+
+.pe-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1rem;
+    color: var(--ux-muted);
+    overflow-wrap: anywhere;
+}
+
+.pe-line b {
+    color: var(--ux-text);
+}
+
+.pe-line a {
+    color: var(--ux-accent);
+}
+
+.pe-points {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.35rem 0.8rem;
+    color: var(--ux-muted);
+}
+
+.pe-level {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 1rem;
+    background: #fef3c7;
+    color: #b45309;
+}
+
+html.dark .pe-level {
+    background: #4a3712;
+    color: #fde68a;
+}
+
+.pe-level svg {
+    width: 60%;
+    height: 60%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.pe-points b {
+    display: block;
+    color: var(--ux-text);
+    font-size: 1.15rem;
+}
+
+.pe-points > small,
+.pe-bar {
+    grid-column: 1 / -1;
+}
+
+.pe-bar {
+    height: 0.45rem;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--ux-hover);
+}
+
+.pe-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #f59e0b;
+}
+
+.pe-do {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -1;
+    gap: 0.5rem;
+    padding-top: 0.7rem;
+}
+
+.pe-do:not(:has(*)) {
+    display: none;
+}
+
+.pe-do :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0 0.95rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    background: var(--ux-surface);
+    color: var(--ux-text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pe-do :is(button, a):hover {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.pe-do .material-symbols-outlined {
+    color: var(--ux-accent);
+    font-size: 1.2rem;
+}
+
+.pe-tabs {
+    display: flex;
+    gap: 0.3rem;
+    margin: 1.1rem 0;
+    border-bottom: 1px solid var(--ux-border);
+}
+
+.pe-tabs button {
+    min-height: 2.8rem;
+    margin-bottom: -1px;
+    padding: 0 1.1rem;
+    border-bottom: 3px solid transparent;
+    color: var(--ux-muted);
+    font-size: 1rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.pe-tabs button:hover {
+    color: var(--ux-text);
+}
+
+.pe-tabs button[aria-selected="true"] {
+    border-color: var(--ux-accent);
+    color: var(--ux-accent);
+}
+
+.is-person :is(.pe-tabs, .pe-do, .pe-part, .pe-picture) :is(button, a):focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}
+
+.pe-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-items: start;
+    gap: 1.1rem;
+}
+
+.pe-part {
+    min-width: 0;
+    padding: 1.2rem 1.3rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 1.2rem;
+    background: var(--ux-surface);
+}
+
+.pe-part h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.8rem;
+    color: var(--ux-text);
+    font-size: 1.1rem;
+}
+
+.pe-part h2 small {
+    color: var(--ux-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.pe-part h2 :is(a, button) {
+    margin-left: auto;
+    color: var(--ux-accent);
+    font-family: var(--brand-text, inherit);
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.pe-part h2 :is(a, button):hover,
+.pe-rows a:hover,
+.pe-totals a:hover {
+    text-decoration: underline;
+}
+
+.pe-none {
+    margin: 0;
+    color: var(--ux-muted);
+}
+
+.pe-none a {
+    color: var(--ux-accent);
+    font-weight: 650;
+}
+
+.pe-badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    gap: 0.9rem 0.6rem;
+}
+
+.pe-badges li {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    text-align: center;
+}
+
+.pe-badges b {
+    font-size: 0.86rem;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.pe-badges small,
+.pe-rows small {
+    color: var(--ux-muted);
+    font-size: 0.82rem;
+}
+
+.pe-rows {
+    display: grid;
+}
+
+.pe-rows li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid color-mix(in oklab, var(--ux-border) 65%, transparent);
+}
+
+.pe-rows li:first-child {
+    border-top: 0;
+}
+
+.pe-rows li > span:not(.material-symbols-outlined) {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.pe-rows small {
+    display: block;
+}
+
+.pe-rows .material-symbols-outlined {
+    flex: none;
+    color: var(--ux-accent);
+    font-size: 1.3rem;
+}
+
+.pe-rows a {
+    color: var(--ux-text);
+}
+
+.pe-rows button {
+    flex: none;
+    min-height: 2.1rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 999px;
+    color: #b91c1c;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+html.dark .pe-rows button {
+    color: #fca5a5;
+}
+
+.pe-change {
+    flex: none;
+    min-width: 3rem;
+    color: #b91c1c;
+    font-variant-numeric: tabular-nums;
+}
+
+html.dark .pe-change {
+    color: #fca5a5;
+}
+
+.pe-change.is-plus {
+    color: #15803d;
+}
+
+html.dark .pe-change.is-plus {
+    color: #86efac;
+}
+
+.pe-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+    margin: 0 0 0.6rem;
+    color: var(--ux-muted);
+}
+
+.pe-totals a {
+    color: var(--ux-accent);
+    font-weight: 650;
+}
+
+/* The settings of the profile are one more card of the form, without the name of the record inside it. */
+#userprofile-group :is(.inline-related, fieldset.module) {
+    margin: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+#userprofile-group .inline-related > h3 {
+    display: none;
+}
+
+/* ---------- The small windows ---------- */
+
+.pe-dialog .bin-ask {
+    display: grid;
+    justify-items: stretch;
+    text-align: left;
+}
+
+.pe-field {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.pe-field label {
+    font-weight: 650;
+}
+
+.pe-field :is(label span, small) {
+    color: var(--ux-muted);
+    font-weight: 400;
+}
+
+.pe-field :is(input, select, textarea) {
+    width: 100%;
+    max-width: none;
+}
+
+.pe-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.6rem;
+}
+
+@media (max-width: 900px) {
+    .pe-card {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 1rem;
+        padding: 1.1rem;
+        border-radius: 1.2rem;
+    }
+
+    .pe-picture {
+        grid-row: auto;
+    }
+
+    .pe-points,
+    .pe-do {
+        grid-column: 1 / -1;
+        padding-top: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .pe-do :is(button, a) {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .pe-tabs button {
+        flex: 1;
+    }
+}

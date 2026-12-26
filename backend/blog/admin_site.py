@@ -217,6 +217,7 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
 
 @admin.register(SitePage)
 class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
+    whole_page = True
     search_fields = ('title', 'slug', 'text')
     ordering = ('-updated_at',)
 

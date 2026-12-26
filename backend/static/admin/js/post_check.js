@@ -75,7 +75,7 @@ window.addEventListener("load", () => {
         ].filter(Boolean);
     }
 
-    /* What pressing „Запис“ will do now. */
+    /* What pressing „Запази“ will do now. */
     function result() {
         if (!field("published")?.checked) return "Ще се запише като чернова. За да излезе, отбележи „Публикувана“.";
         const allowed = field("allowed") ? field("allowed").checked : Boolean(panel.dataset.allowed);

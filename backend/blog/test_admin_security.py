@@ -14,12 +14,8 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .admin import (
-    BellSongSuggestionAdmin,
-    CommentsAdmin,
-    PollQuestionAdmin,
-    PostsAdmin,
-)
+from .admin import PollQuestionAdmin, PostsAdmin
+from .admin_review import BellSongSuggestionAdmin, CommentsAdmin
 from .forms import (
     ADMIN_SELECTION_LIMIT,
     MemeSelectionForm,
@@ -179,13 +175,10 @@ class PostMediaPathTests(TestCase):
 
 class CommentAdminIntegrityTests(TestCase):
     def test_authorship_and_content_are_read_only(self):
-        model_admin = CommentsAdmin(Comments, AdminSite())
-
-        self.assertTrue(
-            {"user", "content", "created_at", "post", "parent"}.issubset(
-                set(model_admin.get_readonly_fields(RequestFactory().get("/")))
-            )
-        )
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_superuser("comment-owner", password="test-password")
+        # Not one field: the page of a comment only shows it.
+        self.assertEqual(CommentsAdmin(Comments, AdminSite()).get_form(request).base_fields, {})
 
 
 class SiteSettingsDeletionSecurityTests(TestCase):

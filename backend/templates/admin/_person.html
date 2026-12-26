@@ -1,0 +1,95 @@
+{% comment %} The overview of a person: the card with the name, then the parts. The dialogs give points or a badge. {% endcomment %}
+{% with user=person.user %}
+<section class="pe-card" aria-label="Накратко">
+    <div class="pe-picture">
+        {{ person.picture }}
+        {% if person.has_picture and person.can_reward %}
+            <form method="post" action="{% url 'admin:auth_user_picture' user.pk %}">{% csrf_token %}<button type="submit" title="Махни снимката" aria-label="Махни снимката"><span class="material-symbols-outlined" aria-hidden="true">no_photography</span></button></form>
+        {% endif %}
+    </div>
+    <div class="pe-who">
+        <p class="pe-tags">{% if not user.is_active %}<span class="ux-badge ux-badge-danger">Спрян профил</span>{% endif %}{{ person_roles }}</p>
+        <p class="pe-line"><b>@{{ user.get_username }}</b>{% if person_roles and user.email %}<a href="mailto:{{ user.email }}">{{ user.email }}</a>{% endif %}</p>
+        <p class="pe-line"><span>Регистрация: {{ person.joined }}</span><span>Последен вход: {{ person.seen|default:"още няма" }}</span></p>
+    </div>
+    <div class="pe-points">
+        <span class="pe-level">{{ person.level_icon }}</span>
+        <span><b>{{ person.points }} {% if person.points == 1 %}точка{% else %}точки{% endif %}</b>{% if person.level.current %}<small>Ниво {{ person.level.current.number }}: {{ person.level.current.title }}</small>{% endif %}</span>
+        {% if person.level.next %}
+            <span class="pe-bar" role="img" aria-label="Още {{ person.level.points_to_next }} точки до „{{ person.level.next.title }}“"><i style="width:{{ person.level.progress_percent }}%"></i></span>
+            <small>Още {{ person.level.points_to_next }} до „{{ person.level.next.title }}“</small>
+        {% endif %}
+    </div>
+    <div class="pe-do">
+        {% if person.can_reward %}
+            <button type="button" data-open="pe-points-dialog"><span class="material-symbols-outlined" aria-hidden="true">stars</span>Дай точки</button>
+            <button type="button" data-open="pe-badge-dialog"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>Дай значка</button>
+        {% endif %}
+        {% if person.site %}<a href="{{ person.site }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Профилът в сайта</a>{% endif %}
+    </div>
+</section>
+
+<div class="pe-tabs" role="tablist" aria-label="Части">
+    <button type="button" role="tab" id="pe-tab-overview" data-tab="overview" aria-controls="pe-overview" aria-selected="{{ errors|yesno:'false,true' }}">Общо</button>
+    <button type="button" role="tab" id="pe-tab-data" data-tab="data" aria-controls="{{ opts.model_name }}_form" aria-selected="{{ errors|yesno:'true,false' }}">{% if has_change_permission %}Данни и роли{% else %}Данни{% endif %}</button>
+</div>
+
+<div class="pe-overview" id="pe-overview" role="tabpanel" aria-labelledby="pe-tab-overview">
+    {% if person.badges is not None %}
+        <section class="pe-part">
+            <h2>Значки{% if person.badges %} <small>{{ person.badges|length }}</small>{% endif %}</h2>
+            {% if person.badges %}
+                <ul class="pe-badges">{% for badge in person.badges %}<li title="{{ badge.title }}">{{ badge.art }}<b>{{ badge.title }}</b><small>{{ badge.when }}</small></li>{% endfor %}</ul>
+            {% else %}<p class="pe-none">Още няма значки.</p>{% endif %}
+        </section>
+    {% endif %}
+
+    {% if person.history is not None %}
+        <section class="pe-part">
+            <h2>Последни точки{% if person.history %}<a href="{{ person.history_url }}">Всички</a>{% endif %}</h2>
+            {% if person.history %}
+                <ul class="pe-rows">{% for row in person.history %}<li><b class="pe-change{% if row.is_plus %} is-plus{% endif %}">{{ row.points }}</b><span>{{ row.text }}<small>{{ row.when }}{% if row.by %}, от {{ row.by }}{% endif %}</small></span></li>{% endfor %}</ul>
+            {% else %}<p class="pe-none">Още няма точки.</p>{% endif %}
+        </section>
+    {% endif %}
+
+    {% if person.totals %}
+        <section class="pe-part">
+            <h2>Коментари и качено</h2>
+            <p class="pe-totals">{% for total in person.totals %}{% if total.count %}<a href="{{ total.url }}">{{ total.count }} {{ total.word }}</a>{% else %}<span>0 {{ total.word }}</span>{% endif %}{% endfor %}{% if person.votes is not None %}<span>{{ person.votes }} {% if person.votes == 1 %}гласуване{% else %}гласувания{% endif %} в анкети</span>{% endif %}</p>
+            {% if person.sent %}
+                <ul class="pe-rows">{% for row in person.sent %}<li><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span><span><a href="{{ row.url }}">{{ row.text }}</a><small>{{ row.when }} {{ row.state }}</small></span></li>{% endfor %}</ul>
+            {% else %}<p class="pe-none">Още нищо.</p>{% endif %}
+        </section>
+    {% endif %}
+
+    {% if person.sessions is not None %}
+        <section class="pe-part">
+            <h2>Активни входове{% if person.sessions_count %} <small>{{ person.sessions_count }}</small>{% endif %}{% if person.can_stop and person.sessions_count > 1 %}<button type="submit" form="pe-stop">Прекрати всички</button>{% endif %}</h2>
+            {% if person.sessions %}
+                <form method="post" id="pe-stop" action="{% url 'admin:auth_user_sessions' user.pk %}">{% csrf_token %}
+                    <ul class="pe-rows">{% for row in person.sessions %}<li><span class="material-symbols-outlined" aria-hidden="true">{% if row.is_phone %}smartphone{% else %}computer{% endif %}</span><span>{{ row.device }}<small>{{ row.how }}, {{ row.when }}{% if row.place %}, {{ row.place }}{% endif %}</small></span>{% if person.can_stop %}<button type="submit" name="session" value="{{ row.pk }}">Прекрати</button>{% endif %}</li>{% endfor %}</ul>
+                </form>
+                {% if person.sessions_count > person.sessions|length %}<p class="pe-none"><a href="{{ person.sessions_url }}">Виж всички</a></p>{% endif %}
+            {% else %}<p class="pe-none">Сега няма нито един.</p>{% endif %}
+        </section>
+    {% endif %}
+</div>
+
+{% if person.can_reward %}
+    <dialog class="ask pe-dialog" id="pe-points-dialog" aria-labelledby="pe-points-title">
+        <form method="post" action="{% url 'admin:auth_user_points' user.pk %}" class="bin-ask">{% csrf_token %}
+            <h2 id="pe-points-title">Точки за {{ person.name }}</h2>
+            {% for field in person.points_form %}<div class="pe-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}
+            <p class="pe-buttons"><button type="button" class="bin-button" data-close>Отказ</button><button type="submit" class="bin-button is-main">Промени точките</button></p>
+        </form>
+    </dialog>
+    <dialog class="ask pe-dialog" id="pe-badge-dialog" aria-labelledby="pe-badge-title">
+        <form method="post" action="{% url 'admin:auth_user_badge' user.pk %}" class="bin-ask">{% csrf_token %}
+            <h2 id="pe-badge-title">Значка за {{ person.name }}</h2>
+            {% for field in person.badge_form %}<div class="pe-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span>по избор</span>{% endif %}</label>{{ field }}</div>{% endfor %}
+            <p class="pe-buttons"><button type="button" class="bin-button" data-close>Отказ</button><button type="submit" class="bin-button is-main">Дай значката</button></p>
+        </form>
+    </dialog>
+{% endif %}
+{% endwith %}

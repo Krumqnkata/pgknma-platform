@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% load admin_screens static %}
+{% comment %} „История на промените“ of one record, as the journal, instead of the table of Unfold (django-unfold 0.102). {% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/journal.css' %}?v=20261226b">
+{% endblock %}
+
+{% block content %}
+    {% record_history object as days %}
+    {% if days %}<div class="jo">{% include "admin/_journal.html" with one_record=True %}</div>
+    {% else %}<p class="jo-none"><span class="material-symbols-outlined" aria-hidden="true">history</span>Още никой не е променял този запис от админ панела.</p>{% endif %}
+{% endblock %}

@@ -97,15 +97,7 @@ class ChangeListTests(TestCase):
         content = self.client.get(url).content.decode()
         self.assertLess(content.index('Песен'), content.index('Стара'))
 
-        response = self.client.post(url, {
-            'form-TOTAL_FORMS': '2',
-            'form-INITIAL_FORMS': '2',
-            'form-0-id': str(song.pk),
-            'form-0-status': 'approved',
-            'form-1-id': str(old.pk),
-            'form-1-status': 'approved',
-            '_save': 'Запис',
-        })
+        response = self.client.post(url, {'action': 'approve_selected', 'index': '0', '_selected_action': [song.pk, old.pk]})
 
         self.assertEqual(response.status_code, 302)
         song.refresh_from_db()

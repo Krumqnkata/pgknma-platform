@@ -166,6 +166,40 @@ msgstr "Този запис ще бъде изтрит."
 msgid "Forgotten your password or username?"
 msgstr "Забравили сте паролата или потребителското име?"
 
+# What Django says after a record is saved or deleted: short, without „Обектът Категория …“.
+msgid "The {name} “{obj}” was added successfully."
+msgstr "Добавено: „{obj}“."
+
+msgid "You may edit it again below."
+msgstr "Можеш да продължиш да го попълваш."
+
+msgid ""
+"The {name} “{obj}” was added successfully. You may add another {name} below."
+msgstr "Добавено: „{obj}“. Може да добавиш още."
+
+msgid "The {name} “{obj}” was changed successfully."
+msgstr "Запазено: „{obj}“."
+
+msgid ""
+"The {name} “{obj}” was changed successfully. You may edit it again below."
+msgstr "Запазено: „{obj}“."
+
+msgid ""
+"The {name} “{obj}” was changed successfully. You may add another {name} "
+"below."
+msgstr "Запазено: „{obj}“. Може да добавиш нов запис."
+
+msgid "The %(name)s “%(obj)s” was deleted successfully."
+msgstr "Изтрито: „%(obj)s“."
+
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "Изтрити: %(count)d."
+
+msgid "%(count)s %(name)s was changed successfully."
+msgid_plural "%(count)s %(name)s were changed successfully."
+msgstr[0] "Запазен е %(count)s ред."
+msgstr[1] "Запазени са %(count)s реда."
+
 msgid "You have been successfully logged out from the administration"
 msgstr "Излязохте успешно от админ панела"
 

@@ -1,0 +1,3 @@
+{% load admin_list %}
+{# The bar for the ticked rows is in admin/actions.html; admin_lists.css shows it when something is ticked. #}
+{% if actions_on_top and action_form %}{% admin_actions %}{% endif %}

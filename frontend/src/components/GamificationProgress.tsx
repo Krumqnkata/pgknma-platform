@@ -2,30 +2,16 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Award,
-  BookOpen,
-  CalendarCheck,
-  CheckCircle2,
-  Circle,
   CircleHelp,
-  GraduationCap,
   Gift,
-  Image as ImageIcon,
   LockKeyhole,
   Medal,
-  Megaphone,
-  MessageCircle,
-  Music,
   Palette,
   Sparkles,
-  Sprout,
-  Star,
-  Target,
   Trophy,
-  Users,
-  Vote,
-  type LucideIcon,
 } from 'lucide-react';
 
+import MissionCard from '@/components/game/MissionCard';
 import { QueryErrorState } from '@/components/query/QueryStates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -57,25 +43,9 @@ import {
 import { cn } from '@/lib/utils';
 import { publicProfilePath } from '@/lib/public-profile';
 import { safeRewardColor } from '@/lib/digital-rewards';
+import { gameIcon } from '@/lib/game-icons';
 import { formatSiteDateTime } from '@/lib/date-time';
 import { useAuth } from '@/hooks/use-auth';
-
-const iconMap: Record<string, LucideIcon> = {
-  award: Award,
-  'book-open': BookOpen,
-  'calendar-check': CalendarCheck,
-  'graduation-cap': GraduationCap,
-  image: ImageIcon,
-  megaphone: Megaphone,
-  'message-circle': MessageCircle,
-  music: Music,
-  sparkles: Sparkles,
-  sprout: Sprout,
-  star: Star,
-  trophy: Trophy,
-  users: Users,
-  vote: Vote,
-};
 
 const rarityLabels: Record<GamificationBadgeRarity, string> = {
   common: 'Обикновена',
@@ -107,7 +77,7 @@ const rewardKindLabels: Record<PublicDigitalReward['kind'], string> = {
 const MAX_SELECTED_USER_TITLES = 3;
 
 function BadgeCard({ badge }: { badge: GamificationBadge }) {
-  const Icon = iconMap[badge.icon] || CircleHelp;
+  const Icon = gameIcon(badge.icon, CircleHelp);
   return (
     <article
       className={cn(
@@ -225,7 +195,7 @@ export default function GamificationProgress() {
   const selectedTitleCount = data.rewards.filter(
     (reward) => reward.kind === 'user_title' && reward.selected,
   ).length;
-  const LevelIcon = data.level ? iconMap[data.level.icon] || Trophy : Trophy;
+  const LevelIcon = gameIcon(data.level?.icon, Trophy);
   const leaderboard = leaderboardQuery.data?.[leaderboardPeriod];
   const periodLabels = {
     weekly: 'Седмица',
@@ -377,48 +347,7 @@ export default function GamificationProgress() {
         </div>
         {data.missions.length ? (
           <div className="grid gap-4 lg:grid-cols-2">
-            {data.missions.map((mission) => (
-              <Card key={mission.slug} className="overflow-hidden">
-                <CardHeader className="border-b border-border/60 bg-gradient-to-r from-violet-500/10 to-transparent">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <CardTitle className="flex items-start gap-2 break-words text-xl [overflow-wrap:anywhere]">
-                        <Target className="mt-0.5 h-5 w-5 shrink-0 text-violet-500" aria-hidden="true" />
-                        <span>{mission.title}</span>
-                      </CardTitle>
-                      <CardDescription className="mt-1">{mission.description}</CardDescription>
-                    </div>
-                    <Badge className="shrink-0 bg-violet-600 text-white hover:bg-violet-600">
-                      +{mission.reward_points}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-5 sm:pt-6">
-                  <div className="mb-4 flex items-center gap-3">
-                    <Progress value={mission.progress_percent} className="h-2.5" />
-                    <span className="text-sm font-bold tabular-nums">{mission.progress_percent}%</span>
-                  </div>
-                  <ul className="space-y-3">
-                    {mission.requirements.map((requirement) => (
-                      <li key={requirement.key} className="flex items-start gap-2.5 text-sm">
-                        {requirement.complete
-                          ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
-                          : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                        <span className={cn('min-w-0 flex-1', requirement.complete && 'text-muted-foreground line-through')}>
-                          {requirement.label}
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {requirement.current}/{requirement.target}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-4 border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                    До {formatDate(mission.end_date)}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
+            {data.missions.map((mission) => <MissionCard key={mission.slug} mission={mission} />)}
           </div>
         ) : (
           <Card><CardContent className="py-10 text-center text-muted-foreground">В момента няма активна мисия.</CardContent></Card>

@@ -24,6 +24,13 @@
                     if (label && !cell.hasAttribute("data-label")) {
                         cell.setAttribute("data-label", label);
                     }
+                    // A number or a date alone: on a phone it needs its name.
+                    if (/^[\d\s.,:+%-]+$/.test(cell.textContent.trim()) && !cell.querySelector("input, select, textarea")) {
+                        cell.classList.add("ux-bare");
+                    }
+                    if (cell.textContent.trim() === "—") {
+                        cell.classList.add("ux-none");
+                    }
                 });
             });
         });
@@ -110,6 +117,7 @@
                 return;
             }
             input.dataset.uxFile = "true";
+            input.hasChangeListener = true; // app.js of Unfold looks for its own field for the name and breaks without it
 
             var picker = document.createElement("span");
             picker.className = "ux-file";
@@ -156,6 +164,9 @@
             // No storage, so nothing was kept.
         }
     }
+
+    // The rows that come later (admin_lists.js) get the same.
+    window.labelListCells = labelListCells;
 
     function init() {
         forgetSavedDraft();

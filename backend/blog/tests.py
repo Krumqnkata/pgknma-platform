@@ -426,7 +426,7 @@ class ProtectedMemeImageTests(TestCase):
     def test_serializer_and_admin_previews_use_protected_url(self):
         from django.contrib import admin
 
-        from .admin import MemeOfWeekAdmin
+        from .admin_review import MemeOfWeekAdmin
         from .forms import MemeSelectionForm
 
         protected_url = self._image_url(self.pending)

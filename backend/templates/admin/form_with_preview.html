@@ -1,0 +1,37 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+{% comment %} The fields on the left, and on the right how the site will show the record while it is being written (PreviewFormMixin). {% endcomment %}
+
+{% block bodyclass %}{{ block.super }} has-preview{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/post_preview.css' %}?v=20261226b">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/site_preview.js' %}?v=20261226b" defer></script>
+    <script src="{% static 'admin/js/record_preview.js' %}?v=20261226b" defer></script>
+{% endblock %}
+
+{% block form_after %}
+    {{ block.super }}
+    <button type="button" class="pp-open" id="pp-open" aria-controls="record-preview" aria-expanded="false">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>Преглед
+    </button>
+    <aside class="pp" id="record-preview" aria-label="Как ще изглежда на сайта" data-kind="{{ preview_kind }}" data-form="{{ opts.model_name }}_form">
+        <div class="pp-bar">
+            <h2>На сайта</h2>
+            <div class="pp-views" role="group" aria-label="Изглед">
+                <button type="button" data-view="phone" aria-pressed="true" title="Телефон" aria-label="Телефон"><span class="material-symbols-outlined" aria-hidden="true">smartphone</span></button>
+                <button type="button" data-view="computer" aria-pressed="false" title="Компютър" aria-label="Компютър"><span class="material-symbols-outlined" aria-hidden="true">computer</span></button>
+            </div>
+            <button type="button" class="pp-close" aria-label="Затвори прегледа"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
+        <div class="pp-stage" data-view="phone"></div>
+        {{ preview_data|json_script:"preview-data" }}
+        {{ show_when|json_script:"show-when" }}
+        {% if site_link %}<div class="pp-links"><a href="{{ site_link }}" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Отвори на сайта</a></div>{% endif %}
+    </aside>
+{% endblock %}

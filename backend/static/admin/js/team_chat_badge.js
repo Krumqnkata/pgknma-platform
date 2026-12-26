@@ -109,7 +109,8 @@
         },
     };
 
-    const chatLinks = () => [...document.querySelectorAll("#nav-sidebar a[href]")].filter((link) => {
+    // The icon in the rail has a number of its own (admin_frame.js).
+    const chatLinks = () => [...document.querySelectorAll("#nav-sidebar .fr-panel a[href]")].filter((link) => {
         try {
             return new URL(link.href, window.location.origin).pathname === chatPath;
         } catch {

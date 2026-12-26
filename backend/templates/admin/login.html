@@ -1,91 +1,78 @@
 {% extends "unfold/layouts/unauthenticated.html" %}
+{% load i18n static %}
+{% comment %}
+    The way in to the admin: the room of the IT club, with one of its 3D printers. While the name and the password are
+    being written it prints the logo of the school, and a refused password ends in spaghetti, as a failed print does
+    (static/admin/js/login.js). The picture says nothing that the form does not say, so it is hidden from screen readers.
+{% endcomment %}
 
-{% load i18n static unfold %}
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
 
 {% block extrastyle %}
     {{ block.super }}
     {{ form.media }}
+    <link rel="stylesheet" href="{% static 'admin/css/login.css' %}?v=20261226a">
 {% endblock %}
 
-{% block title %}
-    {{ title }} | {{ site_title }}
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/login.js' %}?v=20261226a" defer></script>
 {% endblock %}
 
 {% block base %}
-<div id="page" class="brand-login">
-    <aside class="brand-login-panel">
-        <svg class="brand-login-mark" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="round" aria-hidden="true">
-            <path d="M78 34 18 100l60 66M122 34l60 66-60 66"/>
-        </svg>
-        <img src="{% static 'images/logo-sm.png' %}" width="250" height="150" alt="Лого на ПГКНМА">
-        <p>Тук започва всяка новина на ПГКНМА.</p>
-        <small>Публикации, събития, програма и анкети на едно място.</small>
-    </aside>
+<div id="page" class="lg">
+    <div class="lg-scene" aria-hidden="true">
+        <div class="lp"{% if form.errors %} data-failed{% elif not form %} data-ready{% endif %}>{% include "admin/_login_printer.html" %}</div>
+    </div>
+    <svg class="lg-cable" aria-hidden="true" focusable="false"><path/></svg>
 
-    <main class="brand-login-form">
-        {% block content %}
-    <h1>Вход в админ панела</h1>
-    <p class="brand-login-lead">С профила ви от сайта на ПГКНМА.</p>
+    <main class="lg-monitor">
+        <div class="lg-screen">
+            {% block content %}
+            <img src="{% static 'images/logo-sm.png' %}" width="1300" height="500" alt="ПГКНМА">
+            <h1>Вход в админ панела</h1>
+            <p class="lg-lead">С профила ти от сайта на ПГКНМА.</p>
 
-    {% include "unfold/helpers/messages.html" %}
+            {% include "unfold/helpers/messages.html" %}
 
-    {% if form.errors or form.non_field_errors %}
-        <div class="flex flex-col gap-4 mb-8 *:mb-0">
-            {% include "unfold/helpers/messages/errornote.html" with errors=form.errors %}
-
-            {% include "unfold/helpers/messages/error.html" with errors=form.non_field_errors %}
-
-            {% if user.is_authenticated %}
-                {% blocktranslate trimmed asvar message %}
+            {% for error in form.non_field_errors %}<p class="lg-error" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><span>{{ error }}</span></p>{% endfor %}
+            {% if form.errors and user.is_authenticated %}
+                <p class="lg-error" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><span>{% blocktranslate trimmed %}
                     You are authenticated as {{ username }}, but are not authorized to
                     access this page. Would you like to login to a different account?
-                {% endblocktranslate %}
-
-                {% include "unfold/helpers/messages/error.html" with error=message %}
+                {% endblocktranslate %}</span></p>
             {% endif %}
-        </div>
-    {% endif %}
 
-    {% block login_before %}{% endblock %}
+            {% block login_before %}{% endblock %}
 
-    <form action="{{ app_path }}" method="post" id="login-form">
-        {% csrf_token %}
+            <form action="{{ app_path }}" method="post" id="login-form">
+                {% csrf_token %}
+                <label for="id_username">{{ form.username.label }}</label>
+                <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150" required autofocus>
+                {% for error in form.username.errors %}<p class="lg-error" role="alert"><span>{{ error }}</span></p>{% endfor %}
 
-        {% include "unfold/helpers/field.html" with field=form.username %}
+                <label for="id_password">{{ form.password.label }}</label>
+                <span class="lg-password">
+                    <input type="password" name="password" id="id_password" autocomplete="current-password" required aria-describedby="lg-caps">
+                    <button type="button" class="lg-eye" aria-pressed="false" aria-label="Покажи паролата" title="Покажи паролата" hidden><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button>
+                </span>
+                <p class="lg-caps" id="lg-caps" role="status"></p>
+                {% for error in form.password.errors %}<p class="lg-error" role="alert"><span>{{ error }}</span></p>{% endfor %}
 
-        {% include "unfold/helpers/field.html" with field=form.password %}
-
-        <div class="flex flex-col gap-3 mt-6">
-            {% component "unfold/components/button.html" with submit=1 variant="primary" class="submit-row w-full" %}
-                {% translate 'Log in' %} <span class="material-symbols-outlined relative right-0 transition-all group-hover:-right-1 text-sm">arrow_forward</span>
-            {% endcomponent %}
+                <button type="submit" class="lg-enter">{% translate 'Log in' %}</button>
+            </form>
 
             {% url 'admin_password_reset' as password_reset_url %}
             {% url 'admin:admin_password_reset' as unfold_password_reset_url %}
+            {% if password_reset_url or unfold_password_reset_url %}<a class="lg-other" href="{{ password_reset_url|default:unfold_password_reset_url }}">{% translate 'Forgotten your password or username?' %}</a>{% endif %}
 
-            {% if password_reset_url or unfold_password_reset_url %}
-                {% component "unfold/components/button.html" with href=password_reset_url|default:unfold_password_reset_url variant="secondary" class="password-reset-link w-full" %}
-                    {% translate 'Forgotten your password or username?' %}
-                {% endcomponent %}
-            {% endif %}
+            {% block login_after %}
+                {% if GOOGLE_CLIENT_ID %}<a class="lg-other" href="{% url 'admin_google_login' %}">{% translate "Вход с Google" %}</a>{% endif %}
+            {% endblock %}
+            {% endblock %}
+
+            <a class="lg-back" href="/"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Към сайта</a>
         </div>
-    </form>
-
-    {% block login_after %}
-        {% if GOOGLE_CLIENT_ID %}
-            <div class="mt-4">
-                {% url 'admin_google_login' as google_login_url %}
-                {% component "unfold/components/button.html" with href=google_login_url variant="secondary" class="w-full" %}
-                    {% translate "Вход с Google" %}
-                {% endcomponent %}
-            </div>
-        {% endif %}
-    {% endblock %}
-        {% endblock %}
-
-        <a class="brand-login-back" href="/">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Към сайта
-        </a>
     </main>
 </div>
 {% endblock %}

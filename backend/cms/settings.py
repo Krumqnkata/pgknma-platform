@@ -248,6 +248,9 @@ MIDDLEWARE = [
     'cms.middleware.AdminDroppedFilesMiddleware',
 ]
 
+# The admin opens a record in a panel next to its list (static/admin/js/admin_lists.js). Other sites still cannot frame it.
+X_FRAME_OPTIONS = 'SAMEORIGIN'
+
 CORS_ALLOWED_ORIGINS = env_list(
     "CORS_ALLOWED_ORIGINS",
     (
@@ -688,10 +691,16 @@ UNFOLD = {
         "navigation": "blog.admin_navigation.build_admin_navigation",
     },
     "SCRIPTS": [
-        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261225d",
+        # The first: the theme before the first paint.
+        lambda request: static("admin/js/admin_early.js") + "?v=20261226b",
+        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261226c",
         # Lists as cards on a phone (column names for each cell).
-        lambda request: static("admin/js/admin_ux.js") + "?v=20261225c",
-        lambda request: static("admin/js/admin_frame.js") + "?v=20261225e",
+        lambda request: static("admin/js/admin_ux.js") + "?v=20261226c",
+        lambda request: static("admin/js/admin_frame.js") + "?v=20261226c",
+        # „Върни“ after a decision; the forms and the lists use it.
+        lambda request: static("admin/js/admin_undo.js") + "?v=20261226b",
+        lambda request: static("admin/js/admin_forms.js") + "?v=20261226b",
+        lambda request: static("admin/js/date_field.js") + "?v=20261226b",
     ],
     "STYLES": [
         # The site's fonts: Commissioner for headings, Sofia Sans for everything else.
@@ -701,10 +710,14 @@ UNFOLD = {
         ),
         lambda request: static("admin/css/team_chat_floating.css") + "?v=20261225c",
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
-        lambda request: static("admin/css/admin_ux.css") + "?v=20261225d",
-        lambda request: static("admin/css/admin_brand.css") + "?v=20261224b",
-        lambda request: static("admin/css/admin_look.css") + "?v=20261225c",
+        lambda request: static("admin/css/admin_ux.css") + "?v=20261226c",
+        lambda request: static("admin/css/admin_brand.css") + "?v=20261226c",
+        lambda request: static("admin/css/admin_look.css") + "?v=20261226c",
         # The rail, the panel, the top bar and the title of the page.
-        lambda request: static("admin/css/admin_frame.css") + "?v=20261226a",
-],
+        lambda request: static("admin/css/admin_frame.css") + "?v=20261226c",
+        # „⋯“ and „Запази“, the fields and the dates of every form.
+        lambda request: static("admin/css/admin_forms.css") + "?v=20261226b",
+        # „Върни“, the buttons for the ticked rows and the panel on the side.
+        lambda request: static("admin/css/admin_lists.css") + "?v=20261226b",
+    ],
 }

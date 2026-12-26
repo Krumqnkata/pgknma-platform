@@ -1,8 +1,8 @@
-{% load admin_frame unfold %}
+{% load admin_frame admin_modify admin_screens unfold %}
 {% comment %}
     The top of every page, instead of Unfold's unfold/helpers/header.html (django-unfold 0.102):
     a thin bar with the way back, the search and the star, and below it the name of the page
-    with its buttons.
+    with its buttons. A form keeps this row on the screen: „⋯“ and „Запази“ are there.
 {% endcomment %}
 {% if not is_popup and is_nav_sidebar_enabled %}
 {% admin_frame as frame %}
@@ -39,9 +39,24 @@
     </div>
 </div>
 {% if frame.heading %}
-    <div class="fr-head">
-        <h1>{{ frame.heading }}{% if cl and cl.full_result_count != cl.result_count %} <small>{{ cl.result_count }} от <a href="?">{{ cl.full_result_count }}</a></small>{% endif %}</h1>
-        <div class="fr-actions">{% action_list %}{{ nav_global_side }}</div>
+    <div class="fr-head{% if adminform %} is-form{% endif %}">
+        <h1{% if adminform %} title="{{ frame.heading }}"{% endif %}>{{ frame.heading }}{% if cl and cl.full_result_count != cl.result_count %} <small>{{ cl.result_count }} от <a href="?">{{ cl.full_result_count }}</a></small>{% endif %}</h1>
+        <div class="fr-actions">
+            {% if adminform %}
+                {% record_menu as rows %}
+                {% if rows %}
+                    <div class="fr-more" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
+                        <button type="button" class="fr-round" x-on:click="open = !open" x-bind:aria-expanded="open" aria-haspopup="true" title="Още" aria-label="Още за този запис"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></button>
+                        <div class="fr-menu is-down" x-show="open" x-cloak x-transition.opacity>
+                            {% for row in rows %}<a href="{{ row.link }}"{% if row.danger %} class="is-danger" data-delete{% endif %}{% if row.blank %} target="_blank" rel="noopener"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{{ row.title }}</a>{% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+                {% submit_row %}
+            {% else %}
+                {% action_list %}{{ nav_global_side }}
+            {% endif %}
+        </div>
     </div>
 {% endif %}
 {% endif %}

@@ -1670,6 +1670,7 @@ class ContactSubmission(models.Model):
     )
     message = models.TextField(verbose_name="Съобщение", help_text="Съдържание на съобщението.")
     submitted_at = models.DateTimeField(auto_now_add=True, verbose_name="Изпратено на", help_text="Дата и час на изпращане.")
+    handled = models.BooleanField(default=False, verbose_name="Готово", help_text="Някой го е прочел и е отговорил, ако е трябвало.")
 
     def __str__(self):
         return f"Съобщение от {self.name} ({self.email}) относно '{self.reason}'"

@@ -73,6 +73,10 @@ def help_url_for_path(path):
         return f'{help_url}#guide-start'
     if rest.startswith('content-calendar'):
         return f'{help_url}#guide-posts'
+    if rest.startswith('review'):
+        return f'{help_url}#guide-moderation'
+    if rest.startswith('admin/logentry'):
+        return f'{help_url}#guide-governance'
     if rest.startswith('team-chat'):
         return f'{help_url}#guide-team-chat'
     parts = rest.split('/')

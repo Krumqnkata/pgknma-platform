@@ -208,6 +208,7 @@ def admin_attention_dashboard(context):
     if not user.is_active or not user.is_staff:
         return {'show_attention': False}
 
+    review = reverse('admin-review')
     items = []
     if user.has_perm('blog.can_allow_posts'):
         count = Posts.objects.filter(published=True, allowed=False).count()
@@ -219,22 +220,21 @@ def admin_attention_dashboard(context):
     if user.has_perm('blog.change_bellsongsuggestion'):
         count = BellSongSuggestion.objects.filter(status='pending').count()
         items.append(_attention_item(
-            'Песни за звънеца', count,
-            reverse('admin:blog_bellsongsuggestion_changelist') + '?status__exact=pending',
+            'Песни за звънеца', count, review + '?kind=song',
             'music_note', 'Предложения, които чакат одобрение.',
         ))
     if user.has_perm('blog.change_memeofweek'):
         count = MemeOfWeek.objects.filter(status='pending').count()
         items.append(_attention_item(
-            'Мемета', count,
-            reverse('admin:blog_memeofweek_changelist') + '?status__exact=pending',
+            'Мемета', count, review + '?kind=meme',
             'sentiment_very_satisfied', 'Качени мемета, които чакат преглед.',
         ))
     if user.has_perm('blog.view_comments'):
         count = Comments.objects.filter(ai_checks__verdict=AIContentCheck.VERDICT_FLAGGED).distinct().count()
         items.append(_attention_item(
             'Коментари, маркирани от ИИ', count,
-            reverse('admin:blog_comments_changelist') + '?ai_check=flagged',
+            review + '?kind=comment' if user.has_perm('blog.delete_comments') or user.has_perm('blog.change_comments')
+            else reverse('admin:blog_comments_changelist') + '?ai_check=flagged',
             'comment', 'Може да са неподходящи. Нищо не е изтрито автоматично.',
         ))
     if user.has_perm('blog.view_assistantunansweredquestion'):
@@ -248,11 +248,10 @@ def admin_attention_dashboard(context):
     if user.has_perm('blog.view_contactsubmission'):
         from blog.models import ContactSubmission
 
-        count = ContactSubmission.objects.filter(submitted_at__gte=timezone.now() - timedelta(days=7)).count()
+        count = ContactSubmission.objects.filter(handled=False).count()
         items.append(_attention_item(
-            'Съобщения от формата за контакт (7 дни)', count,
-            reverse('admin:blog_contactsubmission_changelist'),
-            'mail', 'Изпратени през сайта през последната седмица.',
+            'Писма от сайта', count, review + '?kind=letter',
+            'mail', 'Изпратени през формата за контакт и още не са отбелязани като готови.',
         ))
 
     pending = [item for item in items if item['count']]
@@ -265,15 +264,19 @@ def admin_attention_dashboard(context):
             .order_by('start_datetime')[:5]
         )
 
-    return {
-        'show_attention': True,
-        'pending_items': pending,
+    panels = {
         'has_checks': bool(items),
         'poll_rows': _poll_overview(user) if user.has_perm('blog.view_pollquestion') else [],
         'upcoming_events': upcoming_events,
-        'can_change_events': user.has_perm('blog.change_event'),
         'my_drafts': _my_drafts(user),
         **_system_status(user),
+    }
+    return {
+        'show_attention': any(panels.values()),
+        'pending_items': pending,
+        'can_review': any(item['url'].startswith(review) for item in pending),
+        'can_change_events': user.has_perm('blog.change_event'),
+        **panels,
     }
 
 

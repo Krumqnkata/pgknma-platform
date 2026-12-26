@@ -30,10 +30,10 @@
             <a href="{% url 'admin:blog_pollquestion_add' %}" class="ux-chip" title="{% trans 'Създайте нова анкета.' %}"><span class="material-symbols-outlined" aria-hidden="true">poll</span>{% trans "Добави анкета" %}</a>
             {% endif %}
             {% if perms.blog.change_bellsongsuggestion %}
-            <a href="{% url 'admin:blog_bellsongsuggestion_changelist' %}?status__exact=pending" class="ux-chip" title="{% trans 'Прегледайте предложенията.' %}"><span class="material-symbols-outlined" aria-hidden="true">music_note</span>{% trans "Одобри песни" %}</a>
+            <a href="{% url 'admin-review' %}?kind=song" class="ux-chip" title="{% trans 'Прегледайте предложенията.' %}"><span class="material-symbols-outlined" aria-hidden="true">music_note</span>{% trans "Одобри песни" %}</a>
             {% endif %}
             {% if perms.blog.change_memeofweek %}
-            <a href="{% url 'admin:blog_memeofweek_changelist' %}?status__exact=pending" class="ux-chip" title="{% trans 'Модерирай чакащите предложения.' %}"><span class="material-symbols-outlined" aria-hidden="true">sentiment_very_satisfied</span>{% trans "Прегледай мемета" %}</a>
+            <a href="{% url 'admin-review' %}?kind=meme" class="ux-chip" title="{% trans 'Модерирай чакащите предложения.' %}"><span class="material-symbols-outlined" aria-hidden="true">sentiment_very_satisfied</span>{% trans "Прегледай мемета" %}</a>
             {% endif %}
             {% if perms.blog.view_comments %}
             <a href="{% url 'admin:blog_comments_changelist' %}" class="ux-chip" title="{% trans 'Управлявайте отзивите.' %}"><span class="material-symbols-outlined" aria-hidden="true">comment</span>{% trans "Коментари" %}</a>

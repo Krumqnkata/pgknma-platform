@@ -1,0 +1,38 @@
+{% comment %} One comment, song, meme or letter with the decisions about it (ReviewAdmin.card). It stands inside a form with the CSRF token. {% endcomment %}
+<article class="rv-card" data-kind="{{ card.kind }}" data-id="{{ card.kind }}-{{ card.pk }}" tabindex="-1" aria-label="{{ card.name }}">
+    <header class="rv-head">
+        <span class="rv-kind is-{{ card.kind }}"><span class="material-symbols-outlined" aria-hidden="true">{{ card.icon }}</span>{{ card.name }}</span>
+        <span class="rv-when">{{ card.when }}</span>
+        {% if card.state %}{{ card.state }}{% endif %}
+    </header>
+
+    <div class="rv-who">
+        {{ card.picture }}
+        <span>{% if card.person_url %}<a href="{{ card.person_url }}">{{ card.person }}</a>{% else %}<b>{{ card.person }}</b>{% endif %}{% if card.username and card.username != card.person %} <small>@{{ card.username }}</small>{% endif %}</span>
+    </div>
+
+    {% if card.check and card.check.flagged %}
+        <p class="rv-ai is-flagged"><span class="material-symbols-outlined" aria-hidden="true">warning</span><span><b>{{ card.check.title }}</b>{% if card.check.reason %} {{ card.check.reason }}{% endif %}</span></p>
+    {% endif %}
+
+    {% if card.media %}<div class="rv-media is-{{ card.kind }}">{{ card.media }}</div>{% endif %}
+    {% if card.title %}<h2>{{ card.title }}</h2>{% endif %}
+    {% if card.quote %}<blockquote class="rv-quote"><b>{{ card.quote.name }}</b> {{ card.quote.text|truncatechars:220 }}</blockquote>{% endif %}
+    {% if card.text %}<p class="rv-text{% if card.title %} is-smaller{% endif %}">{{ card.text }}</p>{% endif %}
+
+    {% if card.facts %}
+        <dl class="rv-facts">
+            {% for fact in card.facts %}<div><dt>{{ fact.name }}</dt><dd>{% if fact.url %}<a href="{{ fact.url }}" target="_blank" rel="noopener">{{ fact.value }}</a>{% else %}{{ fact.value }}{% endif %}</dd></div>{% endfor %}
+            {% if card.check and not card.check.flagged %}<div><dt>ИИ проверка</dt><dd>Изглежда наред{% if card.check.reason %} <small>{{ card.check.reason }}</small>{% endif %}</dd></div>{% endif %}
+        </dl>
+    {% endif %}
+
+    {% if card.decisions or card.answer or skip %}
+        <div class="rv-do">
+            {% for decision in card.decisions %}{% if decision.tone == "no" %}{% include "admin/_review_button.html" %}{% endif %}{% endfor %}
+            {% if skip %}<button type="button" class="rv-btn is-skip" data-key="s"><span class="material-symbols-outlined" aria-hidden="true">redo</span><span>Прескочи</span></button>{% endif %}
+            {% if card.answer %}<a class="rv-btn is-answer" href="{{ card.answer }}" data-key="r"><span class="material-symbols-outlined" aria-hidden="true">reply</span><span>Отговори</span></a>{% endif %}
+            {% for decision in card.decisions %}{% if decision.tone != "no" %}{% include "admin/_review_button.html" %}{% endif %}{% endfor %}
+        </div>
+    {% endif %}
+</article>

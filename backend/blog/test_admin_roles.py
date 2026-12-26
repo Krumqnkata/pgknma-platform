@@ -655,10 +655,10 @@ class AuthorObjectScopeTests(TestCase):
         )
         request.user.groups.add(Group.objects.get(name="Модератори"))
 
-        # The picture itself is only shown („image_preview“), there is no field to change it.
-        fields = admin.site._registry[MemeOfWeek].get_form(request).base_fields
-        self.assertNotIn("image", fields)
-        self.assertIn("status", fields)
+        # The meme is only shown; „Одобри“ and „Откажи“ are buttons, not fields.
+        model_admin = admin.site._registry[MemeOfWeek]
+        self.assertEqual(model_admin.get_form(request).base_fields, {})
+        self.assertTrue(model_admin.can_decide(request))
 
     def test_existing_digital_reward_assignment_keeps_its_identity(self):
         manager = User.objects.create_user(

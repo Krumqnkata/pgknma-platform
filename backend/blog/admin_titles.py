@@ -60,3 +60,40 @@ def list_title(opts):
 def item_title(opts):
     """„Публикация“ (the record's own name is shown before it)."""
     return capfirst(str(opts.verbose_name))
+
+
+# What does not follow the rule below: a whole name or its first word.
+_DEFINITE = {'ден': 'деня', 'час': 'часа', 'текстове и менюта на сайта': 'текстовете и менютата на сайта'}
+
+
+def definite(name):
+    """„Страница“ -> „страницата“, „Коментар“ -> „коментара“, „Потребителски профил“ -> „потребителския профил“."""
+    name = lower_noun(name)
+    if name in _DEFINITE:
+        return _DEFINITE[name]
+    words = name.split(' ')
+    for index, word in enumerate(words):
+        if not _is_cyrillic_word(word) or word.isupper():
+            continue  # „ИИ“, „Push“
+        if word in _DEFINITE:
+            words[index] = _DEFINITE[word]
+        elif word.endswith(('ски', 'шки', 'цки')):
+            words[index] = f'{word[:-1]}ия'
+        elif word.endswith('ван'):
+            words[index] = f'{word}ия'
+        elif word.endswith('ен') and len(words) > 1:
+            words[index] = f'{word[:-2]}ния'
+        elif word.endswith(('а', 'я', 'ст')):
+            words[index] = f'{word}та'
+        elif word.endswith(('о', 'е')):
+            words[index] = f'{word}то'
+        elif word.endswith('и'):
+            words[index] = f'{word}те'
+        elif word.endswith('й'):
+            words[index] = f'{word[:-1]}я'
+        elif word.endswith('тел'):
+            words[index] = f'{word}я'
+        else:
+            words[index] = f'{word}а'
+        break
+    return ' '.join(words)

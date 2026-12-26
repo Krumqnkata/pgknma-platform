@@ -16,6 +16,45 @@ html.dark {
     --fr-rail-2: #0a3937;
 }
 
+/* ---------- From page to page without a flash (admin_early.js) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: 0.14s;
+    }
+
+    /* The menu and the top bar stay in place, only the page changes. */
+    .fr-rail {
+        view-transition-name: fr-rail;
+    }
+
+    .fr-panel {
+        view-transition-name: fr-panel;
+    }
+
+    .fr-top {
+        view-transition-name: fr-top;
+    }
+}
+
+@media (min-width: 768px) {
+    html:has(#nav-sidebar):not(.is-side) {
+        background: var(--ux-page);
+        scrollbar-gutter: stable;
+    }
+}
+
+/* What Alpine opens later is closed until it starts. */
+html:not(.is-alive) [x-show]:not([x-show*="general"]) {
+    display: none;
+}
+
 /* ---------- The rail ---------- */
 
 .fr {
@@ -597,6 +636,11 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     color: #dc2626;
 }
 
+/* „?“ opens the guide at a section: its name stops below the top bar. */
+details[id^="guide-"] {
+    scroll-margin-top: calc(var(--fr-top-height) + 0.8rem);
+}
+
 /* ---------- The title of the page ---------- */
 
 .fr-head {
@@ -660,6 +704,29 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 
 .fr-password .is-error {
     margin: 0;
+    color: #dc2626;
+}
+
+.fr-choices ul,
+.fr-choices > div {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.fr-password .fr-choices input {
+    width: auto;
+    min-height: 0;
+    margin-right: 0.4rem;
+}
+
+.fr-password .fr-choices label {
+    margin: 0;
+    font-weight: 400;
+}
+
+.fr-password button.is-remove {
+    border: 1px solid var(--ux-border);
+    background: none;
     color: #dc2626;
 }
 
@@ -779,7 +846,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
         padding: 1rem 1rem 0.7rem;
     }
 
-    .fr-head:has(.fr-actions > * > * > :nth-child(3), .fr-actions > :nth-child(4)) {
+    .fr-head:not(.is-form):has(.fr-actions > * > * > :nth-child(3), .fr-actions > :nth-child(4)) {
         flex-wrap: wrap;
     }
 

@@ -28,6 +28,7 @@ from .models import (
     UserDigitalReward,
     calculate_file_sha256,
 )
+from .admin_forms import ChipsWidget, IconWidget
 from .admin_videos import PostVideosField, setup_field as setup_video_field, validate_field as validate_video_field
 from .gamification.services import MAX_SELECTED_USER_TITLES
 from .post_images import MAX_SOURCE_PIXELS, check_picture_size
@@ -59,6 +60,7 @@ class BadgeAdminForm(forms.ModelForm):
         label='Автоматично условие',
         choices=BADGE_CONDITION_TYPES,
         initial='manual',
+        widget=ChipsWidget,
     )
     condition_action = forms.ChoiceField(
         label='Следено действие',
@@ -133,7 +135,7 @@ class DigitalRewardAdminForm(forms.ModelForm):
         initial='#22d3ee',
         widget=forms.TextInput(attrs={'type': 'color'}),
     )
-    effect_style = forms.ChoiceField(label='Визуален ефект', choices=EFFECT_STYLES)
+    effect_style = forms.ChoiceField(label='Визуален ефект', choices=EFFECT_STYLES, widget=ChipsWidget)
     display_text = forms.CharField(
         label='Текст на титлата',
         max_length=60,
@@ -145,7 +147,7 @@ class DigitalRewardAdminForm(forms.ModelForm):
         max_length=40,
         required=False,
         initial='sparkles',
-        help_text='Име на поддържана lucide икона.',
+        widget=IconWidget,
     )
     config = forms.JSONField(required=False, widget=forms.HiddenInput())
 
@@ -232,7 +234,7 @@ class MissionRequirementsWidget(forms.Textarea):
     def media(self):
         # The numbers change with the files, so browsers do not keep the old ones.
         return super().media + forms.Media(
-            css={'all': (f'{static("blog/admin/mission_requirements.css")}?v=20261225c',)}, js=('blog/admin/mission_requirements.js',),
+            css={'all': (f'{static("blog/admin/mission_requirements.css")}?v=20261226b',)}, js=(f'{static("blog/admin/mission_requirements.js")}?v=20261226b',),
         )
 
 
@@ -681,11 +683,11 @@ class PostAdminForm(forms.ModelForm):
             who = f'{name} ({timezone.localtime(last.action_time):%d.%m.%Y %H:%M})'
         else:
             who = 'Някой друг'
-        # The page now gets the new version, so pressing „Запис“ again is a choice.
+        # The page now gets the new version, so pressing „Запази“ again is a choice.
         self.add_error(None, (
             f'{who} записа промени в тази публикация, докато я редактирахте. Вашият текст е тук и още НЕ е записан. '
             'Отворете публикацията в нов раздел, за да видите новите промени, и ги пренесете. '
-            'Ако натиснете „Запис“ още веднъж, вашият текст ще замени техния.'
+            'Ако натиснете „Запази“ още веднъж, вашият текст ще замени техния.'
         ))
 
     def clean_post_videos(self):

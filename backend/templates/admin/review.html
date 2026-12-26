@@ -1,0 +1,40 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% comment %} „Преглед един по един“: one card at a time (review.js). Without JavaScript all of them are one below the other. {% endcomment %}
+
+{% block bodyclass %}{{ block.super }} is-review{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/review.css' %}?v=20261226b">
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'admin/js/review.js' %}?v=20261226b" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="rv" id="review" data-waiting-url="{% url 'admin-review-waiting' %}" data-left="{{ in_queue }}">
+    <nav class="rv-tabs" aria-label="Какво да прегледам">
+        <a href="{% url 'admin-review' %}"{% if not chosen %} aria-current="page"{% endif %}>Всичко <b data-count="all">{{ total }}</b></a>
+        {% for kind in kinds %}<a href="?kind={{ kind.key }}"{% if chosen and chosen.key == kind.key %} aria-current="page"{% endif %}><span class="material-symbols-outlined" aria-hidden="true">{{ kind.icon }}</span>{{ kind.name }} <b data-count="{{ kind.key }}">{{ kind.count }}</b></a>{% endfor %}
+    </nav>
+
+    <form method="post" class="rv-queue">
+        {% csrf_token %}
+        {% for card in cards %}{% include "admin/_review_card.html" with skip=True %}{% endfor %}
+    </form>
+
+    <section class="rv-done"{% if cards %} hidden{% endif %} tabindex="-1">
+        <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+        <h2>Всичко е прегледано</h2>
+        <p>Когато някой изпрати нещо ново, то се появява тук само.</p>
+        <p class="rv-lists">{% for kind in kinds %}<a href="{{ kind.list }}">{{ kind.name }}</a>{% endfor %}</p>
+    </section>
+
+    {% if cards %}
+        <p class="rv-keys" aria-hidden="true"><kbd>A</kbd> да <kbd>X</kbd> не <kbd>S</kbd> прескочи <kbd>Z</kbd> върни</p>
+    {% endif %}
+</div>
+{% endblock %}

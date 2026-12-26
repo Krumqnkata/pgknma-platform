@@ -1,0 +1,15 @@
+{% extends "admin/change_list.html" %}
+{% load admin_screens static %}
+{% comment %} The list of Django with its search, filters and pages; only the rows are a feed. {% endcomment %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin/css/journal.css' %}?v=20261226b">
+{% endblock %}
+
+{% block date_hierarchy %}{% endblock %}
+
+{% block result_list %}
+    {% if cl.result_list %}{% journal_days cl.result_list as days %}<div class="jo">{% include "admin/_journal.html" %}</div>
+    {% else %}{% include "unfold/helpers/empty_results.html" %}{% endif %}
+{% endblock %}

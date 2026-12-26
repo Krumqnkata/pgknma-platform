@@ -39,6 +39,13 @@ def _can_open_calendar(request):
     return can_open(request)
 
 
+def _can_review(request):
+    """Comments, songs, memes or letters: one of them is enough."""
+    from .admin_review import can_review
+
+    return can_review(request)
+
+
 def _model_items(app_label, rows):
     return tuple(
         _item(title, f"/admin/{app_label}/{model}/", icon, *_permissions(app_label, model), _full=bool(full))
@@ -162,6 +169,7 @@ ADMIN_NAVIGATION = (
         "area": "review",
         "title": "Модерация",
         "items": (
+            _item("Преглед един по един", "/admin/review/", "playlist_add_check", _visible=_can_review),
             _item("Коментари", "/admin/blog/comments/", "comment", *_permissions("blog", "comments"), badge="blog.admin_badges.comments_flagged", badge_variant="warning"),
             _item("Предложения за песни", "/admin/blog/bellsongsuggestion/", "music_note", *_permissions("blog", "bellsongsuggestion"), badge="blog.admin_badges.songs_pending", badge_variant="warning"),
             _item("Меме на седмицата", "/admin/blog/memeofweek/", "sentiment_very_satisfied", *_permissions("blog", "memeofweek"), badge="blog.admin_badges.memes_pending", badge_variant="warning"),
@@ -177,7 +185,7 @@ ADMIN_NAVIGATION = (
                 "/admin/blog/contactsubmission/",
                 "mail",
                 *_permissions("blog", "contactsubmission"),
-                badge="blog.admin_badges.contact_recent", badge_variant="warning",
+                badge="blog.admin_badges.letters_waiting", badge_variant="warning",
             ),
             _item("Отговори от форми", "/admin/blog/formanswer/", "assignment", *_permissions("blog", "formanswer", ("view", "delete")), badge="blog.admin_badges.form_answers_new", badge_variant="info"),
         ),

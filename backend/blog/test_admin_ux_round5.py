@@ -82,8 +82,8 @@ class NamesTests(SuperuserTestCase):
         )
         self.assertIsInstance(admin.site._registry[LogEntry], admin.ModelAdmin)
         content = self.client.get(reverse('admin:admin_logentry_changelist')).content.decode()
-        for header in ('Кога', 'Потребител', 'Действие', 'Вид запис', 'Запис'):
-            self.assertIn(header, content)
+        for words in ('Днес', 'добави', 'потребителя', f'„{self.admin}“'):
+            self.assertIn(words, content)
         for english in ('>User<', '>Action<', '>Object<'):
             self.assertNotIn(english, content)
 

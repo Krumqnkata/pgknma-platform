@@ -97,9 +97,6 @@ window.sitePreview = (panel, { path, read, views = { phone: 375, computer: 1180 
     panel.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && panel.classList.contains("is-open")) toggle(false);
     });
-    // At the end of the page the buttons for saving are there.
-    const saving = document.getElementById("submit-row");
-    if (saving && openButton) new IntersectionObserver(([entry]) => openButton.classList.toggle("is-away", entry.isIntersecting)).observe(saving);
     new ResizeObserver(fit).observe(stage);
 
     let remembered = null;
