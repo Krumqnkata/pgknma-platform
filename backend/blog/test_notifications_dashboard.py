@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -372,6 +373,8 @@ class PageViewAndAdminDashboardTests(TestCase):
         self.assertEqual(context['awarded_points'], 25)
         self.assertEqual(context['current_points'], 25)
         self.assertEqual(list(context['top_posts']), [self.post])
+        colours = json.loads(context['visits_chart'])['datasets'][0]['backgroundColor']
+        self.assertEqual(colours, ['var(--ux-info)'] * 29 + ['var(--ux-here)'])  # only the strongest day
 
         self.client.force_login(self.admin_user)
         dashboard_response = self.client.get(reverse('admin:index'))

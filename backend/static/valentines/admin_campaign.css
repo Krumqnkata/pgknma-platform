@@ -1,3 +1,5 @@
+/* The numbers of a campaign with valentines. The colours are the --ux-* of admin_ux.css. */
+
 .vstats-dashboard {
     display: flex;
     flex-direction: column;
@@ -7,11 +9,10 @@
 
 .vstats-header {
     align-items: flex-start;
-    background:
-        radial-gradient(circle at 92% 12%, rgba(244, 114, 182, 0.2), transparent 16rem),
-        linear-gradient(135deg, #4a1733, #8c2755);
+    background: var(--ux-surface);
+    border: 1px solid var(--ux-border);
     border-radius: 1rem;
-    color: #fff;
+    color: var(--ux-text);
     display: flex;
     gap: 1.5rem;
     justify-content: space-between;
@@ -22,50 +23,49 @@
 .vstats-header h2 {
     color: inherit;
     font-size: 1.45rem;
-    font-weight: 750;
+    font-weight: 650;
     line-height: 1.25;
     margin: 0.75rem 0 0;
 }
 
 .vstats-header p {
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--ux-muted);
     margin: 0.55rem 0 0;
     max-width: 46rem;
 }
 
 .vstats-status {
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    align-items: center;
+    border: 1px solid var(--ux-border);
     border-radius: 999px;
     display: inline-flex;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    padding: 0.35rem 0.65rem;
-    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 600;
+    gap: 0.4rem;
+    padding: 0.2rem 0.65rem;
 }
 
-.vstats-status-active {
-    background: rgba(52, 211, 153, 0.2);
-}
-
-.vstats-status-archived {
-    background: rgba(251, 191, 36, 0.18);
+.vstats-status-active::before {
+    background: var(--ux-on);
+    border-radius: 2px;
+    content: "";
+    height: 0.5rem;
+    width: 0.5rem;
 }
 
 .vstats-export {
-    background: #fff;
+    border: 1px solid var(--ux-border);
     border-radius: 0.65rem;
-    color: #741c48 !important;
+    color: var(--ux-text) !important;
     flex: 0 0 auto;
     font-size: 0.82rem;
-    font-weight: 800;
+    font-weight: 650;
     padding: 0.7rem 0.9rem;
     text-decoration: none;
 }
 
 .vstats-export:hover {
-    background: #fff1f6;
+    background: var(--ux-hover);
 }
 
 .vstats-card-grid {
@@ -76,8 +76,8 @@
 
 .vstats-card,
 .vstats-panel {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--ux-surface);
+    border: 1px solid var(--ux-border);
     border-radius: 0.9rem;
 }
 
@@ -89,21 +89,20 @@
 }
 
 .vstats-card > span {
-    color: #6b7280;
+    color: var(--ux-muted);
     font-size: 0.75rem;
-    font-weight: 750;
-    text-transform: uppercase;
+    font-weight: 650;
 }
 
 .vstats-card > strong {
-    color: #351226;
+    color: var(--ux-text);
     font-size: 1.9rem;
     line-height: 1.1;
     margin-top: 0.5rem;
 }
 
 .vstats-card > small {
-    color: #9ca3af;
+    color: var(--ux-muted);
     font-size: 0.72rem;
     margin-top: 0.35rem;
 }
@@ -128,25 +127,23 @@
 }
 
 .vstats-panel-heading h3 {
-    color: #351226;
+    color: var(--ux-text);
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 650;
     margin: 0.15rem 0 0;
 }
 
 .vstats-panel-heading p {
-    color: #6b7280;
+    color: var(--ux-muted);
     font-size: 0.75rem;
     margin: 0;
     text-align: right;
 }
 
 .vstats-kicker {
-    color: #be185d;
+    color: var(--ux-text);
     font-size: 0.68rem;
     font-weight: 850;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
 }
 
 .vstats-compact-head,
@@ -158,21 +155,20 @@
 }
 
 .vstats-compact-head {
-    color: #9ca3af;
+    color: var(--ux-muted);
     font-size: 0.68rem;
-    font-weight: 750;
+    font-weight: 650;
     padding: 0 0.6rem 0.45rem;
-    text-transform: uppercase;
 }
 
 .vstats-compact-row {
-    border-top: 1px solid #f0e7ec;
-    color: #4b5563;
+    border-top: 1px solid var(--ux-border);
+    color: var(--ux-muted);
     padding: 0.7rem 0.6rem;
 }
 
 .vstats-compact-row strong {
-    color: #351226;
+    color: var(--ux-text);
 }
 
 .vstats-compact-head span:not(:first-child),
@@ -181,8 +177,8 @@
 }
 
 .vstats-footnote {
-    border-top: 1px solid #f0e7ec;
-    color: #6b7280;
+    border-top: 1px solid var(--ux-border);
+    color: var(--ux-muted);
     display: flex;
     flex-wrap: wrap;
     font-size: 0.72rem;
@@ -198,7 +194,7 @@
 }
 
 .vstats-moderation-grid > div {
-    background: #fff6f9;
+    background: var(--ux-hover);
     border-radius: 0.7rem;
     display: flex;
     flex-direction: column;
@@ -206,31 +202,30 @@
 }
 
 .vstats-moderation-grid strong {
-    color: #9d174d;
+    color: var(--ux-text);
     font-size: 1.45rem;
 }
 
 .vstats-moderation-grid span {
-    color: #6b7280;
+    color: var(--ux-muted);
     font-size: 0.72rem;
     margin-top: 0.2rem;
 }
 
 .vstats-reasons {
-    border-top: 1px solid #f0e7ec;
+    border-top: 1px solid var(--ux-border);
     margin-top: 1rem;
     padding-top: 0.85rem;
 }
 
 .vstats-reasons h4 {
-    color: #6b7280;
+    color: var(--ux-muted);
     font-size: 0.72rem;
     margin: 0 0 0.55rem;
-    text-transform: uppercase;
 }
 
 .vstats-reasons > div {
-    color: #4b5563;
+    color: var(--ux-muted);
     display: flex;
     font-size: 0.78rem;
     justify-content: space-between;
@@ -249,17 +244,16 @@
 
 .vstats-table th,
 .vstats-table td {
-    border-top: 1px solid #f0e7ec;
-    color: #4b5563;
+    border-top: 1px solid var(--ux-border);
+    color: var(--ux-muted);
     padding: 0.75rem;
     text-align: right;
 }
 
 .vstats-table thead th {
     border-top: 0;
-    color: #9ca3af;
+    color: var(--ux-muted);
     font-size: 0.68rem;
-    text-transform: uppercase;
 }
 
 .vstats-table th:first-child,
@@ -268,7 +262,7 @@
 }
 
 .vstats-table tbody th {
-    color: #351226;
+    color: var(--ux-text);
 }
 
 .vstats-days {
@@ -285,14 +279,14 @@
 }
 
 .vstats-day time {
-    color: #351226;
+    color: var(--ux-text);
     font-size: 0.78rem;
-    font-weight: 750;
+    font-weight: 650;
 }
 
 .vstats-day progress {
     appearance: none;
-    background: #f3e8ee;
+    background: var(--ux-accent-soft);
     border: 0;
     border-radius: 999px;
     display: block;
@@ -302,28 +296,28 @@
 }
 
 .vstats-day progress::-webkit-progress-bar {
-    background: #f3e8ee;
+    background: var(--ux-accent-soft);
 }
 
 .vstats-day progress::-webkit-progress-value {
-    background: linear-gradient(90deg, #be185d, #ec4899);
+    background: var(--ux-here);
     border-radius: 999px;
 }
 
 .vstats-day progress::-moz-progress-bar {
-    background: linear-gradient(90deg, #be185d, #ec4899);
+    background: var(--ux-here);
     border-radius: 999px;
 }
 
 .vstats-day > span {
-    color: #6b7280;
+    color: var(--ux-muted);
     font-size: 0.75rem;
     white-space: nowrap;
 }
 
 .vstats-empty,
 .vstats-empty-small {
-    color: #9ca3af;
+    color: var(--ux-muted);
     margin: 0;
     padding: 1rem 0;
     text-align: center;
@@ -331,36 +325,6 @@
 
 .vstats-empty-small {
     font-size: 0.78rem;
-}
-
-.dark .vstats-card,
-.dark .vstats-panel {
-    background: #111827;
-    border-color: #374151;
-}
-
-.dark .vstats-card > strong,
-.dark .vstats-panel-heading h3,
-.dark .vstats-compact-row strong,
-.dark .vstats-table tbody th,
-.dark .vstats-day time {
-    color: #fce7f3;
-}
-
-.dark .vstats-compact-row,
-.dark .vstats-footnote,
-.dark .vstats-reasons,
-.dark .vstats-table th,
-.dark .vstats-table td {
-    border-color: #374151;
-}
-
-.dark .vstats-moderation-grid > div {
-    background: #291321;
-}
-
-.dark .vstats-moderation-grid strong {
-    color: #f9a8d4;
 }
 
 @media (max-width: 1200px) {

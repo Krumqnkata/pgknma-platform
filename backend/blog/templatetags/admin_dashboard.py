@@ -40,13 +40,14 @@ def _visits_by_day(today_start):
 
 
 def _visits_chart(visits):
-    """Data for Unfold's chart component (Chart.js)."""
+    """Data for Unfold's chart component (Chart.js). The strongest day has the accent."""
+    most = max(count for _, count in visits)
     return json.dumps({
         'labels': [day.strftime('%d.%m') for day, _ in visits],
         'datasets': [{
             'label': 'Посещения',
             'data': [count for _, count in visits],
-            'backgroundColor': ['var(--color-primary-400)'] * 29 + ['var(--color-primary-600)'],
+            'backgroundColor': ['var(--ux-here)' if count and count == most else 'var(--ux-info)' for _, count in visits],
             'displayYAxis': True,
             'maxTicksXLimit': 10,
             'borderRadius': 4,

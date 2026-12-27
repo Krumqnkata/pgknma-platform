@@ -36,18 +36,18 @@
 }
 
 .si-drop:is(:hover, .is-over, :focus-within) {
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
 }
 
 .si-drop:focus-within {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
 .si-drop.is-ready {
     border-style: solid;
-    border-color: #16a34a;
+    border-color: var(--ux-ok);
 }
 
 .si-drop .material-symbols-outlined {
@@ -88,7 +88,7 @@
 }
 
 .si-note .material-symbols-outlined {
-    color: #d97706;
+    color: var(--ux-wait);
 }
 
 .si-note a {
@@ -97,12 +97,12 @@
 }
 
 .si-error {
-    color: #b91c1c;
+    color: var(--ux-danger);
     font-weight: 600;
 }
 
 html.dark .si-error {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .si-buttons {

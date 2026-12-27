@@ -1,7 +1,7 @@
 """People, dates and pictures in the lists of the admin.
 
 A person is shown with the picture from their profile on the site, or with the first letters
-of the name on a colour that is always the same for them (as in the team chat).
+of the name (as in the team chat).
 """
 
 from django.contrib import admin
@@ -10,8 +10,6 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.timesince import timesince
-
-from .team_chat import AVATAR_TONES
 
 
 def full_name(user):
@@ -23,17 +21,15 @@ def user_avatar_url(user):
     return profile.avatar_url if profile else None
 
 
-def avatar(name, url=None, tone=0, size=''):
+def avatar(name, url=None, size=''):
     """A round picture. The name is always next to it, so it says nothing to a screen reader."""
     letters = ''.join(word[0] for word in name.split()[:2]) or '?'
     inside = format_html('<img src="{}" alt="" loading="lazy" decoding="async">', url) if url else letters
-    return format_html(
-        '<span class="team-chat-avatar {} tone-{}" aria-hidden="true">{}</span>', size, tone % AVATAR_TONES, inside,
-    )
+    return format_html('<span class="team-chat-avatar {}" aria-hidden="true">{}</span>', size, inside)
 
 
 def user_avatar(user, size=''):
-    return avatar(full_name(user), user_avatar_url(user), user.pk or 0, size)
+    return avatar(full_name(user), user_avatar_url(user), size)
 
 
 def person(user, note=None):
@@ -53,10 +49,8 @@ def person_link(request, user):
     return reverse('admin:auth_user_change', args=(user.pk,)) if user and request.user.has_perm('auth.view_user') else ''
 
 
-def tile(icon, tone=0):
-    return format_html(
-        '<span class="ux-tile tone-{}" aria-hidden="true"><span class="material-symbols-outlined">{}</span></span>', tone, icon,
-    )
+def tile(icon):
+    return format_html('<span class="ux-tile" aria-hidden="true"><span class="material-symbols-outlined">{}</span></span>', icon)
 
 
 def two_lines(main, *notes):

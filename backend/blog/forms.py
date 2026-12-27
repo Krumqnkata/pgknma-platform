@@ -234,7 +234,7 @@ class MissionRequirementsWidget(forms.Textarea):
     def media(self):
         # The numbers change with the files, so browsers do not keep the old ones.
         return super().media + forms.Media(
-            css={'all': (f'{static("blog/admin/mission_requirements.css")}?v=20261226b',)}, js=(f'{static("blog/admin/mission_requirements.js")}?v=20261226b',),
+            css={'all': (f'{static("blog/admin/mission_requirements.css")}?v=20261227e',)}, js=(f'{static("blog/admin/mission_requirements.js")}?v=20261226b',),
         )
 
 

@@ -28,7 +28,7 @@
 }
 
 .pl-view button:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -51,7 +51,7 @@
 }
 
 .pl-link:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -104,17 +104,17 @@ body:not(.pl-cards) .field-cover img {
 }
 
 .pl-cards #result_list tbody:hover {
-    box-shadow: 0 0.7rem 1.8rem rgb(8 47 73 / 0.16);
+    box-shadow: 0 0.7rem 1.8rem rgb(0 0 0 / 0.13);
     transform: translateY(-2px);
 }
 
 .pl-cards #result_list tbody:has(.action-select:checked) {
-    border-color: var(--ux-accent);
-    box-shadow: 0 0 0 2px var(--ux-accent);
+    border-color: var(--ux-here);
+    box-shadow: 0 0 0 2px var(--ux-here);
 }
 
 .pl-cards #result_list tbody:has(th a:focus-visible) {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -173,7 +173,7 @@ body:not(.pl-cards) .field-cover img {
 .pl-cards #result_list tbody .field-categories_display {
     grid-row: 2;
     overflow: hidden;
-    color: var(--ux-accent);
+    color: var(--ux-muted);
     font-size: 0.76rem;
     font-weight: 600;
     text-overflow: ellipsis;
@@ -293,7 +293,7 @@ body:not(.pl-cards) .field-cover img {
 
 /* „Публикувана“ and under it „Има промяна“. */
 .field-publication_status .ux-badge + .ux-badge {
-    display: block;
+    display: flex;
     width: fit-content;
     margin-top: 0.3rem;
 }
@@ -304,8 +304,8 @@ body:not(.pl-cards) .field-cover img {
 }
 
 .pl-cards .field-publication_status .ux-badge {
-    background: var(--ux-surface);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+    border-color: transparent;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
 }
 
 .pl-cards #result_list tbody .action-checkbox {
@@ -370,7 +370,7 @@ body:not(.pl-cards) .field-cover img {
 }
 
 .pl-cards #result_list thead th.sorted {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-here);
     color: var(--ux-accent);
 }
 
@@ -507,7 +507,7 @@ body:not(.pl-cards) .field-cover img {
 }
 
 .pl-quick-dialog::backdrop {
-    background: rgb(3 18 22 / 0.65);
+    background: rgb(0 0 0 / 0.65);
 }
 
 .pl-quick-dialog form {
@@ -588,23 +588,23 @@ body:not(.pl-cards) .field-cover img {
 
 .pl-quick-categories :checked + span {
     border-color: transparent;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .pl-quick-categories :focus-visible + span {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
 .pl-quick-dialog .errorlist,
 .pl-quick-problem:not(:empty) {
     margin-top: 0.4rem;
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 .dark .pl-quick-dialog :is(.errorlist, .pl-quick-problem) {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .pl-quick-dialog footer a {
@@ -616,14 +616,14 @@ body:not(.pl-cards) .field-cover img {
     min-height: 2.75rem;
     padding: 0 1.5rem;
     border-radius: 0.9rem;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 600;
     cursor: pointer;
 }
 
 .pl-quick-save:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .pl-quick-save[disabled] {

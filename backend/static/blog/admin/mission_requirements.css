@@ -37,7 +37,7 @@ textarea[data-mission-requirements-input="true"][hidden] {
 }
 
 .mq :is(input, select, button):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 1px;
 }
 
@@ -59,8 +59,8 @@ textarea[data-mission-requirements-input="true"][hidden] {
 }
 
 .mq-remove:hover {
-    background: color-mix(in oklab, #dc2626 12%, transparent);
-    color: #dc2626;
+    background: color-mix(in oklab, var(--ux-danger) 12%, transparent);
+    color: var(--ux-danger);
 }
 
 .mq-add {

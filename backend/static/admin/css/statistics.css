@@ -1,22 +1,17 @@
-/* „Статистика“ and the analysis of one post (templates/admin/statistics/). One hue for all
-   numbers, grey for the period before: no legend of colours to learn. */
+/* „Статистика“ and the analysis of one post (templates/admin/statistics/). The accent is what
+   counts: the line of now, the longest bar of a list. The rest is grey: no colours to learn. */
 
 .st {
-    --st-line: #0d8f85;
-    --st-before: #9db0b3;
-    --st-wash: rgb(13 143 133 / 0.1);
-    --st-track: color-mix(in oklab, var(--st-line) 14%, transparent);
+    --st-line: var(--ux-here);
+    --st-before: var(--ux-info);
+    --st-wash: color-mix(in oklab, var(--ux-here) 9%, transparent);
+    --st-rest: color-mix(in oklab, var(--ux-text) 45%, var(--ux-surface));
+    --st-track: color-mix(in oklab, var(--ux-text) 8%, transparent);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     max-width: 88rem;
     padding-block: 1rem 2rem;
-}
-
-html.dark .st {
-    --st-line: #2fb8ab;
-    --st-before: #6b8084;
-    --st-wash: rgb(47 184 171 / 0.12);
 }
 
 .st h2 {
@@ -121,13 +116,13 @@ html.dark .st {
     width: 0.65rem;
     height: 0.65rem;
     border-radius: 50%;
-    background: #22c55e;
+    background: var(--ux-ok);
     animation: st-pulse 2s infinite;
 }
 
 @keyframes st-pulse {
-    0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0.5); }
-    70%, 100% { box-shadow: 0 0 0 0.6rem rgb(34 197 94 / 0); }
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ux-on) 50%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 0.6rem transparent; }
 }
 
 .st-periods {
@@ -150,13 +145,13 @@ html.dark .st {
 }
 
 .st-periods a[aria-current] {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-accent-soft);
+    color: var(--ux-text);
 }
 
 .st a:focus-visible,
 .st summary:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -210,8 +205,8 @@ html.dark .st {
     font-size: 1.05rem;
 }
 
-.st-step.is-up { color: var(--ux-ok); }
-.st-step.is-down { color: var(--ux-warn); }
+.st-step { color: var(--ux-text); }
+.st-step.is-up .material-symbols-outlined { color: var(--ux-here); }
 
 /* ---------- In words ---------- */
 
@@ -266,7 +261,7 @@ html.dark .st {
 }
 
 .st-legend .is-before::before {
-    background: var(--st-before);
+    background: repeating-linear-gradient(90deg, var(--st-before) 0 3px, transparent 3px 6px);
 }
 
 .st-legend .is-post::before {
@@ -310,6 +305,7 @@ html.dark .st {
 
 .st-line.is-before {
     stroke: var(--st-before);
+    stroke-dasharray: 3 4;
 }
 
 .st-grid {
@@ -374,7 +370,7 @@ html.dark .st {
     border: 1px solid var(--ux-border);
     border-radius: 0.8rem;
     background: var(--ux-surface);
-    box-shadow: 0 0.5rem 1.5rem rgb(8 47 73 / 0.18);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.14);
     color: var(--ux-muted);
     font-size: 0.8rem;
     line-height: 1.4;
@@ -482,10 +478,10 @@ html.dark .st {
     box-shadow: inset 0 0 0 2px var(--ux-text);
 }
 
-.l1 { background: color-mix(in oklab, var(--st-line) 22%, var(--ux-surface)) !important; }
-.l2 { background: color-mix(in oklab, var(--st-line) 40%, var(--ux-surface)) !important; }
-.l3 { background: color-mix(in oklab, var(--st-line) 60%, var(--ux-surface)) !important; }
-.l4 { background: color-mix(in oklab, var(--st-line) 80%, var(--ux-surface)) !important; }
+.l1 { background: color-mix(in oklab, var(--st-line) 8%, var(--ux-surface)) !important; }
+.l2 { background: color-mix(in oklab, var(--st-line) 22%, var(--ux-surface)) !important; }
+.l3 { background: color-mix(in oklab, var(--st-line) 42%, var(--ux-surface)) !important; }
+.l4 { background: color-mix(in oklab, var(--st-line) 68%, var(--ux-surface)) !important; }
 .l5 { background: var(--st-line) !important; }
 
 .st-scale {
@@ -566,7 +562,7 @@ html.dark .st {
 .st-bar {
     display: block;
     grid-column: 1 / -1;
-    height: 0.5rem;
+    height: 0.3rem;
     border-radius: 0 4px 4px 0;
     background: var(--st-track);
 }
@@ -576,6 +572,10 @@ html.dark .st {
     height: 100%;
     min-width: 3px;
     border-radius: 0 4px 4px 0;
+    background: var(--st-rest);
+}
+
+.st-bar i[style*="width: 100%"] {
     background: var(--st-line);
 }
 
@@ -769,7 +769,7 @@ html.dark .st {
 }
 
 .st-times.is-up {
-    background: var(--ux-accent-soft);
+    background: var(--ux-here-soft);
 }
 
 .st-times b {
@@ -805,7 +805,7 @@ html.dark .st {
     inset: 0;
     width: max(var(--part), 3px);
     border-radius: 0 4px 4px 0;
-    background: color-mix(in oklab, var(--st-line) 30%, var(--ux-surface));
+    background: color-mix(in oklab, var(--st-line) 14%, var(--ux-surface));
     content: "";
 }
 
@@ -969,8 +969,8 @@ html.dark .st {
     min-height: 2.2rem;
     padding: 0 0.5rem 0 0.9rem;
     border-radius: 999px;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 600;
 }
 
@@ -1048,11 +1048,11 @@ html.dark .st {
 }
 
 .st-map .is-now circle:not(.st-wave) {
-    fill: #f59e0b;
+    fill: var(--ux-wait);
 }
 
 .st-map .is-now .st-wave {
-    stroke: #f59e0b;
+    stroke: var(--ux-wait);
     stroke-width: 4;
     transform-box: fill-box;
     transform-origin: center;
@@ -1209,8 +1209,8 @@ html.dark .st {
     margin: 0;
     padding: 1.1rem;
     border-radius: 1.1rem;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     text-align: center;
     overflow-wrap: anywhere;
 }
@@ -1233,9 +1233,9 @@ html.dark .st {
     margin: 0.3rem 0 0;
 }
 
-.st-bar.is-good i { background: #16a34a; }
-.st-bar.is-slow i { background: #d97706; }
-.st-bar.is-bad i { background: #dc2626; }
+.st-bar.is-good i { background: var(--ux-ok); }
+.st-bar.is-slow i { background: var(--ux-wait); }
+.st-bar.is-bad i { background: var(--ux-danger); }
 
 .st-problems {
     display: grid;
@@ -1309,6 +1309,12 @@ html.dark .st {
     font-size: 1rem;
 }
 
+.st-question input[type="text"]:focus {
+    border-color: var(--ux-focus);
+    outline: 2px solid var(--ux-focus);
+    outline-offset: -1px;
+}
+
 .st-question button,
 .st-print {
     display: inline-flex;
@@ -1318,8 +1324,8 @@ html.dark .st {
     min-height: 3.2rem;
     padding: 0 1.2rem;
     border-radius: 1rem;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 600;
     cursor: pointer;
 }
@@ -1330,7 +1336,7 @@ html.dark .st {
 
 .st-question button:hover,
 .st-print:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .st-question button[disabled] {

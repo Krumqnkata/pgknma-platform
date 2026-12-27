@@ -35,7 +35,6 @@ from .models import (
 from .notification_categories import TEAM_CHAT_INVITE
 from .team_chat_images import TeamChatImageValidationError
 from .team_chat import (
-    AVATAR_TONES,
     MAX_SHARED_OBJECTS,
     MAX_PINNED_MESSAGES,
     SHAREABLE_ADMIN_MODELS,
@@ -202,7 +201,6 @@ def _inbox(request, active=None):
         'rows': sorted(({
             'title': row.title,
             'url': reverse('team-chat-discussion-detail', args=(row.pk,)),
-            'tone': row.pk % AVATAR_TONES,
             'private': row.visibility != TeamChatDiscussion.Visibility.TEAM,
             'resolved': row.status == TeamChatDiscussion.Status.RESOLVED,
             'unread': 0 if active == str(row.pk) else unread.get(row.pk, 0),

@@ -28,8 +28,8 @@
 }
 
 .gg.is-over {
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
 }
 
 :is(.gg, .gg-dialog, .pc, .pc-dialog, .pd) button {
@@ -37,7 +37,7 @@
 }
 
 :is(.gg, .gg-dialog, .pc, .pc-dialog, .pd) :is(button, input, textarea, select, summary):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -92,7 +92,7 @@
 }
 
 .gg-tile.is-first .gg-open {
-    box-shadow: 0 0 0 3px var(--ux-surface), 0 0 0 6px var(--ux-accent);
+    box-shadow: 0 0 0 3px var(--ux-surface), 0 0 0 6px var(--ux-here);
 }
 
 .gg-label:not(:empty) {
@@ -121,7 +121,7 @@
 }
 
 .gg-remove:hover {
-    background: #b91c1c;
+    background: var(--ux-danger);
 }
 
 .gg-remove .material-symbols-outlined {
@@ -176,11 +176,11 @@
 }
 
 .gg-status.is-error {
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 .dark .gg-status.is-error {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 /* ---------- One picture ---------- */
@@ -199,7 +199,7 @@
 }
 
 :is(.gg-dialog, .pc-dialog)::backdrop {
-    background: rgb(3 18 22 / 0.65);
+    background: rgb(0 0 0 / 0.65);
 }
 
 .gg-top {
@@ -302,12 +302,12 @@
 
 :is(.gg-done, .pc-fix, .pd-back):is(button) {
     border-color: transparent;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 :is(.gg-done, .pc-fix, .pd-back):is(button):hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 /* ---------- „Готова ли е?“ (post_check.js) ---------- */
@@ -372,7 +372,7 @@
     border: 1px solid var(--ux-border);
     border-radius: 1.1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1rem 2.4rem rgb(8 47 73 / 0.25);
+    box-shadow: 0 1rem 2.4rem rgb(0 0 0 / 0.2);
 }
 
 :is(.pc, .pc-dialog) ul {

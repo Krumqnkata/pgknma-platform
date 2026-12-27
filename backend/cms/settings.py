@@ -658,33 +658,33 @@ UNFOLD = {
     "SHOW_VIEW_ON_SITE": True,
     "SHOW_BACK_BUTTON": False,
     "BORDER_RADIUS": "10px",
-    # The colours of the site: its teal, and greys with a touch of it.
+    # Ink and paper. The teal of the school and the few other colours are at the top of static/admin/css/admin_ux.css.
     "COLORS": {
         "primary": {
-            "50": "#effcfa",
-            "100": "#ccf7f1",
-            "200": "#9beee4",
-            "300": "#60ddd2",
-            "400": "#2cc3b8",
-            "500": "#14a69c",
-            "600": "#0b7f78",
-            "700": "#0e6662",
-            "800": "#11514f",
-            "900": "#134342",
-            "950": "#032827",
+            "50": "#f6f8f8",
+            "100": "#eff1f1",
+            "200": "#e1e3e3",
+            "300": "#cccece",
+            "400": "#848786",
+            "500": "#3b3e3d",
+            "600": "#1a1c1c",
+            "700": "#2f3131",
+            "800": "#1e201f",
+            "900": "#151616",
+            "950": "#0c0e0d",
         },
         "base": {
-            "50": "#f5faf9",
-            "100": "#eaf2f1",
-            "200": "#d8e5e4",
-            "300": "#bacdcb",
-            "400": "#8aa3a1",
-            "500": "#5f7a78",
-            "600": "#48605f",
-            "700": "#364b4a",
-            "800": "#1d3231",
-            "900": "#0f2221",
-            "950": "#081716",
+            "50": "#f6f8f8",
+            "100": "#eff1f1",
+            "200": "#e1e3e3",
+            "300": "#cccece",
+            "400": "#878a89",
+            "500": "#6e7070",
+            "600": "#515353",
+            "700": "#3a3c3c",
+            "800": "#212323",
+            "900": "#111212",
+            "950": "#090a0a",
         },
     },
     "COMMAND": {
@@ -698,7 +698,7 @@ UNFOLD = {
     "SCRIPTS": [
         # The first: the theme before the first paint.
         lambda request: static("admin/js/admin_early.js") + "?v=20261226b",
-        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261226c",
+        lambda request: static("admin/js/team_chat_badge.js") + "?v=20261227e",
         # Lists as cards on a phone (column names for each cell).
         lambda request: static("admin/js/admin_ux.js") + "?v=20261226c",
         lambda request: static("admin/js/admin_frame.js") + "?v=20261226c",
@@ -713,16 +713,16 @@ UNFOLD = {
             "https://fonts.googleapis.com/css2?family=Commissioner:wght@600..900"
             "&family=Sofia+Sans:wght@400;500;600;700;800&display=swap"
         ),
-        lambda request: static("admin/css/team_chat_floating.css") + "?v=20261225c",
+        lambda request: static("admin/css/team_chat_floating.css") + "?v=20261227e",
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
-        lambda request: static("admin/css/admin_ux.css") + "?v=20261226c",
-        lambda request: static("admin/css/admin_brand.css") + "?v=20261226c",
-        lambda request: static("admin/css/admin_look.css") + "?v=20261227a",
+        lambda request: static("admin/css/admin_ux.css") + "?v=20261227e",
+        lambda request: static("admin/css/admin_brand.css") + "?v=20261227e",
+        lambda request: static("admin/css/admin_look.css") + "?v=20261227e",
         # The rail, the panel, the top bar and the title of the page.
-        lambda request: static("admin/css/admin_frame.css") + "?v=20261227a",
+        lambda request: static("admin/css/admin_frame.css") + "?v=20261227e",
         # „⋯“ and „Запази“, the fields and the dates of every form.
-        lambda request: static("admin/css/admin_forms.css") + "?v=20261227b",
+        lambda request: static("admin/css/admin_forms.css") + "?v=20261227e",
         # „Върни“, the buttons for the ticked rows and the panel on the side.
-        lambda request: static("admin/css/admin_lists.css") + "?v=20261227a",
+        lambda request: static("admin/css/admin_lists.css") + "?v=20261227e",
     ],
 }

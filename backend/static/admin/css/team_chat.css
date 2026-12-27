@@ -166,11 +166,11 @@
 
 .team-chat-header-status.is-error,
 #team-chat-status.is-error {
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 :is(.dark .team-chat-header-status, .dark #team-chat-status).is-error {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 .team-chat-header-status {
@@ -201,7 +201,7 @@
     border: 1px solid var(--ux-border);
     border-radius: 1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1rem 2.4rem rgb(8 47 73 / 0.2);
+    box-shadow: 0 1rem 2.4rem rgb(0 0 0 / 0.16);
 }
 
 .team-chat-info-panel dl {
@@ -233,7 +233,7 @@
 
 .team-chat-pinned {
     border-bottom: 1px solid var(--ux-border);
-    background: var(--ux-warn-soft);
+    background: var(--ux-hover);
 }
 
 .team-chat-pinned summary {
@@ -253,7 +253,7 @@
 
 .team-chat-pinned summary :is(strong, .material-symbols-outlined) {
     flex: none;
-    color: var(--ux-warn);
+    color: var(--ux-text);
 }
 
 .team-chat-pinned summary .material-symbols-outlined {
@@ -362,7 +362,7 @@
     border: 1px solid var(--ux-border);
     border-radius: 999px;
     background: var(--ux-surface);
-    box-shadow: 0 0.3rem 1rem rgb(8 47 73 / 0.14);
+    box-shadow: 0 0.3rem 1rem rgb(0 0 0 / 0.11);
     font-size: 0.84rem;
     font-weight: 600;
     white-space: nowrap;
@@ -378,7 +378,7 @@
     left: 50%;
     border: 0;
     background: var(--chat-own);
-    color: #fff;
+    color: var(--chat-own-words);
     transform: translateX(-50%);
 }
 
@@ -465,7 +465,7 @@
 .team-chat-message.is-own .team-chat-bubble {
     border-radius: 1.3rem 0.4rem 0.4rem 1.3rem;
     background: var(--chat-own);
-    color: #fff;
+    color: var(--chat-own-words);
 }
 
 .team-chat-message.is-own.is-first .team-chat-bubble {
@@ -648,7 +648,7 @@ a.team-chat-share-card:hover {
 
 @keyframes team-chat-found {
     0%, 45% {
-        box-shadow: 0 0 0 4px color-mix(in oklab, var(--ux-accent) 45%, transparent);
+        box-shadow: 0 0 0 4px color-mix(in oklab, var(--ux-here) 45%, transparent);
     }
 
     100% {
@@ -712,7 +712,7 @@ a.team-chat-share-card:hover {
     border: 1px solid var(--ux-border);
     border-radius: 1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1rem 2.4rem rgb(8 47 73 / 0.24);
+    box-shadow: 0 1rem 2.4rem rgb(0 0 0 / 0.19);
     color: var(--ux-text);
 }
 
@@ -737,11 +737,11 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-menu > .is-danger {
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 .dark .team-chat-menu > .is-danger {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 .team-chat-menu-reactions {
@@ -785,7 +785,7 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-pill:focus-within {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-focus);
 }
 
 .team-chat-frame #team-chat-text {
@@ -813,7 +813,7 @@ a.team-chat-share-card:hover {
 }
 
 .has-content .team-chat-send {
-    color: var(--ux-accent);
+    color: var(--ux-here);
 }
 
 .has-content .team-chat-send:hover {
@@ -919,7 +919,7 @@ a.team-chat-share-card:hover {
     border: 1px solid var(--ux-border);
     border-radius: 1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1rem 2.4rem rgb(8 47 73 / 0.2);
+    box-shadow: 0 1rem 2.4rem rgb(0 0 0 / 0.16);
 }
 
 .team-chat-mention-option {
@@ -950,7 +950,7 @@ a.team-chat-share-card:hover {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 2px dashed var(--ux-accent);
+    border: 2px dashed var(--ux-here);
     border-radius: inherit;
     background: var(--ux-surface);
     font-weight: 600;
@@ -985,7 +985,7 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-lightbox::backdrop {
-    background: rgb(3 18 22 / 0.88);
+    background: rgb(0 0 0 / 0.88);
 }
 
 .team-chat-lightbox img {
@@ -1112,9 +1112,9 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-access-mode.is-selected {
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
-    box-shadow: inset 0 0 0 1px var(--ux-accent);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
+    box-shadow: inset 0 0 0 1px var(--ux-here);
 }
 
 .team-chat-access-mode input {
@@ -1123,7 +1123,7 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-access-mode:has(input:focus-visible) {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -1179,13 +1179,13 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-access-checklist > label:has(input:checked) {
-    background: var(--ux-accent-soft);
+    background: var(--ux-here-soft);
 }
 
 .team-chat-access-checklist input {
     width: 1.15rem;
     height: 1.15rem;
-    accent-color: var(--ux-accent);
+    accent-color: var(--ux-on);
 }
 
 .team-chat-access-search {
@@ -1208,7 +1208,7 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-access-search:focus-within {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-focus);
 }
 
 .team-chat-access-warning {
@@ -1247,8 +1247,8 @@ a.team-chat-share-card:hover {
 }
 
 .team-chat-primary-button {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     transition: filter 0.15s ease;
 }
 

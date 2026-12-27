@@ -154,13 +154,13 @@ html.dark .ga.is-level {
 }
 
 .change-form .field-line .ip label:has(:checked) {
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
     color: var(--ux-accent);
 }
 
 .change-form .field-line .ip label:has(:focus-visible) {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 1px;
 }
 
@@ -188,7 +188,7 @@ html.dark .ga.is-level {
     display: grid !important;
     place-items: center;
     aspect-ratio: 16 / 8 !important;
-    background: radial-gradient(circle at 20% 10%, var(--ux-accent-soft), transparent 60%), var(--ux-hover) !important;
+    background: var(--ux-hover) !important;
 }
 
 .pl-cards .field-cover .ga {

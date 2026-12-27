@@ -200,7 +200,7 @@ class AICheckAdminMixin:
             return format_html('<span title="{}">…</span>', 'Още не е проверено')
         if check.verdict == AIContentCheck.VERDICT_FLAGGED:
             return format_html(
-                '<span title="{}" style="color:#b45309;font-weight:600">⚠️ {}</span>',
+                '<span class="ux-badge ux-badge-warn" title="{}">{}</span>',
                 check.reason or 'Без обяснение',
                 check.get_category_display() or 'Възможно неподходящо',
             )
@@ -557,7 +557,7 @@ class BellSongSuggestionAdmin(SubmissionAdmin):
         cover = format_html(
             '<img class="ux-song-cover" src="https://i.ytimg.com/vi/{}/mqdefault.jpg" alt="" loading="lazy" decoding="async">',
             video.group(1),
-        ) if video else tile('music_note', 3)
+        ) if video else tile('music_note')
         return format_html(
             '<span class="ux-person">{}<span><b>{}</b><small>{} · {}{}</small></span></span>',
             cover, obj.title, obj.get_slot_display(), ago(obj.submitted_at),
@@ -645,7 +645,7 @@ class ContactSubmissionAdmin(ReviewAdmin):
         subject, body = f'Отговор от ПГКНМА Блог: {obj.reason}', f'\n\n\n{obj.name} написа:\n{Truncator(obj.message).chars(600)}'
         return {
             'title': obj.reason, 'text': obj.message, 'state': status_badge('Готово', 'ok') if obj.handled else None,
-            'person': obj.name, 'picture': user_avatar(obj.user, 'is-medium') if obj.user else avatar(obj.name, tone=sum(map(ord, obj.name)), size='is-medium'),
+            'person': obj.name, 'picture': user_avatar(obj.user, 'is-medium') if obj.user else avatar(obj.name, size='is-medium'),
             'facts': [{'name': 'Имейл', 'value': obj.email}],
             'answer': f'mailto:{quote(obj.email, safe="@")}?subject={quote(subject)}&body={quote(body)}',
         }
@@ -686,7 +686,7 @@ class ContactSubmissionAdmin(ReviewAdmin):
 
     @admin.display(description='Съобщение', ordering='submitted_at')
     def letter(self, obj):
-        picture = user_avatar(obj.user, 'is-medium') if obj.user else avatar(obj.name, tone=sum(map(ord, obj.name)), size='is-medium')
+        picture = user_avatar(obj.user, 'is-medium') if obj.user else avatar(obj.name, size='is-medium')
         return format_html(
             '<span class="ux-comment">{}<span><span class="ux-comment-head"><b>{}</b> {}</span>'
             '<span class="ux-comment-text">{}</span><small>{}, {}</small></span></span>',

@@ -77,7 +77,7 @@
         },
         time: (value) => new Intl.DateTimeFormat("bg-BG", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)),
         avatar: (message) => {
-            const avatar = createElement("span", `team-chat-avatar tone-${message.author_tone || 0}`);
+            const avatar = createElement("span", "team-chat-avatar");
             avatar.setAttribute("aria-hidden", "true");
             if (message.author_avatar) {
                 const image = createElement("img", message.author_username ? "" : "is-logo");
@@ -480,7 +480,7 @@
                 resolved && "is-resolved",
             ].filter(Boolean).join(" "));
             card.href = discussion.url;
-            const avatar = createElement("span", `team-chat-avatar is-medium tone-${discussion.tone}`);
+            const avatar = createElement("span", "team-chat-avatar is-medium");
             avatar.setAttribute("aria-hidden", "true");
             avatar.append(createElement(
                 "span",

@@ -628,7 +628,7 @@ class GroupAdmin(BaseGroupAdmin, ModelAdmin):
     def role(self, obj):
         known = ADMIN_ROLE_BY_NAME.get(obj.name)
         return format_html(
-            '<span class="ux-person">{}<span><b>{}</b><small>{}</small></span></span>', tile('admin_panel_settings', obj.pk % 6), obj.name,
+            '<span class="ux-person">{}<span><b>{}</b><small>{}</small></span></span>', tile('admin_panel_settings'), obj.name,
             known.description if known else 'Роля, направена от вас.',
         )
 
@@ -1762,7 +1762,7 @@ class PollQuestionAdmin(CopyMixin, GroupedFieldsetsMixin, PreviewFormMixin, Mode
     @admin.display(description='Анкета', ordering='start_date')
     def poll(self, obj):
         return format_html(
-            '<span class="ux-person">{}<span><b>{}</b><small>{} – {}</small></span></span>', tile('ballot', 2), obj.title,
+            '<span class="ux-person">{}<span><b>{}</b><small>{} – {}</small></span></span>', tile('ballot'), obj.title,
             f'{timezone.localtime(obj.start_date):%d.%m}', f'{timezone.localtime(obj.end_date):%d.%m.%Y}',
         )
 
@@ -3238,24 +3238,24 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
     # Shown in „ИИ → Настройки на ИИ“ (?part=ai) instead of here. It is one form with two doors.
     AI_SECTIONS = ('Изкуствен интелект (ИИ)', 'ИИ асистент', 'ИИ чернови за седмичната анкета', 'ИИ чернови: автоматично публикуване')
 
-    # The menu of the sections: icon, colour, and what is inside. In the order of the fieldsets.
+    # The menu of the sections: icon and what is inside. In the order of the fieldsets.
     SECTIONS = (
-        ('toggle_on', 0, 'Какво работи в сайта: песни, анкета, мемета, регистрации'),
-        ('speed', 4, 'Колко мемета, песни и коментари приема сайтът от един човек'),
-        ('rate_review', 5, 'Какво чете човекът, чиято песен, меме или публикация е отказана'),
-        ('auto_awesome', 2, 'Общото копче и моделите'),
-        ('forum', 1, 'Как отговаря чатът на сайта'),
-        ('movie', 3, 'Колко големи и колко дълги може да са'),
-        ('ballot', 4, 'Викторините, които ИИ подготвя всяка седмица'),
-        ('calendar_month', 5, 'Празници, отбелязвани дни и ваканции от МОН'),
-        ('schedule_send', 2, 'Кое се пуска само, без преглед'),
-        ('campaign', 1, 'За какво сайтът пише на екипа'),
+        ('toggle_on', 'Какво работи в сайта: песни, анкета, мемета, регистрации'),
+        ('speed', 'Колко мемета, песни и коментари приема сайтът от един човек'),
+        ('rate_review', 'Какво чете човекът, чиято песен, меме или публикация е отказана'),
+        ('auto_awesome', 'Общото копче и моделите'),
+        ('forum', 'Как отговаря чатът на сайта'),
+        ('movie', 'Колко големи и колко дълги може да са'),
+        ('ballot', 'Викторините, които ИИ подготвя всяка седмица'),
+        ('calendar_month', 'Празници, отбелязвани дни и ваканции от МОН'),
+        ('schedule_send', 'Кое се пуска само, без преглед'),
+        ('campaign', 'За какво сайтът пише на екипа'),
     )
 
     def sections_menu(self, is_ai):
         return [
-            {'name': name, 'icon': icon, 'tone': tone, 'about': about}
-            for (name, _), (icon, tone, about) in zip(self.fieldsets, self.SECTIONS, strict=True)
+            {'name': name, 'icon': icon, 'about': about}
+            for (name, _), (icon, about) in zip(self.fieldsets, self.SECTIONS, strict=True)
             if (name in self.AI_SECTIONS) == is_ai
         ]
 

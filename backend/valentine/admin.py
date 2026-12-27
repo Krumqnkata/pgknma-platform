@@ -15,6 +15,7 @@ from django.db.models.functions import TruncDate
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
+from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.crypto import get_random_string
@@ -1385,7 +1386,7 @@ class ValentineCampaignAdmin(ModelAdmin):
 
     class Media:
         css = {
-            "all": ("valentines/admin_campaign.css",),
+            "all": (f"{static('valentines/admin_campaign.css')}?v=20261227e",),
         }
 
     def get_readonly_fields(self, request, obj=None):

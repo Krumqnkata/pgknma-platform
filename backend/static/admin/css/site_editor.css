@@ -94,7 +94,7 @@
 }
 
 .se :is(summary, button, a, input, textarea, select):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -227,11 +227,11 @@
 
 .se-count.is-over,
 .se-problem {
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 .dark :is(.se-count.is-over, .se-problem) {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .se-problem {
@@ -241,7 +241,7 @@
 }
 
 .is-wrong > :is(input, textarea, select, .se-picture, .se-art, .se-slug) {
-    border-color: #dc2626;
+    border-color: var(--ux-danger);
 }
 
 .se-reset,
@@ -305,7 +305,7 @@
 }
 
 .se-switch input:checked {
-    background: var(--color-primary-600);
+    background: var(--ux-on-fill);
 }
 
 .se-switch input:checked::after {
@@ -371,12 +371,12 @@
 }
 
 .se-remove:hover {
-    background: rgb(220 38 38 / 0.12);
-    color: #b91c1c;
+    background: color-mix(in oklab, var(--ux-danger) 12%, transparent);
+    color: var(--ux-danger);
 }
 
 .dark .se-remove:hover {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .se-handle {
@@ -503,7 +503,7 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .se-tags .is-first {
-    background: var(--ux-accent-soft);
+    background: var(--ux-here-soft);
     color: var(--ux-accent);
 }
 
@@ -565,7 +565,7 @@ li:last-child > .se-block-head > .se-down {
     border: 1px solid var(--ux-border);
     border-radius: 1rem;
     background: var(--ux-surface);
-    box-shadow: 0 16px 40px rgb(3 18 22 / 0.28);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
 }
 
 .se-art-list button {
@@ -581,8 +581,8 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .se-art-list button[aria-pressed="true"] {
-    background: var(--ux-accent-soft);
-    box-shadow: inset 0 0 0 2px var(--ux-accent);
+    background: var(--ux-here-soft);
+    box-shadow: inset 0 0 0 2px var(--ux-here);
 }
 
 .se-art-list img {
@@ -755,7 +755,7 @@ li:last-child > .se-block-head > .se-down {
     border: 1px solid var(--ux-border);
     border-radius: 1.15rem;
     background: var(--ux-surface);
-    box-shadow: 0 12px 34px rgb(3 18 22 / 0.18);
+    box-shadow: 0 12px 34px rgb(0 0 0 / 0.18);
     color: var(--ux-text);
 }
 
@@ -772,12 +772,12 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .se-bar p.is-wrong {
-    color: #b91c1c;
+    color: var(--ux-danger);
     font-weight: 600;
 }
 
 .dark .se-bar p.is-wrong {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .se-save,
@@ -805,12 +805,12 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .se-save {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .se-save:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .se-save:disabled {
@@ -822,12 +822,12 @@ li:last-child > .se-block-head > .se-down {
 .se-delete {
     justify-self: end;
     padding: 0 0.6rem;
-    color: #b91c1c;
+    color: var(--ux-danger);
     font-weight: 600;
 }
 
 .dark .se-delete {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .se-undo {
@@ -841,8 +841,8 @@ li:last-child > .se-block-head > .se-down {
     max-width: calc(100vw - 1.5rem);
     padding: 0.5rem 0.6rem 0.5rem 1.1rem;
     border-radius: 1rem;
-    background: #0f2221;
-    box-shadow: 0 12px 34px rgb(3 18 22 / 0.35);
+    background: var(--ux-bar);
+    box-shadow: 0 12px 34px rgb(0 0 0 / 0.35);
     color: #fff;
     transform: translateX(-50%);
 }
@@ -1262,8 +1262,8 @@ li:last-child > .se-block-head > .se-down {
 
 .se-button.is-main {
     border-color: transparent;
-    background: var(--ux-accent);
-    color: var(--ux-surface);
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .fa-table {
@@ -1310,7 +1310,7 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .fa-table tr.is-new > td:first-child {
-    box-shadow: inset 3px 0 0 var(--ux-accent);
+    box-shadow: inset 3px 0 0 var(--ux-here);
 }
 
 .fa-all {
@@ -1378,8 +1378,8 @@ li:last-child > .se-block-head > .se-down {
 /* The page itself among the blocks: it can be moved, but not opened or removed. */
 .se-block.is-itself {
     border-style: dashed;
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
 }
 
 .se textarea.is-code {
@@ -1426,7 +1426,7 @@ li:last-child > .se-block-head > .se-down {
 }
 
 .sp-search:focus-within {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-focus);
 }
 
 .sp-search input {
@@ -1643,6 +1643,6 @@ li:last-child > .se-block-head > .se-down {
 
 @keyframes se-found {
     from {
-        box-shadow: 0 0 0 3px var(--ux-accent);
+        box-shadow: 0 0 0 3px var(--ux-here);
     }
 }

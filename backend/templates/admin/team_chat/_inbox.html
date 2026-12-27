@@ -16,7 +16,7 @@
     {% for item in inbox.rows %}
         <li>
             <a href="{{ item.url }}" class="team-chat-row{% if item.active %} is-active{% endif %}{% if item.unread %} is-unread{% endif %}{% if item.resolved %} is-resolved{% endif %}"{% if item.active %} aria-current="page"{% endif %}>
-                <span class="team-chat-avatar is-large tone-{{ item.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{% if item.resolved %}task_alt{% elif item.private %}lock{% else %}forum{% endif %}</span></span>
+                <span class="team-chat-avatar is-large" aria-hidden="true"><span class="material-symbols-outlined">{% if item.resolved %}task_alt{% elif item.private %}lock{% else %}forum{% endif %}</span></span>
                 <span class="team-chat-row-text">
                     <strong>{{ item.title }}</strong>
                     <span>{% if item.resolved %}Приключена · {% endif %}{{ item.preview }}</span>
