@@ -837,6 +837,29 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     --te-top: var(--fr-stick, var(--fr-top-height, 0px)); /* under the name of the record and „Запази“ */
 }
 
+/* The editor is built apart (frontend/src/admin-editor/): its main button, its ring, the frame one
+   writes in, the marked words and what is behind its windows are as everywhere in the admin. */
+body :is(.te-button, .te-main) {
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
+}
+
+body .te.te :is(a, button, input, textarea):focus-visible { /* twice: its own rule counts :-webkit-any() as a class */
+    outline-color: var(--ux-focus);
+}
+
+body .te-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+body .te.is-focused :is(.te-page, .te-bar) {
+    border-color: color-mix(in oklab, var(--ux-focus) 55%, var(--ux-border));
+}
+
+body .te-text ::selection {
+    background: color-mix(in oklab, var(--ux-here) 28%, transparent);
+}
+
 .form-rows:has(.te) {
     overflow: clip; /* „hidden“ would hold the bar in its place */
 }

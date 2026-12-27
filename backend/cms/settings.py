@@ -715,9 +715,9 @@ UNFOLD = {
         ),
         lambda request: static("admin/css/team_chat_floating.css") + "?v=20261227e",
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
-        lambda request: static("admin/css/admin_ux.css") + "?v=20261227e",
+        lambda request: static("admin/css/admin_ux.css") + "?v=20261228a",
         lambda request: static("admin/css/admin_brand.css") + "?v=20261227e",
-        lambda request: static("admin/css/admin_look.css") + "?v=20261227e",
+        lambda request: static("admin/css/admin_look.css") + "?v=20261228a",
         # The rail, the panel, the top bar and the title of the page.
         lambda request: static("admin/css/admin_frame.css") + "?v=20261227e",
         # „⋯“ and „Запази“, the fields and the dates of every form.
