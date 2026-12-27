@@ -3688,6 +3688,12 @@ class SiteSettings(models.Model):
         verbose_name="Екипен чат: нещо необичайно в сайта",
         help_text="Веднага, когато публикация изведнъж се чете много повече от обичайното или когато страниците започнат да дават грешки. Най-много веднъж на ден за едно и също.",
     )
+    team_chat_notify_troubles = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Екипен чат: нещо спря на сървъра",
+        help_text="Когато имейлите не тръгват, автоматична задача спре, мястото на диска свършва или ИИ не отговаря, и пак, когато се оправи. Ако спре целият сървър, няма кой да пише.",
+    )
     team_chat_notify_ai_flags = models.BooleanField(
         default=True,
         verbose_name="Екипен чат: маркирано от ИИ",
@@ -4332,6 +4338,45 @@ class SiteContent(models.Model):
         from .site_content import DOCUMENTS
 
         return DOCUMENTS[self.name]['title'] if self.name in DOCUMENTS else self.name
+
+
+class MailSettings(models.Model):
+    """Who sends the letters of the site (blog/mailing.py) and whether they go out. One row; what is empty comes from .env."""
+
+    sender_name = models.CharField(max_length=60, blank=True, verbose_name='Име на подателя', help_text='Така пише в пощата на човека, например „ПГКНМА Блог“.')
+    sender_address = models.EmailField(blank=True, verbose_name='Адрес на подателя')
+    reply_to = models.EmailField(blank=True, verbose_name='Отговорите идват на', help_text='Там отива писмото, когато някой натисне „Отговори“. Нека някой от екипа чете тази поща.')
+    api_key_encrypted = models.TextField(blank=True, editable=False, verbose_name='Ключ (шифрован)')
+    last_sent_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последен изпратен')
+    last_error_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последна грешка на')
+    last_error = models.CharField(max_length=300, blank=True, editable=False, verbose_name='Последна грешка')
+    counted_on = models.DateField(null=True, blank=True, editable=False, verbose_name='Ден на броенето')
+    sent_today = models.PositiveIntegerField(default=0, editable=False, verbose_name='Изпратени през деня')
+
+    class Meta:
+        verbose_name = 'Имейли'
+        verbose_name_plural = 'Имейли'
+        default_permissions = ('view', 'change')
+
+    def __str__(self):
+        return 'Имейли от сайта'
+
+
+class SystemTrouble(models.Model):
+    """Something in „Състояние на системата“ that does not work now, so that the team chat hears of it once (blog/site_alerts.py)."""
+
+    name = models.CharField(max_length=30, primary_key=True, verbose_name='Какво')
+    since = models.DateTimeField(verbose_name='От кога')
+    told_at = models.DateTimeField(null=True, blank=True, verbose_name='Казано в чата на')
+    good_since = models.DateTimeField(null=True, blank=True, verbose_name='Наред от')
+
+    class Meta:
+        verbose_name = 'Спряло на сървъра'
+        verbose_name_plural = 'Спряло на сървъра'
+        default_permissions = ()
+
+    def __str__(self):
+        return self.name
 
 
 class KeptName(models.Model):

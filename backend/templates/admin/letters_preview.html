@@ -1,0 +1,33 @@
+{% load static %}<!doctype html>
+{% comment %} The letters of the site next to the form with their words (SiteContentAdmin.letters_view). {% endcomment %}
+<html lang="bg">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Имейли от сайта</title>
+    <style>
+        body { margin: 0; padding: 1rem; background: #dfe9e7; color: #17302e; font: 0.95rem/1.5 system-ui, sans-serif; }
+        article { max-width: 42rem; margin: 0 auto 1.5rem; overflow: hidden; border: 2px solid transparent; border-radius: 1rem; background: #fff; box-shadow: 0 1px 6px rgb(8 47 73 / 0.12); scroll-margin-top: 1rem; }
+        article.is-here { border-color: #157f74; }
+        header { display: grid; gap: 0.1rem; padding: 0.8rem 1rem; border-bottom: 1px solid #dbe5e3; overflow-wrap: anywhere; }
+        header small { color: #51706b; }
+        header strong { font-size: 1.05rem; }
+        iframe { display: block; width: 100%; height: 30rem; border: 0; pointer-events: none; }
+    </style>
+    <script src="{% static 'admin/js/letters_preview.js' %}?v=20261227a" defer></script>
+</head>
+<body data-url="{% url 'admin:blog_sitecontent_letters' %}">
+    {% csrf_token %}
+    {% for letter in letters %}
+        <article id="letter-{{ letter.key }}">
+            <header>
+                <small>{{ letter.name }}</small>
+                <strong data-subject>{{ letter.subject }}</strong>
+                <small>От: {{ sender }}</small>
+            </header>
+            <iframe title="{{ letter.name }}" srcdoc="{{ letter.html|force_escape }}" scrolling="no" tabindex="-1"></iframe>
+        </article>
+    {% endfor %}
+</body>
+</html>

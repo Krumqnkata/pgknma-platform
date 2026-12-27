@@ -54,7 +54,7 @@ from .avatars import reset_profile_avatar
 from .game_icons import icon_svg
 from .gamification.services import award_badge, change_points
 from .games import admin as games_admin  # noqa: F401
-from . import admin_header_logos, old_texts, post_changes  # noqa: F401
+from . import admin_header_logos, admin_mail, old_texts, post_changes  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
 from .admin_forms import GAME_ART, IconWidget, PreviewFormMixin
 from .admin_library import visible_posts
@@ -3226,6 +3226,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
                 'team_chat_notify_pending_digest',
                 'team_chat_notify_weekly_stats',
                 'team_chat_notify_site_alerts',
+                'team_chat_notify_troubles',
                 'team_chat_notify_ai_flags',
                 'team_chat_notify_comments',
                 'team_chat_notify_contact',

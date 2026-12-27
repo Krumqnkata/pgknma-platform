@@ -619,8 +619,9 @@ def _title(item):
 
 def _description(item, calendar_import):
     order = f', заповед № {calendar_import.order_reference}' if calendar_import.order_reference else ''
+    about = f'{KINDS[item.kind]} по графика на МОН за учебната {calendar_import.school_year} г.{order}'
     return (
-        f'{KINDS[item.kind]} по графика на МОН за учебната {calendar_import.school_year} г.{order}.\n\n'
+        f'{about.removesuffix(".")}.\n\n'  # „31.08.2026 г.“ has its own full stop
         f'{_attendees(item)}\n\n'
         f'Източник: [Министерство на образованието и науката]({calendar_import.source_url})'
     )

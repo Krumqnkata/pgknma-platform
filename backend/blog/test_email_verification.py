@@ -53,7 +53,7 @@ class EmailVerificationTests(TestCase):
         profile = UserProfile.objects.get(user=user)
         self.assertFalse(profile.email_verified)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn('Потвърдете имейла си', mail.outbox[0].subject)
+        self.assertIn('Потвърди имейла си', mail.outbox[0].subject)
         self.assertIn('/api/auth/verify-email/?token=', mail.outbox[0].body)
         html_body = mail.outbox[0].alternatives[0].content
         self.assertIn(
@@ -84,7 +84,7 @@ class EmailVerificationTests(TestCase):
         error.response = resend_response
 
         with patch(
-            'blog.email_verification.EmailMultiAlternatives.send',
+            'blog.mailing.EmailMultiAlternatives.send',
             side_effect=error,
         ):
             response = self.client.post(
@@ -194,7 +194,7 @@ class EmailVerificationTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     @patch(
-        'blog.email_verification.EmailMultiAlternatives.send',
+        'blog.mailing.EmailMultiAlternatives.send',
         side_effect=RuntimeError('Resend unavailable'),
     )
     def test_delivery_failure_can_fail_open_only_when_admin_enabled(self, _send):

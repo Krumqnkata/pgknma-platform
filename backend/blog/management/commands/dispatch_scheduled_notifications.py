@@ -14,7 +14,7 @@ from blog.automatic_notifications import (
 )
 from blog.meme_weeks import finalize_meme_weeks
 from blog.team_chat_bot import daily_pending_digest
-from blog.site_alerts import site_alerts
+from blog.site_alerts import site_alerts, system_troubles
 from blog.weekly_story import weekly_story
 from blog.models import Event, Mission, PollQuestion, Posts, SiteSettings
 from blog.notification_sources import synchronize_all_notification_sources
@@ -103,6 +103,7 @@ class Command(BaseCommand):
         # On Monday: last week of the site in a few lines.
         weekly_story(now=now)
         site_alerts(now=now)
+        system_troubles(now=now)
 
         source_sync = synchronize_all_notification_sources(now=now)
         expired_pushes = cancel_expired_notification_deliveries(now=now)

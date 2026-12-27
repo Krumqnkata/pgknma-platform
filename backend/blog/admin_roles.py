@@ -138,7 +138,7 @@ SITE_MANAGER_PERMISSIONS = (
     _model_permissions("blog", ("sitesettings",), ("view", "add", "change"))
     | _model_permissions("blog", ("aiprovider", "aimodel"))
     | _model_permissions("blog", ("changelog", "headerlogo", "sitepage"))
-    | _model_permissions("blog", ("sitecontent",), ("view", "change"))
+    | _model_permissions("blog", ("sitecontent", "mailsettings"), ("view", "change"))
     | _model_permissions("blog", ("formanswer",), ("view", "delete"))
     # Pictures, videos and files for the pages.
     | _model_permissions("blog", ("mediaitem",))

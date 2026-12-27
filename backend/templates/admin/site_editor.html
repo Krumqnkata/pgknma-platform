@@ -34,7 +34,7 @@
             <template id="se-elsewhere"><ul class="se-elsewhere">{% for item in config.more %}<li><a href="{{ item.url }}"><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span><span><strong>{{ item.title }}</strong><small>{{ item.about }}</small></span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a></li>{% endfor %}</ul></template>
         {% endif %}
         <datalist id="se-links">{% for address, name in links %}<option value="{{ address }}">{{ name }}</option>{% endfor %}</datalist>
-        {% if about %}<p class="se-lead">{{ about }}. Промените излизат на сайта веднага щом запазиш.</p>{% endif %}
+        {% if about %}<p class="se-lead">{{ about }}. {{ when|default:"Промените излизат на сайта веднага щом запазиш." }}</p>{% endif %}
         {% if not config.can_change %}<p class="se-lead"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Можеш само да разглеждаш. Промените са за „Управление на сайта“.</p>{% endif %}
         {% if config.built_in %}<p class="se-lead"><span>Всичко от тази страница е тук. Адресът ѝ е <a href="{{ config.built_in }}" target="_blank" rel="noopener">{{ config.built_in }}</a>. Промените излизат веднага щом запазиш.</span></p>{% endif %}
         {% if config.kind == 'page' and config.may_see_menus %}
@@ -60,7 +60,7 @@
     </div>
     <aside class="pp" id="site-preview" aria-label="Как изглежда на сайта">
         <div class="pp-bar">
-            <h2>На сайта</h2>
+            <h2>{{ beside|default:"На сайта" }}</h2>
             <div class="pp-views" role="group" aria-label="Изглед">
                 <button type="button" data-view="phone" aria-pressed="true" title="Телефон" aria-label="Телефон"><span class="material-symbols-outlined" aria-hidden="true">smartphone</span></button>
                 <button type="button" data-view="computer" aria-pressed="false" title="Компютър" aria-label="Компютър"><span class="material-symbols-outlined" aria-hidden="true">computer</span></button>

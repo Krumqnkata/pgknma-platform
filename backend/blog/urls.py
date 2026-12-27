@@ -243,6 +243,7 @@ urlpatterns = [
     # Път за събития
     path('events/', blog_views.EventListView.as_view(), name='event-list'),
     path('events/<int:pk>/calendar.ics', blog_views.EventCalendarFileView.as_view(), name='event-calendar-file'),
+    path('events/calendar.ics', blog_views.WholeCalendarView.as_view(), name='whole-calendar'),
 
     # Учебна програма, поддържана чрез CSV импорт в админ панела
     path('program/', blog_views.ProgramScheduleView.as_view(), name='program-schedule'),

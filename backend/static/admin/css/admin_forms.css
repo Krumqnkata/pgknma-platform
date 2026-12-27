@@ -1083,3 +1083,42 @@ html.dark .po .errorlist {
         transition: none;
     }
 }
+
+/* ---------- „Имейли“ in the settings (blog/admin_mail.py) ---------- */
+
+.mail-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    line-height: 1.5;
+}
+
+.mail-note {
+    display: block;
+    margin-top: 0.5rem;
+    color: var(--ux-muted);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.mail-words {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ux-border);
+    border-radius: 0.9rem;
+    color: var(--ux-accent);
+    font-weight: 600;
+}
+
+.mail-words:hover {
+    background: var(--ux-accent-soft);
+}
+
+.mail-words:focus-visible {
+    outline: 3px solid var(--ux-accent);
+    outline-offset: 2px;
+}

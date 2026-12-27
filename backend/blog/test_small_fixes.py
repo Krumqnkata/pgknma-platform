@@ -5,11 +5,11 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.template.loader import render_to_string
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from . import letters
 from .automatic_notifications import notify_event_reminder_if_due
 from .games.engine import plain_answer
 from .meme_weeks import current_week_start, finalize_meme_weeks
@@ -149,8 +149,9 @@ class PreparedNotificationTests(TestCase):
             send.assert_called_once()
 
 
+@override_settings(PUBLIC_SITE_URL='https://pgknma.space')
 class EmailLogoTests(TestCase):
     def test_the_logo_is_a_picture_every_mail_program_shows(self):
-        html = render_to_string('email/verify-email.html', {'username': 'ani', 'verification_url': 'https://x', 'expiry_time': '', 'logo_url': 'https://pgknma.space/logo-dark.png'})
+        _, html, _ = letters.write('verify', 'ani', 'https://x', {'до': ''})
         self.assertIn('src="https://pgknma.space/logo-dark.png"', html)
         self.assertNotIn('data:image', html)

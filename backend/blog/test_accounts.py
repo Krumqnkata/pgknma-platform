@@ -19,6 +19,7 @@ from rest_framework.test import APIClient
 from . import accounts, turnstile
 from .ai.intents import AskContext, match_builtin
 from .data_retention import cleanup_personal_data
+from .letters import KINDS
 from .models import (
     BlogLoginSession, Comments, KeptName, MemeOfWeek, Notification, PersonalDataCleanupRun, PointTransaction, Posts, PushSubscription, SiteSettings, UserProfile,
     meme_week_start,
@@ -231,7 +232,7 @@ class LetterTests(Base):
 
     def test_the_link_brings_the_account_back_and_works_again_the_next_time(self):
         self.delete()
-        self.assertEqual((mail.outbox[0].to, mail.outbox[0].subject), (['ivan@example.com'], accounts.LETTERS['deleting'][0]))
+        self.assertEqual((mail.outbox[0].to, mail.outbox[0].subject), (['ivan@example.com'], KINDS['deleting'].subject))
         token = self.link()
         self.assertEqual(self.back(token).json(), {'username': 'ivan'})
         self.assertEqual((self.profile().user.is_active, self.profile().delete_on), (True, None))
@@ -260,7 +261,7 @@ class LetterTests(Base):
         self.assertEqual(len(mail.outbox), 1)
 
     def test_the_account_is_stopped_also_when_the_letter_cannot_go(self):
-        with patch('blog.accounts.EmailMultiAlternatives.send', side_effect=OSError), self.assertLogs(accounts.logger, 'ERROR'):
+        with patch('blog.mailing.EmailMultiAlternatives.send', side_effect=OSError), self.assertLogs(accounts.logger, 'ERROR'):
             self.assertEqual(self.stop().json()['letter'], False)
         self.assertFalse(self.profile().user.is_active)
         other = self.person('petar')
@@ -272,7 +273,7 @@ class LetterTests(Base):
         for days, letters in ((26, 1), (27, 2), (28, 2)):
             cleanup_personal_data(days=90, now=timezone.now() + timedelta(days=days))
             self.assertEqual(len(mail.outbox), letters, days)
-        self.assertEqual(mail.outbox[1].subject, accounts.LETTERS['reminder'][0])
+        self.assertEqual(mail.outbox[1].subject, KINDS['reminder'].subject)
 
 
 class OnlyReadingTests(Base):
