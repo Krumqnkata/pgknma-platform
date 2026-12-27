@@ -41,5 +41,5 @@ def reward_art(reward):
     style = config.get('style') if config.get('style') in ('gradient', 'glow') else 'solid'
     inside = {
         'avatar_frame': 'А', 'user_title': str(config.get('text') or reward.title)[:60], 'special_icon': icon_svg(config.get('icon'), 'sparkles'),
-    }.get(reward.kind, format_html('<i></i><i></i><i></i>'))
+    }.get(reward.kind, mark_safe('<i></i><i></i><i></i>'))
     return format_html('<span class="ga is-{} is-{}" style="--one:{};--two:{}">{}</span>', reward.kind, style, *colors, inside)

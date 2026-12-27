@@ -28,6 +28,7 @@ from .models import (
     Changelog,
     Comments,
     ContactSubmission,
+    DigitalReward,
     Event,
     MemeOfWeek,
     Notification,
@@ -304,6 +305,16 @@ class FormsAndListsTests(TestCase):
         self.assertFalse(Event.objects.filter(published=True, pk__in=[event.pk for event in events]).exists())
         self.client.post(url, {'action': 'show_on_site', 'index': '0', '_selected_action': [events[0].pk]})
         self.assertEqual(Event.objects.get(published=True, pk__in=[event.pk for event in events]), events[0])
+
+    def test_the_rewards_and_a_badge_open_with_every_kind_of_reward(self):
+        for kind in DigitalReward.Kind.values:
+            DigitalReward.objects.create(key=kind, title=f'Награда {kind}', kind=kind)  # one without a config, too
+        badge = Badge.objects.create(slug='help', title='Помощник', description='…')
+        for page in (reverse('admin:blog_digitalreward_changelist'), reverse('admin:blog_badge_change', args=(badge.pk,))):
+            response = self.client.get(page)
+            self.assertEqual(response.status_code, 200, page)
+            for kind in DigitalReward.Kind.values:
+                self.assertContains(response, f'class="ga is-{kind} is-solid"')
 
     def test_a_badge_gets_its_key_by_itself(self):
         self.assertEqual(own_key(Badge, 'slug', 'Гласът на учениците'), 'glasat-na-uchenitsite')
