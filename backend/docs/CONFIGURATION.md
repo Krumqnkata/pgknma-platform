@@ -29,7 +29,7 @@
 | Database | `DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_CONN_MAX_AGE` | MySQL/MariaDB connection. SQLite е само изрично допустим временен режим чрез `ALLOW_PRODUCTION_SQLITE`. |
 | Public URLs | `PUBLIC_SITE_URL`, `FRONTEND_URL`, `SITEMAP_DOMAIN`, `SITEMAP_PROTOCOL`, `FRONTEND_INDEX_PATH` | Canonical links, email return links, sitemap и server-side social preview fallback. |
 | Login и anti-bot | `ENABLE_GOOGLE_AUTH`, `GOOGLE_CLIENT_ID`, `TURNSTILE_SECRET_KEY`, email verification settings | OAuth, Turnstile и lifecycle на email verification. |
-| Email | `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL`, `EMAIL_VERIFICATION_REPLY_TO` | Resend API sender и reply-to адрес. |
+| Email | `RESEND_API_KEY`, `DEFAULT_FROM_EMAIL`, `EMAIL_VERIFICATION_REPLY_TO` | Ключ за Resend, подател и адрес за отговор. Важат, докато полето в „Настройки“ → „Имейли“ (`MailSettings`) е празно. Домейнът на подателя винаги е този от `DEFAULT_FROM_EMAIL`. Ключът от админа се шифрова с `DJANGO_SECRET_KEY`. |
 | ИИ (по избор) | `CF_ACCOUNT_ID`, `CF_API_TOKEN`, `AI_REQUEST_TIMEOUT_SECONDS`, `AI_BATCH_SIZE`, `LIMIT_*` (лимити на заявките, виж `cms/settings.py`) | Cloudflare Workers AI. Копчетата, моделите, дневният лимит и ключовете на другите доставчици са в админа (ключовете се шифроват с `DJANGO_SECRET_KEY`; при смяната му се въвеждат отново). Виж [AI.md](AI.md). |
 | Видеа (по избор) | `FFMPEG_PATH` | Друг ffmpeg вместо този от пакета `imageio-ffmpeg`. Ограниченията са в админа. Виж [VIDEOS.md](VIDEOS.md). |
 | Web Push | `WEB_PUSH_ENABLED`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `WEB_PUSH_*` | Push capability, allowlist, rate limit, timeout и event reminders. |

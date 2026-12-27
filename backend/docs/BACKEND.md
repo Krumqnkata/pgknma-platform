@@ -7,7 +7,7 @@
   `DJANGO_DEBUG=true`.
 - Waitress/Gunicorn могат да служат WSGI приложението; текущият Apache reverse
   proxy е към localhost application server.
-- Anymail/Resend се използва за account email verification; това е отделно от
+- Anymail/Resend праща имейлите за профилите; това е отделно от
   бъдещия support-conversation план, който изрично няма email.
 - `django-unfold` е admin UI; `django-cleanup` обработва подходящи media files.
 
@@ -29,6 +29,9 @@ settings.
 | `serializer.py` | DRF validation и API representations. |
 | `permissions.py`, `throttling.py` | Object/site permission-и и trusted-proxy throttles. |
 | `automatic_notifications.py` | Deduplicated event/content notifications. |
+| `letters.py`, `mailing.py`, `admin_mail.py` | Имейлите: първоначалните думи и как се сглобява един; кой ги праща, с кой ключ и дали тръгват; страницата „Имейли“. Нов имейл е ред в `KINDS` и `mailing.send(...)`. |
+| `site_alerts.py` | Какво необичайно и какво спряло се казва в екипния чат. |
+| `event_calendar.py` | Едно събитие като файл и целият календар като адрес за абонамент. |
 | `push.py`, `push_endpoints.py`, `push_signals.py` | Push queue snapshot, delivery, retry и SSRF защита. |
 | `notification_*` | Категории, source lifecycle, expiry/retention. |
 | `gamification/` | Point rules, awards, missions, badges, rewards. |
@@ -134,7 +137,7 @@ chat, но private discussion се проверява през service ACL.
 | `sync_admin_roles` | Създава/синхронизира predefined groups; `--reset` презаписва custom role changes. |
 | `create_role_test_users` | Локални test users за permission smoke checks. |
 | `assign_random_default_avatars` | Maintenance/backfill за avatars. |
-| `send_test_email` | Ръчна проверка на Resend setup. |
+| `send_test_email` | Пробен имейл от сървъра. Същото прави „Запази и ми прати пробен“ в админа. |
 
 Преди command в production прочети `--help`, използвай dry-run ако има и не
 пускай data cleanup без backup.

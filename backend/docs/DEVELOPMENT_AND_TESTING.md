@@ -51,7 +51,8 @@ Frontend има Vitest/unit/a11y тестове и Playwright e2e script. Нов
 - Session expiration/refresh/revoke.
 - Mobile layout, keyboard only и `prefers-reduced-motion`.
 - Празен, бавен и failure API state.
-- MySQL behavior при unique/index/migration, не само local SQLite.
+- MySQL behavior при unique/index/migration, не само local SQLite. В GitHub тестовете минават и на MySQL 8.0, като на
+  сървъра („Backend (MySQL)“); без тях сайтът не се обновява.
 - Cloudflare/Apache route, който в development работи през Vite proxy, но
   production трябва да достигне Apache/Django.
 

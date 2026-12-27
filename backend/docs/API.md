@@ -112,6 +112,7 @@ providers; виж `SECURITY_AND_DATA.md`.
 | --- | --- |
 | `GET /api/events/` | Публикувани събития, с `cancelled` и `post` (новината за него). |
 | `GET /api/events/<id>/calendar.ics` | Едно събитие за календара на телефона. |
+| `GET /api/events/calendar.ics` | Всички публикувани събития от последната година нататък, за абонамент (`webcal://`). Отмененото остава като отменено. |
 | `GET /api/program/` | Учебна програма. |
 | `GET /api/changelog/` | Активни changelog записи. |
 | `GET /api/terms-of-service/` | Активен текст на условията. |

@@ -50,7 +50,7 @@ routes; `/tv` е отделен route с `PageErrorBoundary`, за да не с�
 | --- | --- |
 | `/` | `Index` — landing/home. |
 | `/news`, `/post/:id` | News list и post detail. Търсенето и категорията са в адреса (`?q=…&category=…`), затова „Назад“ ги връща. |
-| `/events`, `/program` | Calendar и schedule. `/events?event=<id>` отваря едно събитие. |
+| `/events`, `/program` | Calendar и schedule. `/events?event=<id>` отваря едно събитие. „Добави целия календар“ е `components/events/SubscribeCalendar.tsx`. |
 | `/bell-suggest`, `/weekly-poll`, `/meme-of-the-week` | Community modules; feature-flag guarded. |
 | `/changelog` | Public change history. |
 | `/profile` | Protected profile/account/gamification page. |
