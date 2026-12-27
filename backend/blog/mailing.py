@@ -82,6 +82,17 @@ def reply_to_of(row):
     return row.reply_to or settings.EMAIL_VERIFICATION_REPLY_TO
 
 
+def leave_to_server(row):
+    """What is the same as on the server stays empty, so that a change there still counts."""
+    server = MailSettings()
+    if row.sender_name == sender_of(server)[0]:
+        row.sender_name = ''
+    if row.sender_address == sender_of(server)[1]:
+        row.sender_address = ''
+    if row.reply_to == reply_to_of(server):
+        row.reply_to = ''
+
+
 def key_of(row):
     return decrypt(row.api_key_encrypted) or settings.RESEND_API_KEY
 

@@ -149,8 +149,11 @@ class MailPageTests(TestCase):
         self.assertContains(self.save(sender_address='noreply@gmail.com'), 'Адресът трябва да завършва на @pgknma.space')
         for name in ('ПГКНМА <x>', 'ПГКНМА "', 'ПГКНМА \\'):
             self.assertContains(self.save(sender_name=name), 'Без знаците')
+        kept = MailSettings.objects.values_list('sender_name', 'sender_address', 'reply_to')
         self.save(sender_name=' ПГКНМА   Блог ', sender_address='Blog@pgknma.space', reply_to='ekip@example.com')
-        self.assertEqual(MailSettings.objects.values_list('sender_name', 'sender_address', 'reply_to').get(), ('ПГКНМА Блог', 'blog@pgknma.space', 'ekip@example.com'))
+        self.assertEqual(kept.get(), ('ПГКНМА Блог', 'blog@pgknma.space', 'ekip@example.com'))
+        self.save(reply_to='ekip@example.com')
+        self.assertEqual(kept.get(), ('', '', 'ekip@example.com'))  # what is as on the server follows the server
 
     def test_a_test_goes_only_to_who_asked_for_it(self):
         page = self.save(button='blog_mailsettings_save_and_try')

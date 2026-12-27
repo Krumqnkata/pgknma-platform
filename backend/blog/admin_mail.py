@@ -104,6 +104,7 @@ class MailSettingsForm(forms.ModelForm):
             self.instance.api_key_encrypted = encrypt(self.cleaned_data['api_key'])
         elif self.cleaned_data.get('forget_key'):
             self.instance.api_key_encrypted = ''
+        mailing.leave_to_server(self.instance)
         return super().save(commit)
 
 

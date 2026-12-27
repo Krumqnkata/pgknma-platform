@@ -111,14 +111,15 @@ def _site_texts(request, term):
         for group, _, fields in document['groups']:
             for key, field in fields.items():
                 label = field['label'] or group
+                place = document['title'] if label == group else f'{document["title"]} · {group}'  # every letter has a „Тема“
                 result = {'title': label, 'link': f'{url}#{before}{key}', 'icon': document['icon']}
                 if _has(term, label, group, field.get('help', '')):
-                    by_name.append(SearchResult(description=document['title'], **result))
+                    by_name.append(SearchResult(description=place, **result))
                     continue
                 values = values or site_content.load(name)
                 found = next((text for text in _words(values[key]) if _has(term, text)), None)
                 if found:
-                    by_text.append(SearchResult(description=f'{document["title"]} · „{_around(found, term)}“', **result))
+                    by_text.append(SearchResult(description=f'{place} · „{_around(found, term)}“', **result))
     return by_name[:MOST_TEXTS], by_text[:MOST_TEXTS]
 
 
