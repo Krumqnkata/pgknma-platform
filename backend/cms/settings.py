@@ -717,7 +717,7 @@ UNFOLD = {
         # ?v= forces browsers to fetch a new copy after a deploy (no hashed static files).
         lambda request: static("admin/css/admin_ux.css") + "?v=20261226c",
         lambda request: static("admin/css/admin_brand.css") + "?v=20261226c",
-        lambda request: static("admin/css/admin_look.css") + "?v=20261226c",
+        lambda request: static("admin/css/admin_look.css") + "?v=20261227a",
         # The rail, the panel, the top bar and the title of the page.
         lambda request: static("admin/css/admin_frame.css") + "?v=20261227a",
         # „⋯“ and „Запази“, the fields and the dates of every form.

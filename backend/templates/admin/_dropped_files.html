@@ -1,8 +1,8 @@
 <script>
 /*
- * Cloudflare can drop the connection of Chrome and Edge after the first file, and an admin page would
- * stay blank or without its colours. The site's worker (frontend/public/sw.js) asks again for every
- * dropped file. Here every admin page starts it or brings it up to date, and if files of this page are
+ * An antivirus that looks through the connection of Chrome and Edge can break it after the first file, and
+ * an admin page would stay blank or without its colours. The site's worker (frontend/public/sw.js) asks again
+ * for every dropped file. Here every admin page starts it or brings it up to date, and if files of this page are
  * missing already, opens the page once more. This is the first script of the page, put in by
  * cms/middleware.py, because a script in a file of its own could be dropped too.
  */
