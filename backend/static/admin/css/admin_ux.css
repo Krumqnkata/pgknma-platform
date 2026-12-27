@@ -93,6 +93,21 @@ html.dark {
     background-color: var(--ux-strong-hover);
 }
 
+/* The ring of what has none of its own. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: var(--ux-focus);
+}
+
+::selection {
+    background: color-mix(in oklab, var(--ux-here) 28%, transparent);
+}
+
+/* Unfold's blue notice in a form only informs. */
+.bg-blue-100.text-blue-700 {
+    background: var(--ux-accent-soft);
+    color: var(--ux-text);
+}
+
 /* Ticks and dots of the forms. */
 input:is([type="checkbox"], [type="radio"]).appearance-none:checked {
     border-color: var(--ux-on-fill);
