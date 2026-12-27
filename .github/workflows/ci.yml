@@ -99,17 +99,28 @@ jobs:
           path: frontend/test-results
           retention-days: 3
 
+  # Twice: on SQLite, which is quick, and on the MySQL of the server (Ubuntu 24.04), because some mistakes show only there.
   backend:
-    name: Backend
-    runs-on: ubuntu-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Backend, database: sqlite, machine: ubuntu-latest }
+          - { name: Backend (MySQL), database: mysql, machine: ubuntu-24.04 }
     defaults:
       run:
         working-directory: backend
     env:
-      # CI uses throwaway local settings: SQLite and no real secrets.
+      # CI uses throwaway local settings and no real secrets. MySQL is the empty one that every machine of GitHub has.
       DJANGO_DEBUG: "True"
-      DB_ENGINE: sqlite
+      DB_ENGINE: ${{ matrix.database }}
+      DB_NAME: ${{ matrix.database == 'mysql' && 'blog' || '' }}
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_HOST: 127.0.0.1
       ENABLE_GOOGLE_AUTH: "False"
       WEB_PUSH_ENABLED: "False"
     steps:
@@ -125,6 +136,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config default-libmysqlclient-dev
 
       - run: pip install -r requirements.txt
+
+      - name: Start MySQL
+        if: matrix.database == 'mysql'
+        run: |
+          sudo systemctl start mysql.service
+          mysql -h127.0.0.1 -uroot -proot -e "SELECT VERSION(); CREATE DATABASE blog CHARACTER SET utf8mb4"
 
       - name: Django system check
         run: python manage.py check
