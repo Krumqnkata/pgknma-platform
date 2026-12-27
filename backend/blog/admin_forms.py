@@ -13,7 +13,7 @@ from django.utils.text import slugify
 
 from .game_icons import game_icons, icon_svg, reward_art
 
-GAME_ART = f'{settings.STATIC_URL}admin/css/game_art.css?v=20261226b'
+GAME_ART = f'{settings.STATIC_URL}admin/css/game_art.css?v=20261227e'
 _LATIN = str.maketrans({
     'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
     'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sht', 'ъ': 'a', 'ь': 'y', 'ю': 'yu', 'я': 'ya',

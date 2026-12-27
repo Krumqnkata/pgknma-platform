@@ -5,9 +5,10 @@
  */
 
 :root {
-    --chat-own: linear-gradient(160deg, #0f766e, #0369a1);
+    --chat-own: var(--ux-strong);
+    --chat-own-words: var(--ux-on-strong);
     --chat-other: color-mix(in oklab, var(--color-base-500) 14%, var(--ux-surface));
-    --chat-ring: conic-gradient(from 210deg, #f59e0b, #14a69c 35%, #0ea5c9 65%, #f59e0b);
+    --chat-ring: var(--ux-border);
 }
 
 :is(.team-chat-frame, .team-chat-floating-root) [hidden] {
@@ -15,7 +16,7 @@
 }
 
 :is(.team-chat-frame, .team-chat-floating-root) :is(a, button, summary, input, [tabindex]):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -39,8 +40,8 @@
     height: var(--size);
     overflow: hidden;
     border-radius: 50%;
-    background: var(--tone, #0f766e);
-    color: #fff;
+    background: var(--ux-border);
+    color: var(--ux-text);
     font-size: calc(var(--size) * 0.37);
     font-weight: 700;
     letter-spacing: 0;
@@ -63,12 +64,6 @@
     height: 0;
     background: none;
 }
-
-.tone-1 { --tone: linear-gradient(140deg, #0284c7, #1e40af); }
-.tone-2 { --tone: linear-gradient(140deg, #7c3aed, #5b21b6); }
-.tone-3 { --tone: linear-gradient(140deg, #db2777, #9d174d); }
-.tone-4 { --tone: linear-gradient(140deg, #c2570c, #92400e); }
-.tone-5 { --tone: linear-gradient(140deg, #4d7c0f, #365314); }
 
 .team-chat-avatar img {
     width: 100%;
@@ -170,8 +165,8 @@
     height: 1.25rem;
     padding: 0 0.35rem;
     border-radius: 999px;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
 }
@@ -221,7 +216,7 @@
 }
 
 .team-chat-reaction.is-active {
-    background: color-mix(in oklab, var(--color-primary-500) 32%, var(--ux-surface));
+    background: color-mix(in oklab, var(--ux-here) 26%, var(--ux-surface));
 }
 
 /* ---------- The tab on the right ---------- */
@@ -251,10 +246,12 @@
     width: 2.75rem;
     min-height: 8.25rem;
     padding: 0.8rem 0.45rem;
+    border: 1px solid var(--ux-border);
+    border-right: 0;
     border-radius: 0.9rem 0 0 0.9rem;
-    background: var(--chat-own);
-    box-shadow: 0 0.6rem 1.6rem rgb(8 47 73 / 0.28);
-    color: #fff;
+    background: var(--ux-surface);
+    box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 0.08);
+    color: var(--ux-text);
     transform: translateY(-50%);
     transition: transform 0.15s ease, filter 0.15s ease;
 }
@@ -288,7 +285,7 @@
     padding: 0 0.25rem;
     border: 2px solid var(--ux-surface);
     border-radius: 999px;
-    background: #dc2626;
+    background: var(--ux-danger-fill);
     color: #fff;
     font-size: 0.7rem;
     font-weight: 700;
@@ -348,7 +345,7 @@ body:has(#changelist-filter:not([style*="display: none"])) .team-chat-floating-b
     border: 1px solid var(--ux-border);
     border-radius: 1.1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1.4rem 3.4rem rgb(8 47 73 / 0.28);
+    box-shadow: 0 1.4rem 3.4rem rgb(0 0 0 / 0.22);
     transform-origin: 100% 60%;
     animation: team-chat-open 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -434,7 +431,7 @@ body:has(#changelist-filter:not([style*="display: none"])) .team-chat-floating-b
 }
 
 .team-chat-floating-tab.is-active {
-    border-color: var(--ux-text);
+    border-color: var(--ux-here);
     color: var(--ux-text);
 }
 
@@ -602,7 +599,7 @@ body:has(#changelist-filter:not([style*="display: none"])) .team-chat-floating-b
 .team-chat-floating-message.is-own .team-chat-floating-bubble {
     border-radius: 1.15rem 1.15rem 0.35rem 1.15rem;
     background: var(--chat-own);
-    color: #fff;
+    color: var(--chat-own-words);
 }
 
 .team-chat-floating-message .team-chat-floating-bubble.is-deleted {
@@ -710,7 +707,7 @@ a.team-chat-floating-share:hover {
     border: 1px solid var(--ux-border);
     border-radius: 999px;
     background: var(--ux-surface);
-    box-shadow: 0 0.5rem 1.4rem rgb(8 47 73 / 0.2);
+    box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 0.16);
 }
 
 .team-chat-floating-message.is-own .team-chat-floating-picker {
@@ -749,7 +746,7 @@ a.team-chat-floating-share:hover {
 }
 
 .team-chat-floating-form:focus-within {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-focus);
 }
 
 .team-chat-floating-root .team-chat-floating-textarea {
@@ -772,7 +769,7 @@ a.team-chat-floating-share:hover {
     height: 2.4rem;
     padding: 0 0.8rem;
     border-radius: 999px;
-    color: var(--ux-accent);
+    color: var(--ux-here);
     font-size: 0.9rem;
     font-weight: 700;
 }
@@ -808,11 +805,11 @@ a.team-chat-floating-share:hover {
 }
 
 .team-chat-floating-status.is-error {
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 .dark .team-chat-floating-status.is-error {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 .team-chat-floating-full-link {

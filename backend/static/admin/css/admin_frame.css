@@ -4,16 +4,14 @@
  */
 
 :root {
-    --fr-rail: #0c3b3a;
-    --fr-rail-2: #0a5a57;
+    --fr-rail: #161818;
     --fr-rail-width: 5.5rem;
     --fr-panel-width: 15.5rem;
     --fr-top-height: 3.6rem;
 }
 
 html.dark {
-    --fr-rail: #061f1f;
-    --fr-rail-2: #0a3937;
+    --fr-rail: var(--ux-page);
 }
 
 /* ---------- From page to page without a flash (admin_early.js) ---------- */
@@ -74,7 +72,8 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
     gap: 0.5rem;
     width: var(--fr-rail-width);
     padding: 0.7rem 0 0.8rem;
-    background: linear-gradient(180deg, var(--fr-rail-2), var(--fr-rail) 45%);
+    border-right: 1px solid var(--ux-border);
+    background: var(--fr-rail);
     color: #fff;
 }
 
@@ -126,8 +125,12 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
 }
 
 .fr-new > button {
-    background: #fff;
-    color: #0a5a57;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
+}
+
+.fr-new > button:hover {
+    background: var(--ux-strong-hover);
 }
 
 .fr-area {
@@ -154,6 +157,7 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
 }
 
 .fr-area.is-active .material-symbols-outlined {
+    color: var(--ux-on-bar-here);
     font-variation-settings: "FILL" 1;
 }
 
@@ -164,8 +168,8 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
     min-width: 1.15rem;
     padding: 0 0.25rem;
     border-radius: 999px;
-    background: #f59e0b;
-    color: #1c1917;
+    background: var(--ux-wait);
+    color: var(--ux-on-wait);
     font-size: 0.65rem;
     font-style: normal;
     font-weight: 700;
@@ -177,7 +181,7 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
 }
 
 .fr-dot.is-urgent {
-    background: #ef4444;
+    background: var(--ux-danger);
     color: #fff;
 }
 
@@ -213,7 +217,7 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
     border: 1px solid var(--ux-border);
     border-radius: 1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1rem 2.5rem rgb(8 47 73 / 0.22);
+    box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.18);
     color: var(--ux-text);
     font-size: 0.92rem;
 }
@@ -287,18 +291,18 @@ html:not(.is-alive) [x-show]:not([x-show*="general"]) {
 
 .fr-themes button[aria-pressed="true"] {
     background: var(--ux-surface);
-    box-shadow: 0 1px 4px rgb(8 47 73 / 0.18);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.14);
     color: var(--ux-text);
 }
 
 .fr-account .is-out,
 .fr-account .is-out .material-symbols-outlined {
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 html.dark .fr-account .is-out,
 html.dark .fr-account .is-out .material-symbols-outlined {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 /* ---------- The panel ---------- */
@@ -322,7 +326,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 }
 
 .fr.is-peek:not(.is-open) .fr-panel {
-    box-shadow: 1rem 0 2.5rem rgb(8 47 73 / 0.2);
+    box-shadow: 1rem 0 2.5rem rgb(0 0 0 / 0.16);
 }
 
 .fr-panel h2 {
@@ -397,6 +401,35 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     background: var(--ux-hover);
 }
 
+/* The numbers of Unfold (unfold/helpers/badge.html), without its orange and blue boxes. */
+.fr-panel .sidebar-badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+    background: none;
+    color: var(--ux-text);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    text-shadow: none;
+}
+
+.fr-panel .sidebar-badge::before {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 2px;
+    background: var(--ux-wait);
+    content: "";
+}
+
+.fr-panel .sidebar-badge.bg-red-500::before {
+    background: var(--ux-danger);
+}
+
+.fr-panel .sidebar-badge.bg-blue-100::before {
+    background: var(--ux-info);
+}
+
 .fr-panel li > a.active {
     background: var(--ux-accent-soft);
     box-shadow: none;
@@ -405,12 +438,12 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 }
 
 .fr-panel li > a.active .material-symbols-outlined {
-    color: inherit;
+    color: var(--ux-here);
     font-variation-settings: "FILL" 1;
 }
 
 .fr-panel :is(a, button, summary):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: -2px;
 }
 
@@ -543,7 +576,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 }
 
 .fr-top :is(button, a):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -579,8 +612,8 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 }
 
 .fr-star > button.is-on {
-    border-color: #f59e0b;
-    color: #f59e0b;
+    border-color: var(--ux-wait);
+    color: var(--ux-wait);
 }
 
 .fr-star > button.is-on .material-symbols-outlined {
@@ -621,8 +654,8 @@ html.dark .fr-account .is-out .material-symbols-outlined {
     min-height: 2.5rem;
     padding: 0 1rem;
     border-radius: 0.75rem;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 600;
     cursor: pointer;
 }
@@ -633,7 +666,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 
 .fr-star form button.is-remove {
     background: none;
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 /* „?“ opens the guide at a section: its name stops below the top bar. */
@@ -704,7 +737,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 
 .fr-password .is-error {
     margin: 0;
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 .fr-choices ul,
@@ -727,7 +760,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
 .fr-password button.is-remove {
     border: 1px solid var(--ux-border);
     background: none;
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 .fr-hint {
@@ -787,7 +820,7 @@ html.dark .fr-account .is-out .material-symbols-outlined {
         inset: 0;
         z-index: 1;
         display: block;
-        background: rgb(4 24 24 / 0.5);
+        background: rgb(0 0 0 / 0.5);
     }
 
     .fr-close {

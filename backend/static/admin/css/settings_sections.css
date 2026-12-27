@@ -27,7 +27,7 @@
 }
 
 .ss-search:focus-within {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-focus);
 }
 
 .ss-search input {
@@ -68,7 +68,7 @@
 
 .ss-menu button:focus-visible,
 .ss-back:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: -3px;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .ss-menu button.has-errors b::after {
-    color: #dc2626;
+    color: var(--ux-danger);
     content: " ●";
 }
 
@@ -159,6 +159,10 @@
     .ss-menu button[aria-current] {
         background: var(--ux-accent-soft);
     }
+
+    .ss-menu button[aria-current] .ux-tile {
+        color: var(--ux-here);
+    }
 }
 
 /* ---------- Phone: first the menu, then one section ---------- */
@@ -196,7 +200,7 @@
 
 @keyframes ss-found {
     from {
-        background: var(--ux-accent-soft);
-        box-shadow: inset 4px 0 0 var(--ux-accent);
+        background: var(--ux-here-soft);
+        box-shadow: inset 4px 0 0 var(--ux-here);
     }
 }

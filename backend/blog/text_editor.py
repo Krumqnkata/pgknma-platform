@@ -48,7 +48,7 @@ def editor_config(user):
     if user.has_perm('blog.view_mediaitem'):
         found['library'] = reverse('admin:blog_mediaitem_items')
         found['libraryScript'] = f'{settings.STATIC_URL}admin/js/media_library.js?v=20261225c'
-        found['libraryStyle'] = f'{settings.STATIC_URL}admin/css/media_library.css?v=20261225e'
+        found['libraryStyle'] = f'{settings.STATIC_URL}admin/css/media_library.css?v=20261227e'
     if config.ai_feature_enabled(config.EDITOR):
         found['assist'] = reverse('admin-text-editor-assist')
     return found

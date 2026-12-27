@@ -6,20 +6,20 @@
     .logo-preview { max-width: 960px; margin: 0 auto; }
     .logo-preview__toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 20px; }
     .logo-preview__toolbar label { display: block; margin-bottom: 4px; font-size: .8rem; font-weight: 600; }
-    .logo-preview__toolbar input[type=date] { min-height: 40px; padding: 0 10px; border: 1px solid var(--border-color, #d1d5db); border-radius: 8px; }
+    .logo-preview__toolbar input[type=date] { min-height: 40px; padding: 0 10px; border: 1px solid var(--ux-border); border-radius: 8px; }
     .logo-preview__toolbar .button { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; }
     .logo-preview__header { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: 14px; background: hsl(174 72% 35%); color: #fff; }
     .logo-preview__header img { width: 40px; height: 40px; object-fit: contain; }
     .logo-preview__brand { font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
     .logo-preview__brand small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .88; }
-    .logo-preview__meta { margin: 10px 0 28px; color: #6b7280; font-size: .9rem; }
+    .logo-preview__meta { margin: 10px 0 28px; color: var(--ux-muted); font-size: .9rem; }
     .logo-preview h2 { margin: 0 0 10px; font-size: 1.05rem; }
     .logo-preview table { width: 100%; margin-bottom: 28px; border-collapse: collapse; }
-    .logo-preview th, .logo-preview td { padding: 8px 10px; border-bottom: 1px solid var(--border-color, #e5e7eb); text-align: left; vertical-align: middle; }
+    .logo-preview th, .logo-preview td { padding: 8px 10px; border-bottom: 1px solid var(--ux-border); text-align: left; vertical-align: middle; }
     .logo-preview td img { width: 28px; height: 28px; object-fit: contain; padding: 3px; border-radius: 6px; background: hsl(174 72% 35%); vertical-align: middle; }
-    .logo-preview__status { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #f3f4f6; color: #374151; font-size: .78rem; font-weight: 600; }
-    .logo-preview__status--on { background: #dcfce7; color: #166534; }
-    .logo-preview__default { color: #6b7280; font-style: italic; }
+    .logo-preview__status { display: inline-block; padding: 2px 8px; border: 1px solid var(--ux-border); border-radius: 999px; color: var(--ux-muted); font-size: .78rem; font-weight: 600; }
+    .logo-preview__status--on { border-color: var(--ux-on); color: var(--ux-text); }
+    .logo-preview__default { color: var(--ux-muted); font-style: italic; }
   </style>
 {% endblock %}
 

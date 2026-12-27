@@ -22,11 +22,11 @@ html:has(.fr-head.is-form) {
 
 .fr-menu .is-danger,
 .fr-menu > .is-danger .material-symbols-outlined {
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outlined) {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 .fr-menu > .is-danger:not(:first-child) {
@@ -80,12 +80,12 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 }
 
 .fr-main {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .fr-main:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .fr-other {
@@ -111,7 +111,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 
 .fr-head :is(.fr-main, .fr-other, .fr-round):focus-visible,
 .fr-save :is(.fr-main, .fr-other):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -133,7 +133,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
     height: 0.5rem;
     margin-right: 0.45rem;
     border-radius: 50%;
-    background: #f59e0b;
+    background: var(--ux-wait);
     content: "";
 }
 
@@ -370,7 +370,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 
 .change-form fieldset.module > details > summary:focus-visible {
     border-radius: 1.2rem;
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: -3px;
 }
 
@@ -410,9 +410,12 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
     border-color: var(--color-base-700);
 }
 
-.dt-show:hover,
-.dt-show[aria-expanded="true"] {
+.dt-show:hover {
     border-color: var(--ux-accent);
+}
+
+.dt-show[aria-expanded="true"] {
+    border-color: var(--ux-here);
 }
 
 .dt-show .material-symbols-outlined {
@@ -460,13 +463,13 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 }
 
 :is(.dt, .dt-box) :is(button, input):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 1px;
 }
 
 .errors .dt-show,
 .field-line:has(.errorlist) .dt-show {
-    border-color: #dc2626;
+    border-color: var(--ux-danger);
 }
 
 .dt-box {
@@ -477,7 +480,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
     border: 1px solid var(--ux-border);
     border-radius: 1.1rem;
     background: var(--ux-surface);
-    box-shadow: 0 1.2rem 3rem rgb(8 47 73 / 0.25);
+    box-shadow: 0 1.2rem 3rem rgb(0 0 0 / 0.2);
     color: var(--ux-text);
 }
 
@@ -511,8 +514,8 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 }
 
 .dt-quick button:hover {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .dt-typed {
@@ -604,17 +607,17 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 }
 
 .dt-grid > .is-today {
-    box-shadow: inset 0 0 0 1.5px var(--ux-accent);
+    box-shadow: inset 0 0 0 1.5px var(--ux-here);
 }
 
 .dt-grid > .is-between {
     border-radius: 0;
-    background: var(--ux-accent-soft);
+    background: var(--ux-here-soft);
 }
 
 .dt-box [aria-pressed="true"] {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 700;
 }
 
@@ -664,7 +667,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
     }
 
     .dt-box::backdrop {
-        background: rgb(4 24 24 / 0.45);
+        background: rgb(0 0 0 / 0.45);
     }
 
     .dt-grid > button {
@@ -674,8 +677,8 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 
     .dt-done {
         min-height: 3rem;
-        background: var(--color-primary-600);
-        color: #fff;
+        background: var(--ux-strong);
+        color: var(--ux-on-strong);
     }
 }
 
@@ -710,14 +713,14 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 }
 
 .change-form .field-line .ch label:has(:checked) {
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
     color: var(--ux-accent);
     font-weight: 650;
 }
 
 .change-form .field-line .ch label:has(:focus-visible) {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 1px;
 }
 
@@ -790,7 +793,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 
 .po-text input:focus {
     border-color: var(--ux-accent);
-    outline: 2px solid var(--ux-accent);
+    outline: 2px solid var(--ux-focus);
     outline-offset: -1px;
 }
 
@@ -868,7 +871,7 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 
 .po .errorlist {
     grid-column: 2 / -1;
-    color: #dc2626;
+    color: var(--ux-danger);
     font-size: 0.88rem;
 }
 
@@ -877,11 +880,11 @@ html.dark :is(.fr-menu .is-danger, .fr-menu > .is-danger .material-symbols-outli
 }
 
 html.dark .po .errorlist {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 :is(.po-right, .po-picture):has(:focus-visible) {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 1px;
 }
 
@@ -939,7 +942,7 @@ html.dark .po .errorlist {
 .ot summary:focus-visible,
 .ot a:focus-visible,
 .ot-opened :is(a, button):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -1004,7 +1007,7 @@ html.dark .po .errorlist {
 }
 
 .ot del {
-    background: color-mix(in oklab, #e11d48 11%, transparent);
+    background: color-mix(in oklab, var(--ux-danger) 11%, transparent);
 }
 
 .ot ins {
@@ -1037,9 +1040,9 @@ html.dark .po .errorlist {
     gap: 0.8rem;
     margin-bottom: 1rem;
     padding: 0.85rem 1.1rem;
-    border: 1px solid color-mix(in oklab, #f59e0b 45%, var(--ux-border));
+    border: 1px solid color-mix(in oklab, var(--ux-wait) 45%, var(--ux-border));
     border-radius: 1rem;
-    background: color-mix(in oklab, #f59e0b 11%, var(--ux-surface));
+    background: color-mix(in oklab, var(--ux-wait) 11%, var(--ux-surface));
     color: var(--ux-text);
     line-height: 1.5;
 }
@@ -1051,8 +1054,8 @@ html.dark .po .errorlist {
 }
 
 .ot-opened.is-back {
-    border-color: color-mix(in oklab, #dc2626 45%, var(--ux-border));
-    background: color-mix(in oklab, #dc2626 9%, var(--ux-surface));
+    border-color: color-mix(in oklab, var(--ux-danger) 45%, var(--ux-border));
+    background: color-mix(in oklab, var(--ux-danger) 9%, var(--ux-surface));
 }
 
 .ot-opened p {
@@ -1119,6 +1122,6 @@ html.dark .po .errorlist {
 }
 
 .mail-words:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }

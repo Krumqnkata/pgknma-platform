@@ -43,7 +43,7 @@
     z-index: 60;
     flex-direction: column;
     margin: 0;
-    border-color: var(--ux-accent);
+    border-color: var(--ux-here);
     background: color-mix(in oklab, var(--ux-surface) 94%, transparent);
     color: var(--ux-text);
     font-size: 1.3rem;
@@ -67,14 +67,14 @@
     min-height: 2.75rem;
     padding: 0 1.1rem;
     border-radius: 0.9rem;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 600;
     cursor: pointer;
 }
 
 :is(.ml-choose, .ml-primary):hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .ml-primary[disabled] {
@@ -113,21 +113,21 @@
     grid-column: 1 / -1;
     width: 100%;
     height: 0.4rem;
-    accent-color: var(--color-primary-600);
+    accent-color: var(--ux-on);
 }
 
 .ml-queue .is-error {
     grid-template-columns: minmax(0, 1fr) auto;
-    box-shadow: inset 0 0 0 1px #dc2626;
+    box-shadow: inset 0 0 0 1px var(--ux-danger);
 }
 
 .ml-queue .is-error small {
     grid-row: 2;
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 .dark .ml-queue .is-error small {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .ml-queue .ml-close {
@@ -172,9 +172,8 @@
 }
 
 .ml-bar button[aria-pressed="true"] {
-    border-color: transparent;
-    background: var(--color-primary-600);
-    color: #fff;
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
 }
 
 .ml-search {
@@ -250,7 +249,7 @@
     inset: auto 0.5rem 0.5rem;
     padding: 0.2rem 0.6rem;
     border-radius: 0.6rem;
-    background: rgb(3 18 22 / 0.75);
+    background: rgb(0 0 0 / 0.75);
     color: #fff;
     font-size: 0.78rem;
     text-align: center;
@@ -292,22 +291,22 @@
     height: 1.75rem;
     border: 2px solid #fff;
     border-radius: 999px;
-    background: rgb(3 18 22 / 0.4);
+    background: rgb(0 0 0 / 0.4);
     color: transparent;
     font-size: 1.1rem;
 }
 
 .ml-check:hover .material-symbols-outlined {
-    background: rgb(3 18 22 / 0.7);
+    background: rgb(0 0 0 / 0.7);
 }
 
 .is-chosen .ml-check .material-symbols-outlined {
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .is-chosen .ml-picture {
-    outline: 3px solid var(--color-primary-600);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -346,7 +345,7 @@
     padding: 0.6rem 0.6rem 0.6rem 1.2rem;
     border-radius: 1.2rem;
     background: var(--ux-surface);
-    box-shadow: 0 12px 40px rgb(3 18 22 / 0.28), 0 0 0 1px var(--ux-border);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.28), 0 0 0 1px var(--ux-border);
     color: var(--ux-text);
     transform: translateX(-50%);
     white-space: nowrap;
@@ -375,7 +374,7 @@
 }
 
 .ml-dialog::backdrop {
-    background: rgb(3 18 22 / 0.65);
+    background: rgb(0 0 0 / 0.65);
 }
 
 .ml-details {
@@ -503,11 +502,11 @@
 }
 
 .ml-buttons > .ml-danger {
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 .dark .ml-buttons > .ml-danger {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .ml-danger[data-sure] {

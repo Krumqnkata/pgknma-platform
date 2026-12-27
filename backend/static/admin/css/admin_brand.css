@@ -1,12 +1,11 @@
 /*
  * The look of the site in the admin: its fonts and headings. The login page is in login.css.
- * The colours themselves are in UNFOLD["COLORS"] (cms/settings.py).
+ * The colours are at the top of admin_ux.css.
  */
 
 :root {
     --brand-heading: "Commissioner", "Sofia Sans", sans-serif;
     --brand-text: "Sofia Sans", "Inter", sans-serif;
-    --brand-gradient: linear-gradient(135deg, var(--color-primary-500), #0ea5c9);
 }
 
 html,
@@ -28,7 +27,7 @@ h2,
 .ux-section-title,
 .ux-hello-text h1 {
     font-family: var(--brand-heading);
-    font-weight: 800;
+    font-weight: 650;
     letter-spacing: -0.015em;
 }
 
@@ -46,7 +45,6 @@ kbd {
 #nav-sidebar a.active,
 #nav-sidebar-apps a.active {
     background: var(--ux-accent-soft);
-    box-shadow: inset 3px 0 0 var(--ux-accent);
 }
 
 /* Main buttons */

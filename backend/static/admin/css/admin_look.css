@@ -3,15 +3,7 @@
  * pictures, big switches. The colours are the --ux-* variables from admin_ux.css.
  */
 
-:root {
-    --ux-page: #f4f8f8;
-    --ux-radius: 1rem;
-    --ux-shadow: 0 1px 2px rgb(8 47 73 / 0.05);
-}
-
 html.dark {
-    --ux-page: color-mix(in oklab, var(--color-base-900) 86%, #000);
-    --ux-shadow: none;
     scrollbar-color: color-mix(in oklab, var(--color-base-400) 45%, transparent) transparent; /* Windows draws them white */
 }
 
@@ -83,14 +75,14 @@ html.dark {
 .ux-flag {
     display: block;
     margin-top: 0.25rem;
-    color: #b45309;
+    color: var(--ux-warn);
     font-size: 0.82rem;
     font-weight: 600;
     white-space: normal;
 }
 
 html.dark .ux-flag {
-    color: #fcd34d;
+    color: var(--ux-warn);
 }
 
 .ux-byline {
@@ -106,9 +98,9 @@ html.dark .ux-flag {
     place-items: center;
     width: 2.6rem;
     height: 2.6rem;
+    border: 1px solid var(--ux-border);
     border-radius: 0.8rem;
-    background: var(--tone, linear-gradient(140deg, #14a69c, #0f766e));
-    color: #fff;
+    color: var(--ux-text);
 }
 
 .ux-tile .material-symbols-outlined {
@@ -138,7 +130,7 @@ html.dark .ux-flag {
 .ux-date span {
     order: 1;
     padding: 0.1rem 0;
-    background: var(--ux-accent-soft);
+    background: var(--ux-here-soft);
     color: var(--ux-accent);
     font-size: 0.68rem;
     font-weight: 700;
@@ -189,7 +181,7 @@ html.dark .ux-flag {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--ux-accent);
+    background: var(--ux-here);
 }
 
 /* ---------- Lists: every row is a card ---------- */
@@ -248,7 +240,7 @@ html.dark .ux-flag {
     }
 
     /* A comment is all text: the marks only when there is something to decide. */
-    .model-comments #result_list.ux-labelled tbody .field-ai_check_display:not(:has([style])) {
+    .model-comments #result_list.ux-labelled tbody .field-ai_check_display:not(:has(.ux-badge)) {
         display: none;
     }
 
@@ -257,9 +249,14 @@ html.dark .ux-flag {
     }
 }
 
-/* „No“ is not an error: grey instead of red. */
+/* „Yes“ and „no“ of Unfold without the coloured circles. „No“ is not an error, so it is not red. */
+:is(#result_list, .change-form fieldset) .bg-green-100 {
+    background: none;
+    color: var(--ux-on);
+}
+
 :is(#result_list, .change-form fieldset) .bg-red-100 {
-    background: color-mix(in oklab, var(--color-base-500) 12%, transparent);
+    background: none;
     color: var(--ux-muted);
 }
 
@@ -310,7 +307,7 @@ body.model-memeofweek:not(.pl-cards) :is(.field-cover, .column-cover) img {
     font-size: 0.8rem;
 }
 
-.pl-cards.model-memeofweek #result_list tbody .field-ai_check_display:not(:has([style])) {
+.pl-cards.model-memeofweek #result_list tbody .field-ai_check_display:not(:has(.ux-badge)) {
     display: none; /* only what the AI has marked */
 }
 
@@ -397,8 +394,8 @@ body.model-memeofweek:not(.pl-cards) :is(.field-cover, .column-cover) img {
     }
 
     body:not(.pl-cards) #result_list tbody tr:has(.action-select:checked) > * {
-        border-color: var(--ux-accent);
-        background: color-mix(in oklab, var(--ux-accent) 9%, var(--ux-surface));
+        border-color: var(--ux-here);
+        background: color-mix(in oklab, var(--ux-here) 7%, var(--ux-surface));
     }
 }
 
@@ -543,7 +540,7 @@ input[type="checkbox"].appearance-none.rounded-full::after {
 }
 
 input[type="checkbox"].appearance-none.rounded-full:checked {
-    background: var(--ux-accent);
+    background: var(--ux-on-fill);
 }
 
 input[type="checkbox"].appearance-none.rounded-full:checked::after {
@@ -551,7 +548,7 @@ input[type="checkbox"].appearance-none.rounded-full:checked::after {
 }
 
 input[type="checkbox"].appearance-none.rounded-full:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -611,8 +608,8 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 }
 
 .rc label:has(input:checked) {
-    border-color: var(--ux-accent);
-    background: var(--ux-accent-soft);
+    border-color: var(--ux-here);
+    background: var(--ux-here-soft);
 }
 
 .rc span {
@@ -635,7 +632,7 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     width: 1.25rem;
     height: 1.25rem;
     margin-top: 0.1rem;
-    accent-color: var(--ux-accent);
+    accent-color: var(--ux-on);
     cursor: pointer;
 }
 
@@ -799,7 +796,7 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 
 .change-form .field-line :is(input, select, textarea):not([class]):focus {
     border-color: var(--ux-accent);
-    outline: 2px solid var(--ux-accent);
+    outline: 2px solid var(--ux-focus);
     outline-offset: -1px;
 }
 
@@ -809,7 +806,7 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
 }
 
 .dark :is(label.required > span, th.required span > span > span) {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 /* „+ Нов запис в дневника на промените“ needs two lines on a phone. */
@@ -853,17 +850,17 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     min-height: 2.9rem;
     margin-top: 0.8rem;
     border-radius: 0.9rem;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
     font-weight: 700;
 }
 
 .ux-start-review:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .ux-start-review:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -892,10 +889,10 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     font-size: 1.4rem;
 }
 
-.ms-note { --tone: #0284c7; }
-.ms-note.is-success { --tone: #16a34a; }
-.ms-note.is-warning { --tone: #d97706; }
-.ms-note.is-error { --tone: #dc2626; }
+.ms-note { --tone: var(--ux-muted); }
+.ms-note.is-success { --tone: var(--ux-ok); }
+.ms-note.is-warning { --tone: var(--ux-warn); }
+.ms-note.is-error { --tone: var(--ux-danger); }
 
 .ms-text {
     min-width: 0;
@@ -906,4 +903,31 @@ nav[x-show="openUserLinks"] > div:has([x-on\:click*="switchTheme"]) > * {
     color: var(--ux-accent);
     font-weight: 600;
     text-decoration: underline;
+}
+
+/* ---------- Words that lead somewhere ---------- */
+
+/* The line under them says it, the words stay ink. */
+:is(
+    .jo-row :is(a:not(.jo-name), summary), .st-words a, .st-back a, .st-edit, .st-table summary, .ml-where a, .selection-help a, .pe-line a, .pe-part h2 :is(a, button),
+    .pe-none a, .pe-totals a, .bin-lead a, .pl-quick-dialog footer a, .rv-media > a:not(:has(img)), .rv-facts dd a, .rv-lists a, .si-note a, .se-note a, .fa-bar p a,
+    .fr-head h1 small a, .team-chat-info-panel dd a, .team-chat-floating-full-link, .ux-page a.text-primary-600
+) {
+    text-decoration: underline;
+    text-decoration-color: var(--ux-here);
+    text-underline-offset: 0.2em;
+}
+
+:is(
+    .jo-row :is(a:not(.jo-name), summary), .st-words a, .st-back a, .st-edit, .st-table summary, .ml-where a, .selection-help a, .pe-line a, .pe-part h2 :is(a, button),
+    .pe-none a, .pe-totals a, .bin-lead a, .pl-quick-dialog footer a, .rv-media > a:not(:has(img)), .rv-facts dd a, .rv-lists a, .si-note a, .se-note a, .fa-bar p a,
+    .fr-head h1 small a, .team-chat-info-panel dd a, .team-chat-floating-full-link, .ux-page a.text-primary-600
+):hover {
+    text-decoration-color: currentColor;
+}
+
+/* The field one writes in */
+:is(.change-form, #changelist, .fr-password) :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus {
+    border-color: var(--ux-focus) !important;
+    outline-color: var(--ux-focus) !important;
 }

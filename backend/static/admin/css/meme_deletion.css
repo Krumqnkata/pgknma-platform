@@ -24,11 +24,11 @@
 }
 
 .deletion-warning {
-    color: #b91c1c;
+    color: var(--ux-danger);
 }
 
 html.dark .deletion-warning {
-    color: #f87171;
+    color: var(--ux-danger);
 }
 
 .selection-help {
@@ -95,17 +95,17 @@ html.dark .deletion-warning {
     min-height: 2.6rem;
     padding: 0 1.1rem;
     border-radius: 0.75rem;
-    background: #b91c1c;
+    background: var(--ux-danger-fill);
     color: #fff;
     font-weight: 600;
     cursor: pointer;
 }
 
 .delete-related-button:hover {
-    background: #991b1b;
+    background: var(--ux-danger-fill-hover);
 }
 
 .delete-related-button:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }

@@ -19,7 +19,7 @@
             <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         </a>
         {% if discussion %}
-            <span class="team-chat-avatar is-medium tone-{{ discussion.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{% if discussion.status == 'resolved' %}task_alt{% elif discussion.visibility != 'team' %}lock{% else %}forum{% endif %}</span></span>
+            <span class="team-chat-avatar is-medium" aria-hidden="true"><span class="material-symbols-outlined">{% if discussion.status == 'resolved' %}task_alt{% elif discussion.visibility != 'team' %}lock{% else %}forum{% endif %}</span></span>
         {% else %}
             <span class="team-chat-avatar is-medium is-ring"><img src="{% static 'images/logo.png' %}" alt="" class="is-logo"></span>
         {% endif %}

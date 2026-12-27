@@ -80,7 +80,6 @@ class BadgeAdmin(ShowcaseAdmin):
         ('Какво носи', {'fields': ('points_reward', 'digital_rewards')}),
         ('Кога и дали се вижда', {'fields': ('active', 'hidden', 'repeatable', ('starts_at', 'ends_at'))}),
     )
-    RARITY_LOOK = {'common': 'muted', 'rare': 'info', 'epic': 'ok', 'seasonal': 'warn'}
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(owners=Count('awards__user', distinct=True))
@@ -105,7 +104,7 @@ class BadgeAdmin(ShowcaseAdmin):
     def facts(self, obj):
         return _facts(
             '' if obj.active else format_html('<span class="ux-badge ux-badge-warn is-asleep">{}</span>', 'Изключена'),
-            status_badge(obj.get_rarity_display(), self.RARITY_LOOK.get(obj.rarity, 'muted')), status_badge('Тайна', 'muted') if obj.hidden else '',
+            status_badge(obj.get_rarity_display(), 'info'), status_badge('Тайна', 'muted') if obj.hidden else '',
             status_badge(f'+{obj.points_reward} т.', 'info') if obj.points_reward else '', _people(obj.owners, 'човек я има', 'души я имат'),
         )
 

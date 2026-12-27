@@ -60,18 +60,20 @@
     height: 1.35rem;
     border: 2px solid var(--ux-surface);
     border-radius: 50%;
-    background: #0b7f78;
-    color: #fff;
+    background: var(--ux-hover);
+    color: var(--ux-text);
     font-size: 0.85rem;
     font-weight: 700;
 }
 
 .jo-row.is-added .jo-mark {
-    background: #15803d;
+    background: var(--ux-on-fill);
+    color: #fff;
 }
 
 .jo-row.is-deleted .jo-mark {
-    background: #b91c1c;
+    background: var(--ux-danger-fill);
+    color: #fff;
 }
 
 .jo-name {
@@ -90,7 +92,7 @@
 
 .jo-row a:focus-visible,
 .jo-row summary:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 

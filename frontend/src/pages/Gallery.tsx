@@ -30,7 +30,7 @@ export default function Gallery() {
   const found = useMemo(() => asked && foundPosts ? new Set(foundPosts.map((post) => post.id)) : null, [asked, foundPosts]);
   const filtered = albums.filter((album) => (!year || album.schoolYear === year) && (!found || found.has(album.id)));
   const updateFilter = (key: string, value: string) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search); // right after „Изчисти филтрите“ `params` still has the old ones
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
     setLimit(12);

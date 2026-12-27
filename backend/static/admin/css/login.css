@@ -269,8 +269,8 @@ html.dark .lg-screen > img {
 }
 
 .lg form input:focus-visible {
-    border-color: var(--ux-accent);
-    outline: 3px solid color-mix(in oklab, var(--ux-accent) 35%, transparent);
+    border-color: var(--ux-here);
+    outline: 3px solid color-mix(in oklab, var(--ux-here) 35%, transparent);
     outline-offset: 0;
 }
 
@@ -301,7 +301,7 @@ html.dark .lg-screen > img {
 }
 
 .lg-eye:hover {
-    color: var(--ux-accent);
+    color: var(--ux-here);
 }
 
 .lg-caps {
@@ -321,7 +321,7 @@ html.dark .lg-caps {
     place-items: center;
     min-height: 3.2rem;
     border-radius: 0.9rem;
-    background: var(--color-primary-600);
+    background: var(--ux-strong);
     color: #fff;
     font-size: 1.08rem;
     font-weight: 750;
@@ -330,7 +330,7 @@ html.dark .lg-caps {
 }
 
 .lg-enter:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .lg-enter:active {
@@ -354,8 +354,8 @@ html.dark .lg-caps {
 }
 
 .lg-other:hover {
-    border-color: var(--ux-accent);
-    color: var(--ux-accent);
+    border-color: var(--ux-here);
+    color: var(--ux-here);
 }
 
 .lg-back {
@@ -368,7 +368,7 @@ html.dark .lg-caps {
 }
 
 .lg-back:hover {
-    color: var(--ux-accent);
+    color: var(--ux-here);
 }
 
 .lg-back .material-symbols-outlined {
@@ -376,7 +376,7 @@ html.dark .lg-caps {
 }
 
 .lg :is(button, a):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-here);
     outline-offset: 2px;
 }
 

@@ -6,8 +6,9 @@
             <g data-city="{{ dot.key }}">
                 <circle class="st-wave" cx="{{ dot.x|unlocalize }}" cy="{{ dot.y|unlocalize }}" r="{{ dot.r|unlocalize }}"/>
                 <circle cx="{{ dot.x|unlocalize }}" cy="{{ dot.y|unlocalize }}" r="{{ dot.r|unlocalize }}"><title>{{ dot.name }}: {{ dot.value }}</title></circle>
-                {% if dot.named %}<text x="{{ dot.x|unlocalize }}" y="{{ dot.y|unlocalize }}" dy="{{ dot.r|unlocalize }}">{{ dot.name }}</text>{% endif %}
             </g>
         {% endfor %}
+        {# The names after all the dots, so that no dot lies on a name. #}
+        {% for dot in map.dots %}{% if dot.named %}<text x="{{ dot.x|unlocalize }}" y="{{ dot.y|unlocalize }}" dy="{{ dot.r|unlocalize }}">{{ dot.name }}</text>{% endif %}{% endfor %}
     </svg>
 </figure>

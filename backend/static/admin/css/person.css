@@ -13,7 +13,7 @@
     padding: 1.4rem 1.5rem;
     border: 1px solid var(--ux-border);
     border-radius: 1.5rem;
-    background: radial-gradient(circle at 0 0, var(--ux-accent-soft), transparent 60%), var(--ux-surface);
+    background: var(--ux-surface);
 }
 
 .pe-picture {
@@ -40,7 +40,7 @@
 }
 
 .pe-picture button:hover {
-    color: #dc2626;
+    color: var(--ux-danger);
 }
 
 .pe-picture .material-symbols-outlined {
@@ -97,13 +97,8 @@
     width: 3rem;
     height: 3rem;
     border-radius: 1rem;
-    background: #fef3c7;
-    color: #b45309;
-}
-
-html.dark .pe-level {
-    background: #4a3712;
-    color: #fde68a;
+    background: var(--ux-hover);
+    color: var(--ux-text);
 }
 
 .pe-level svg {
@@ -138,7 +133,7 @@ html.dark .pe-level {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #f59e0b;
+    background: var(--ux-here);
 }
 
 .pe-do {
@@ -204,12 +199,12 @@ html.dark .pe-level {
 }
 
 .pe-stop .is-wrong {
-    color: #be123c;
+    color: var(--ux-danger);
     font-weight: 600;
 }
 
 :is(.dark, [data-theme="dark"]) .pe-stop .is-wrong {
-    color: #fda4af;
+    color: var(--ux-danger);
 }
 
 /* What the person or the team has done with the account. */
@@ -220,9 +215,9 @@ html.dark .pe-level {
     gap: 0.7rem;
     margin: 1.1rem 0 0;
     padding: 0.85rem 1.1rem;
-    border: 1px solid color-mix(in oklab, #f59e0b 45%, var(--ux-border));
+    border: 1px solid color-mix(in oklab, var(--ux-wait) 45%, var(--ux-border));
     border-radius: 1rem;
-    background: color-mix(in oklab, #f59e0b 11%, var(--ux-surface));
+    background: color-mix(in oklab, var(--ux-wait) 11%, var(--ux-surface));
     color: var(--ux-text);
     line-height: 1.5;
 }
@@ -254,12 +249,12 @@ html.dark .pe-level {
 }
 
 .pe-tabs button[aria-selected="true"] {
-    border-color: var(--ux-accent);
+    border-color: var(--ux-here);
     color: var(--ux-accent);
 }
 
 .is-person :is(.pe-tabs, .pe-do, .pe-part, .pe-picture) :is(button, a):focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -387,33 +382,33 @@ html.dark .pe-level {
     padding: 0 0.75rem;
     border: 1px solid var(--ux-border);
     border-radius: 999px;
-    color: #b91c1c;
+    color: var(--ux-danger);
     font-size: 0.86rem;
     font-weight: 600;
     cursor: pointer;
 }
 
 html.dark .pe-rows button {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .pe-change {
     flex: none;
     min-width: 3rem;
-    color: #b91c1c;
+    color: var(--ux-danger);
     font-variant-numeric: tabular-nums;
 }
 
 html.dark .pe-change {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .pe-change.is-plus {
-    color: #15803d;
+    color: var(--ux-ok);
 }
 
 html.dark .pe-change.is-plus {
-    color: #86efac;
+    color: var(--ux-ok);
 }
 
 .pe-totals {

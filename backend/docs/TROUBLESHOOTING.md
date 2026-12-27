@@ -32,6 +32,7 @@ tokens или реални endpoint URL-и от push subscription.
 | Image/chat attachment дава 403/404 | Protected file route или ownership | Не заменяй protected URL с публичен `/files/` Alias. Провери user access, database record и Django route first. |
 | Нов deployment показва стар frontend | Build/cache/service worker | Потвърди, че правилният `dist` е поставен в Apache DocumentRoot, после тествай инкогнито/hard refresh. Не изтривай browser cache като единствено доказателство за fix. |
 | Site status/feature flags блокират page | Backend settings response/cache | Провери `/api/site-status/`, admin setting и дали frontend е получил успешен, а не failure response. App не бива да приема transient API failure като maintenance. |
+| Абонаментът за календара е празен или спира в Google/Outlook | Cloudflare custom rule „Challenge“ | Услугите четат `/api/events/calendar.ics` от чужбина и не минават challenge. Изключението в rule-а (`http.request.uri.path ne "/api/events/calendar.ics"`) трябва да остане. Провери с Security Events или GraphQL analytics (`Google-Calendar-Importer`), не с curl от България. |
 
 ## Локално срещу production
 

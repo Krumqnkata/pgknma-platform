@@ -14,21 +14,21 @@
     padding: 0.65rem 0.7rem 0.65rem 1.1rem;
     overflow: hidden;
     border-radius: 1rem;
-    background: #0f2221;
+    background: var(--ux-bar);
     box-shadow: 0 14px 40px -12px rgb(0 0 0 / 0.55);
-    color: #f5faf9;
+    color: var(--ux-on-bar);
     font-size: 0.97rem;
     translate: -50% 0;
     animation: un-in 0.2s ease-out;
 }
 
 html.dark .un {
-    border: 1px solid #48605f;
-    background: #1d3231;
+    border: 1px solid var(--ux-bar-line);
+    background: var(--ux-bar-2);
 }
 
 .un.is-problem {
-    background: #7f1d1d;
+    background: var(--ux-danger-fill-hover);
 }
 
 @keyframes un-in {
@@ -55,7 +55,7 @@ html.dark .un {
     padding: 0 0.95rem;
     border-radius: 0.7rem;
     background: rgb(255 255 255 / 0.14);
-    color: #9beee4;
+    color: var(--ux-on-bar);
     font-weight: 750;
     cursor: pointer;
 }
@@ -69,7 +69,7 @@ html.dark .un {
 }
 
 .un-back:focus-visible {
-    outline: 3px solid #60ddd2;
+    outline: 3px solid var(--ux-on-bar-here);
     outline-offset: 1px;
 }
 
@@ -78,7 +78,7 @@ html.dark .un {
     position: absolute;
     inset: auto 0 0;
     height: 3px;
-    background: #2cc3b8;
+    background: var(--ux-on-bar-here);
     transform-origin: left;
     transition: scale 0.2s linear;
 }
@@ -122,7 +122,7 @@ html.dark .un {
 }
 
 .bin-button:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -132,22 +132,22 @@ html.dark .un {
 
 .bin-button.is-main {
     border-color: transparent;
-    background: var(--color-primary-600);
-    color: #fff;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .bin-button.is-main:hover {
-    background: var(--color-primary-700);
+    background: var(--ux-strong-hover);
 }
 
 .bin-button.is-danger {
     border-color: transparent;
-    background: #b91c1c;
+    background: var(--ux-danger-fill);
     color: #fff;
 }
 
 .bin-button.is-danger:hover {
-    background: #991b1b;
+    background: var(--ux-danger-fill-hover);
 }
 
 .bin-ask {
@@ -176,12 +176,12 @@ html.dark .un {
 }
 
 .bin-ask.is-danger > .material-symbols-outlined {
-    background: rgb(185 28 28 / 0.12);
-    color: #b91c1c;
+    background: color-mix(in oklab, var(--ux-danger) 12%, transparent);
+    color: var(--ux-danger);
 }
 
 .dark .bin-ask.is-danger > .material-symbols-outlined {
-    color: #fca5a5;
+    color: var(--ux-danger);
 }
 
 .bin-ask h2 {
@@ -242,7 +242,7 @@ html.dark .un {
 }
 
 .why-reason:focus-visible {
-    outline: 3px solid var(--ux-accent);
+    outline: 3px solid var(--ux-focus);
     outline-offset: 2px;
 }
 
@@ -281,7 +281,7 @@ html.dark .un {
 }
 
 .ask::backdrop {
-    background: rgb(3 25 24 / 0.5);
+    background: rgb(0 0 0 / 0.5);
 }
 
 .ask .bin-ask {
@@ -312,16 +312,16 @@ html.dark .un {
     gap: 0.5rem;
     max-width: calc(100vw - 1.6rem);
     padding: 0.45rem;
-    border: 1px solid #48605f;
+    border: 1px solid var(--ux-bar-line);
     border-radius: 1.2rem;
-    background: #0f2221;
+    background: var(--ux-bar);
     box-shadow: 0 16px 44px -14px rgb(0 0 0 / 0.6);
-    color: #f5faf9;
+    color: var(--ux-on-bar);
     translate: -50% 0;
 }
 
 html.dark .bk {
-    background: #1d3231;
+    background: var(--ux-bar-2);
 }
 
 #changelist-form:has(input.action-select:checked) .bk {
@@ -341,7 +341,7 @@ html.dark .bk {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 0.8rem;
-    color: #bacdcb;
+    color: var(--ux-on-bar-2);
     cursor: pointer;
 }
 
@@ -354,7 +354,7 @@ html.dark .bk {
 }
 
 .bk-across a {
-    color: #9beee4;
+    color: var(--ux-on-bar);
     font-weight: 600;
     text-decoration: underline;
     white-space: nowrap;
@@ -371,7 +371,7 @@ html.dark .bk {
     gap: 0.3rem;
     margin-left: 0.4rem;
     padding-left: 0.6rem;
-    border-left: 1px solid #48605f;
+    border-left: 1px solid var(--ux-bar-line);
 }
 
 .bk-button {
@@ -381,7 +381,7 @@ html.dark .bk {
     min-height: 2.6rem;
     padding: 0 0.85rem;
     border-radius: 0.8rem;
-    color: #f5faf9;
+    color: var(--ux-on-bar);
     font-size: 0.93rem;
     font-weight: 650;
     white-space: nowrap;
@@ -397,20 +397,21 @@ html.dark .bk {
 }
 
 .bk :is(.bk-close, .bk-button, a):focus-visible {
-    outline: 3px solid #60ddd2;
+    outline: 3px solid var(--ux-on-bar-here);
     outline-offset: 1px;
 }
 
 .bk-button.is-ok {
-    background: #15803d;
+    background: var(--ux-strong);
+    color: var(--ux-on-strong);
 }
 
 .bk .bk-button.is-ok:hover {
-    background: #166534;
+    background: var(--ux-strong-hover);
 }
 
 .bk-button.is-no {
-    color: #fca5a5;
+    color: #ee857e; /* the bar is dark in both themes */
 }
 
 .bk-more {
@@ -731,12 +732,12 @@ html.dark .bk {
 }
 
 body:not(.pl-cards) #result_list tbody.is-open tr > * {
-    border-color: var(--ux-accent) !important;
-    background: var(--ux-accent-soft) !important;
+    border-color: var(--ux-here) !important;
+    background: color-mix(in oklab, var(--ux-here) 7%, var(--ux-surface)) !important;
 }
 
 .pl-cards #result_list tbody.is-open {
-    outline: 2px solid var(--ux-accent);
+    outline: 2px solid var(--ux-focus);
 }
 
 /* Somebody has just sent it. */
@@ -746,7 +747,7 @@ body:not(.pl-cards) #result_list tbody.is-open tr > * {
 
 @keyframes row-new {
     from { opacity: 0; translate: 0 -0.6rem; }
-    15% { opacity: 1; translate: none; filter: drop-shadow(0 0 0.7rem var(--ux-accent)); }
+    15% { opacity: 1; translate: none; filter: drop-shadow(0 0 0.7rem var(--ux-here)); }
 }
 
 /* ---------- The panel on the side ---------- */
@@ -760,7 +761,7 @@ body:not(.pl-cards) #result_list tbody.is-open tr > * {
     width: clamp(31rem, 46vw, 50rem);
     border-left: 1px solid var(--ux-border);
     background: var(--ux-page);
-    box-shadow: -24px 0 60px -30px rgb(3 40 39 / 0.45);
+    box-shadow: -24px 0 60px -30px rgb(0 0 0 / 0.36);
     animation: sd-in 0.2s ease-out;
 }
 
@@ -800,7 +801,7 @@ body:not(.pl-cards) #result_list tbody.is-open tr > * {
     position: absolute;
     inset: auto 0 -1px;
     height: 2px;
-    background: linear-gradient(90deg, transparent, var(--ux-accent), transparent) 0 0 / 40% 100% no-repeat;
+    background: linear-gradient(90deg, transparent, var(--ux-here), transparent) 0 0 / 40% 100% no-repeat;
     content: "";
     animation: sd-wait 1s linear infinite;
 }

@@ -33,8 +33,6 @@ MESSAGE_MAX_LENGTH = 4000
 MESSAGE_EDIT_MINUTES = 15
 MAX_SHARED_OBJECTS = 10
 MAX_PINNED_MESSAGES = 10
-# How many colours team_chat.css has for people and discussions without a picture.
-AVATAR_TONES = 6
 ALLOWED_REACTIONS = tuple(TeamChatReaction.Emoji.values)
 MENTION_PATTERN = re.compile(r'(?<![\w@])@([\w.@+-]{1,150})', re.UNICODE)
 MANAGE_DISCUSSION_ACCESS_PERMISSION = 'blog.manage_team_chat_discussion_access'
@@ -453,7 +451,6 @@ def serialize_discussion(discussion, request, *, unread_count=None):
     return {
         'id': discussion.pk,
         'title': discussion.title,
-        'tone': discussion.pk % AVATAR_TONES,
         'status': discussion.status,
         'status_label': discussion.get_status_display(),
         'created_by_name': discussion.created_by_name,
@@ -577,7 +574,6 @@ def serialize_message(message, request, *, now=None):
             message.author.get_username() if message.author_id else ''
         ),
         'author_avatar': author_avatar_url(message),
-        'author_tone': (message.author_id or 0) % AVATAR_TONES,
         'text': '' if deleted else message.text,
         'created_at': message.created_at.isoformat(),
         'edited_at': message.edited_at.isoformat() if message.edited_at else None,
