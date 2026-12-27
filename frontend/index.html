@@ -24,10 +24,11 @@
         }
       } catch { /* without storage the page is counted, only not as the start of a visit */ }
 
-      // Cloudflare can drop the connection after the first file, and the page would stay white. Then we start the
-      // worker (public/sw.js), which asks again for every dropped file, and open the page once more.
+      // An antivirus that looks through the connection can break it after the first file, and the page would stay
+      // white. Then we start the worker (public/sw.js), which asks again for every dropped file and says there why
+      // they are dropped, and open the page once more.
       if ('%PROD%' === 'true') {
-        const WORKER = '/sw.js?v=7';
+        const WORKER = '/sw.js?v=8';
         const RELOADS_KEY = 'pgknma-reloads';
         const MAX_RELOADS = 4;
         const workers = navigator.serviceWorker;

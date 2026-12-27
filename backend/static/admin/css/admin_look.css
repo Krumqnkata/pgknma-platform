@@ -12,6 +12,7 @@
 html.dark {
     --ux-page: color-mix(in oklab, var(--color-base-900) 86%, #000);
     --ux-shadow: none;
+    scrollbar-color: color-mix(in oklab, var(--color-base-400) 45%, transparent) transparent; /* Windows draws them white */
 }
 
 #main {

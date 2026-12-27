@@ -1,4 +1,4 @@
-"""Every admin page starts the site's worker, which asks again for files that Cloudflare dropped."""
+"""Every admin page starts the site's worker, which asks again for files that were dropped on the way."""
 
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings

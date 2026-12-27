@@ -1,5 +1,5 @@
 // Change the number together with WORKER in index.html.
-const CACHE_NAME = "pgknma-cache-v7";
+const CACHE_NAME = "pgknma-cache-v8";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -33,12 +33,16 @@ const offlinePage = () => new Response(
 );
 
 /*
- * Since December 2026 some Cloudflare servers close the HTTP/2 connection of Chrome and Edge when it
- * is used a second time, together with everything still coming through it, or just stop answering.
- * What is asked for at the same moment on a new connection does arrive. So once a request fails,
- * files are loaded in rounds: a group together, then what failed or came meanwhile. On a healthy
- * connection nothing waits.
+ * Some antivirus programs on Windows open the encrypted connection of the browser to look through it. ESET does so in
+ * Chrome and Edge, and does not tell the browser that Cloudflare's servers remember no headers (HTTP/2, "header table
+ * size 0"). So Cloudflare closes the connection when it is used again, together with everything still coming through it,
+ * or the files just never come. Found in December 2026: the same browser without the antivirus loses nothing.
+ *
+ * What is asked for at the same moment on a new connection does arrive: 8 files always, of 10 and more every second time
+ * none. So once a request fails, files are loaded in rounds: a small group, then what failed or came meanwhile. When two
+ * groups in a row come whole, the connection is healthy, and everything goes together again.
  */
+const SMALL_GROUP = 6;
 const RETRY_DELAYS = [0, 50, 200, 500, 1000];
 const MAX_TRIES = 8;
 // No new data for so long means that nothing more will come; longer with each try.
@@ -46,20 +50,17 @@ const SILENCE = 3000;
 const SILENCE_WHEN_DROPPING = 900;
 const LONGER_WITH_EACH_TRY = 300;
 const LONGEST_TURN = 2500;
-const CHECK_EVERY = 20_000;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let connectionDrops; // undefined until we know
-let checkedAt = 0;
 
 /** Use the connection twice. If it drops, the next request gets a new one. */
 const checkConnection = async () => {
-  checkedAt = Date.now();
   try {
     for (let use = 0; use < 2; use += 1) {
       await loadOnce(new Request("/favicon.ico", { method: "HEAD", cache: "no-store" }));
     }
-    connectionDrops = false;
+    if (connectionDrops === undefined) connectionDrops = false; // no proof: these pass sometimes where many files do not
   } catch {
     connectionDrops = true;
   }
@@ -126,6 +127,16 @@ const loadOnce = async (request, tries = 1) => {
 let waiting = [];
 let roundPlanned = false;
 let failedRounds = 0;
+let largestGroup = SMALL_GROUP;
+let lastCame = false;
+
+const learnFrom = (files, came) => {
+  const isHealthy = came && lastCame; // a connection that drops never carries two groups
+  largestGroup = isHealthy ? Infinity : SMALL_GROUP;
+  if (!came) connectionDrops = true;
+  else if (isHealthy && files > SMALL_GROUP) connectionDrops = false;
+  lastCame = came;
+};
 
 const planRound = async (delay = 0) => {
   if (roundPlanned) return;
@@ -134,7 +145,8 @@ const planRound = async (delay = 0) => {
   await inTurn(async () => {
     // Pictures wait until the page itself is here.
     const pictures = waiting.filter(({ request }) => request.destination === "image");
-    const round = pictures.length < waiting.length ? waiting.filter((file) => !pictures.includes(file)) : pictures;
+    const next = pictures.length < waiting.length ? waiting.filter((file) => !pictures.includes(file)) : pictures;
+    const round = next.slice(0, largestGroup);
     waiting = waiting.filter((file) => !round.includes(file));
     roundPlanned = false;
     const arrived = await Promise.all(round.map(async (file) => {
@@ -143,17 +155,16 @@ const planRound = async (delay = 0) => {
         return true;
       } catch (error) {
         if (file.request.signal.aborted || file.tries === MAX_TRIES) file.reject(error);
-        else waiting.push({ ...file, tries: file.tries + 1 });
-        return false;
+        else waiting.unshift({ ...file, tries: file.tries + 1 });
+        return file.request.signal.aborted; // the page does not want it any more
       }
     }));
 
+    learnFrom(round.length, !arrived.includes(false));
     failedRounds = arrived.includes(true) ? 0 : failedRounds + 1;
     if (!navigator.onLine || failedRounds > RETRY_DELAYS.length) {
       waiting.splice(0).forEach(({ reject }) => reject(new TypeError("Failed to fetch")));
       failedRounds = 0;
-    } else if (!waiting.length && Date.now() - checkedAt > CHECK_EVERY) {
-      await checkConnection();
     }
   });
   if (waiting.length) planRound(RETRY_DELAYS[Math.max(0, failedRounds - 1)]);
@@ -165,7 +176,7 @@ const load = async (request) => {
       return await loadOnce(request);
     } catch (error) {
       if (request.signal.aborted || !navigator.onLine) throw error;
-      connectionDrops = true;
+      learnFrom(1, false);
     }
   }
   return new Promise((resolve, reject) => {
@@ -235,8 +246,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cloudflare's own scripts, which the site does not need, close the connection for everything else.
-  // So they are asked for at most once and never together with our files again.
+  // The site does not need Cloudflare's own scripts, and on a connection that drops each of them closes it for our
+  // files. So they are asked for at most once and never together with our files again.
   if (request.method === "GET" && url.pathname.startsWith("/cdn-cgi/")) {
     const nothing = () => new Response(null, { status: 204 });
     event.respondWith(connectionDrops ? nothing() : fetch(request).catch(nothing));

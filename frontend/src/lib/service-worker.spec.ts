@@ -36,11 +36,15 @@ const startWorker = (network: (request: Request) => Promise<Response>) => {
   return { ask };
 };
 
-/** Cloudflare's fault: what is sent at once on a new connection arrives, the next use closes it. */
-const droppingNetwork = () => {
+/** An antivirus in between: what is sent at once on a new connection arrives, if it is not too much, and the next use closes it. */
+const droppingNetwork = (atOnce = Infinity) => {
   const sent: string[] = [];
+  const asked: Record<string, number> = {};
   let connection: "new" | "open" | "used" = "used";
+  let group = { files: 0 };
   const network = async (request: Request) => {
+    const file = `${request.method} ${new URL(request.url).pathname}`;
+    asked[file] = (asked[file] ?? 0) + 1;
     if (connection === "used") {
       await settle();
       connection = "new";
@@ -48,13 +52,20 @@ const droppingNetwork = () => {
     }
     if (connection === "new") {
       connection = "open";
+      group = { files: 0 };
       setTimeout(() => { connection = "used"; }, 1);
     }
-    sent.push(`${request.method} ${new URL(request.url).pathname}`);
+    const mine = group;
+    mine.files += 1;
     await settle();
+    if (mine.files > atOnce) {
+      connection = "new";
+      throw new TypeError("Failed to fetch");
+    }
+    sent.push(file);
     return new Response("text");
   };
-  return { network, sent };
+  return { network, sent, asked };
 };
 
 describe("service worker on a connection that drops", () => {
@@ -65,6 +76,33 @@ describe("service worker on a connection that drops", () => {
 
     // The same connection a second time.
     expect((await ask("/api/posts/")).status).toBe(200);
+  });
+
+  it("asks for small groups when many files together do not come", async () => {
+    const { network, asked } = droppingNetwork(8);
+    const { ask } = startWorker(network);
+    const files = await Promise.all(Array.from({ length: 26 }, (_, index) => ask(`/assets/${index}.js`)));
+    expect(files.map((file) => file.status)).toEqual(Array(26).fill(200));
+    // At first all at once, then in a small group on a used connection, then on a new one.
+    expect(Math.max(...Object.values(asked))).toBeLessThanOrEqual(3);
+  });
+
+  it("asks for everything together again when the connection is healthy", async () => {
+    let asked = 0;
+    let coming = 0;
+    let most = 0;
+    const { ask } = startWorker(async () => {
+      asked += 1;
+      if (asked === 1) throw new TypeError("Failed to fetch"); // once, as when a phone changes its network
+      coming += 1;
+      most = Math.max(most, coming);
+      await settle();
+      coming -= 1;
+      return new Response("text");
+    });
+    await ask("/assets/first.js");
+    await Promise.all(Array.from({ length: 30 }, (_, index) => ask(`/assets/${index}.js`)));
+    expect(most).toBe(24);
   });
 
   it("sends a comment only once", async () => {
