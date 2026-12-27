@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPosts, type PostCard } from "@/lib/api";
@@ -34,6 +35,20 @@ describe("news page", () => {
     await vi.waitFor(() => expect(getPosts).toHaveBeenLastCalledWith("финал"));
     await vi.waitFor(() => expect(screen.queryByRole("link", { name: "Концерт" })).not.toBeInTheDocument());
     expect(await screen.findByRole("link", { name: "Роботика" })).toBeInTheDocument();
+  });
+
+  it("keeps the search in the address, so that „Назад“ from an article finds it", async () => {
+    const user = userEvent.setup();
+    const Address = () => <output>{useLocation().search}</output>;
+    renderWithProviders(<><News /><Address /></>, { route: "/news?q=роботика" });
+    expect(screen.getByRole("searchbox")).toHaveValue("роботика");
+    expect(await screen.findByRole("link", { name: "Роботика" })).toBeInTheDocument();
+    expect(getPosts).toHaveBeenCalledWith("роботика");
+
+    await user.click(screen.getByRole("button", { name: "Спорт" }));
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "мач");
+    await vi.waitFor(() => expect(Object.fromEntries(new URLSearchParams(screen.getByRole("status").textContent ?? ""))).toEqual({ q: "мач", category: "Спорт" }));
   });
 
   it("filters by category without asking the server again", async () => {

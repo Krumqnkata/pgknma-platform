@@ -4,16 +4,49 @@ import { getApprovedSongs, voteForSong, ApprovedSong } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ThumbsUp, Loader2, Download } from "lucide-react";
+import { BellRing, ThumbsUp, Loader2, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import SongMediaDisplay from './SongMediaDisplay';
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from '@/components/query/QueryStates';
 import { Link } from 'react-router-dom';
 import { nameless, publicProfilePath } from '@/lib/public-profile';
 import { formatSiteDate } from '@/lib/date-time';
+import { useGoToLogin } from '@/hooks/use-go-to-login';
+
+const SLOTS: Record<string, string> = {
+    startClass: 'Начало на час', endClass: 'Край на час', beforeLunch: 'Преди голямо междучасие', afterLunch: 'След голямо междучасие', morning: 'Сутрешен звънец', special: 'Специален повод',
+};
+
+const Suggester = ({ song }: { song: ApprovedSong }) => (
+    song.user_username
+        ? <Link className="font-medium hover:text-primary hover:underline" to={publicProfilePath(song.user_username)}>{song.user_username}</Link>
+        : <>{nameless(song.user_hidden).toLowerCase()}</>
+);
+
+/** What the school hears now. The team chooses it, one song for each moment of the day. */
+const PlayingNow = ({ songs }: { songs: ApprovedSong[] }) => (
+    <section aria-labelledby="playing-now" className="mb-12 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-5 shadow-lg shadow-primary/5 sm:p-8">
+        <h2 id="playing-now" className="flex items-center gap-3 text-2xl font-black tracking-tight sm:text-3xl">
+            <BellRing className="h-7 w-7 shrink-0 text-primary" aria-hidden="true" />Сега звучи в училище
+        </h2>
+        <ul className={`mt-5 grid gap-4 ${songs.length > 1 ? 'md:grid-cols-2' : ''}`}>
+            {songs.map((song) => (
+                <li key={song.id} className="grid overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                    <SongMediaDisplay link={song.link} title={song.title} />
+                    <div className="flex flex-col justify-center gap-1 p-4">
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">{SLOTS[song.slot] ?? song.slot}</p>
+                        <h3 className="text-lg font-bold leading-snug [overflow-wrap:anywhere]">{song.title}</h3>
+                        <p className="text-sm text-muted-foreground">Идея на <Suggester song={song} />. Звучи от {formatSiteDate(song.playing_since!, { day: 'numeric', month: 'long' })}.</p>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    </section>
+);
 
 export function SongVoting() {
     const { isAuthenticated } = useAuth();
+    const goToLogin = useGoToLogin();
     const queryClient = useQueryClient();
     const { toast } = useToast();
     const [isExporting, setIsExporting] = useState(false);
@@ -113,6 +146,7 @@ export function SongVoting() {
     }
 
     const safeSongs = Array.isArray(songs) ? songs : [];
+    const playing = safeSongs.filter((song) => song.playing_since);
 
     if (safeSongs.length === 0) {
         return (
@@ -121,8 +155,10 @@ export function SongVoting() {
     }
 
     return (
-        <section id="approved-songs" className="container relative mx-auto scroll-mt-24 px-4 py-12">
-            <div className="absolute right-4 top-4 md:right-8 md:top-8">
+        <section id="approved-songs" className="container mx-auto scroll-mt-24 px-4 py-12">
+            {playing.length > 0 && <PlayingNow songs={playing} />}
+            <div className="relative">
+            <div className="absolute right-0 top-0">
                 <Button 
                     onClick={() => void exportToPDF()}
                     disabled={isExporting}
@@ -137,7 +173,7 @@ export function SongVoting() {
             </div>
 
             <div className="mb-10 text-center">
-                <h2 className="text-3xl font-bold sm:text-4xl">Гласуване за песен на звънеца</h2>
+                <h2 className="px-10 text-3xl font-bold sm:text-4xl">Гласуване за песен на звънеца</h2>
                 <p className="mt-3 text-lg text-muted-foreground">
                     Изберете коя от одобрените песни да звучи в училище.
                 </p>
@@ -152,20 +188,10 @@ export function SongVoting() {
                             <div className="flex-1">
                                 <h3 className="font-semibold text-lg">{song.title}</h3>
                                 <p className="text-sm text-muted-foreground">
-                                    Предложена от: {song.user_username ? <Link className="font-medium hover:text-primary hover:underline" to={publicProfilePath(song.user_username)}>{song.user_username}</Link> : nameless(song.user_hidden).toLowerCase()}
+                                    Предложена от: <Suggester song={song} />
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    Времеви слот: {(() => {
-                                        switch (song.slot) {
-                                            case 'startClass': return 'Начало на час';
-                                            case 'endClass': return 'Край на час';
-                                            case 'beforeLunch': return 'Преди голямо междучасие';
-                                            case 'afterLunch': return 'След голямо междучасие';
-                                            case 'morning': return 'Сутрешен звънец';
-                                            case 'special': return 'Специален повод';
-                                            default: return song.slot;
-                                        }
-                                    })()}
+                                    Кога да звучи: {SLOTS[song.slot] ?? song.slot}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
                                     Изпратена на: {formatSiteDate(song.submitted_at)}
@@ -178,9 +204,10 @@ export function SongVoting() {
                                     <span className="font-bold text-xl">{song.votes}</span>
                                 </div>
                                 <Button
-                                    onClick={() => voteMutation.mutate(song.id)}
-                                    disabled={!isAuthenticated || voteMutation.isPending || song.has_voted}
-                                    title={!isAuthenticated ? "Трябва да сте вписани, за да гласувате" : (song.has_voted ? "Вече сте гласували за тази песен" : "Гласувай за тази песен")}
+                                    onClick={() => (isAuthenticated ? voteMutation.mutate(song.id) : goToLogin())}
+                                    disabled={voteMutation.isPending || song.has_voted}
+                                    aria-label={`${song.has_voted ? "Гласувано" : "Гласувай"} за „${song.title}“`}
+                                    title={!isAuthenticated ? "Първо влезте в профила си" : undefined}
                                     variant={song.has_voted ? "secondary" : "default"}
                                     className="shrink-0"
                                 >
@@ -190,6 +217,7 @@ export function SongVoting() {
                         </div>
                     </Card>
                 ))}
+            </div>
             </div>
         </section>
     );

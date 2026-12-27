@@ -49,8 +49,8 @@ routes; `/tv` е отделен route с `PageErrorBoundary`, за да не с�
 | Route | Page/цел |
 | --- | --- |
 | `/` | `Index` — landing/home. |
-| `/news`, `/post/:id` | News list и post detail. |
-| `/events`, `/program` | Calendar и schedule. |
+| `/news`, `/post/:id` | News list и post detail. Търсенето и категорията са в адреса (`?q=…&category=…`), затова „Назад“ ги връща. |
+| `/events`, `/program` | Calendar и schedule. `/events?event=<id>` отваря едно събитие. |
 | `/bell-suggest`, `/weekly-poll`, `/meme-of-the-week` | Community modules; feature-flag guarded. |
 | `/changelog` | Public change history. |
 | `/profile` | Protected profile/account/gamification page. |
@@ -58,7 +58,7 @@ routes; `/tv` е отделен route с `PageErrorBoundary`, за да не с�
 | `/notification/:id` | Safe notification target resolver. |
 | `/contact`, `/faq`, `/developers` | Informational/contact pages. |
 | `/privacy-policy`, `/terms-of-service` | Server-managed policy content. |
-| `/verify-email` | Email verification UI. |
+| `/verify-email` | Email verification UI. С `#new=` и `#old=` е страницата на писмата при смяна на имейла. |
 | `/tv` | Resilient TV display; independent error boundary. |
 | `*` | `NotFound`. |
 
@@ -84,6 +84,7 @@ routes; `/tv` е отделен route с `PageErrorBoundary`, за да не с�
 | `SEOManager`, `PageViewTracker` | Client title/meta и anonymous page-view tracking. |
 | `CookieConsent`, `PwaInstallBanner`, `OfflineStatusToast` | Privacy/install/offline UX. |
 | `ShareDropdown` | Web share/social link workflow; не съдържа server-side social publishing. |
+| `PhotoViewer` | Една снимка на цял екран: в публикация, албум и страница. |
 | `HomeMemeWinner` | Карта „Меме на седмицата“ на началната страница с победителя от последната приключила седмица (`getMemeWinner`). Не се показва, ако функцията е спряна или няма победител. |
 | `AISummaryBox` | Карта „Накратко“ с ИИ резюмето в началото на `Post`. Не се показва, ако `ai_summary` е празно. |
 | `AIAssistant` | Плаващ бутон с роботче (`SiteArt name="robot"`) долу вляво, срещу ракетата на `BackToTop`, и `Sheet` отляво с чат и приветствие. Очите на роботчето мигат, а веднъж на сесия от него изскача балонче „Питайте ме!“ (без анимации при `prefers-reduced-motion`). Монтира се в `SiteLayout` само при `ai_assistant_enabled`. Анонимните посетители минават Turnstile веднъж и разговорът им се пази в localStorage. Влезлите виждат последния си разговор, „Нов разговор“ и „История“ (с изтриване). Под всеки отговор има етикет „⚡ Отговор от сайта“ или „🤖 ИИ — може да греши“. |

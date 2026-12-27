@@ -10,7 +10,8 @@
 {% block extrahead %}
     {{ block.super }}
     {% if not is_popup %}
+        {% if cl.model_admin.refusals %}<meta name="refusals" content="{{ cl.model_admin.refusal_reasons }}">{% endif %}
         {% if cl.model_admin.kind %}<meta name="admin-live" content="{{ cl.model_admin.kind }}" data-url="{% url 'admin-review-waiting' %}" data-newest="{% newest_record cl.model_admin %}">{% endif %}
-        <script src="{% static 'admin/js/admin_lists.js' %}?v=20261226b" defer></script>
+        <script src="{% static 'admin/js/admin_lists.js' %}?v=20261227a" defer></script>
     {% endif %}
 {% endblock %}

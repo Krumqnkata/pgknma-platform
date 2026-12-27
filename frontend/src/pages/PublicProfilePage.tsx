@@ -291,7 +291,7 @@ export default function PublicProfilePage() {
             action={profile.is_owner && !profile.comments_are_public ? <Badge variant="outline"><LockKeyhole className="mr-1.5 h-3.5 w-3.5" />Видими само за вас</Badge> : undefined}
           />
           {!profile.comments_visible ? (
-            <Card><CardContent className="flex items-center justify-center gap-2 py-10 text-center text-sm text-muted-foreground"><LockKeyhole className="h-4 w-4" />Потребителят е скрил списъка с коментари.</CardContent></Card>
+            <Card><CardContent className="flex items-center justify-center gap-2 py-10 text-center text-sm text-muted-foreground sm:py-10"><LockKeyhole className="h-4 w-4" />Потребителят е скрил списъка с коментари.</CardContent></Card>
           ) : profile.recent_comments.length ? (
             <div className="grid gap-4 lg:grid-cols-2">
               {profile.recent_comments.map((comment) => (

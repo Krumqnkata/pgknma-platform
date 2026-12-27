@@ -18,11 +18,14 @@ from django.http import FileResponse, HttpResponse, HttpResponsePermanentRedirec
 from django.shortcuts import render
 from django.utils.cache import get_conditional_response
 from django.utils.html import escape, json_script
+from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
 
 from . import page_state, site_content, site_pages
+from .ai.summaries import markdown_to_text
+from .automatic_notifications import event_moment
 from .models import OldPageAddress, SitePage
-from .public_content import public_posts_queryset
+from .public_content import public_events_queryset, public_posts_queryset
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +59,17 @@ def _whole(address):
 
 def _post(pk):
     return public_posts_queryset().prefetch_related('categories').filter(pk=pk).first()
+
+
+def _event(pk):
+    """An event that was shared opens with its own title: /events?event=12."""
+    event = public_events_queryset().filter(pk=pk).first() if re.fullmatch(r'\d{1,9}', pk or '') else None
+    if event is None:
+        return None
+    return {
+        'title': event.shown_title, 'description': f'{event_moment(event).capitalize()}, {event.location}. {Truncator(markdown_to_text(event.description)).chars(120)}',
+        'picture': site_content.load('pages')['/events']['picture'], 'address': f'/events?event={event.pk}', 'private': True,
+    }
 
 
 def describe(path):
@@ -94,7 +108,7 @@ def describe(path):
 
 def head(page, path):
     title = page['title'] if SITE in page['title'] else f'{page["title"]} | {SITE}'
-    address, picture = _whole(path), _whole(page['picture'] or COMMON_PICTURE)
+    address, picture = _whole(page.get('address', path)), _whole(page['picture'] or COMMON_PICTURE)
     tags = [
         ('name', 'description', page['description']), ('name', 'robots', 'noindex, nofollow' if page.get('private') else 'index, follow'),
         ('property', 'og:title', title), ('property', 'og:description', page['description']), ('property', 'og:type', page.get('kind', 'website')),
@@ -142,7 +156,7 @@ def site_page(request, path=''):
     local = _local_file(path)
     if local is not None:
         return local
-    page = describe(path)
+    page = path == '/events' and _event(request.GET.get('event')) or describe(path)
     if page is None and path.count('/') == 1:
         old = OldPageAddress.objects.select_related('page').filter(slug=path[1:], page__in=SitePage.objects.live()).first()
         if old:

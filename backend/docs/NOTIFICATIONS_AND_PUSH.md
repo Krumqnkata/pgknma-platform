@@ -20,6 +20,10 @@ official/admin, automatic/system и gamification визуално; backend categ
 Добавянето на нова category изисква едновременно preference mapping, UI label,
 retention behavior, test и decision дали може да стига до anonymous device.
 
+Известие за събитие има при обявяване, ден по-рано, и когато обявено събитие се премести, смени мястото си, отмени или върне
+(`notify_event_change`). Поправките в първите 15 минути след обявяването не се съобщават. `submission_status` казва на автора и
+когато публикация или промяна е одобрена или върната, а `comment_reply` идва и при коментар под негова публикация.
+
 ## Notification lifecycle
 
 ```text

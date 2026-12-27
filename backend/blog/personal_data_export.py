@@ -75,9 +75,12 @@ def build_personal_data_export(user):
             'published_at': _iso(post.published_at),
             'published': post.published,
             'allowed': post.allowed,
+            'waiting_change': {
+                'changed': post.waiting_change.parts, 'changed_at': _iso(post.waiting_change.changed_at), 'note': post.waiting_change.note,
+            } if getattr(post, 'waiting_change', None) else None,
         }
         for post in (
-            Posts.with_deleted.filter(author=user)
+            Posts.with_deleted.filter(author=user).select_related('waiting_change')
             .prefetch_related('categories')
             .order_by('created_at', 'pk')
         )

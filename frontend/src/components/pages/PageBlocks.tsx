@@ -1,14 +1,9 @@
 import { useMemo, useState } from "react";
-import Lightbox from "yet-another-react-lightbox";
-import Counter from "yet-another-react-lightbox/plugins/counter";
-import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
-import "yet-another-react-lightbox/styles.css";
-import "yet-another-react-lightbox/plugins/counter.css";
 import { ArrowRight, FileArchive, FileSpreadsheet, FileText } from "lucide-react";
 
 import { FittedImage } from "@/components/FittedImage";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import { PostVideos } from "@/components/news/PostVideos";
 import { PageForm } from "@/components/pages/PageForm";
 import { Countdown, PlaceMap } from "@/components/pages/PageParts";
@@ -51,7 +46,7 @@ const Images = ({ items }: { items: Extract<PageBlock, { type: "images" }>["item
           </figure>
         ))}
       </div>
-      <Lightbox open={open >= 0} close={() => setOpen(-1)} index={Math.max(open, 0)} slides={slides} carousel={{ preload: 1 }} plugins={[Zoom, Fullscreen, Counter]} className="z-50" />
+      <PhotoViewer slides={slides} index={open} onClose={() => setOpen(-1)} />
     </>
   );
 };

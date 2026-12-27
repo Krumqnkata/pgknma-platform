@@ -2,8 +2,8 @@ import { createContext } from "react";
 
 import type { TextPath } from "@/lib/site-content";
 
-/** What the person may change on the open page; from /api/team-bar/. */
-export interface PencilRights { content: boolean; page: boolean; post: boolean }
+/** What the person may change on the open page; from /api/team-bar/. `post_waits`: an editor has to approve it first. */
+export interface PencilRights { content: boolean; page: boolean; post: boolean; post_waits?: boolean }
 
 export interface PencilText {
   /** „content:faq“, „post:94“ or „page:3“. */

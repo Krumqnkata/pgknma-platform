@@ -324,7 +324,7 @@ const MemeOfTheWeek: React.FC = () => {
                 <CardTitle>Качи твоето меме</CardTitle>
                 <CardDescription>Попълни формата, за да изпратиш меме за одобрение. <SiteText doc="rules" at="meme_note" /></CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="title">Заглавие на мемето</Label>

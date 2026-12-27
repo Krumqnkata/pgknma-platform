@@ -41,6 +41,7 @@ export interface LeaderboardEntry {
 }
 
 export interface TVEvent {
+  cancelled?: boolean;
   id: number;
   title: string;
   start_datetime: string;

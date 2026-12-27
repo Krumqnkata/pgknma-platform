@@ -275,6 +275,7 @@ def publish_draft(draft, *, today=None):
         poll = PollQuestion.objects.create(
             title=draft.title,
             task_description=draft.task_description,
+            explanation=draft.explanation,
             start_date=start,
             end_date=end,
         )

@@ -1,17 +1,21 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
+import { PollCode, PollWhy } from '@/components/PastPolls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { PollOption, PollQuestion, UserPollStatus } from '@/lib/api';
-import hljs from '@/lib/syntax-highlighter';
 
 interface PollCardProps {
   question: PollQuestion;
   lastResult?: UserPollStatus['last_result'];
   isLocked?: boolean;
   isSubmitting?: boolean;
+  /** The chosen answer; without it the card remembers it by itself. */
+  selected?: number | null;
+  /** What stands on the button. */
+  submitLabel?: string;
   /** The button in the corner. */
   action?: ReactNode;
   /** What stands above the question: the outcome or the rules. */
@@ -21,16 +25,7 @@ interface PollCardProps {
 }
 
 /** The weekly question with its answers, and next to its form in the admin. */
-const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting = false, action, children, onSelect, onSubmit }: PollCardProps) => {
-  const codeBlockRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!codeBlockRef.current) return;
-    delete codeBlockRef.current.dataset.highlighted; // another text in the same place
-    codeBlockRef.current.textContent = question.task_description;
-    hljs.highlightElement(codeBlockRef.current);
-  }, [question.task_description]);
-
+const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting = false, selected, submitLabel = "Изпрати", action, children, onSelect, onSubmit }: PollCardProps) => {
   const getOptionStyles = (opt: PollOption) => {
     const base = "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-4 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0";
     if (!lastResult || lastResult.questionId !== question.id) {
@@ -53,7 +48,7 @@ const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting 
         </div>
         {action}
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 pt-6">
         {children}
 
         {(question.image_url || question.task_description) && (
@@ -65,16 +60,13 @@ const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting 
                 className="mb-4 max-h-96 w-full rounded-md object-contain"
               />
             )}
-            {question.task_description && (
-              <pre className="whitespace-pre-wrap break-words text-sm">
-                <code ref={codeBlockRef} className="language-python" />
-              </pre>
-            )}
+            {question.task_description && <PollCode text={question.task_description} />}
           </div>
         )}
 
         <RadioGroup
           aria-label="Отговори"
+          value={selected === undefined ? undefined : selected?.toString() ?? ""}
           onValueChange={(val) => onSelect(Number(val))}
           className="space-y-3"
           disabled={isLocked || isSubmitting}
@@ -112,9 +104,11 @@ const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting 
           ))}
         </RadioGroup>
 
-        <Button onClick={onSubmit} className="w-full sm:w-auto" disabled={isLocked || isSubmitting}>
-          {isSubmitting ? "Изпращане..." : "Изпрати"}
-        </Button>
+        {lastResult?.questionId === question.id && lastResult.explanation && <PollWhy text={lastResult.explanation} />}
+
+        {!isLocked && <Button onClick={onSubmit} className="w-full sm:w-auto" disabled={isSubmitting}>
+          {isSubmitting ? "Изпращане..." : submitLabel}
+        </Button>}
       </CardContent>
     </Card>
   );

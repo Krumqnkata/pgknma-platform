@@ -78,6 +78,7 @@ window.addEventListener("load", () => {
     /* What pressing „Запази“ will do now. */
     function result() {
         if (!field("published")?.checked) return "Ще се запише като чернова. За да излезе, отбележи „Публикувана“.";
+        if (panel.dataset.waits) return "Ще чака одобрение. Дотогава на сайта остава досегашната версия.";
         const allowed = field("allowed") ? field("allowed").checked : Boolean(panel.dataset.allowed);
         if (!allowed) return "Ще чака одобрение, преди да излезе на сайта.";
         const [day, month, year] = value("published_at_0").split(".").map(Number);

@@ -5,7 +5,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.management import call_command
 from django.test import TestCase
-from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient, APIRequestFactory
 
@@ -121,22 +120,7 @@ class PointsTests(AccountCase):
             self.assertFalse(award_activity(user, 'post_read', self.post)[1])
 
 
-class ApprovalTests(AccountCase):
-    def test_a_change_by_an_author_waits_for_approval_again(self):
-        author = self.person('avtor', is_staff=True)
-        author.user_permissions.set(Permission.objects.filter(codename__in=('view_posts', 'change_posts', 'view_only_posts')))
-        self.post.author = author
-        self.post.save()
-        self.client.force_login(author)
-        url = reverse('admin:blog_posts_change', args=(self.post.pk,))
-        form = self.client.get(url).context['adminform'].form
-        data = {name: form.get_initial_for_field(field, name) for name, field in form.fields.items()}
-        data = {name: value for name, value in data.items() if isinstance(value, (str, int)) and value not in ('', False)}
-        data |= {'images-TOTAL_FORMS': 0, 'images-INITIAL_FORMS': 0, 'published': 'on'}
-        self.client.post(url, {**data, 'title': 'Друго заглавие'})
-        self.post.refresh_from_db()
-        self.assertEqual((self.post.title, self.post.allowed), ('Друго заглавие', False))
-
+class HiddenEmailTests(AccountCase):
     def test_hidden_emails_cannot_be_guessed_from_the_address(self):
         self.person('ani')
         helper = self.person('igri', is_staff=True)

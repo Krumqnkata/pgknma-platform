@@ -25,6 +25,10 @@ false изисква secret, DB configuration, Turnstile secret и JWT signing k
 - Ново устройство и важни account промени създават лични security
   notifications.
 - Google login е feature-flag-нат и backend-ът е авторитет за token verify.
+- Влиза се с име или имейл (`accounts.EmailBackend`). Имейл, който е на двама, не отваря ничий профил, а име с „@“ не се приема.
+- Смяната на парола и имейл иска сегашната парола, а без парола нов вход с Google за същия профил (`auth.google_confirms`).
+- Новият имейл важи чак след бутона в писмото до него. Старият получава писмо с бутон, който го връща и отписва всички устройства.
+  Кодовете са след „#“, затова не стигат до журнала на сървъра.
 
 ## Authorization
 
@@ -58,7 +62,8 @@ false изисква secret, DB configuration, Turnstile secret и JWT signing k
 `REST_FRAMEWORK.DEFAULT_THROTTLE_RATES` в `cms/settings.py` съдържа отделни
 scope-ове за login, register, Google auth, contact, consent, username/password
 validation, submissions, vote, session management, export, search, push,
-avatar, verification resend, gamification и analytics.
+avatar, verification resend, gamification и analytics. `account` (10 на час за човек)
+пази всичко, което пита за паролата: ново име, парола и имейл, спиране и изтриване.
 
 При нов public/action endpoint:
 

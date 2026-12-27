@@ -1,4 +1,4 @@
-"""Querysets and search filters for content that anyone may see.
+"""Querysets for content that anyone may see.
 
 Shared by the global search and the AI assistant, so both see exactly the
 same public articles and events.
@@ -23,22 +23,3 @@ def public_posts_queryset():
 
 def public_events_queryset():
     return Event.objects.filter(published=True)
-
-
-def post_search_q(term):
-    return (
-        Q(title__icontains=term)
-        | Q(hook__icontains=term)
-        | Q(content__icontains=term)
-        | Q(categories__full_name__icontains=term)
-    )
-
-
-def event_search_q(term):
-    return (
-        Q(title__icontains=term)
-        | Q(description__icontains=term)
-        | Q(location__icontains=term)
-        | Q(category__icontains=term)
-        | Q(attendees_text__icontains=term)
-    )

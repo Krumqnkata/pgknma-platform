@@ -15,6 +15,13 @@ def look(name):
     return unicodedata.normalize('NFKC', name).casefold().translate(LOOKALIKES)
 
 
+def refusal(name, *, except_user=None):
+    """Why this name cannot be taken, or ''."""
+    if '@' in name:
+        return 'Потребителското име се вижда от всички, затова не може да е имейл.'
+    return 'Това потребителско име вече е заето.' if is_taken(name, except_user=except_user) else ''
+
+
 def is_taken(name, *, except_user=None):
     from .accounts import name_is_kept
 

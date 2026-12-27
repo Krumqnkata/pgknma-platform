@@ -24,7 +24,7 @@ from .models import (
     TeamChatMessage,
     VisitorSalt,
 )
-from . import accounts
+from . import accounts, post_changes
 from .old_texts import KEPT_DAYS
 from .visit_stats import keep_totals
 
@@ -50,7 +50,8 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
     expired_django_sessions = DjangoSession.objects.filter(expire_date__lt=now)
     expired_jwt_tokens = OutstandingToken.objects.filter(expires_at__lt=now)
     old_email_verification_tokens = EmailVerificationToken.objects.filter(
-        Q(expires_at__lt=cutoff) | Q(used_at__lt=cutoff)
+        # An address that nobody has confirmed is not kept after its letter.
+        Q(expires_at__lt=cutoff) | Q(used_at__lt=cutoff) | Q(used_at=None, expires_at__lt=now) & ~Q(new_email='')
     )
     old_page_views = PageView.objects.filter(created_at__lt=cutoff)
     old_site_actions = SiteAction.objects.filter(created_at__lt=cutoff)
@@ -101,6 +102,7 @@ def cleanup_personal_data(*, days, now=None, dry_run=False):
 
     accounts.remind_waiting(now)
     accounts.forget_old_stops(now)
+    post_changes.forget_given_back(now)
     counts['deleted_accounts'] = accounts.delete_waiting(now)
     with transaction.atomic():
         # Deleting the persisted BlogLoginSession invalidates both access and

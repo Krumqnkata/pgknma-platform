@@ -1,21 +1,53 @@
 import { useEffect, useState } from "react";
-import { Calendar, Clock, MapPin, Users } from "lucide-react";
+import { Ban, Calendar, CalendarPlus, Clock, Images, MapPin, Share2, Users } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import MarkdownRenderer from "@/components/MarkdownRenderer";
+import { ShareDropdown } from "@/components/ShareDropdown";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Event } from "@/lib/api";
+import { apiUrl } from "@/lib/api_auth";
 import { formatSiteDate, shortMonth } from "@/lib/date-time";
-import { eventDates, eventHours } from "@/lib/event-dates";
+import { eventDates, eventHours, googleCalendarUrl, isCurrentOrUpcoming } from "@/lib/event-dates";
 import { plainText } from "@/lib/plain-text";
 import { getEventCategoryStyle, getEventCategoryLabel } from "@/lib/event-categories";
+import { getEventShareUrl } from "@/lib/share";
+
+const Cancelled = ({ className = "" }: { className?: string }) => (
+  <Badge className={`gap-1 border-transparent bg-red-600 text-white hover:bg-red-600 ${className}`}><Ban className="h-3 w-3" aria-hidden="true" />Отменено</Badge>
+);
+
+/** „Добави в календара“, „Сподели“ and, when it is over, the news about it. */
+const EventActions = ({ event }: { event: Event }) => (
+  <div className="flex flex-wrap gap-2 border-t pt-4">
+    {event.post && <Button asChild><Link to={`/post/${event.post.id}`}><Images className="h-4 w-4" aria-hidden="true" />Виж как мина</Link></Button>}
+    {!event.cancelled && isCurrentOrUpcoming(event) && (
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild><Button variant={event.post ? "outline" : "default"}><CalendarPlus className="h-4 w-4" aria-hidden="true" />Добави в календара</Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-64">
+          <DropdownMenuItem asChild className="min-h-11 cursor-pointer"><a href={googleCalendarUrl(event, plainText(event.description), getEventShareUrl(event.id))} target="_blank" rel="noopener noreferrer">Google Календар</a></DropdownMenuItem>
+          <DropdownMenuItem asChild className="min-h-11 cursor-pointer"><a href={apiUrl(`/api/events/${event.id}/calendar.ics`)}>iPhone, Outlook и други</a></DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )}
+    <ShareDropdown url={getEventShareUrl(event.id)} title={event.title}>
+      <Button variant="outline"><Share2 className="h-4 w-4" aria-hidden="true" />Сподели</Button>
+    </ShareDropdown>
+  </div>
+);
 
 /** What opens with a press on the card, and next to the form of the event in the admin. */
-export const EventDetails = ({ event }: { event: Event }) => {
+export const EventDetails = ({ event, preview = false }: { event: Event; preview?: boolean }) => {
   return (
-    <div className="mt-4 space-y-4">
+    <div className="space-y-4">
+      {event.cancelled && (
+        <p className="flex items-center gap-2 rounded-xl bg-red-600/10 px-4 py-3 font-semibold text-red-700 dark:text-red-300"><Ban className="h-5 w-5 shrink-0" aria-hidden="true" />Събитието е отменено и няма да се проведе.</p>
+      )}
       <Badge className={getEventCategoryStyle(event.category)}>{getEventCategoryLabel(event.category)}</Badge>
       <dl className="space-y-2 text-sm">
         <DetailRow icon={Calendar} label="Дата">
@@ -30,6 +62,7 @@ export const EventDetails = ({ event }: { event: Event }) => {
       <div className="border-t pt-4">
         <MarkdownRenderer content={event.description} className="max-w-full overflow-hidden" />
       </div>
+      {!preview && <EventActions event={event} />}
     </div>
   );
 };
@@ -50,23 +83,18 @@ const DetailRow = ({ icon: Icon, label, children }: DetailRowProps) => (
 
 interface EventCardProps {
   event: Event;
-  isMobile: boolean;
   compact?: boolean;
-  initialOpen?: boolean;
+  onOpen: (event: Event) => void;
 }
 
-const EventCard = ({ event, isMobile, compact = false, initialOpen = false }: EventCardProps) => {
-  const [open, setOpen] = useState(initialOpen);
+const EventCard = ({ event, compact = false, onOpen }: EventCardProps) => {
   const startDate = event.start_datetime;
-  const formattedSummary = `${eventDates(event)} • ${eventHours(event)}`;
+  const badgeSize = "text-[10px] sm:text-xs";
+  const badge = event.cancelled ? <Cancelled className={badgeSize} /> : <Badge className={`${badgeSize} ${getEventCategoryStyle(event.category)}`}>{getEventCategoryLabel(event.category)}</Badge>;
 
-  useEffect(() => {
-    if (initialOpen) setOpen(true);
-  }, [initialOpen]);
-
-  const trigger = (
-    <Card id={`event-${event.id}`} className="group h-full scroll-mt-24 overflow-hidden transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-xl hover:shadow-primary/10 motion-reduce:hover:translate-y-0">
-      <button type="button" onClick={() => setOpen(true)} className="h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" aria-haspopup="dialog">
+  return (
+    <Card className={`group h-full overflow-hidden transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-xl hover:shadow-primary/10 motion-reduce:hover:translate-y-0 ${event.cancelled ? "opacity-75" : ""}`}>
+      <button type="button" onClick={() => onOpen(event)} className="h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" aria-haspopup="dialog">
         <CardContent className="p-3 sm:p-4">
           <div className="flex gap-3">
             <div className="flex h-16 w-16 flex-shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/15 transition-transform duration-300 group-hover:scale-105">
@@ -75,10 +103,10 @@ const EventCard = ({ event, isMobile, compact = false, initialOpen = false }: Ev
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="line-clamp-2 text-base font-bold leading-snug sm:text-lg">{event.title}</h3>
-                {!compact && <Badge className={`flex-shrink-0 text-[10px] sm:text-xs ${getEventCategoryStyle(event.category)}`}>{getEventCategoryLabel(event.category)}</Badge>}
+                <h3 className={`line-clamp-2 text-base font-bold leading-snug sm:text-lg ${event.cancelled ? "line-through decoration-2" : ""}`}>{event.title}</h3>
+                {!compact && <span className="flex-shrink-0">{badge}</span>}
               </div>
-              {compact && <Badge className={`text-[10px] sm:text-xs ${getEventCategoryStyle(event.category)}`}>{getEventCategoryLabel(event.category)}</Badge>}
+              {compact && badge}
               <div className="space-y-1 text-xs text-muted-foreground">
                 <p className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 flex-shrink-0" />{eventDates(event)}</p>
                 <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 flex-shrink-0" />{eventHours(event)}</p>
@@ -91,32 +119,42 @@ const EventCard = ({ event, isMobile, compact = false, initialOpen = false }: Ev
       </button>
     </Card>
   );
+};
 
-  return (
-    <>
-      {trigger}
-      {isMobile ? (
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl">
-            <SheetHeader className="text-left">
-              <SheetTitle className="pr-8">{event.title}</SheetTitle>
-              <SheetDescription>{formattedSummary}</SheetDescription>
-            </SheetHeader>
-            <EventDetails event={event} />
-          </SheetContent>
-        </Sheet>
-      ) : (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>{event.title}</DialogTitle>
-              <DialogDescription>{formattedSummary}</DialogDescription>
-            </DialogHeader>
-            <EventDetails event={event} />
-          </DialogContent>
-        </Dialog>
-      )}
-    </>
+// The window itself takes the focus, so it does not open with a ring around „Сподели“.
+const focusWindow = (opened: globalThis.Event) => {
+  opened.preventDefault();
+  (opened.currentTarget as HTMLElement).focus();
+};
+
+/** The opened event. It has an address of its own (/events?event=12), so it can be shared and „Назад“ closes it. */
+export const EventDialog = ({ event, isMobile, onClose }: { event: Event | undefined; isMobile: boolean; onClose: () => void }) => {
+  const [last, setLast] = useState(event); // stays on the screen while the window goes away
+  useEffect(() => { if (event) setLast(event); }, [event]);
+  const shown = event ?? last;
+  if (!shown) return null;
+  const change = (open: boolean) => { if (!open) onClose(); };
+  const summary = `${eventDates(shown)} • ${eventHours(shown)}`;
+  return isMobile ? (
+    <Sheet open={Boolean(event)} onOpenChange={change}>
+      <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl focus:outline-none" onOpenAutoFocus={focusWindow}>
+        <SheetHeader className="text-left">
+          <SheetTitle className="pr-8">{shown.title}</SheetTitle>
+          <SheetDescription className="sr-only">{summary}</SheetDescription>
+        </SheetHeader>
+        <div className="mt-5"><EventDetails event={shown} /></div>
+      </SheetContent>
+    </Sheet>
+  ) : (
+    <Dialog open={Boolean(event)} onOpenChange={change}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto focus:outline-none sm:max-w-xl" onOpenAutoFocus={focusWindow}>
+        <DialogHeader>
+          <DialogTitle className="pr-10">{shown.title}</DialogTitle>
+          <DialogDescription className="sr-only">{summary}</DialogDescription>
+        </DialogHeader>
+        <EventDetails event={shown} />
+      </DialogContent>
+    </Dialog>
   );
 };
 

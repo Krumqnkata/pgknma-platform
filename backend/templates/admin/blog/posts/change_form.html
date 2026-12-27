@@ -17,7 +17,7 @@
     <script src="{% static 'admin/js/site_preview.js' %}?v=20261226b" defer></script>
     <script src="{% static 'admin/js/post_preview.js' %}?v=20261225d" defer></script>
     <script src="{% static 'admin/js/post_drafts.js' %}?v=20261224a" defer></script>
-    <script src="{% static 'admin/js/post_check.js' %}?v=20261224a" defer></script>
+    <script src="{% static 'admin/js/post_check.js' %}?v=20261227a" defer></script>
 {% endblock %}
 
 {% block form_top %}
@@ -28,6 +28,7 @@
 
 {% block form_before %}
     {{ block.super }}
+    {% include "admin/blog/posts/_waiting.html" %}
     {% include "admin/_old_opened.html" %}
 {% endblock %}
 
@@ -40,7 +41,7 @@
     <aside class="pp" id="post-preview" aria-label="Преглед на публикацията"
         data-banner="{% if original.banner %}{{ original.banner.url }}{% endif %}"
         data-user="{{ request.user.pk }}" data-post="{{ original.pk|default:'' }}" data-refused="{% if errors %}1{% endif %}"
-        data-published="{% if original.published %}1{% endif %}" data-allowed="{% if original.allowed %}1{% endif %}"
+        data-published="{% if original.published %}1{% endif %}" data-allowed="{% if original.allowed %}1{% endif %}" data-waits="{% if must_wait %}1{% endif %}"
         data-ai-summary="{% if ai_writes_summary %}1{% endif %}" data-general-category="{{ general_category }}">
         <div class="pp-bar">
             <h2>На сайта</h2>
@@ -68,6 +69,7 @@
         <p class="pp-note"><span id="pc-outcome"></span> <span id="pp-kept" role="status"></span></p>
     </aside>
     {% if original.pk %}{% include "admin/_preview_link.html" %}{% endif %}
+    {% if waiting and must_wait %}<form id="drop-change" method="post" action="{% url 'admin:blog_posts_drop_change' original.pk %}">{% csrf_token %}</form>{% endif %}
     <dialog class="pc-dialog" id="post-check-dialog" aria-labelledby="post-check-title">
         <h2 id="post-check-title">Преди да излезе</h2>
         <p>Публикацията може да излезе и така, но липсва:</p>

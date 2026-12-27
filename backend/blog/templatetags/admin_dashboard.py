@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from blog import system_status
+from blog import post_changes, system_status
 from blog.models import (
     PageView,
     PointTransaction,
@@ -211,11 +211,10 @@ def admin_attention_dashboard(context):
     review = reverse('admin-review')
     items = []
     if user.has_perm('blog.can_allow_posts'):
-        count = Posts.objects.filter(published=True, allowed=False).count()
+        count = post_changes.waiting_posts().count()
         items.append(_attention_item(
-            'Публикации за одобрение', count,
-            reverse('admin:blog_posts_changelist') + '?published__exact=1&allowed__exact=0',
-            'article', 'Написани са, но още не се виждат на сайта.',
+            'Публикации за одобрение', count, review + '?kind=post',
+            'article', 'Нови публикации и промени, които още не се виждат на сайта.',
         ))
     if user.has_perm('blog.change_bellsongsuggestion'):
         count = BellSongSuggestion.objects.filter(status='pending').count()
@@ -294,17 +293,21 @@ def _my_drafts(user):
     if not user.has_perm('blog.add_posts'):
         return []
     posts = (
-        Posts.objects.filter(author=user)
-        .filter(Q(published=False) | Q(published=True, allowed=False))
+        Posts.objects.filter(author=user).select_related('waiting_change')
+        .filter(Q(published=False) | Q(allowed=False) | Q(waiting_change__isnull=False))
         .order_by('-created_at')[:5]
     )
+
+    def state(post):
+        change = getattr(post, 'waiting_change', None)
+        if change and change.given_back_at:
+            return 'Върната за поправка', 'danger'
+        if not post.published:
+            return 'Чернова', 'muted'
+        return ('Промяната чака' if post.allowed else 'Чака одобрение'), 'warn'
+
     return [
-        {
-            'title': post.title,
-            'state': 'Чернова' if not post.published else 'Чака одобрение',
-            'tone': 'muted' if not post.published else 'warn',
-            'url': reverse('admin:blog_posts_change', args=[post.pk]),
-        }
+        {'title': post.title, 'state': state(post)[0], 'tone': state(post)[1], 'url': reverse('admin:blog_posts_change', args=[post.pk])}
         for post in posts
     ]
 

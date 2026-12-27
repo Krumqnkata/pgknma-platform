@@ -54,7 +54,7 @@ class LimitTests(TestCase):
     def test_only_accepted_songs_are_counted(self):
         self.change(songs_per_day=2)
         self.assertEqual([self.song('https://example.com/x').status_code for _ in range(4)], [400] * 4)
-        self.assertEqual([self.song().status_code for _ in range(3)], [201, 201, 429])
+        self.assertEqual([self.song(f'https://youtu.be/dQw4w9WgXc{number}').status_code for number in range(3)], [201, 201, 429])
         self.assertIn('до 2 песни', str(self.song().data))
         self.assertEqual(BellSongSuggestion.objects.count(), 2)
 
@@ -68,6 +68,7 @@ class LimitTests(TestCase):
         }.items():
             answer = self.song(link)
             self.assertEqual((answer.status_code, answer.data.get('link')), (201, kept), link)
+            BellSongSuggestion.objects.all().delete()  # the same song is taken once
         for link in ('https://www.youtube.com/@pgknma', 'https://www.youtube.com/playlist?list=PL1234567890', 'https://spotify.link/abc', 'https://youtube.com.example.com/watch?v=dQw4w9WgXcQ'):
             self.assertEqual(self.song(link).status_code, 400, link)
 

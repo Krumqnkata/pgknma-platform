@@ -35,9 +35,9 @@ def posts_pending(request):
     user = _user(request)
     if user is None or not user.has_perm('blog.can_allow_posts'):
         return None
-    from .models import Posts
+    from .post_changes import waiting_posts
 
-    return _badge(_cached_count('posts', lambda: Posts.objects.filter(published=True, allowed=False).count()))
+    return _badge(_cached_count('posts', lambda: waiting_posts().count()))
 
 
 def comments_flagged(request):

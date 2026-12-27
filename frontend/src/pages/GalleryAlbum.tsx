@@ -3,13 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Link2 } from "lucide-react";
 import { toast } from "sonner";
-import Lightbox from "yet-another-react-lightbox";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
-import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
-import Counter from "yet-another-react-lightbox/plugins/counter";
-import "yet-another-react-lightbox/styles.css";
-import "yet-another-react-lightbox/plugins/counter.css";
 import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import { GalleryPhoto } from "@/components/gallery/GalleryPhoto";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
 import { Button } from "@/components/ui/button";
@@ -58,9 +53,7 @@ export default function GalleryAlbum() {
               <GalleryPhoto photo={photo} alt={slides[index].alt} />
             </button>)}
           </div>
-          <Lightbox open={photoIndex >= 0} close={() => setPhotoIndex(-1)} index={Math.max(0, photoIndex)} slides={slides} carousel={{ preload: 1 }} plugins={[Zoom, Fullscreen, Counter]}
-            labels={{ Close: "Затвори", Next: "Следваща снимка", Previous: "Предишна снимка", "Zoom in": "Увеличи", "Zoom out": "Намали", "Enter Fullscreen": "Цял екран", "Exit Fullscreen": "Изход от цял екран" }}
-            styles={{ container: { padding: "env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0)" } }} />
+          <PhotoViewer slides={slides} index={photoIndex} onClose={() => setPhotoIndex(-1)} />
         </>}
       </InteriorSection>
     </InteriorPage>

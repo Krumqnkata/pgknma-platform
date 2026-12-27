@@ -81,6 +81,8 @@ urlpatterns = [
     path('auth/profile/change-username/', blog_views.UsernameChangeView.as_view(), name='username-change'),
     path('auth/profile/deactivate/', blog_views.AccountDeactivateView.as_view(), name='account-deactivate'),
     path('auth/profile/delete/', blog_views.AccountDeleteView.as_view(), name='account-delete'),
+    path('auth/profile/email/', blog_views.EmailChangeView.as_view(), name='email-change'),
+    path('auth/profile/email/letter/', blog_views.EmailLetterView.as_view(), name='email-letter'),
     path('auth/profile/return/', blog_views.AccountReturnView.as_view(), name='account-return'),
     path('auth/logout/', blog_views.LogoutView.as_view(), name='logout'),
     path(
@@ -166,6 +168,7 @@ urlpatterns = [
     path('my-content/memes/', blog_views.MyMemesView.as_view(), name='my-memes'),
     path('my-content/memes/<int:pk>/delete/', blog_views.MyMemeDeleteView.as_view(), name='delete-my-meme'),
     path('my-content/comments/', blog_views.MyCommentsView.as_view(), name='my-comments'),
+    path('my-content/comments/<int:pk>/', blog_views.MyCommentEditView.as_view(), name='edit-my-comment'),
     path('my-content/comments/<int:pk>/delete/', blog_views.MyCommentDeleteView.as_view(), name='delete-my-comment'),
 
     # Път за контактен формуляр
@@ -239,6 +242,7 @@ urlpatterns = [
 
     # Път за събития
     path('events/', blog_views.EventListView.as_view(), name='event-list'),
+    path('events/<int:pk>/calendar.ics', blog_views.EventCalendarFileView.as_view(), name='event-calendar-file'),
 
     # Учебна програма, поддържана чрез CSV импорт в админ панела
     path('program/', blog_views.ProgramScheduleView.as_view(), name='program-schedule'),

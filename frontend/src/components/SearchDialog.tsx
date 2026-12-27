@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Calendar, FileText, Laugh, Loader2, Music2, Newspaper } from "lucide-react";
+import { Calendar, CircleHelp, FileText, Laugh, Loader2, Music2, Newspaper } from "lucide-react";
 
 import { SiteArt } from "@/components/art/SiteArt";
 import {
@@ -29,6 +29,7 @@ const PAGES = ["/", "/news", "/events", "/program", "/gallery", "/faq", "/bell-s
 
 const resultDetails: Record<GlobalSearchResultKind, { label: string; icon: typeof FileText }> = {
   page: { label: "Страница", icon: FileText },
+  question: { label: "Въпрос", icon: CircleHelp },
   post: { label: "Публикация", icon: Newspaper },
   event: { label: "Събитие", icon: Calendar },
   song: { label: "Песен", icon: Music2 },
@@ -80,6 +81,9 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   };
 
   const results = searchQuery.data?.results ?? [];
+  // The server finds the pages of the site as well, also by the words inside them.
+  const inResults = new Set(results.map(({ url }) => url.split("#")[0]));
+  const quickPages = filteredPages.filter(({ path }) => !inResults.has(path));
   const awaitingQuery = search.trim() !== debouncedSearch;
   const showNoResults = !awaitingQuery && debouncedSearch.length >= 2
     && !searchQuery.isFetching
@@ -93,7 +97,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
       onOpenChange={handleOpenChange}
       commandShouldFilter={false}
       title="Глобално търсене"
-      description="Търсене в публикации, събития, песни, мемета и страници."
+      description="Търсене в публикации, събития, въпроси, песни, мемета и страници."
     >
       <CommandInput
         autoFocus
@@ -124,7 +128,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
         )}
 
         {!awaitingQuery && results.length > 0 && (
-          <CommandGroup heading="Намерено съдържание">
+          <CommandGroup heading={searchQuery.data?.exact === false ? "Най-близкото, което намерихме" : "Намерено съдържание"}>
             {results.map((result) => {
               const details = resultDetails[result.kind];
               const Icon = details.icon;
@@ -145,13 +149,13 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-semibold">{result.title}</span>
-                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className="flex items-start gap-2">
+                      <span className="line-clamp-2 font-semibold sm:line-clamp-1">{result.title}</span>
+                      <span className="mt-px shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                         {details.label}
                       </span>
                     </span>
-                    <span className="mt-0.5 line-clamp-1 block text-xs text-muted-foreground">{result.description}</span>
+                    <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{result.description}</span>
                   </span>
                 </CommandItem>
               );
@@ -159,9 +163,9 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
           </CommandGroup>
         )}
 
-        {filteredPages.length > 0 && (
+        {quickPages.length > 0 && (
           <CommandGroup heading={normalizedSearch ? "Страници" : "Бърз достъп"}>
-            {filteredPages.map((page) => {
+            {quickPages.map((page) => {
               const Icon = page.icon;
               return (
                 <CommandItem

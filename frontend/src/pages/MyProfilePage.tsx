@@ -52,10 +52,10 @@ export default function MyProfilePage() {
               <SiteRoleBadge role={user?.site_role} className="mt-2" />
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" className="min-h-10 gap-2"><Link to="/profile?tab=settings"><Settings className="size-4" aria-hidden="true" />Настройки</Link></Button>
-            {user && <Button asChild size="sm" variant="outline" className="min-h-10 gap-2"><Link to={publicProfilePath(user.username)}><Eye className="size-4" aria-hidden="true" />Публичен профил</Link></Button>}
-            <Button variant="ghost" size="icon" onClick={() => void logout()} aria-label="Изход от профила" title="Изход"><LogOut className="size-4" aria-hidden="true" /></Button>
+          <div className="flex items-center gap-2">
+            <Button asChild size="sm" className="min-h-10 gap-2 px-3 sm:px-4"><Link to="/profile?tab=settings"><Settings className="size-4" aria-hidden="true" />Настройки</Link></Button>
+            {user && <Button asChild size="sm" variant="outline" className="min-h-10 gap-2 px-3 sm:px-4"><Link to={publicProfilePath(user.username)}><Eye className="size-4" aria-hidden="true" />Публичен профил</Link></Button>}
+            <Button variant="ghost" size="icon" className="ml-auto shrink-0" onClick={() => void logout()} aria-label="Изход от профила" title="Изход"><LogOut className="size-4" aria-hidden="true" /></Button>
           </div>
         </header>
 

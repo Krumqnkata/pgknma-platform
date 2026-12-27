@@ -4,6 +4,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import SafePart from "@/components/SafePart";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useBackToClose } from "@/hooks/use-back-to-close";
 
 // Only a few posts have a document, so the reader comes when one is opened.
 const PDFViewer = lazy(() => import("@/components/PDFViewer"));
@@ -30,6 +31,7 @@ interface PDFViewerDialogProps {
 }
 
 const PDFViewerDialog = ({ fileUrl, isOpen, onOpenChange, title = "Преглед на документ" }: PDFViewerDialogProps) => {
+  useBackToClose(isOpen && Boolean(fileUrl), () => onOpenChange(false));
   if (!fileUrl) return null;
 
   return (

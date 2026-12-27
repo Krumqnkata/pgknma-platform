@@ -58,14 +58,14 @@ const options: Array<{
   },
   {
     key: 'comment_replies_enabled',
-    title: 'Отговори на коментари',
-    description: 'Когато някой отговори на Ваш коментар.',
+    title: 'Коментари',
+    description: 'Когато някой отговори на Ваш коментар или пише под Ваша публикация.',
     icon: MessageCircleReply,
   },
   {
     key: 'submissions_enabled',
     title: 'Моите предложения',
-    description: 'Решения за предложени песни и мемета.',
+    description: 'Решения за песни, мемета и публикации, които сте изпратили.',
     icon: Inbox,
   },
   {

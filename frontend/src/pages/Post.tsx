@@ -14,16 +14,9 @@ import { getPostShareUrl } from '@/lib/share';
 import Comments from '@/components/Comments';
 import { ShareDropdown } from "@/components/ShareDropdown";
 import { useSEO } from "@/hooks/use-seo";
-import Lightbox from "yet-another-react-lightbox";
 import PDFViewerDialog from "@/components/PDFViewerDialog";
-import "yet-another-react-lightbox/styles.css";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
-import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
-import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
-import Counter from "yet-another-react-lightbox/plugins/counter";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
-import "yet-another-react-lightbox/plugins/thumbnails.css";
-import "yet-another-react-lightbox/plugins/counter.css";
 import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
 import { useAuth } from '@/hooks/use-auth';
 import { publicProfilePath } from '@/lib/public-profile';
@@ -53,8 +46,7 @@ interface PostViewProps {
 
 export const PostView = ({ post, loading = false, error = null, onRetry, preview = false }: PostViewProps) => {
     const { user } = useAuth();
-    const [lightboxOpen, setLightboxOpen] = useState(false);
-    const [lightboxIndex, setLightboxIndex] = useState(0);
+    const [openPhoto, setOpenPhoto] = useState(-1);
     const [scrollProgress, setScrollProgress] = useState(0);
     const [pdfUrl, setPdfUrl] = useState<string | null>(null);
     const [pdfOpen, setPdfOpen] = useState(false);
@@ -309,8 +301,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                                                         type="button"
                                                         className={`group relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-border/60 bg-muted text-left shadow-sm transition-shadow hover:shadow-lg ${image.is_featured ? "aspect-video" : "aspect-square"}`}
                                                         onClick={() => {
-                                                            setLightboxIndex(index);
-                                                            setLightboxOpen(true);
+                                                            setOpenPhoto(index);
                                                             countGallery(post.id);
                                                         }}
                                                         aria-label={`Отвори снимка ${index + 1} от галерията`}
@@ -391,20 +382,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
             </InteriorSection>
 
             {post && galleryImages.length > 0 && (
-                <Lightbox
-                    open={lightboxOpen}
-                    close={() => setLightboxOpen(false)}
-                    slides={lightboxSlides}
-                    index={lightboxIndex}
-                    carousel={{ preload: 1 }}
-                    plugins={[Zoom, Fullscreen, Thumbnails, Counter]}
-                    styles={{ container: { padding: "env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0)" } }}
-                    thumbnails={{
-                        height: 60,
-                        gap: 8,
-                    }}
-                    className="z-50"
-                />
+                <PhotoViewer slides={lightboxSlides} index={openPhoto} onClose={() => setOpenPhoto(-1)} thumbnails />
             )}
 
             {post && isPrintViewMounted && <PostPrintView ref={printViewRef} post={post} />}

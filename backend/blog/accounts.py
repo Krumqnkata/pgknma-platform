@@ -7,10 +7,12 @@ An account stopped by the team has no `stopped_at`, so its owner cannot bring it
 
 import hashlib
 import logging
+import secrets
 from datetime import UTC, timedelta
 
 from django.conf import settings
 from django.contrib.admin.models import LogEntry
+from django.contrib.auth.backends import BaseBackend, ModelBackend
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.core import signing
@@ -27,7 +29,7 @@ from rest_framework.permissions import BasePermission
 
 from .automatic_notifications import create_notification_once
 from .models import (
-    AssistantConversation, BellSongSuggestion, BlogLoginSession, Comments, KeptName, MemeOfWeek, Posts, UserBadge, UserDigitalReward, UserProfile,
+    AssistantConversation, BellSongSuggestion, BlogLoginSession, Comments, EmailVerificationToken, KeptName, MemeOfWeek, Posts, UserBadge, UserDigitalReward, UserProfile,
 )
 from .notification_categories import SECURITY_ACCOUNT
 from .session_auth import revoke_login_session
@@ -44,6 +46,9 @@ MOST_LETTERS = 20
 STOP_DAYS = (3, 7, 30)
 STOPPED_BY_TEAM = 'Профилът ви е спрян от екипа на сайта. Пишете ни от „Контакти“.'
 _LINK = 'blog.account-return'
+_OLD_EMAIL = 'blog.old-email'
+NEW_EMAIL_WAITS = timedelta(days=1)
+OLD_EMAIL_WAITS = timedelta(days=14)
 
 
 # ---------- Whose name is seen ----------
@@ -109,6 +114,36 @@ def not_stopped_any_more(sender, instance, raw=False, **kwargs):
         UserProfile.objects.filter(user=instance, stopped_at__isnull=False).update(stopped_at=None, delete_on=None, delete_reminded_at=None)
 
 
+# ---------- Signing in ----------
+
+def sign_in_name(typed):
+    """The user name for what somebody has typed: a name, or the e-mail of exactly one account."""
+    typed = (typed or '').strip()
+    if '@' not in typed:
+        return typed
+    found = User.objects.filter(email__iexact=typed).order_by('-userprofile__email_verified').values_list('username', 'userprofile__email_verified')[:2]
+    verified = [name for name, is_verified in found if is_verified]
+    if len(verified) == 1:
+        return verified[0]
+    return found[0][0] if len(found) == 1 else typed
+
+
+class EmailBackend(BaseBackend):
+    """The sign-in with an e-mail in place of the user name, on the site and in the admin."""
+
+    def authenticate(self, request, username=None, password=None, **kwargs):
+        if not username or password is None or '@' not in username:
+            return None
+        user = User.objects.filter(username=sign_in_name(username)).first()
+        if user is None:
+            User().set_password(password)  # as long as for a real one, so the time does not tell who is here
+            return None
+        return user if user.check_password(password) and user.is_active else None
+
+    def get_user(self, user_id):
+        return ModelBackend().get_user(user_id)
+
+
 # ---------- Coming back ----------
 
 def bring_back(user):
@@ -159,18 +194,21 @@ LETTERS = {
     'stopped': ('Спря профила си в ПГКНМА Блог', 'Профилът ти е спрян', 'Не бях аз, върни го'),
     'deleting': ('Профилът ти в ПГКНМА Блог ще бъде изтрит', 'Профилът ти чака изтриване', 'Не бях аз, върни го'),
     'reminder': ('След няколко дни профилът ти се изтрива', 'Последно напомняне', 'Върни профила ми'),
+    'new_email': ('Потвърди новия си имейл в ПГКНМА Блог', 'Това твоят имейл ли е?', 'Да, потвърждавам го'),
+    'email_changed': ('Имейлът на профила ти в ПГКНМА Блог е сменен', 'Имейлът ти е сменен', 'Не бях аз, върни стария'),
 }
 
 
-def _may_send(user, kind):
+def _may_send(user, kind, times=1):
     """One letter of a kind for a person in a day, and a few in all. The link of the first one goes on working."""
     day = timezone.now().astimezone(UTC).date().isoformat()  # Resend counts the days so
-    if not cache.add(f'account-letter:{user.pk}:{kind}:{day}', 1, 86400):
+    if not any(cache.add(f'account-letter:{user.pk}:{kind}:{number}:{day}', 1, 86400) for number in range(times)):
         return False
     cache.add(f'account-letters:{day}', 0, 2 * 86400)
     if cache.incr(f'account-letters:{day}') > MOST_LETTERS:
         logger.warning('No more letters about accounts today: %s', kind)
-        cache.delete(f'account-letter:{user.pk}:{kind}:{day}')
+        for number in range(times):
+            cache.delete(f'account-letter:{user.pk}:{kind}:{number}:{day}')
         return False
     return True
 
@@ -180,14 +218,17 @@ def send_letter(profile, kind):
     user = profile.user
     if not user.email or not profile.email_verified or not _may_send(user, kind):
         return False
+    return _post_letter(user, kind, user.email, _link(profile), delete_on=profile.delete_on)
+
+
+def _post_letter(user, kind, address, link, **about):
     subject, heading, button = LETTERS[kind]
     html = render_to_string('email/account.html', {
-        'kind': kind, 'heading': heading, 'button': button, 'username': user.username, 'delete_on': profile.delete_on, 'link': _link(profile),
-        'site': settings.PUBLIC_SITE_URL.rstrip('/'),
+        'kind': kind, 'heading': heading, 'button': button, 'username': user.username, 'link': link, 'site': settings.PUBLIC_SITE_URL.rstrip('/'), **about,
     })
     words = [line.strip() for line in strip_tags(html).splitlines() if line.strip()][1:]  # the first is the title, which is said again
     letter = EmailMultiAlternatives(
-        subject=subject, body='\n\n'.join([*words, f'{button}: {_link(profile)}']), from_email=settings.DEFAULT_FROM_EMAIL, to=[user.email],
+        subject=subject, body='\n\n'.join([*words, f'{button}: {link}']), from_email=settings.DEFAULT_FROM_EMAIL, to=[address],
         reply_to=[settings.EMAIL_VERIFICATION_REPLY_TO] if settings.EMAIL_VERIFICATION_REPLY_TO else None,
     )
     letter.attach_alternative(html, 'text/html')
@@ -196,6 +237,90 @@ def send_letter(profile, kind):
     except Exception:
         logger.exception('The letter „%s“ to account %s was not sent', kind, user.pk)
         return False
+    return True
+
+
+# ---------- Another e-mail ----------
+
+def _is_free(email, user):
+    return not User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists()
+
+
+def ask_for_email(user, email):
+    """Sends a letter to the new address. Until somebody presses its button the old one stays. Returns whether it was sent."""
+    if not _may_send(user, 'new_email', times=3):  # the first may be mistyped
+        return False
+    key, now = secrets.token_urlsafe(32), timezone.now()
+    with transaction.atomic():
+        forget_new_email(user)
+        token = EmailVerificationToken.objects.create(
+            user=user, new_email=email, token_hash=hashlib.sha256(key.encode()).hexdigest(), expires_at=now + NEW_EMAIL_WAITS,
+        )
+    link = f'{settings.PUBLIC_SITE_URL.rstrip("/")}/verify-email#new={key}'
+    if _post_letter(user, 'new_email', email, link, until=token.expires_at):
+        return True
+    token.delete()
+    return False
+
+
+def new_email_of(user):
+    """The change that waits for the letter to be opened, or None."""
+    return user.email_verification_tokens.filter(used_at=None, expires_at__gt=timezone.now()).exclude(new_email='').first()
+
+
+def forget_new_email(user):
+    user.email_verification_tokens.filter(used_at=None).exclude(new_email='').delete()
+
+
+def take_new_email(key):
+    """The button in the letter to the new address: 'changed', 'taken' or 'invalid'."""
+    digest = hashlib.sha256(key.encode()).hexdigest()
+    with transaction.atomic():
+        token = EmailVerificationToken.objects.select_for_update().select_related('user').filter(token_hash=digest).exclude(new_email='').first()
+        if token is None or not token.user.is_active:
+            return 'invalid'
+        if token.used_at:  # pressed twice
+            return 'changed' if token.user.email == token.new_email else 'invalid'
+        if token.expires_at <= timezone.now():
+            return 'invalid'
+        user = User.objects.select_for_update().get(pk=token.user_id)
+        if not _is_free(token.new_email, user):
+            return 'taken'
+        old, user.email = user.email, token.new_email
+        user.save(update_fields=['email'])
+        token.used_at = timezone.now()
+        token.save(update_fields=['used_at'])
+        UserProfile.objects.filter(user=user).update(email_verified=True, email_verified_at=token.used_at)
+        create_notification_once(
+            key=f'email-changed:{user.pk}:{token.used_at.isoformat()}', text='Имейлът на профила Ви е сменен.', category=SECURITY_ACCOUNT, action_url='/profile?tab=settings', user=user,
+        )
+    if old:
+        back = signing.dumps([user.pk, old], salt=_OLD_EMAIL)
+        name, _, place = token.new_email.partition('@')
+        _post_letter(user, 'email_changed', old, f'{settings.PUBLIC_SITE_URL.rstrip("/")}/verify-email#old={back}', new_email=f'{name[:2]}***@{place}')
+    return 'changed'
+
+
+def take_old_email(key):
+    """„Не бях аз“ in the letter to the old address: it is back, and everybody is signed out. Returns whether it was done."""
+    try:
+        pk, email = signing.loads(key, salt=_OLD_EMAIL, max_age=OLD_EMAIL_WAITS)
+    except (signing.BadSignature, ValueError):
+        return False
+    with transaction.atomic():
+        user = User.objects.select_for_update().filter(pk=pk).first()
+        if user is None or not _is_free(email, user):
+            return False
+        if user.email != email:
+            user.email = email
+            user.save(update_fields=['email'])
+            forget_new_email(user)
+            for session in BlogLoginSession.objects.select_for_update().filter(user=user, revoked_at__isnull=True):
+                revoke_login_session(session, BlogLoginSession.REVOKED_USER)
+            create_notification_once(
+                key=f'email-returned:{user.pk}:{timezone.now().isoformat()}', text='Предишният имейл на профила Ви е върнат. Сменете и паролата си.', category=SECURITY_ACCOUNT,
+                action_url='/profile?tab=settings&section=security', user=user,
+            )
     return True
 
 
@@ -292,7 +417,7 @@ class MayWrite(BasePermission):
     """For comments, memes and songs."""
 
     def has_permission(self, request, view):
-        stopped = writing_stop(request.user) if request.method == 'POST' and request.user.is_authenticated else None
+        stopped = writing_stop(request.user) if request.method in ('POST', 'PATCH') and request.user.is_authenticated else None
         if stopped:
             raise PermissionDenied(f'Не можете да пишете до {timezone.localtime(stopped["until"]):%d.%m.%Y, %H:%M} ч. Причина: {stopped["reason"]}', code='writing_stopped')
         return True

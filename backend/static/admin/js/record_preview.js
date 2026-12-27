@@ -32,7 +32,7 @@ window.addEventListener("load", () => {
         event: () => ({
             id: 0, title: text("title") || "Име на събитието", start_datetime: moment("start_datetime") || now, end_datetime: moment("end_datetime"),
             location: text("location") || "Къде", category: text("category"), description: text("description"), attendees_text: text("attendees_text"),
-            published: true, created_at: now,
+            published: true, created_at: now, cancelled: Boolean(form.elements.cancelled?.checked), post: null,
         }),
         poll: () => {
             const options = [];

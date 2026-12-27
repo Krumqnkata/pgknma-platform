@@ -70,6 +70,39 @@
         });
     }
 
+    /** „Защо?“ before a refusal: the ready reasons of the settings, own words, or nothing. Gives the reason, or null for „Назад“. */
+    function why(button) {
+        const bare = button.cloneNode(true);
+        bare.querySelectorAll("[aria-hidden]").forEach((icon) => icon.remove());
+        const label = bare.textContent.replace(/[✓✕]/g, "").trim();
+        return new Promise((resolve) => {
+            let answer = null;
+            const box = make("form", "bin-ask is-why");
+            const list = make("div", "why-list");
+            const words = Object.assign(make("textarea"), { rows: 2, maxLength: 300, id: "why-words" });
+            const own = make("label", "", "Или с твои думи");
+            own.htmlFor = words.id;
+            const buttons = make("div", "why-buttons");
+            const [back, go] = [make("button", "bin-button", "Назад"), Object.assign(make("button", "bin-button is-danger", `${label} без причина`), { type: "submit" })];
+            const reasons = JSON.parse(button.dataset.asks || document.querySelector('meta[name="refusals"]')?.content || "[]");
+            const say = (text) => { answer = text; dialog.close(); };
+            reasons.forEach((reason) => {
+                const chip = make("button", "why-reason", reason);
+                chip.addEventListener("click", () => say(reason));
+                list.append(chip);
+            });
+            words.addEventListener("input", () => { go.textContent = words.value.trim() ? label : `${label} без причина`; });
+            words.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); say(words.value.trim()); } });
+            box.addEventListener("submit", (event) => { event.preventDefault(); say(words.value.trim()); });
+            back.addEventListener("click", () => dialog.close());
+            buttons.append(back, go);
+            box.append(make("h2", "", button.dataset.why), list, own, words, buttons);
+            const dialog = openDialog(box);
+            dialog.addEventListener("close", () => resolve(answer));
+            (list.firstElementChild || words).focus();
+        });
+    }
+
     // „⋯“ → „Изтрий“ in a form: the list opens at once and offers „Върни“.
     document.addEventListener("click", (event) => {
         const link = event.target.closest?.("a[data-delete]");
@@ -87,7 +120,7 @@
     // In the panel on the side (admin_lists.js) the words are shown by the page behind it, which stays open.
     if (window.name === "side" && window.parent !== window && window.parent.adminUndo) {
         document.documentElement.classList.add("is-side");
-        window.adminUndo = { ...window.parent.adminUndo, ask, confirm };
+        window.adminUndo = { ...window.parent.adminUndo, ask, confirm, why };
         window.adminSide = window.parent.adminSide;
         return;
     }
@@ -127,10 +160,14 @@
         return toast;
     }
 
+    /** The server has something to say (409), for example that the record was changed while it was read. */
+    class Refused extends Error {}
+
     async function post(task, leaving) {
         const body = new URLSearchParams(task.fields || []);
         body.set("csrfmiddlewaretoken", document.querySelector("[name=csrfmiddlewaretoken]")?.value || "");
         const answer = await fetch(task.url, { method: "POST", body, keepalive: Boolean(leaving), headers: task.json ? { Accept: "application/json" } : {} });
+        if (answer.status === 409 && task.json) throw new Refused((await answer.json()).text);
         if (!answer.ok || new URL(answer.url).pathname.includes("/login/")) throw new Error(String(answer.status));
         return task.json ? "" : answer.text();
     }
@@ -148,7 +185,12 @@
                 location.reload();
             }
             return true;
-        }, () => {
+        }, (error) => {
+            if (error instanceof Refused) {
+                (task.refused || task.failed)?.();
+                say(error.message, 8);
+                return false;
+            }
             task.failed?.();
             show("Не се записа. Провери интернета и опитай пак.", "Опитай пак", () => {
                 now = task;
@@ -232,5 +274,5 @@
         setTimeout(() => { if (toast === box) hide(); }, seconds * 1000);
     }
 
-    window.adminUndo = { later, back, pass, take, say, ask, confirm, flush: () => send() };
+    window.adminUndo = { later, back, pass, take, say, ask, confirm, why, flush: () => send() };
 })();

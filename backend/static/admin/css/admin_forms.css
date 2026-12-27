@@ -938,7 +938,7 @@ html.dark .po .errorlist {
 
 .ot summary:focus-visible,
 .ot a:focus-visible,
-.ot-opened a:focus-visible {
+.ot-opened :is(a, button):focus-visible {
     outline: 3px solid var(--ux-accent);
     outline-offset: 2px;
 }
@@ -1013,7 +1013,7 @@ html.dark .po .errorlist {
 }
 
 .ot li a,
-.ot-opened a {
+.ot-opened :is(a, button) {
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -1026,12 +1026,13 @@ html.dark .po .errorlist {
 }
 
 .ot li a:hover,
-.ot-opened a:hover {
+.ot-opened :is(a, button):hover {
     background: var(--ux-accent-soft);
 }
 
 .ot-opened {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.8rem;
     margin-bottom: 1rem;
@@ -1043,20 +1044,36 @@ html.dark .po .errorlist {
     line-height: 1.5;
 }
 
+/* A post that waits for approval, or was given back (templates/admin/blog/posts/_waiting.html). */
+.ot-opened.is-calm {
+    border-color: var(--ux-border);
+    background: var(--ux-accent-soft);
+}
+
+.ot-opened.is-back {
+    border-color: color-mix(in oklab, #dc2626 45%, var(--ux-border));
+    background: color-mix(in oklab, #dc2626 9%, var(--ux-surface));
+}
+
 .ot-opened p {
-    flex: 1;
+    flex: 1 1 15rem;
     margin: 0;
 }
 
+/* Under the words when there is no place beside them. */
+.ot-opened :is(a, button) {
+    margin-left: 2rem;
+}
+
 @media (max-width: 40rem) {
-    .ot li,
-    .ot-opened {
+    .ot li {
         flex-wrap: wrap;
     }
 
     .ot li a,
-    .ot-opened a {
+    .ot-opened :is(a, button) {
         width: 100%;
+        margin-left: 0;
         justify-content: center;
     }
 }

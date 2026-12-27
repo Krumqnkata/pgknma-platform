@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { PastPolls } from "@/components/PastPolls";
 import PollCard, { PollRules } from "@/components/PollCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +9,6 @@ import { getWeeklyPollStatus, submitWeeklyPollAnswer } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useGoToLogin } from "@/hooks/use-go-to-login";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
-import { Link } from "react-router-dom";
 import { PollStatistics } from "@/components/PollStatistics";
 import { InteriorPage, PageHero, InteriorSection } from '@/components/InteriorPage';
 import { formatSiteDateTime } from '@/lib/date-time';
@@ -25,15 +25,27 @@ interface AnswerMoment {
   line: string;
 }
 
+/** What a guest has chosen, until they have signed in. */
+const CHOICE_KEY = "pgknma-poll-choice";
+const keptChoice = () => {
+  try {
+    return Number(sessionStorage.getItem(CHOICE_KEY)) || null;
+  } catch {
+    return null;
+  }
+};
+
 const WeeklyPollContent = () => {
-  const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
+  const { isAuthenticated, user } = useAuth();
+  const goToLogin = useGoToLogin();
+  const [selectedOptionId, setSelectedOptionId] = useState<number | null>(keptChoice);
   // Only right after answering; a revisit shows the locked notice and the marked options instead.
   const [answerMoment, setAnswerMoment] = useState<AnswerMoment | null>(null);
   const { jokes } = useSiteContent();
   const queryClient = useQueryClient();
 
   const { data: pollStatus, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["weeklyPollStatus"],
+    queryKey: ["weeklyPollStatus", user?.id ?? null],
     queryFn: getWeeklyPollStatus,
     staleTime: Infinity,
   });
@@ -42,7 +54,7 @@ const WeeklyPollContent = () => {
     mutationFn: ({ questionId, optionId }: { questionId: number, optionId: number }) =>
       submitWeeklyPollAnswer(questionId, optionId),
     onSuccess: (data) => {
-      queryClient.setQueryData(["weeklyPollStatus"], data);
+      queryClient.setQueryData(["weeklyPollStatus", user?.id ?? null], data);
       void queryClient.invalidateQueries({ queryKey: ["pollStatistics"] });
       const result = data.last_result;
       if (!result) return;
@@ -67,8 +79,22 @@ const WeeklyPollContent = () => {
       toast({ title: "Още няма избран отговор", description: "Маркирай един от вариантите и изпрати пак." });
       return;
     }
+    if (!isAuthenticated) {
+      try {
+        sessionStorage.setItem(CHOICE_KEY, String(selectedOptionId));
+      } catch { /* they choose again */ }
+      goToLogin();
+      return;
+    }
     submitAnswer({ questionId: pollStatus.question.id, optionId: selectedOptionId });
-  }, [selectedOptionId, pollStatus?.question?.id, submitAnswer]);
+  }, [goToLogin, isAuthenticated, selectedOptionId, pollStatus?.question?.id, submitAnswer]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    try {
+      sessionStorage.removeItem(CHOICE_KEY);
+    } catch { /* nothing was kept */ }
+  }, [isAuthenticated]);
 
   const currentQuestion = pollStatus?.question;
   const isLocked = pollStatus?.is_locked ?? false;
@@ -104,6 +130,8 @@ const WeeklyPollContent = () => {
       lastResult={lastResult}
       isLocked={isLocked}
       isSubmitting={isSubmitting}
+      selected={currentQuestion.options.find((option) => (lastResult ? option.key === lastResult.selected : option.id === selectedOptionId))?.id ?? null}
+      submitLabel={isAuthenticated ? undefined : "Влез, за да отговориш"}
       onSelect={setSelectedOptionId}
       onSubmit={handleSubmit}
       action={(
@@ -140,26 +168,17 @@ const WeeklyPollContent = () => {
 };
 
 const WeeklyPoll = () => {
-    const { isAuthenticated, isLoading } = useAuth();
-    const goToLogin = useGoToLogin();
-  
+    const { isLoading } = useAuth();
+
     return (
       <InteriorPage>
         <PageHero path="/weekly-poll" art="poll" />
         <InteriorSection>
-          {isLoading ? (
-             <ContentSkeleton variant="detail" label="Проверка на потребителската сесия" />
-          ): isAuthenticated ? (
-            <WeeklyPollContent />
-          ) : (
-            <div className="text-center text-lg text-muted-foreground">
-              <p>Трябва да имате акаунт, за да участвате.</p>
-              <Button onClick={goToLogin} className="mt-4">
-                 Вход или Регистрация
-              </Button>
-            </div>
-          )}
-          
+          {isLoading ? <ContentSkeleton variant="detail" label="Проверка на потребителската сесия" /> : <WeeklyPollContent />}
+
+          <div className="mt-12">
+            <PastPolls />
+          </div>
           <div className="mt-10">
             <PollStatistics />
           </div>

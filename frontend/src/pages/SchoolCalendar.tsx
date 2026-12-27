@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MousePointerClick } from "lucide-react";
@@ -7,14 +7,14 @@ import { getEvents, Event, recordGamificationActivity } from "@/lib/api";
 import { format, parseISO } from "date-fns";
 import { bg } from "date-fns/locale";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import EventCard from "@/components/events/EventCard";
+import EventCard, { EventDialog } from "@/components/events/EventCard";
 import { getEventCategoryLabel } from "@/lib/event-categories";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SiteArt } from "@/components/art/SiteArt";
 import { ContentSkeleton, QueryEmptyState, QueryErrorState } from "@/components/query/QueryStates";
 import { InteriorPage, PageHero, InteriorSection, SectionHeading } from "@/components/InteriorPage";
 import { useAuth } from '@/hooks/use-auth';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toSiteCalendarDate } from '@/lib/date-time';
 import { eventCoversDay, eventDayKeys, isCurrentOrUpcoming } from '@/lib/event-dates';
 
@@ -23,7 +23,8 @@ const SchoolCalendar = () => {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => toSiteCalendarDate(new Date()) ?? new Date());
   const [month, setMonth] = useState<Date | undefined>(selectedDate);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -37,18 +38,29 @@ const SchoolCalendar = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const requestedEventId = Number(searchParams.get('event')) || null;
+  // The opened event is in the address, so it can be shared, and „Назад“ closes it.
+  const openId = Number(searchParams.get('event')) || null;
+  const openEvent = events?.find((event) => event.id === openId);
+  const openedHere = useRef(false);
+  const showEvent = (event: Event) => {
+    openedHere.current = true;
+    setSearchParams((params) => { const next = new URLSearchParams(params); next.set('event', String(event.id)); return next; });
+  };
+  const closeEvent = () => {
+    if (openedHere.current) void navigate(-1);
+    else setSearchParams((params) => { const next = new URLSearchParams(params); next.delete('event'); return next; }, { replace: true });
+  };
   useEffect(() => {
-    if (!requestedEventId || !events?.length) return;
-    const requestedEvent = events.find((event) => event.id === requestedEventId);
-    if (!requestedEvent) return;
-    const day = toSiteCalendarDate(requestedEvent.start_datetime) ?? undefined;
+    if (!openId) openedHere.current = false;
+  }, [openId]);
+  // Somebody has come for this event: the calendar shows its day behind it.
+  const wantedDay = openEvent?.start_datetime;
+  useEffect(() => {
+    if (!wantedDay || openedHere.current) return;
+    const day = toSiteCalendarDate(wantedDay) ?? undefined;
     setSelectedDate(day);
     setMonth(day);
-    requestAnimationFrame(() => {
-      document.getElementById(`event-${requestedEventId}`)?.scrollIntoView({ block: 'center' });
-    });
-  }, [events, requestedEventId]);
+  }, [wantedDay]);
 
   // Every event that covers the selected date, including vacations that started earlier.
   const selectedDateEvents = useMemo(() => {
@@ -95,6 +107,7 @@ const SchoolCalendar = () => {
 
   return (
     <InteriorPage>
+      <EventDialog event={openEvent} isMobile={isMobile} onClose={closeEvent} />
       <PageHero path="/events" art="calendar" colour="bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent" />
 
       <InteriorSection>
@@ -120,11 +133,11 @@ const SchoolCalendar = () => {
                     caption: "flex justify-center pt-1 relative items-center",
                     caption_label: "text-base font-bold capitalize",
                     nav: "space-x-1 flex items-center",
-                    nav_button: "h-9 w-9 rounded-lg bg-muted/60 p-0 opacity-80 hover:opacity-100",
+                    nav_button: "flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 p-0 opacity-80 hover:opacity-100",
                     table: "w-full border-collapse space-y-1",
-                    head_row: "flex",
+                    head_row: "flex justify-between",
                     head_cell: "text-muted-foreground rounded-lg w-10 font-semibold text-[0.7rem] uppercase sm:w-12 sm:text-xs",
-                    row: "flex w-full mt-2",
+                    row: "flex w-full justify-between mt-2",
                     cell: "h-10 w-10 text-center text-sm p-0 relative [&:has([aria-selected])]:bg-primary/10 [&:has([aria-selected])]:rounded-xl focus-within:relative focus-within:z-20 sm:h-12 sm:w-12",
                     day: "h-10 w-10 rounded-xl p-0 font-semibold aria-selected:opacity-100 sm:h-12 sm:w-12",
                     day_selected: "bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary hover:text-primary-foreground",
@@ -155,7 +168,7 @@ const SchoolCalendar = () => {
                   <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">Нито контролно, нито събрание: за тази дата няма публикувани събития. Изберете ден, отбелязан с точка.</p>
                 </div>
               ) : (
-                <div className="space-y-3">{selectedDateEvents.map((event) => <EventCard key={event.id} event={event} isMobile={isMobile} initialOpen={event.id === requestedEventId} />)}</div>
+                <div className="space-y-3">{selectedDateEvents.map((event) => <EventCard key={event.id} event={event} onOpen={showEvent} />)}</div>
               )}
             </CardContent>
           </Card>
@@ -174,7 +187,7 @@ const SchoolCalendar = () => {
             ))}
           </div>
           {upcomingEvents.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{upcomingEvents.map((event) => <EventCard key={event.id} event={event} isMobile={isMobile} compact />)}</div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{upcomingEvents.map((event) => <EventCard key={event.id} event={event} onOpen={showEvent} compact />)}</div>
           ) : (
             <QueryEmptyState art="calendar" title="Тук засега е тихо" description="Няма предстоящи събития в тази категория. Разгледайте друга или проверете отново по-късно." />
           )}

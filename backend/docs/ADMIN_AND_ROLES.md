@@ -89,12 +89,22 @@ permission промени. Режимът `--reset` възстановява т�
 - Автор създава post и свързани images/documents.
 - Редактор може да управлява publish/allow state и официалното представяне.
 - Public API връща само allowed/published/due content.
+- Промяна в одобрена публикация от човек без `can_allow_posts` не я сваля от сайта (`blog/post_changes.py`). Текстовете чакат в
+  `PostChange`, а новите снимки, файлове и видеа са до старите с `waiting=True`. Публичните заявки ги пропускат; нов начин да се
+  покаже файл на публикация също трябва да го прави. Което само маха нещо, става веднага.
+- Всеки нов начин да се запише публикация минава през `post_changes.must_wait()` и `keep()`. Сега това са формата, бързата промяна,
+  моливът и списъците „Снимки“ и „Видеа“.
+- `decide_post` одобрява само това, което редакторът е видял: `post_version` брои и чакащата промяна, иначе отговорът е 409.
 - При първо публикуване notification service маркира `publication_notified_at`;
   редакцията не трябва да спами с duplicate notification.
 
 ### Community content
 
 - Песни и memes минават през moderation status и owner actions.
+- Причината при отказ (`refusal`, готовите са в `SiteSettings`) се пази до песента или мемето и е в известието.
+- `BellSongSuggestion.playing_since` е песента, която звучи сега: по една за `slot` (`blog/bell_songs.py`).
+- `Comments.objects` са само живите коментари; `with_deleted` дава и местата на изтритите. Трие се с `remove()`, не с `delete()`:
+  коментар с отговори остава празен, за да не изчезнат и те.
 - Vote routes са throttled; game point/activity effects минават през services.
 - Изтриването/скриването на content може да промени публичната видимост, но
   lifetime gamification counters пазят историческата earned activity.
@@ -109,8 +119,6 @@ permission промени. Режимът `--reset` възстановява т�
   посетителите и регламента за звънеца (`bell_rules`). Frontend read-ва site
   status и не трябва да предполага, че feature винаги е включен. Връзка към
   изключена страница се маха от менютата (`use-shown-links.ts`).
-- Редакция на одобрена публикация от човек без `can_allow_posts` сваля
-  одобрението (`_ask_again_for_approval`).
 
 ## Team chat
 

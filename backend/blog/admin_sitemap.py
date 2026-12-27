@@ -89,7 +89,7 @@ def sitemap_view(model_admin, request):
         'total': sum(len(_addresses(name)) for name in SITEMAPS), 'address': f'{settings.SITEMAP_PROTOCOL}://{settings.SITEMAP_DOMAIN}/sitemap/',
         'groups': [
             {'name': 'posts', 'title': 'Публикации', 'icon': 'article', 'about': 'Всяка нова влиза сама, щом излезе на сайта', 'count': posts.count(), 'on': rules['posts']},
-            {'name': 'albums', 'title': 'Албуми', 'icon': 'photo_library', 'about': 'Страницата в „Галерия“ на всяка публикация със снимки', 'count': posts.filter(images__isnull=False).distinct().count(), 'on': rules['albums']},
+            {'name': 'albums', 'title': 'Албуми', 'icon': 'photo_library', 'about': 'Страницата в „Галерия“ на всяка публикация със снимки', 'count': posts.filter(images__waiting=False).distinct().count(), 'on': rules['albums']},
             {'name': 'own', 'title': 'Страници на екипа', 'icon': 'draft', 'about': 'Направените от „Страници“', 'count': len(own_pages), 'on': rules['own']},
         ],
         'pages': [{'value': path, 'name': name, 'path': path, 'on': path not in rules['hidden'] and path not in off, 'off': path in off} for path, name in pages.items()],

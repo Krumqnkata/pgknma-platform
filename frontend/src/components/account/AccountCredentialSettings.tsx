@@ -5,6 +5,7 @@ import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, UserRoundPen, XCircle } f
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 
+import { ConfirmWithGoogle } from "@/components/account/ConfirmWithGoogle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -14,8 +15,8 @@ import { getPasswordsMatch, usePasswordValidation, useUsernameValidation } from 
 import { useToast } from "@/hooks/use-toast";
 import { changeUsername, updateUserPassword, type PasswordChangeData, type UsernameChangeData } from "@/lib/api";
 
-const passwordSchema = z.object({
-  current_password: z.string().min(1, "Напиши сегашната си парола, за да потвърдим, че си ти."),
+const passwordSchema = (hasPassword: boolean) => z.object({
+  current_password: hasPassword ? z.string().min(1, "Напиши сегашната си парола, за да потвърдим, че си ти.") : z.string(),
   new_password: z.string().min(1, "Напиши новата парола."),
   new_password_confirm: z.string(),
 });
@@ -28,12 +29,12 @@ const usernameSchema = (hasPassword: boolean) => z.object({
 
 const AccountCredentialSettings = () => {
   const { toast } = useToast();
-  const { user, leave } = useAuth();
+  const { user, updateUser, renew } = useAuth();
   const [showNewPassword, setShowNewPassword] = useState(false);
   const hasPassword = user?.has_password !== false;
 
-  const passwordForm = useForm<z.infer<typeof passwordSchema>>({
-    resolver: zodResolver(passwordSchema),
+  const passwordForm = useForm<z.infer<ReturnType<typeof passwordSchema>>>({
+    resolver: zodResolver(passwordSchema(hasPassword)),
     defaultValues: { current_password: "", new_password: "", new_password_confirm: "" },
     mode: "onChange",
   });
@@ -54,19 +55,19 @@ const AccountCredentialSettings = () => {
 
   const usernameMutation = useMutation({
     mutationFn: changeUsername,
-    onSuccess: () => {
-      toast({ title: "Успех!", description: "Потребителското ви име беше сменено. Моля, влезте отново." });
+    onSuccess: ({ user: renamed }) => {
+      toast({ title: "Готово", description: `Вече сте ${renamed.username}.` });
       usernameForm.reset();
-      window.setTimeout(leave, 1000);
+      updateUser(renamed);
     },
     onError: (error: Error) => toast({ title: "Грешка", description: error.message, variant: "destructive" }),
   });
   const passwordMutation = useMutation({
     mutationFn: updateUserPassword,
-    onSuccess: () => {
-      toast({ title: "Успех!", description: "Паролата ви беше сменена. Моля, влезте отново." });
+    onSuccess: ({ access, refresh, user: same }) => {
+      toast({ title: "Готово", description: hasPassword ? "Паролата е сменена. Другите ви устройства са отписани, това остава." : "Вече можете да влизате и с парола." });
       passwordForm.reset();
-      window.setTimeout(leave, 1000);
+      renew(access, refresh, same);
     },
     onError: (error: Error) => toast({ title: "Грешка", description: error.message, variant: "destructive" }),
   });
@@ -77,11 +78,11 @@ const AccountCredentialSettings = () => {
         <CardHeader className="border-b border-border/60 bg-gradient-to-r from-blue-500/10 to-transparent">
           <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300"><UserRoundPen className="h-5 w-5" aria-hidden="true" /></div>
           <CardTitle>Смяна на потребителско име</CardTitle>
-          <CardDescription>След успешна промяна ще бъдете отписани с цел сигурност.</CardDescription>
+          <CardDescription>Сега сте <strong className="text-foreground">{user?.username}</strong>. Името се вижда от всички.</CardDescription>
         </CardHeader>
         <Form {...usernameForm}>
           <form onSubmit={usernameForm.handleSubmit((values) => usernameMutation.mutate(values as UsernameChangeData))}>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 pt-6">
               <FormField control={usernameForm.control} name="new_username" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Ново потребителско име</FormLabel>
@@ -112,21 +113,19 @@ const AccountCredentialSettings = () => {
       <Card className="h-fit overflow-hidden transition-[box-shadow,border-color] duration-300 hover:border-primary/25 hover:shadow-lg">
         <CardHeader className="border-b border-border/60 bg-gradient-to-r from-violet-500/10 to-transparent">
           <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-300"><KeyRound className="h-5 w-5" aria-hidden="true" /></div>
-          <CardTitle>Смяна на парола</CardTitle>
-          <CardDescription>{hasPassword ? "Изберете силна нова парола. След промяната ще бъдете отписани." : "Влизате с Google и този профил няма отделна парола."}</CardDescription>
+          <CardTitle>{hasPassword ? "Смяна на парола" : "Парола за сайта"}</CardTitle>
+          <CardDescription>{hasPassword ? "Другите ви устройства се отписват. На това оставате вътре." : "Влизате с Google. С парола ще можете да влизате и без него, а входът с Google остава."}</CardDescription>
         </CardHeader>
-        {!hasPassword ? (
-          <CardContent className="pt-6 text-sm leading-relaxed text-muted-foreground">Паролата ви за Google се сменя в настройките на самия Google. Ако искате и отделна парола за сайта, пишете ни от „Контакти“.</CardContent>
-        ) : <Form {...passwordForm}>
-          <form onSubmit={passwordForm.handleSubmit((values) => passwordMutation.mutate(values as PasswordChangeData))}>
-            <CardContent className="space-y-4">
-              <FormField control={passwordForm.control} name="current_password" render={({ field }) => (
+        <Form {...passwordForm}>
+          <form onSubmit={passwordForm.handleSubmit((values) => { if (hasPassword) passwordMutation.mutate(values as PasswordChangeData); })}>
+            <CardContent className="space-y-4 pt-6">
+              {hasPassword && <FormField control={passwordForm.control} name="current_password" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Текуща парола</FormLabel>
                   <FormControl><Input type="password" autoComplete="current-password" placeholder="••••••••" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
-              )} />
+              )} />}
               <FormField control={passwordForm.control} name="new_password" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Нова парола</FormLabel>
@@ -149,12 +148,20 @@ const AccountCredentialSettings = () => {
               )} />
             </CardContent>
             <CardFooter>
-              <Button className="w-full sm:w-auto" type="submit" disabled={passwordMutation.isPending || !canChangePassword}>
-                {passwordMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Смени паролата
-              </Button>
+              {hasPassword ? (
+                <Button className="w-full sm:w-auto" type="submit" disabled={passwordMutation.isPending || !canChangePassword}>
+                  {passwordMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Смени паролата
+                </Button>
+              ) : (
+                <ConfirmWithGoogle
+                  ready={canChangePassword && !passwordMutation.isPending}
+                  onConfirm={(google_credential) => passwordMutation.mutate({ new_password: passwordForm.getValues("new_password"), new_password_confirm: passwordForm.getValues("new_password_confirm"), google_credential })}
+                  onProblem={(description) => toast({ title: "Не стана", description, variant: "destructive" })}
+                />
+              )}
             </CardFooter>
           </form>
-        </Form>}
+        </Form>
       </Card>
     </div>
   );

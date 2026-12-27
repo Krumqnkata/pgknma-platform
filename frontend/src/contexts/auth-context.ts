@@ -24,6 +24,8 @@ export interface AuthContextValue {
   sessionExpired: boolean;
   dismissSessionExpired: () => void;
   updateUser: (user: User) => void;
+  /** The same person goes on with a new session, for example after a new password. */
+  renew: (access: string, refresh: string, user: User) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);

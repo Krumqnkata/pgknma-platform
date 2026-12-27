@@ -16,9 +16,10 @@ const articles = [
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/**", async (route) => {
-    const { pathname } = new URL(route.request().url());
+    const { pathname, searchParams } = new URL(route.request().url());
     if (pathname.endsWith("/api/site-status/")) return route.fulfill({ json: { maintenance_mode: false, enable_bell_suggestions: true, enable_weekly_poll: true, enable_meme_of_the_week: true } });
-    if (pathname.endsWith("/api/posts/")) return route.fulfill({ json: articles });
+    const words = searchParams.get("search")?.toLowerCase();
+    if (pathname.endsWith("/api/posts/")) return route.fulfill({ json: articles.filter(({ title }) => !words || title.toLowerCase().includes(words)) });
     const detail = pathname.match(/\/api\/posts\/(\d+)\/$/);
     if (detail) {
       const item = articles.find(({ id }) => id === Number(detail[1]));
@@ -86,6 +87,12 @@ test("filters albums, opens photos with keyboard controls, and supports direct a
   await expect(page.locator(".yarl__counter")).toHaveText("2 / 3");
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
+  // „Назад“ closes the photo and stays in the album; the next one leaves it.
+  await opener.click();
+  await expect(page.locator(".yarl__counter")).toHaveText("1 / 3");
+  await page.goBack();
+  await expect(page.locator(".yarl__counter")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/gallery\/2$/);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Откриване на учебната година" })).toBeVisible();
   await page.setViewportSize({ width: 375, height: 800 });

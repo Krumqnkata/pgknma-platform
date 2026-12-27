@@ -114,13 +114,15 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
     <form className="flex flex-col gap-5" onSubmit={handleLogin}>
       <div className="flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />Защитен вход към ученическия портал</div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="login-username" className="text-sm font-semibold">Потребителско име</label>
+        <label htmlFor="login-username" className="text-sm font-semibold">Потребителско име или имейл</label>
         <Input
           id="login-username"
           autoComplete="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Вашето име..."
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="Вашето име или имейл..."
           disabled={loading}
         />
       </div>

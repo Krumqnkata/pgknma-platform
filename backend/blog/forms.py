@@ -525,14 +525,15 @@ allowed_document_extensions = ['pdf', 'docx', 'doc', 'xlsx', 'xls', 'pptx', 'ppt
 
 
 def post_version(post_id):
-    """Changes with every saved change of what people edit in a post."""
-    from blog.models import Posts
+    """Changes with every saved change of what people edit in a post, also of the one that waits for approval."""
+    from blog.models import PostChange, Posts
 
     row = Posts.objects.filter(pk=post_id).values_list(
         'title', 'hook', 'content', 'banner', 'published', 'allowed', 'published_at',
     ).first()
     categories = sorted(Posts.categories.through.objects.filter(posts_id=post_id).values_list('category_id', flat=True))
-    return hashlib.sha256(repr((row, categories)).encode()).hexdigest()[:32]
+    waiting = PostChange.objects.filter(post_id=post_id).values_list('changed_at', flat=True).first()
+    return hashlib.sha256(repr((row, categories, *([waiting] if waiting else []))).encode()).hexdigest()[:32]
 
 
 class GalleryDetailsField(forms.CharField):
@@ -607,6 +608,9 @@ class QuickPostForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        change = getattr(self.instance, 'opened_change', None)  # post_changes.put_on
+        if change and 'categories' in change.parts:
+            self.initial['categories'] = change.parts['categories']
         # The field shows no seconds; without this every save would count as a new date.
         if self.initial.get('published_at'):
             self.initial['published_at'] = self.initial['published_at'].replace(second=0, microsecond=0)
@@ -771,6 +775,9 @@ class PostAdminForm(forms.ModelForm):
             )
         if 'post_videos' in self.fields:
             setup_video_field(self, self.request_user)
+        change = getattr(self.instance, 'opened_change', None)  # post_changes.put_on
+        if change and 'categories' in change.parts:
+            self.initial['categories'] = change.parts['categories']
         if self.instance and self.instance.pk:
             # Populate delete_documents for existing documents
             existing_documents = self.instance.documents.all()
@@ -788,7 +795,7 @@ class PostAdminForm(forms.ModelForm):
                     file_icon = "ZIP"
 
                 label_text = doc.file.name.split('/')[-1] if doc.file else "Няма файл"
-                label = format_html("{} Изтрий: {}", file_icon, label_text)
+                label = format_html("{} Изтрий: {}{}", file_icon, label_text, ' (чака одобрение)' if doc.waiting else '')
                 document_choices.append((doc.pk, label))
             self.fields['delete_documents'].choices = document_choices
 
