@@ -8,6 +8,7 @@ import { format, parseISO } from "date-fns";
 import { bg } from "date-fns/locale";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import EventCard, { EventDialog } from "@/components/events/EventCard";
+import SubscribeCalendar from "@/components/events/SubscribeCalendar";
 import { getEventCategoryLabel } from "@/lib/event-categories";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SiteArt } from "@/components/art/SiteArt";
@@ -149,6 +150,7 @@ const SchoolCalendar = () => {
               <div className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-muted/45 px-3 py-2.5 text-xs text-muted-foreground">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" />Дните с точка съдържат събитие
               </div>
+              <SubscribeCalendar isMobile={isMobile} />
             </CardContent>
           </Card>
 
