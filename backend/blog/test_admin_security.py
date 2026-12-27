@@ -348,13 +348,13 @@ class AdminSelectionLimitTests(TestCase):
 
     def test_all_site_settings_selection_forms_limit_database_results(self):
         total = ADMIN_SELECTION_LIMIT + 1
-        memes = MemeOfWeek.objects.bulk_create(
+        MemeOfWeek.objects.bulk_create(
             [
                 MemeOfWeek(user=self.owner, title=f"meme {index}")
                 for index in range(total)
             ]
         )
-        suggestions = BellSongSuggestion.objects.bulk_create(
+        BellSongSuggestion.objects.bulk_create(
             [
                 BellSongSuggestion(
                     user=self.owner,
@@ -365,7 +365,7 @@ class AdminSelectionLimitTests(TestCase):
             ]
         )
         poll_start = timezone.now()
-        polls = PollQuestion.objects.bulk_create(
+        PollQuestion.objects.bulk_create(
             [
                 PollQuestion(
                     title=f"poll {index}",
@@ -376,12 +376,14 @@ class AdminSelectionLimitTests(TestCase):
             ]
         )
 
+        # Read again: MySQL does not say the numbers of many records that are added at once.
         cases = (
-            (MemeSelectionForm, "meme", memes),
-            (SongSuggestionSelectionForm, "suggestion", suggestions),
-            (PollQuestionSelectionForm, "poll", polls),
+            (MemeSelectionForm, "meme", MemeOfWeek),
+            (SongSuggestionSelectionForm, "suggestion", BellSongSuggestion),
+            (PollQuestionSelectionForm, "poll", PollQuestion),
         )
-        for form_class, field_prefix, objects in cases:
+        for form_class, field_prefix, model in cases:
+            objects = list(model.objects.order_by("pk"))
             with self.subTest(form=form_class.__name__):
                 form = form_class()
                 self.assertEqual(len(form.fields), ADMIN_SELECTION_LIMIT)

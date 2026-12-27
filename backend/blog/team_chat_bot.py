@@ -26,6 +26,7 @@ CONTACT = 'team_chat_notify_contact'
 COMMENTS = 'team_chat_notify_comments'
 AI_DRAFTS = 'team_chat_notify_ai_drafts'
 SITE_ALERTS = 'team_chat_notify_site_alerts'
+TROUBLES = 'team_chat_notify_troubles'
 
 
 def _enabled(switch):

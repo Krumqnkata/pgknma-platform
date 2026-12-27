@@ -9,23 +9,15 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import strip_tags
 
+from . import letters, mailing
 from .models import EmailVerificationToken, SiteSettings, UserProfile
 
 
 logger = logging.getLogger(__name__)
-
-DAILY_QUOTA_EXCEEDED = 'daily_quota_exceeded'
-MONTHLY_QUOTA_EXCEEDED = 'monthly_quota_exceeded'
-RATE_LIMIT_EXCEEDED = 'rate_limit_exceeded'
-SERVICE_UNAVAILABLE = 'service_unavailable'
-DELIVERY_FAILED = 'delivery_failed'
 
 
 @dataclass(frozen=True)
@@ -33,53 +25,6 @@ class VerificationDeliveryResult:
     sent: bool
     auto_verified: bool
     failure_reason: str | None = None
-
-
-def _delivery_failure_reason(exc):
-    """Return a stable, frontend-safe reason for an email delivery failure."""
-
-    status_code = getattr(exc, 'status_code', None)
-    response = getattr(exc, 'response', None)
-    payload = {}
-    if response is not None:
-        try:
-            candidate = response.json()
-            if isinstance(candidate, dict):
-                payload = candidate
-        except (AttributeError, TypeError, ValueError):
-            pass
-
-    error_type = next(
-        (
-            payload.get(key)
-            for key in ('name', 'type', 'code')
-            if isinstance(payload.get(key), str)
-        ),
-        '',
-    ).strip().lower()
-    searchable_text = ' '.join(
-        str(value)
-        for value in (
-            error_type,
-            payload.get('message', ''),
-            getattr(response, 'text', ''),
-        )
-        if value
-    ).lower()
-
-    for known_reason in (
-        DAILY_QUOTA_EXCEEDED,
-        MONTHLY_QUOTA_EXCEEDED,
-        RATE_LIMIT_EXCEEDED,
-    ):
-        if known_reason in searchable_text:
-            return known_reason
-
-    if status_code == 429:
-        return RATE_LIMIT_EXCEEDED
-    if status_code is not None and status_code >= 500:
-        return SERVICE_UNAVAILABLE
-    return DELIVERY_FAILED
 
 
 def _token_hash(raw_token):
@@ -156,36 +101,11 @@ def send_verification_email(user):
     """Create a fresh token and synchronously send it through the Resend API."""
 
     raw_token, token = _create_token(user)
-    expiry_time = timezone.localtime(token.expires_at).strftime(
-        '%d.%m.%Y г. в %H:%M'
-    )
-    html_body = render_to_string(
-        'email/verify-email.html',
-        {
-            'username': user.username,
-            'verification_url': _verification_url(raw_token),
-            'expiry_time': expiry_time,
-            'logo_url': f"{settings.PUBLIC_SITE_URL.rstrip('/')}/logo-dark.png",
-        },
-    )
-    message = EmailMultiAlternatives(
-        subject='Потвърдете имейла си в ПГКНМА Блог',
-        body=strip_tags(html_body),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        to=[user.email],
-        reply_to=(
-            [settings.EMAIL_VERIFICATION_REPLY_TO]
-            if settings.EMAIL_VERIFICATION_REPLY_TO
-            else None
-        ),
-    )
-    message.attach_alternative(html_body, 'text/html')
-
     try:
-        message.send(fail_silently=False)
+        mailing.send('verify', user.email, user.username, _verification_url(raw_token), {'до': letters.moment(token.expires_at)})
         return VerificationDeliveryResult(sent=True, auto_verified=False)
     except Exception as exc:
-        failure_reason = _delivery_failure_reason(exc)
+        failure_reason = mailing.trouble_of(exc).code
         logger.exception(
             'Email verification delivery failed for user %s (reason=%s)',
             user.pk,

@@ -278,7 +278,8 @@ ADMIN_NAVIGATION = (
         "title": "Сайт",
         "items": (
             _item("Настройки на сайта", "/admin/blog/sitesettings/", "settings", *_SETTINGS),
-            _item("Регистър с промени", "/admin/blog/changelog/", "update", *_permissions("blog", "changelog")),
+            _item("Имейли", "/admin/blog/mailsettings/", "mail", *_permissions("blog", "mailsettings", ("view", "change")), _full=True),
+            _item("Дневник на промените", "/admin/blog/changelog/", "update", *_permissions("blog", "changelog")),
             _item("Push абонаменти", "/admin/blog/pushsubscription/", "notifications_active", *_permissions("blog", "pushsubscription"), _full=True),
         ),
     },

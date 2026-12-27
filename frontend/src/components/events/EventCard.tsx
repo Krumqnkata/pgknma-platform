@@ -127,34 +127,54 @@ const focusWindow = (opened: globalThis.Event) => {
   (opened.currentTarget as HTMLElement).focus();
 };
 
+interface EventWindowProps {
+  open: boolean;
+  onClose: () => void;
+  isMobile: boolean;
+  title: string;
+  about: string;
+  /** Said only by a screen reader: what is inside says it, too. */
+  aboutIsHidden?: boolean;
+  children: React.ReactNode;
+}
+
+/** From the bottom of a phone, and in the middle of a computer. */
+export const EventWindow = ({ open, onClose, isMobile, title, about, aboutIsHidden = false, children }: EventWindowProps) => {
+  const change = (opened: boolean) => { if (!opened) onClose(); };
+  const aboutClass = aboutIsHidden ? "sr-only" : "leading-relaxed";
+  return isMobile ? (
+    <Sheet open={open} onOpenChange={change}>
+      <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl focus:outline-none" onOpenAutoFocus={focusWindow}>
+        <SheetHeader className="text-left">
+          <SheetTitle className="pr-8">{title}</SheetTitle>
+          <SheetDescription className={aboutClass}>{about}</SheetDescription>
+        </SheetHeader>
+        <div className="mt-5">{children}</div>
+      </SheetContent>
+    </Sheet>
+  ) : (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto focus:outline-none sm:max-w-xl" onOpenAutoFocus={focusWindow}>
+        <DialogHeader>
+          <DialogTitle className="pr-10">{title}</DialogTitle>
+          <DialogDescription className={aboutClass}>{about}</DialogDescription>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 /** The opened event. It has an address of its own (/events?event=12), so it can be shared and „Назад“ closes it. */
 export const EventDialog = ({ event, isMobile, onClose }: { event: Event | undefined; isMobile: boolean; onClose: () => void }) => {
   const [last, setLast] = useState(event); // stays on the screen while the window goes away
   useEffect(() => { if (event) setLast(event); }, [event]);
   const shown = event ?? last;
   if (!shown) return null;
-  const change = (open: boolean) => { if (!open) onClose(); };
-  const summary = `${eventDates(shown)} • ${eventHours(shown)}`;
-  return isMobile ? (
-    <Sheet open={Boolean(event)} onOpenChange={change}>
-      <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-2xl focus:outline-none" onOpenAutoFocus={focusWindow}>
-        <SheetHeader className="text-left">
-          <SheetTitle className="pr-8">{shown.title}</SheetTitle>
-          <SheetDescription className="sr-only">{summary}</SheetDescription>
-        </SheetHeader>
-        <div className="mt-5"><EventDetails event={shown} /></div>
-      </SheetContent>
-    </Sheet>
-  ) : (
-    <Dialog open={Boolean(event)} onOpenChange={change}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto focus:outline-none sm:max-w-xl" onOpenAutoFocus={focusWindow}>
-        <DialogHeader>
-          <DialogTitle className="pr-10">{shown.title}</DialogTitle>
-          <DialogDescription className="sr-only">{summary}</DialogDescription>
-        </DialogHeader>
-        <EventDetails event={shown} />
-      </DialogContent>
-    </Dialog>
+  return (
+    <EventWindow open={Boolean(event)} onClose={onClose} isMobile={isMobile} title={shown.title} about={`${eventDates(shown)} • ${eventHours(shown)}`} aboutIsHidden>
+      <EventDetails event={shown} />
+    </EventWindow>
   );
 };
 

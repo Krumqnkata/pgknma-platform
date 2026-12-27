@@ -161,7 +161,7 @@ class EmailTests(CredentialsCase):
     def test_only_a_few_letters_in_a_day_and_nothing_waits_for_one_that_was_not_sent(self):
         self.assertEqual([self.ask(f'n{number}@example.com').status_code for number in range(4)], [200, 200, 200, 400])
         cache.clear()
-        with patch('blog.accounts.EmailMultiAlternatives.send', side_effect=OSError):
+        with patch('blog.mailing.EmailMultiAlternatives.send', side_effect=OSError):
             self.assertEqual(self.ask().status_code, 400)
         self.assertEqual(self.api(self.ani).get(self.URL).data['waits'], '')
 

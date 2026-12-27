@@ -23,7 +23,7 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 from unfold.admin import ModelAdmin
 
-from . import old_texts, page_state, site_content, site_pages
+from . import letters, mailing, old_texts, page_state, site_content, site_pages
 from .admin_library import describe
 from .admin_people import full_name
 from .models import FormAnswer, Posts, PreviewLink, SiteContent, SitePage
@@ -133,6 +133,7 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         return [
             *(path(f'{part}/', view(self.part_view), {'part': part}, name=f'blog_sitecontent_{part}') for part in site_content.PARTS),
             path('sitemap/', view(self.sitemap_view), name='blog_sitecontent_sitemap'),
+            path('mail/letters/', view(self.letters_view), name='blog_sitecontent_letters'),
             path('<slug:name>/', view(self.edit_view), name='blog_sitecontent_edit'),
         ] + super().get_urls()
 
@@ -166,6 +167,17 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
             raise PermissionDenied
         return sitemap_view(self, request)
 
+    def letters_view(self, request):
+        """The letters next to their form (static/admin/js/letters_preview.js). POST: with the words that are not kept yet."""
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        words = site_content.load('mail')
+        if request.method == 'POST':
+            words.update({key: value for key, value in _body(request).items() if key in words and isinstance(value, str)})
+            return JsonResponse({'letters': letters.examples(words)})
+        name, address = mailing.sender_of(mailing.current())
+        return TemplateResponse(request, 'admin/letters_preview.html', {'letters': letters.examples(words), 'sender': f'{name} <{address}>'})
+
     @staticmethod
     def _page_with(request, name):
         """The form of the page to which these texts belong. The contacts stand at the bottom of every page, too."""
@@ -197,7 +209,7 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
         else:
             groups = [{'title': title, 'about': about, 'fields': fields} for title, about, fields in document['groups']]
         part = next((part for part, (_, _, names) in site_content.PARTS.items() if name in names), None)
-        return self.editor(request, title=document['title'], about=document['about'], up=part and reverse(f'admin:blog_sitecontent_{part}'), target=f'content:{name}', opened=opened, config={
+        return self.editor(request, title=document['title'], about=document['about'], when=document.get('when'), beside=document.get('beside'), up=part and reverse(f'admin:blog_sitecontent_{part}'), target=f'content:{name}', opened=opened, config={
             'kind': 'content', 'name': name, 'groups': groups, 'data': {key.removeprefix(f'{name}.'): value for key, value in parts.items()}, 'defaults': site_content.DEFAULTS[name],
             'version': row.updated_at.isoformat() if row else '', 'page': document['page'], 'can_change': self.has_change_permission(request),
             'hidden': site_content.hidden_links() if name == 'menus' else [], 'place_url': reverse('admin:blog_sitepage_place'),
@@ -214,7 +226,9 @@ class SiteContentAdmin(EditorMixin, ModelAdmin):
             return _refuse({'': warning}, version=row.updated_at.isoformat())
         self.keep(request, name, data)
         row = SiteContent.objects.get(pk=name)
-        return JsonResponse({'data': data, 'version': row.updated_at.isoformat(), 'message': 'Запазено. Вече е на сайта.', 'old': self._old(f'content:{name}')})
+        return JsonResponse({
+            'data': data, 'version': row.updated_at.isoformat(), 'message': site_content.DOCUMENTS[name].get('saved', 'Запазено. Вече е на сайта.'), 'old': self._old(f'content:{name}'),
+        })
 
     def keep(self, request, name, data):
         """Keeps a checked document and writes in the journal what was changed."""

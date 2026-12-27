@@ -81,14 +81,8 @@ from .avatars import (
     set_profile_preset,
 )
 from .personal_data_export import build_personal_data_export
-from .email_verification import (
-    DAILY_QUOTA_EXCEEDED,
-    MONTHLY_QUOTA_EXCEEDED,
-    RATE_LIMIT_EXCEEDED,
-    resend_is_on_cooldown,
-    send_verification_email,
-    verify_email_token,
-)
+from .email_verification import resend_is_on_cooldown, send_verification_email, verify_email_token
+from .mailing import DAILY_QUOTA_EXCEEDED, MONTHLY_QUOTA_EXCEEDED, RATE_LIMIT_EXCEEDED
 from .session_auth import (
     SESSION_ID_CLAIM,
     SessionJWTAuthentication,
@@ -116,7 +110,7 @@ from .notification_categories import (
     PUBLIC_PUSH_CATEGORIES,
 )
 from .automatic_notifications import create_notification_once
-from .event_calendar import calendar_file
+from .event_calendar import calendar_file, whole_calendar
 from .notification_sources import notification_target_is_available
 from .notification_retention import (
     active_notification_q,
@@ -2681,6 +2675,16 @@ class EventCalendarFileView(APIView):
         response = HttpResponse(calendar_file(event), content_type='text/calendar; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="pgknma-event-{event.pk}.ics"'
         return response
+
+
+class WholeCalendarView(APIView):
+    """All events under one address, for the calendars that subscribe to it and read it again on their own."""
+
+    authentication_classes = ()
+    permission_classes = [SiteIsAvailable, AllowAny]
+
+    def get(self, request):
+        return HttpResponse(whole_calendar(), content_type='text/calendar; charset=utf-8')
 
 
 class ProgramScheduleView(APIView):

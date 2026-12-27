@@ -36,6 +36,8 @@ sudo tee "$CONF" > /dev/null <<'APACHE'
 </VirtualHost>
 APACHE
 sudo a2ensite -q pgknma.space > /dev/null; sudo a2dissite -q 000-default > /dev/null
+# На част от машините GitHub държи 127.0.0.2:443 за своя програма и Apache не може да вземе порта на всички адреси.
+sudo sed -i 's/Listen 443$/Listen 127.0.0.1:443/' /etc/apache2/ports.conf
 sudo apachectl configtest
 # Веднага след инсталирането услугата понякога още се стартира сама и първият опит пада.
 for try in 1 2 3; do

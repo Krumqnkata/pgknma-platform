@@ -1,5 +1,6 @@
 """Events that are moved, cancelled, put in a calendar, shared by their address and followed by a post."""
 
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .automatic_notifications import event_moment, notify_event_reminder_if_due
-from .models import Event, Notification, Posts
+from .models import Event, Notification, Posts, SiteSettings
 
 
 class EventNewsTests(TestCase):
@@ -87,8 +88,8 @@ class EventNewsTests(TestCase):
         self.assertEqual(event_moment(self.event, now=self.day(12, 9)), 'днес в 18:00')
         self.assertEqual(event_moment(self.event, timezone.make_aware(datetime(2028, 3, 1))), '1 март 2028')
 
-    def file(self):
-        answer = self.client.get(f'/api/events/{self.event.pk}/calendar.ics')
+    def file(self, address=''):
+        answer = self.client.get(address or f'/api/events/{self.event.pk}/calendar.ics')
         self.assertEqual((answer.status_code, answer['Content-Type']), (200, 'text/calendar; charset=utf-8'))
         text = answer.content.decode()
         self.assertTrue(all(len(line.encode()) <= 75 for line in text.split('\r\n')), text)
@@ -105,6 +106,25 @@ class EventNewsTests(TestCase):
         self.assertIn('STATUS:CANCELLED', text)
         Event.objects.update(published=False)
         self.assertEqual(self.client.get(f'/api/events/{self.event.pk}/calendar.ics').status_code, 404)
+
+    def test_the_whole_calendar_has_an_address_to_subscribe_to(self):
+        def add(title, start, **more):
+            return Event.objects.create(title=title, start_datetime=start, location='ПГКНМА', category='Other', description='Ела', attendees_text='Всички', **more)
+
+        vacation = add('Междусрочна ваканция', self.day(30), end_datetime=self.day(31, 23, 59))
+        add('Чернова', self.day(20), published=False)
+        add('Много отдавна', self.day(1) - timedelta(days=700))
+        Event.objects.filter(pk=self.event.pk).update(cancelled=True)
+        text = self.file('/api/events/calendar.ics')
+        self.assertEqual(text.count('BEGIN:VCALENDAR'), 1)
+        self.assertIn('\r\nX-WR-CALNAME:Училищен календар\\, ПГКНМА\r\n', text)
+        self.assertEqual(re.findall(r'SUMMARY:(.+)\r', text), ['Турнир по шах (отменено)', 'Междусрочна ваканция'])
+        self.assertIn('DTSTART;VALUE=DATE:20270130\r\nDTEND;VALUE=DATE:20270201\r\nTRANSP:TRANSPARENT', text)
+        # The same name as in the file for one event, so the two do not become two events.
+        self.assertIn(f'UID:event-{vacation.pk}@pgknma.space', text)
+        self.assertIn(f'UID:event-{self.event.pk}@pgknma.space', self.file())
+        SiteSettings.objects.update_or_create(pk=1, defaults={'maintenance_mode': True})
+        self.assertNotEqual(self.client.get('/api/events/calendar.ics').status_code, 200)
 
     def test_the_news_about_it_is_shown_when_it_is_on_the_site(self):
         post = Posts.objects.create(title='Как мина турнирът', hook='h', content='c', published=True)

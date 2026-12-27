@@ -721,7 +721,7 @@ UNFOLD = {
         # The rail, the panel, the top bar and the title of the page.
         lambda request: static("admin/css/admin_frame.css") + "?v=20261227a",
         # „⋯“ and „Запази“, the fields and the dates of every form.
-        lambda request: static("admin/css/admin_forms.css") + "?v=20261227a",
+        lambda request: static("admin/css/admin_forms.css") + "?v=20261227b",
         # „Върни“, the buttons for the ticked rows and the panel on the side.
         lambda request: static("admin/css/admin_lists.css") + "?v=20261227a",
     ],

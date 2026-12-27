@@ -14,6 +14,7 @@ from blog.ai.moderation import CHECKED_MODELS, check_pending_content, pending_ob
 from blog.ai.summaries import post_needs_summary, public_posts_needing_summary, summarize_pending_posts
 from blog.models import PostVideo
 from blog.school_calendar import run_school_calendar
+from blog.site_alerts import system_troubles
 from blog.videos import delete_unused, process_queue
 
 logger = logging.getLogger(__name__)
@@ -83,6 +84,7 @@ class Command(BaseCommand):
         type(self.site_settings).objects.filter(pk=self.site_settings.pk).update(
             ai_tasks_last_run_at=timezone.now(), ai_tasks_error=', '.join(errors)[:200],
         )
+        system_troubles()
         if errors:
             raise CommandError(f"Неуспешни задачи: {', '.join(errors)}. Подробности има в дневника на сървъра.")
 

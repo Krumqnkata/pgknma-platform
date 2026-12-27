@@ -17,16 +17,14 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.core import signing
 from django.core.cache import cache
-from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.html import strip_tags
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.permissions import BasePermission
 
+from . import letters, mailing
 from .automatic_notifications import create_notification_once
 from .models import (
     AssistantConversation, BellSongSuggestion, BlogLoginSession, Comments, EmailVerificationToken, KeptName, MemeOfWeek, Posts, UserBadge, UserDigitalReward, UserProfile,
@@ -190,15 +188,6 @@ def return_with(token):
     return user
 
 
-LETTERS = {
-    'stopped': ('Спря профила си в ПГКНМА Блог', 'Профилът ти е спрян', 'Не бях аз, върни го'),
-    'deleting': ('Профилът ти в ПГКНМА Блог ще бъде изтрит', 'Профилът ти чака изтриване', 'Не бях аз, върни го'),
-    'reminder': ('След няколко дни профилът ти се изтрива', 'Последно напомняне', 'Върни профила ми'),
-    'new_email': ('Потвърди новия си имейл в ПГКНМА Блог', 'Това твоят имейл ли е?', 'Да, потвърждавам го'),
-    'email_changed': ('Имейлът на профила ти в ПГКНМА Блог е сменен', 'Имейлът ти е сменен', 'Не бях аз, върни стария'),
-}
-
-
 def _may_send(user, kind, times=1):
     """One letter of a kind for a person in a day, and a few in all. The link of the first one goes on working."""
     day = timezone.now().astimezone(UTC).date().isoformat()  # Resend counts the days so
@@ -218,22 +207,12 @@ def send_letter(profile, kind):
     user = profile.user
     if not user.email or not profile.email_verified or not _may_send(user, kind):
         return False
-    return _post_letter(user, kind, user.email, _link(profile), delete_on=profile.delete_on)
+    return _post_letter(user, kind, user.email, _link(profile), {'дата': letters.day(profile.delete_on)} if profile.delete_on else None)
 
 
-def _post_letter(user, kind, address, link, **about):
-    subject, heading, button = LETTERS[kind]
-    html = render_to_string('email/account.html', {
-        'kind': kind, 'heading': heading, 'button': button, 'username': user.username, 'link': link, 'site': settings.PUBLIC_SITE_URL.rstrip('/'), **about,
-    })
-    words = [line.strip() for line in strip_tags(html).splitlines() if line.strip()][1:]  # the first is the title, which is said again
-    letter = EmailMultiAlternatives(
-        subject=subject, body='\n\n'.join([*words, f'{button}: {link}']), from_email=settings.DEFAULT_FROM_EMAIL, to=[address],
-        reply_to=[settings.EMAIL_VERIFICATION_REPLY_TO] if settings.EMAIL_VERIFICATION_REPLY_TO else None,
-    )
-    letter.attach_alternative(html, 'text/html')
+def _post_letter(user, kind, address, link, values=None):
     try:
-        letter.send(fail_silently=False)
+        mailing.send(kind, address, user.username, link, values)
     except Exception:
         logger.exception('The letter „%s“ to account %s was not sent', kind, user.pk)
         return False
@@ -257,7 +236,7 @@ def ask_for_email(user, email):
             user=user, new_email=email, token_hash=hashlib.sha256(key.encode()).hexdigest(), expires_at=now + NEW_EMAIL_WAITS,
         )
     link = f'{settings.PUBLIC_SITE_URL.rstrip("/")}/verify-email#new={key}'
-    if _post_letter(user, 'new_email', email, link, until=token.expires_at):
+    if _post_letter(user, 'new_email', email, link, {'до': letters.moment(token.expires_at)}):
         return True
     token.delete()
     return False
@@ -297,7 +276,7 @@ def take_new_email(key):
     if old:
         back = signing.dumps([user.pk, old], salt=_OLD_EMAIL)
         name, _, place = token.new_email.partition('@')
-        _post_letter(user, 'email_changed', old, f'{settings.PUBLIC_SITE_URL.rstrip("/")}/verify-email#old={back}', new_email=f'{name[:2]}***@{place}')
+        _post_letter(user, 'email_changed', old, f'{settings.PUBLIC_SITE_URL.rstrip("/")}/verify-email#old={back}', {'нов имейл': f'{name[:2]}***@{place}'})
     return 'changed'
 
 

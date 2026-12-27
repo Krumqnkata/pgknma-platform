@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigate } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getEvents, type Event } from "@/lib/api";
 import { googleCalendarUrl } from "@/lib/event-dates";
@@ -62,6 +62,44 @@ describe("the school calendar", () => {
     const window = await screen.findByRole("dialog", { name: "Концерт" });
     expect(window).toHaveTextContent("няма да се проведе");
     expect(within(window).queryByRole("button", { name: "Добави в календара" })).toBeNull();
+  });
+});
+
+describe("the whole calendar", () => {
+  const feed = "localhost:3000/api/events/calendar.ics";
+  const openWays = async () => {
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Добави целия календар" }));
+    return screen.findByRole("dialog", { name: "Училищният календар при теб" });
+  };
+
+  beforeEach(() => { vi.mocked(getEvents).mockReset().mockResolvedValue(events); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it("goes to Google from a computer, and its address can be copied", async () => {
+    const user = userEvent.setup();
+    const window = await openWays();
+    expect(within(window).queryByRole("link", { name: "Абонирай се" })).toBeNull(); // it is not a Mac
+    const google = new URL(within(window).getByRole<HTMLAnchorElement>("link", { name: "Отвори Google" }).href);
+    expect([google.host, google.searchParams.get("cid")]).toEqual(["www.google.com", `webcal://${feed}`]);
+    await user.click(within(window).getByRole("button", { name: "Копирай адреса" }));
+    expect(await navigator.clipboard.readText()).toBe(`http://${feed}`);
+    screen.getByText("Назад").click();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("does not send a phone to Google, where it would not work", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 16) Mobile");
+    const window = await openWays();
+    expect(within(window).queryByRole("link")).toBeNull();
+    expect(window).toHaveTextContent("Google го позволява само от компютър.");
+  });
+
+  it("asks an iPhone whether to subscribe, and shows that first", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 20_1 like Mac OS X)");
+    const window = await openWays();
+    expect(within(window).getByRole("link", { name: "Абонирай се" })).toHaveAttribute("href", `webcal://${feed}`);
+    expect(within(window).getAllByRole("heading", { level: 3 }).map((name) => name.textContent)).toEqual(["iPhone, iPad и Mac", "Google Календар", "Outlook и други"]);
   });
 });
 

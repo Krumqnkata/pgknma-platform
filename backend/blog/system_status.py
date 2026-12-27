@@ -22,6 +22,7 @@ from django.db.models import Count, Q
 from django.template.defaultfilters import filesizeformat
 from django.utils import timezone
 
+from . import mailing
 from .models import AIProvider, CodeActivity, PersonalDataCleanupRun, PostVideo, PushDelivery, SiteSettings
 
 logger = logging.getLogger(__name__)
@@ -234,9 +235,14 @@ def assistant_today(site_settings, now):
 # --- Messages to people ----------------------------------------------------------
 
 def email(site_settings, now):
-    if not settings.RESEND_API_KEY:
-        return row('Имейли', 'Липсва ключът за Resend: писмата за потвърждение не се изпращат.', WARN)
-    return row('Имейли', 'Ключът за Resend е настроен.')
+    kept = mailing.current()
+    if not mailing.key_of(kept):
+        return row('Имейли', 'Липсва ключът за Resend: имейлите от сайта не тръгват.', WARN)
+    if mailing.is_failing(kept):
+        return row('Имейли', f'Последният не тръгна {ago(kept.last_error_at, now)}: {kept.last_error} Вижте „Настройки“ → „Имейли“.', WARN)
+    if kept.last_sent_at is None:
+        return row('Имейли', 'Ключът за Resend е настроен, но още не е пращан имейл.', INFO)
+    return row('Имейли', f'Последният тръгна {ago(kept.last_sent_at, now)}. Днес: {mailing.sent_today(kept, now)}.')
 
 
 def push(site_settings, now):

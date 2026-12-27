@@ -21,7 +21,12 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.utils import timezone
 
-DEFAULTS = json.loads(Path(__file__).with_name('site_content.json').read_text(encoding='utf-8'))
+from . import letters
+
+DEFAULTS = {
+    **json.loads(Path(__file__).with_name('site_content.json').read_text(encoding='utf-8')),
+    'mail': letters.FIRST_WORDS,  # only the server has a use for them, so they are not in the file of the site
+}
 
 # The drawings of the site (frontend/src/components/art/SiteArt.tsx) that suit a link or a page.
 ART = {
@@ -129,6 +134,17 @@ CAN_BE_OFF = ('/gallery', '/events', '/changelog', '/contact', '/developers', '/
 # ---------- The documents ----------
 
 # name: (title, icon, about, the page on which it is seen, [(group, about, {key: field})])
+
+def _letter(key, kind):
+    """The four fields of one letter of the site."""
+    places = ', '.join(f'{{{place}}}' for place in letters.places_of(f'{key}_text'))
+    return kind.name, kind.about, {
+        f'{key}_subject': text('Тема', 100), f'{key}_title': text('Заглавие', 60),
+        f'{key}_text': long('Текст', 1200, help=f'Сами се попълват: {places}. Празен ред започва нов абзац, а **думите между звездички** са удебелени.'),
+        f'{key}_button': text('Бутон', 40),
+    }
+
+
 DOCUMENTS = {
     'notice': {
         'title': 'Съобщение най-горе', 'icon': 'campaign', 'page': '/', 'about': 'Лента най-горе на всяка страница, например за ден без занятия',
@@ -334,6 +350,14 @@ DOCUMENTS = {
             ('Анкета на седмицата', '', {'poll_right': words('Верен отговор', **_JOKES), 'poll_wrong': words('Грешен отговор', **_JOKES)}),
         ],
     },
+    'mail': {
+        'title': 'Имейли от сайта', 'icon': 'mail', 'page': '/admin/blog/sitecontent/mail/letters/', 'about': 'Какво пише в имейлите при регистрация, спиране на профил и смяна на адреса',
+        'when': 'Промените важат от следващия имейл.', 'saved': 'Запазено. Важи от следващия имейл.', 'beside': 'В пощата',
+        'groups': [
+            *(_letter(key, kind) for key, kind in letters.KINDS.items()),
+            ('Във всеки имейл', '', {'hello': text('Поздрав', 80, help='{име} се сменя с потребителското име.'), 'foot': long('Най-долу', 300)}),
+        ],
+    },
     'robots': {
         'title': 'robots.txt', 'icon': 'smart_toy', 'page': '/preview/robots', 'about': 'Какво да четат и какво да не четат Google и другите търсачки',
         'groups': [
@@ -364,7 +388,7 @@ DOCUMENTS = {
 # changed in the page itself; „Поздрав на ИИ асистента“ is in „ИИ“.
 PARTS = {
     'common': ('Общи части', 'Това стои на всяка страница.', ('notice', 'menus', 'contact')),
-    'special': ('Специални екрани', 'Виждат се само понякога или само на едно място.', ('tv', 'closed', 'rules', 'jokes', 'patron')),
+    'special': ('Специални екрани', 'Виждат се само понякога или само на едно място.', ('tv', 'closed', 'mail', 'rules', 'jokes', 'patron')),
     'google': ('Google и споделяне', 'Какво намират търсачките и какво излиза, когато някой сподели страница.', ('sitemap', 'robots')),
 }
 
@@ -554,6 +578,14 @@ def _check_team(data, errors):
         errors['code_repository'] = 'Напиши го като име/хранилище, например Krumqnkata/pgknma-platform.'
 
 
+def _check_mail(data, errors):
+    """A place that the site does not know would go out as it is: „Здравей, {имее}!“"""
+    for key, value in data.items():
+        if wrong := letters.wrong_places(key, value):
+            known = ', '.join(f'{{{place}}}' for place in letters.places_of(key))
+            errors[key] = f'Сайтът не знае какво е {{{wrong[0]}}}. Тук може: {known}.'
+
+
 def _check_robots(data, errors):
     """One wrong line can take the whole site out of Google, and nobody would notice for weeks."""
     agents, in_rules = [], False
@@ -602,6 +634,8 @@ def clean_document(name, data):
         _check_menus(cleaned, errors)
     if name == 'notice' and not errors:
         _check_notice(cleaned, errors)
+    if name == 'mail' and not errors:
+        _check_mail(cleaned, errors)
     if name == 'robots' and not errors:
         _check_robots(cleaned, errors)
     if name == 'team' and not errors:
@@ -708,8 +742,8 @@ def public_content():
     hidden = hidden_links(merged('menus', rows_['menus'].changes if 'menus' in rows_ else None))
     return {
         'version': _version(latest, hidden),
-        # The site has no use for the rules of the search engines.
-        'changes': {name: row.changes for name, row in rows_.items() if row.changes and name not in ('robots', 'sitemap')},
+        # The site has no use for the rules of the search engines and the words of the letters.
+        'changes': {name: row.changes for name, row in rows_.items() if row.changes and name not in ('robots', 'sitemap', 'mail')},
         **({'hidden': hidden} if hidden else {}),
         **({'around': around} if around else {}),  # the pages with blocks from the team above or below them
     }

@@ -352,9 +352,8 @@ class ProtectedMemeImageTests(TestCase):
         return reverse('meme-image', kwargs={'pk': meme.pk})
 
     def _consume_image_response(self, response):
-        content = b''.join(response.streaming_content)
-        response.close()
-        return content
+        # Reading to the end closes the file. response.close() would close the connection with MySQL, too.
+        return b''.join(response.streaming_content)
 
     def test_pending_image_is_hidden_from_anonymous_users(self):
         response = self.client.get(self._image_url(self.pending))
