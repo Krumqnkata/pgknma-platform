@@ -4345,7 +4345,7 @@ class MailSettings(models.Model):
 
     sender_name = models.CharField(max_length=60, blank=True, verbose_name='Име на подателя', help_text='Така пише в пощата на човека, например „ПГКНМА Блог“.')
     sender_address = models.EmailField(blank=True, verbose_name='Адрес на подателя')
-    reply_to = models.EmailField(blank=True, verbose_name='Отговорите идват на', help_text='Там отива писмото, когато някой натисне „Отговори“. Нека някой от екипа чете тази поща.')
+    reply_to = models.EmailField(blank=True, verbose_name='Отговорите идват на', help_text='Там отива, каквото човекът напише, щом натисне „Отговори“. Нека някой от екипа чете тази поща.')
     api_key_encrypted = models.TextField(blank=True, editable=False, verbose_name='Ключ (шифрован)')
     last_sent_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последен изпратен')
     last_error_at = models.DateTimeField(null=True, blank=True, editable=False, verbose_name='Последна грешка на')

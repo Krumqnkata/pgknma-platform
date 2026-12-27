@@ -351,7 +351,7 @@ DOCUMENTS = {
         ],
     },
     'mail': {
-        'title': 'Имейли от сайта', 'icon': 'mail', 'page': '/admin/blog/sitecontent/mail/letters/', 'about': 'Какво пише в писмата при регистрация, спиране на профил и смяна на имейла',
+        'title': 'Имейли от сайта', 'icon': 'mail', 'page': '/admin/blog/sitecontent/mail/letters/', 'about': 'Какво пише в имейлите при регистрация, спиране на профил и смяна на адреса',
         'when': 'Промените важат от следващия имейл.', 'saved': 'Запазено. Важи от следващия имейл.', 'beside': 'В пощата',
         'groups': [
             *(_letter(key, kind) for key, kind in letters.KINDS.items()),

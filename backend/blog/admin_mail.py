@@ -71,8 +71,8 @@ class MailSettingsForm(forms.ModelForm):
 
     def clean_sender_name(self):
         name = ' '.join(self.cleaned_data['sender_name'].split())
-        if any(sign in name for sign in '<>"@'):
-            raise ValidationError('Без знаците < > " и @.')
+        if any(sign in name for sign in '<>"@\\'):
+            raise ValidationError('Без знаците < > " @ и \\.')
         return name
 
     def clean_sender_address(self):
@@ -159,7 +159,7 @@ class MailSettingsAdmin(ModelAdmin):
         elif mailing.is_failing(obj):
             state, text = status_badge('Не тръгват', 'danger'), f'Последният опит {ago(obj.last_error_at, now)} не успя. {obj.last_error}'
         elif obj.last_sent_at:
-            state, text = status_badge('Тръгват', 'ok'), f'Последният тръгна {ago(obj.last_sent_at, now)}. Днес: {mailing.sent_today(obj, now)}.'
+            state, text = status_badge('Тръгват', 'ok'), f'Последният тръгна {ago(obj.last_sent_at, now)}. Днес: {mailing.sent_today(obj, now)}.'.replace('..', '.')  # „преди 5 мин.“
         else:
             state, text = status_badge('Още няма', 'muted'), 'Още не е пращан имейл. Натисни „Запази и ми прати пробен“.'
         return format_html(

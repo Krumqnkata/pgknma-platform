@@ -41,6 +41,7 @@ sudo apachectl configtest
 for try in 1 2 3; do
   sudo systemctl restart apache2 && break
   [ "$try" = 3 ] && { sudo journalctl -u apache2 --no-pager | tail -20; exit 1; }
+  sudo pkill -x apache2 || true  # останал процес, за който systemd не знае, държи порт 443
   sudo systemctl reset-failed apache2; sleep 3
 done
 

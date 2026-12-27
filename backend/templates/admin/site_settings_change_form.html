@@ -29,6 +29,13 @@
                     <span class="material-symbols-outlined ss-go" aria-hidden="true">chevron_right</span>
                 </button>
             {% endfor %}
+            {% if not settings_part and perms.blog.view_mailsettings %}
+                <a href="{% url 'admin:blog_mailsettings_changelist' %}">
+                    <span class="ux-tile tone-0" aria-hidden="true"><span class="material-symbols-outlined">mail</span></span>
+                    <span class="ss-name"><b>Имейли</b><small>Кой ги праща, какво пише в тях и тръгват ли</small></span>
+                    <span class="material-symbols-outlined ss-go" aria-hidden="true">arrow_forward</span>
+                </a>
+            {% endif %}
             <a href="{% url 'admin:blog_sitesettings_changelist' %}{% if not settings_part %}?part=ai{% endif %}">
                 <span class="ux-tile tone-2" aria-hidden="true"><span class="material-symbols-outlined">{% if settings_part %}settings{% else %}auto_awesome{% endif %}</span></span>
                 <span class="ss-name"><b>{% if settings_part %}Настройки на сайта{% else %}Настройки на ИИ{% endif %}</b><small>{% if settings_part %}Всичко останало{% else %}Асистентът, моделите и черновите са в раздел „ИИ“{% endif %}</small></span>

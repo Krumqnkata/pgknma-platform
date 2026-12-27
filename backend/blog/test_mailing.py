@@ -142,16 +142,21 @@ class MailPageTests(TestCase):
         self.assertContains(page, 'support@pgknma.space')
         self.assertContains(page, 'Още няма')
         self.assertNotContains(page, 'key-of-the-server')
+        # The easy menu does not have it, but the settings lead to it.
+        self.assertContains(self.client.get('/admin/blog/sitesettings/', follow=True), 'Кой ги праща, какво пише в тях и тръгват ли')
 
     def test_the_sender_is_changed_and_stays_in_the_domain(self):
         self.assertContains(self.save(sender_address='noreply@gmail.com'), 'Адресът трябва да завършва на @pgknma.space')
-        self.assertContains(self.save(sender_name='ПГКНМА <x>'), 'Без знаците')
+        for name in ('ПГКНМА <x>', 'ПГКНМА "', 'ПГКНМА \\'):
+            self.assertContains(self.save(sender_name=name), 'Без знаците')
         self.save(sender_name=' ПГКНМА   Блог ', sender_address='Blog@pgknma.space', reply_to='ekip@example.com')
         self.assertEqual(MailSettings.objects.values_list('sender_name', 'sender_address', 'reply_to').get(), ('ПГКНМА Блог', 'blog@pgknma.space', 'ekip@example.com'))
 
     def test_a_test_goes_only_to_who_asked_for_it(self):
         page = self.save(button='blog_mailsettings_save_and_try')
         self.assertContains(page, 'Пробният имейл тръгна към boss@example.com')
+        MailSettings.objects.update(last_sent_at=timezone.now() - timedelta(minutes=3))
+        self.assertContains(self.client.get(self.PAGE), 'Последният тръгна преди 3 мин. Днес: 1.')
         self.assertEqual((mail.outbox[0].to, mail.outbox[0].subject), (['boss@example.com'], 'Пробен имейл от ПГКНМА Блог'))
         for _ in range(4):
             self.save(button='blog_mailsettings_save_and_try')

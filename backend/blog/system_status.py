@@ -237,7 +237,7 @@ def assistant_today(site_settings, now):
 def email(site_settings, now):
     kept = mailing.current()
     if not mailing.key_of(kept):
-        return row('Имейли', 'Липсва ключът за Resend: писмата за потвърждение не се изпращат.', WARN)
+        return row('Имейли', 'Липсва ключът за Resend: имейлите от сайта не тръгват.', WARN)
     if mailing.is_failing(kept):
         return row('Имейли', f'Последният не тръгна {ago(kept.last_error_at, now)}: {kept.last_error} Вижте „Настройки“ → „Имейли“.', WARN)
     if kept.last_sent_at is None:

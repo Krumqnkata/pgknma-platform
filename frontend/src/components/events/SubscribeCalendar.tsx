@@ -46,7 +46,7 @@ const SubscribeCalendar = ({ isMobile }: { isMobile: boolean }) => {
   // A button only where it works. Elsewhere the row says where to go.
   const forApple = (
     <Way key="apple" name="iPhone, iPad и Mac" action={isApple() && <Button asChild className="shrink-0"><a href={subscribe}><CalendarSync className="h-4 w-4" aria-hidden="true" />Абонирай се</a></Button>}>
-      {isApple() ? "Календарът ще те попита дали да се абонираш." : "Отвори тази страница от него и натисни същия бутон."}
+      {isApple() ? "Календарът ще те попита дали да се абонираш." : "Отвори тази страница от iPhone, iPad или Mac и натисни същия бутон."}
     </Way>
   );
   const forGoogle = (

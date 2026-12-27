@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('sender_name', models.CharField(blank=True, help_text='Така пише в пощата на човека, например „ПГКНМА Блог“.', max_length=60, verbose_name='Име на подателя')),
                 ('sender_address', models.EmailField(blank=True, max_length=254, verbose_name='Адрес на подателя')),
-                ('reply_to', models.EmailField(blank=True, help_text='Там отива писмото, когато някой натисне „Отговори“. Нека някой от екипа чете тази поща.', max_length=254, verbose_name='Отговорите идват на')),
+                ('reply_to', models.EmailField(blank=True, help_text='Там отива, каквото човекът напише, щом натисне „Отговори“. Нека някой от екипа чете тази поща.', max_length=254, verbose_name='Отговорите идват на')),
                 ('api_key_encrypted', models.TextField(blank=True, editable=False, verbose_name='Ключ (шифрован)')),
                 ('last_sent_at', models.DateTimeField(blank=True, editable=False, null=True, verbose_name='Последен изпратен')),
                 ('last_error_at', models.DateTimeField(blank=True, editable=False, null=True, verbose_name='Последна грешка на')),
