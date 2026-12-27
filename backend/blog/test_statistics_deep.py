@@ -7,6 +7,7 @@ from unittest.mock import patch
 from django.apps import apps
 from django.contrib.auth.models import Permission, User
 from django.core.cache import cache
+from django.db.models import Max
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -29,11 +30,11 @@ PAGES = ('changelist', 'now', 'live', 'journeys', 'health', 'ask', 'report')
 def views(count, *, days_ago=0, same_person=False, **data):
     """`count` opened pages, each by another person."""
     moment = timezone.now() - timedelta(days=days_ago)
-    start = PageView.objects.count()
-    rows = PageView.objects.bulk_create([
+    start, last = PageView.objects.count(), PageView.objects.aggregate(last=Max('pk'))['last'] or 0
+    PageView.objects.bulk_create([
         PageView(**{'path': '/', 'visitor': f'v{start + (0 if same_person else index):015}', 'device': 'phone', 'browser': 'chrome', **data}) for index in range(count)
     ])
-    PageView.objects.filter(pk__in=[row.pk for row in rows]).update(created_at=moment)
+    PageView.objects.filter(pk__gt=last).update(created_at=moment)  # MySQL does not say the numbers of the new ones
 
 
 class RecordingTests(TestCase):

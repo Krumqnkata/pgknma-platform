@@ -819,7 +819,7 @@ class GamificationTestCase(TestCase):
         option = PollOption.objects.create(
             question=question,
             text='Верен отговор',
-            key='correct',
+            key='a',
             is_correct=True,
         )
         PollAnswer.objects.create(

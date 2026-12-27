@@ -462,7 +462,7 @@ class TeamChatAttachmentTests(TeamChatPrivateStorageMixin, TestCase):
         self.assertEqual(served['Content-Type'], 'image/webp')
         self.assertIn('private', served['Cache-Control'])
         self.assertIn('no-store', served['Cache-Control'])
-        served.close()
+        b''.join(served.streaming_content)  # closes the file, but not the connection with MySQL
 
         self.client.force_login(self.public_user)
         denied = self.client.get(reverse('team-chat-attachment', args=(attachment.pk,)))
@@ -615,4 +615,4 @@ class TeamChatAttachmentTests(TeamChatPrivateStorageMixin, TestCase):
         self.client.force_login(root)
         allowed = self.client.get(reverse('team-chat-attachment', args=(attachment.pk,)))
         self.assertEqual(allowed.status_code, 200)
-        allowed.close()
+        b''.join(allowed.streaming_content)

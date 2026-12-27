@@ -572,12 +572,14 @@ class AuthorObjectScopeTests(TestCase):
             author=cls.other_author,
         )
         cls.foreign_post.categories.add(category)
-        cls.own_image, cls.foreign_image = PostImage.objects.bulk_create(
+        PostImage.objects.bulk_create(
             [
                 PostImage(post=cls.own_post, image="posts/own.jpg"),
                 PostImage(post=cls.foreign_post, image="posts/foreign.jpg"),
             ]
         )
+        # MySQL does not say the numbers of many records that are added at once.
+        cls.own_image, cls.foreign_image = cls.own_post.images.get(), cls.foreign_post.images.get()
         cls.own_document = PostDocument.objects.create(
             post=cls.own_post,
             file="posts/own.pdf",
