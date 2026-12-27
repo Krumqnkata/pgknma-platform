@@ -79,12 +79,18 @@ describe("service worker on a connection that drops", () => {
   });
 
   it("asks for small groups when many files together do not come", async () => {
-    const { network, asked } = droppingNetwork(8);
-    const { ask } = startWorker(network);
-    const files = await Promise.all(Array.from({ length: 26 }, (_, index) => ask(`/assets/${index}.js`)));
-    expect(files.map((file) => file.status)).toEqual(Array(26).fill(200));
-    // At first all at once, then in a small group on a used connection, then on a new one.
-    expect(Math.max(...Object.values(asked))).toBeLessThanOrEqual(3);
+    vi.useFakeTimers(); // the connection changes within milliseconds, and a busy computer mixes up their order
+    try {
+      const { network, asked } = droppingNetwork(8);
+      const { ask } = startWorker(network);
+      const files = Promise.all(Array.from({ length: 26 }, (_, index) => ask(`/assets/${index}.js`)));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await files).map((file) => file.status)).toEqual(Array(26).fill(200));
+      // At first all at once, then in a small group on a used connection, then on a new one.
+      expect(Math.max(...Object.values(asked))).toBeLessThanOrEqual(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("asks for everything together again when the connection is healthy", async () => {

@@ -89,7 +89,7 @@ class SendingTests(TestCase):
         row = MailSettings.objects.get()
         self.assertEqual(mailing.sent_today(row, now), 2)
         self.assertEqual(mailing.sent_today(row, now + timedelta(days=1)), 0)
-        MailSettings.objects.update(counted_on=now - timedelta(days=1))
+        MailSettings.objects.update(counted_on=row.counted_on - timedelta(days=1))  # the day of Resend, not ours
         self.send()
         self.assertEqual(MailSettings.objects.get().sent_today, 1)
 
