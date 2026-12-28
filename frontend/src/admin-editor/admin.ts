@@ -17,7 +17,7 @@ declare global {
 }
 
 /** Addresses and rights from templates/admin/_text_editor.html. */
-const config = JSON.parse(document.getElementById("text-editor-config")?.textContent ?? "{}") as { upload?: string; library?: string; libraryScript?: string; libraryStyle?: string; assist?: string; links?: string };
+const config = JSON.parse(document.getElementById("text-editor-config")?.textContent ?? "{}") as { upload?: string; library?: string; libraryScript: string; libraryStyle: string; assist?: string; links?: string };
 const csrf = () => document.querySelector<HTMLInputElement>("[name=csrfmiddlewaretoken]")?.value ?? "";
 const pictureOf = (item: LibraryItem): TextPicture => ({ src: item.display || item.url, alt: item.text || item.title || "" });
 
@@ -43,9 +43,9 @@ function loadLibrary(): Promise<void> {
   return new Promise((resolve, reject) => {
     const style = document.createElement("link");
     style.rel = "stylesheet";
-    style.href = config.libraryStyle!;
+    style.href = config.libraryStyle;
     const script = document.createElement("script");
-    script.src = config.libraryScript!;
+    script.src = config.libraryScript;
     script.dataset.libraryItems = config.library;
     script.onload = () => resolve();
     script.onerror = () => reject(new Error("Библиотеката не се отвори. Презареди страницата."));
