@@ -1,5 +1,8 @@
+from typing import Literal
+
 ADMINISTRATOR_ROLE = 'administrator'
 CONTRIBUTOR_ROLE = 'contributor'
+SiteRole = Literal['administrator', 'contributor']
 
 
 def get_site_role(user):

@@ -1,82 +1,21 @@
+import type * as Api from "@/lib/api-types"; // made from the server: `python manage.py describe_api`
 import type { SiteArtName } from '@/components/art/SiteArt';
-import type { SchoolDay } from '@/lib/bell';
 import type { SiteChanges, TextPath } from '@/lib/site-content';
 import { apiRequest, apiUrl, API_BASE_URL, resolveApiUrl, siteFetch } from './api_auth';
 
-export interface PostDocument {
-    id: number;
-    file_name: string | null;
-    file_url: string;
-    uploaded_at: string;
-}
+export type PostDocument = Api.PostDocument;
 
-export interface PostGalleryImage {
-    id: number;
-    image_url: string;
-    display_url?: string;
-    thumbnail_url?: string;
-    title: string;
-    alt_text: string;
-    position: number;
-    is_featured: boolean;
-    focus_x: number;
-    focus_y: number;
-}
+export type PostGalleryImage = Api.PostImage;
 
-export interface Category {
-    id: number;
-    full_name: string;
-    short_name: string;
-}
+export type Category = Api.PostCategory;
 
 // ❗ Препоръчително: Дефинирайте типа на един пост, ако използвате TypeScript
-export interface Post {
-    id: number;
-    category_name: string;
-    categories: Category[];
-    author: number;
-    author_username: string; // ✅ Очакваме потребителско име на автора от Django
-    author_avatar_url: string | null;
-    author_site_role: SiteRole;
-    author_equipped_rewards: PublicDigitalReward[];
-    title: string;
-    banner: string | null;
-    hook: string; 
-    content: string;
-    created_at: string;
-    published_at: string | null;
-    views_this_month: number;
-    published: boolean;
-    allowed: boolean;
-    images: string[];
-    gallery: PostGalleryImage[];
-    documents: PostDocument[];
-    /** Videos kept on our own server; only the ones ready to play. */
-    videos: PostVideo[];
-    /** „Накратко“ AI summary. Empty when the feature is off or not generated yet. */
-    ai_summary?: string;
-}
+export type Post = Api.Post;
 
-export interface PostVideo {
-    id: number;
-    title: string;
-    video_url: string;
-    poster_url: string | null;
-    /** Seconds. */
-    duration: number;
-    width: number;
-    height: number;
-}
+export type PostVideo = Api.PostVideo;
 
 /** A post in a list: no text, documents or videos, and only the cover photo in `gallery`. */
-export interface PostCard extends Omit<
-    Post,
-    'content' | 'images' | 'documents' | 'videos' | 'ai_summary' | 'author_avatar_url' | 'author_equipped_rewards'
-> {
-    photo_count: number;
-    /** Minutes. */
-    read_time: number;
-}
+export type PostCard = Api.PostCard;
 
 // Helper to safely extract array from DRF paginated response or plain array
 export function normalizeArray<T>(data: unknown): T[] {
@@ -262,7 +201,7 @@ const withResolvedPollMedia = (status: UserPollStatus): UserPollStatus => ({
     question: status.question ? withResolvedQuestion(status.question) : null,
 });
 
-const withResolvedMemeImage = (meme: Meme): Meme => ({ ...meme, image_url: resolveApiUrl(meme.image_url) });
+const withResolvedMemeImage = (meme: Api.MemeOfWeek): Meme => ({ ...meme, image_url: resolveApiUrl(meme.image_url ?? '') });
 
 /**
  * Взима списък с всички постове (без текста им) от Django API.
@@ -320,66 +259,25 @@ export interface LoginCredentials {
     captcha_answer: string;
 }
 
-export interface TokenResponse {
-    access: string;
-    refresh: string;
-    user?: User;
-    returned?: Returned | null;
-}
+export type TokenResponse = Api.SignedIn;
 
-export interface User {
-    id: number;
-    username: string;
-    email?: string;
-    has_password?: boolean;
-    /** Whether a Google account is connected. */
-    has_google?: boolean;
-    avatar_url?: string | null;
-    avatar_source?: AvatarSource;
-    avatar_preset?: string;
-    email_verified?: boolean;
-    site_role?: SiteRole;
-    can_access_admin?: boolean;
-    equipped_rewards?: PublicDigitalReward[];
-    /** While the team has stopped the person from writing comments, memes and songs. */
-    writing_stopped?: { until: string; reason: string } | null;
-}
+export type User = Api.CurrentUser;
 
 /** With the answer of a sign-in that has brought back an account stopped by its owner. */
-export interface Returned { was_waiting: boolean }
+export type Returned = Api.Returned;
 
-export type AvatarSource = 'initials' | 'upload' | 'preset' | 'google';
-export type SiteRole = 'administrator' | 'contributor' | null;
+export type AvatarSource = Api.AvatarSourceEnum;
+export type SiteRole = Api.SiteRole | null;
 
-export interface AvatarPreset {
-    id: string;
-    label: string;
-    url: string;
-}
+export type AvatarPreset = Api.AvatarPreset;
 
-export interface AvatarOptions {
-    max_upload_bytes: number;
-    output_size: number;
-    allowed_mime_types: string[];
-    presets: AvatarPreset[];
-}
+export type AvatarOptions = Api.AvatarOptions;
 
-export interface CurrentProfileResponse {
-    user: User;
-    avatar_options: AvatarOptions;
-    public_profile: PublicProfileSettings;
-}
+export type CurrentProfileResponse = Api.CurrentProfileResponse;
 
-export interface AvatarUpdateResponse {
-    user: User;
-}
+export type AvatarUpdateResponse = Api.AvatarUpdateResponse;
 
-export interface PublicProfileSettings {
-    bio: string;
-    public_profile_enabled: boolean;
-    show_email_on_profile: boolean;
-    show_comments_on_profile: boolean;
-}
+export type PublicProfileSettings = Api.PublicProfileSettings;
 
 export interface Comment {
     id: number;
@@ -443,12 +341,7 @@ export async function login(credentials: LoginCredentials): Promise<TokenRespons
     }
 }
 
-export interface GoogleLoginResponse {
-    access: string;
-    refresh: string;
-    user: User;
-    returned?: Returned | null;
-}
+export type GoogleLoginResponse = Api.SignedIn;
 
 export async function loginWithGoogle(credential: string): Promise<GoogleLoginResponse | null> {
     const API_URL = `${API_BASE_URL}/api/auth/google/`;
@@ -526,34 +419,11 @@ export async function addComment(postId: string, content: string, parentId?: num
 }
 
 
-export interface PollOption {
-    id: number;
-    key: "a" | "b" | "c" | "d";
-    text: string;
-    image_url: string | null;
-}
+export type PollOption = Api.PollOption;
 
-export interface PollQuestion {
-    id: number;
-    title: string;
-    subtitle: string;
-    task_description: string;
-    image_url: string | null;
-    options: PollOption[];
-}
+export type PollQuestion = Api.PollQuestion;
 
-export interface UserPollStatus {
-    is_locked: boolean;
-    unlocks_at: string | null;
-    question: PollQuestion | null;
-    last_result: {
-        questionId: number;
-        selected: string; // 'a', 'b', etc.
-        correct: string;
-        /** Why it is right; empty when nobody has written it. */
-        explanation?: string;
-    } | null;
-}
+export type UserPollStatus = Api.UserPollStatus;
 
 export async function getWeeklyPollStatus(): Promise<UserPollStatus> {
     const response = await apiRequest(`/api/poll/status/`, { method: 'GET' });
@@ -567,15 +437,7 @@ export async function getWeeklyPollStatus(): Promise<UserPollStatus> {
 }
 
 /** A question whose time is over: with the right answer and how the school did. */
-export interface PastPoll extends PollQuestion {
-    end_date: string;
-    explanation: string;
-    correct: string | null;
-    /** What this person has answered. */
-    selected: string | null;
-    answers: number;
-    right_answers: number;
-}
+export type PastPoll = Api.PastPoll;
 
 export async function getPastPolls(page: number): Promise<{ results: PastPoll[]; has_more: boolean }> {
     const response = await apiRequest(`/api/poll/history/?page=${page}`, { method: 'GET' });
@@ -598,17 +460,7 @@ export async function submitWeeklyPollAnswer(questionId: number, selectedOptionI
 }
 
 
-export interface PollStatistics {
-    total_participants: number;
-    total_answers: number;
-    correct_answers: number;
-    leaderboard: Array<{
-        id: number;
-        username: string;
-        correct_answers: number;
-        site_role: SiteRole;
-    }>;
-}
+export type PollStatistics = Api.PollStatistics;
 
 export async function linkGoogleAccount(credential: string, currentPassword: string): Promise<{ detail: string }> {
     const response = await apiRequest('/api/auth/google/link/', {
@@ -658,32 +510,11 @@ export async function submitContactForm(data: ContactFormData): Promise<{ detail
 }
 
 
-export interface Notification {
-  id: number;
-  text: string;
-  html_text: string;
-  enabled: boolean;
-  created_at: string;
-  category: string;
-  action_url: string;
-  is_gamification: boolean;
-  is_read: boolean;
-  read_at: string | null;
-  important: boolean;
-  expires_at: string | null;
-  is_archived: boolean;
-  archived_at: string | null;
-  is_auto_archived: boolean;
-  can_restore: boolean;
-}
+export type Notification = Api.Notification;
 
 export type NotificationChannel = 'official' | 'updates' | 'gamification';
 
-export interface NotificationTarget {
-    available: boolean;
-    action_url: string;
-    detail: string;
-}
+export type NotificationTarget = Api.NotificationTarget;
 
 export async function getNotificationTarget(id: string): Promise<NotificationTarget> {
     const response = await apiRequest(`/api/notifications/${id}/target/`, { method: 'GET' });
@@ -770,24 +601,7 @@ export async function markAllNotificationsRead(
     return response.json();
 }
 
-export interface NotificationPreferences {
-    general_enabled: boolean;
-    points_enabled: boolean;
-    levels_enabled: boolean;
-    badges_enabled: boolean;
-    missions_enabled: boolean;
-    rewards_enabled: boolean;
-    posts_enabled: boolean;
-    events_enabled: boolean;
-    polls_enabled: boolean;
-    memes_enabled: boolean;
-    changelog_enabled: boolean;
-    comment_replies_enabled: boolean;
-    submissions_enabled: boolean;
-    mission_available_enabled: boolean;
-    security_enabled: boolean;
-    updated_at: string;
-}
+export type NotificationPreferences = Api.NotificationPreference;
 
 export async function getNotificationPreferences(): Promise<NotificationPreferences> {
     const response = await apiRequest('/api/notifications/preferences/', { method: 'GET' });
@@ -810,10 +624,7 @@ export async function updateNotificationPreferences(
     return response.json();
 }
 
-export interface PushConfig {
-    enabled: boolean;
-    public_key: string;
-}
+export type PushConfig = Api.PushConfig;
 
 export interface PushSubscriptionPayload {
     endpoint: string;
@@ -828,21 +639,9 @@ export interface PushSubscriptionPayload {
     changelog_enabled?: boolean;
 }
 
-export interface PushDevicePreferences {
-    general_enabled: boolean;
-    posts_enabled: boolean;
-    events_enabled: boolean;
-    polls_enabled: boolean;
-    memes_enabled: boolean;
-    changelog_enabled: boolean;
-}
+export type PushDevicePreferences = Api.PushDevicePreferences;
 
-export interface PushSubscriptionStatus {
-    subscribed: boolean;
-    linked_to_account?: boolean;
-    management_token?: string;
-    preferences?: PushDevicePreferences;
-}
+export type PushSubscriptionStatus = Api.PushSubscriptionStatus;
 
 export async function getPushConfig(): Promise<PushConfig> {
     const response = await apiRequest('/api/push/config/', { method: 'GET' });
@@ -906,24 +705,11 @@ export async function detachPushSubscription(
     return response.json();
 }
 
-export type GlobalSearchResultKind = 'page' | 'question' | 'post' | 'event' | 'song' | 'meme';
+export type GlobalSearchResultKind = GlobalSearchResult["kind"];
 
-export interface GlobalSearchResult {
-    kind: GlobalSearchResultKind;
-    id: number;
-    title: string;
-    description: string;
-    url: string;
-    image_url: string;
-    meta: string;
-}
+export type GlobalSearchResult = Api.GlobalSearchResult;
 
-export interface GlobalSearchResponse {
-    query: string;
-    results: GlobalSearchResult[];
-    /** False when nothing has all the words and this is only what is nearest. */
-    exact?: boolean;
-}
+export type GlobalSearchResponse = Api.GlobalSearchResponse;
 
 export async function globalSearch(query: string): Promise<GlobalSearchResponse> {
     const response = await apiRequest(`/api/search/?q=${encodeURIComponent(query)}`, { method: 'GET' });
@@ -940,10 +726,7 @@ export async function globalSearch(query: string): Promise<GlobalSearchResponse>
     };
 }
 
-export interface AssistantSource {
-    title: string;
-    url: string;
-}
+export type AssistantSource = Api.AssistantSource;
 
 export interface AssistantTurn {
     role: 'user' | 'assistant';
@@ -951,17 +734,9 @@ export interface AssistantTurn {
 }
 
 /** Where an answer came from: the site's rules (no AI), the AI model, or nobody knew. */
-export type AssistantAnswerSource = 'rule' | 'ai' | 'none';
+export type AssistantAnswerSource = AssistantReply["answer_source"];
 
-export interface AssistantReply {
-    answer: string;
-    sources: AssistantSource[];
-    answer_source: AssistantAnswerSource;
-    /** Saved conversation of a logged-in user. */
-    conversation_id?: number;
-    /** Short-lived pass for anonymous visitors so Turnstile is not asked on every question. */
-    ai_session?: string;
-}
+export type AssistantReply = Api.AssistantReply;
 
 export interface AssistantQuestion {
     question: string;
@@ -972,24 +747,11 @@ export interface AssistantQuestion {
     ai_session?: string;
 }
 
-export interface AssistantConversationSummary {
-    id: number;
-    title: string;
-    updated_at: string;
-}
+export type AssistantConversationSummary = Api.AssistantConversationSummary;
 
-export interface AssistantStoredMessage {
-    id: number;
-    role: 'user' | 'assistant';
-    content: string;
-    answer_source: AssistantAnswerSource | '';
-    sources: AssistantSource[];
-    created_at: string;
-}
+export type AssistantStoredMessage = Api.AssistantStoredMessage;
 
-export interface AssistantConversationDetail extends AssistantConversationSummary {
-    messages: AssistantStoredMessage[];
-}
+export type AssistantConversationDetail = Api.AssistantConversationDetail;
 
 const asAnswerSource = (value: unknown): AssistantAnswerSource => (
     value === 'rule' || value === 'ai' ? value : 'none'
@@ -1059,22 +821,7 @@ export async function askAssistant(body: AssistantQuestion): Promise<AssistantRe
     };
 }
 
-export interface Event {
-    id: number;
-    title: string;
-    start_datetime: string; // ISO string
-    end_datetime: string | null; // ISO string
-    location: string;
-    category: string;
-    description: string;
-    attendees_text: string;
-    published: boolean;
-    created_at: string;
-    /** It stays in the calendar, but it will not take place. */
-    cancelled?: boolean;
-    /** The news about it, once it is on the site. */
-    post?: { id: number; title: string } | null;
-}
+export type Event = Api.Event;
 
 export async function getEvents(): Promise<Event[]> {
     const response = await apiRequest(`/api/events/`, { method: 'GET' });
@@ -1087,10 +834,7 @@ export async function getEvents(): Promise<Event[]> {
     return normalizeArray<Event>(data);
 }
 
-export interface TermsOfServiceContent {
-    content: string;
-    date: string;
-}
+export type TermsOfServiceContent = Api.TermsOfService;
 
 export async function getTermsOfService(): Promise<TermsOfServiceContent | null> {
     try {
@@ -1127,15 +871,7 @@ export interface RegisterCredentials {
     captcha_answer: string;
 }
 
-export interface RegistrationResponse {
-    username: string;
-    email: string;
-    verification_required: boolean;
-    email_sent: boolean;
-    auto_verified: boolean;
-    email_failure_reason?: "daily_quota_exceeded" | "monthly_quota_exceeded" | "rate_limit_exceeded" | "service_unavailable" | "delivery_failed" | null;
-    detail: string;
-}
+export type RegistrationResponse = Api.RegistrationResponse;
 
 export async function register(credentials: RegisterCredentials): Promise<RegistrationResponse> {
     const API_URL = `${API_BASE_URL}/api/auth/register/`;
@@ -1177,10 +913,7 @@ export async function resendVerificationEmail(email: string): Promise<{ detail: 
     return response.json();
 }
 
-export interface PrivacyPolicyContent {
-    content: string;
-    date: string;
-}
+export type PrivacyPolicyContent = Api.PrivacyPolicy;
 
 export async function getPrivacyPolicy(): Promise<PrivacyPolicyContent | null> {
     try {
@@ -1229,23 +962,7 @@ export async function submitBellSongSuggestion(data: BellSongSuggestionData): Pr
     }
 }
 
-export interface ApprovedSong {
-    id: number;
-    link: string;
-    slot: string;
-    note: string;
-    title: string;
-    status: string;
-    submitted_at: string;
-    user_username: string | null;
-    user_hidden?: boolean;
-    votes: number;
-    has_voted: boolean;
-    /** Why it was refused; only its person sees it. */
-    refusal?: string;
-    /** The day from which it plays in the school, or null. */
-    playing_since?: string | null;
-}
+export type ApprovedSong = Api.BellSongSuggestion;
 
 export async function getApprovedSongs(): Promise<ApprovedSong[]> {
     const response = await apiRequest(`/api/approved-songs/`, { method: 'GET' });
@@ -1261,43 +978,14 @@ export async function getApprovedSongs(): Promise<ApprovedSong[]> {
     return normalizeArray<ApprovedSong>(data);
 }
 
-export interface Meme {
-    id: number;
-    title: string;
-    image_url: string;
-    user_username: string | null;
-    user_hidden?: boolean;
-    created_at: string;
-    status: "pending" | "approved" | "rejected";
-    /** Why it was refused; only its person sees it. */
-    refusal?: string;
-    votes: number;
-    has_voted: boolean;
-    /** Monday of the meme's week (YYYY-MM-DD). Missing on older backends. */
-    week_start?: string | null;
-    /** Voting is open only for memes of the running week. */
-    is_current_week?: boolean;
-}
+/** With the whole address of its picture. */
+export type Meme = Api.MemeOfWeek & { image_url: string };
 
-export interface MemeWeekSummary {
-    week_start: string;
-    meme_count: number;
-    winner: Meme | null;
-    winner_votes: number;
-}
+export type MemeWeekSummary = Omit<Api.MemeWeek, "winner"> & { winner: Meme | null };
 
-export interface MemeWeeksResponse {
-    current_week_start: string | null;
-    voting_ends_at: string | null;
-    results: MemeWeekSummary[];
-    has_more: boolean;
-}
+export type MemeWeeksResponse = Omit<Api.MemeWeeks, "results"> & { results: MemeWeekSummary[] };
 
-export interface MemeWinner {
-    week_start: string;
-    winner_votes: number;
-    winner: Meme;
-}
+export type MemeWinner = Required<Api.MemeWinner> & { winner: Meme };
 
 export interface MemeSubmission {
     title: string;
@@ -1462,29 +1150,9 @@ export async function validatePassword(password: string, person: PasswordOwner =
 
 export type PasswordOwner = Partial<Record<"username" | "email" | "first_name" | "last_name", string>>;
 
-export interface SiteStatus {
-    maintenance_mode: boolean;
-    enable_bell_suggestions: boolean;
-    /** The PDF uploaded in the settings; empty means the one that comes with the site. */
-    bell_rules?: string;
-    enable_weekly_poll: boolean;
-    enable_meme_of_the_week: boolean;
-    enable_user_registration: boolean;
-    enable_program_page: boolean;
-    enable_comments: boolean;
-    enable_push_prompt: boolean;
-    enable_install_prompt: boolean;
-    /** The biggest picture for a meme. */
-    meme_max_mb: number;
-    header_logo?: HeaderLogo | null;
-    /** Effective AI switches (main admin switch + feature switch + server keys). */
-    ai_summaries_enabled?: boolean;
-    ai_assistant_enabled?: boolean;
-    /** Another value means that somebody has changed the texts of the site. */
-    content_version?: string;
-    /** For the whole school. It is about its own `date` only: a kept answer can be from yesterday. */
-    school_day?: SchoolDay;
-}
+/** What is known only after the server has answered. */
+type LateSettings = "bell_rules" | "content_version" | "school_day";
+export type SiteStatus = Omit<Api.SiteSettings, LateSettings> & Partial<Pick<Api.SiteSettings, LateSettings>>;
 
 // ---------- „Сайт“ in the admin: texts, pages from blocks, preview and the pencil ----------
 
@@ -1504,17 +1172,7 @@ export async function getSiteContent(): Promise<SiteContentChanges> {
 }
 
 /** The accepted changes of the code and the days of work, as the server read them from GitHub. */
-export interface CodeActivity {
-    repository: string;
-    commits: number;
-    merged: number;
-    days_of_work: number;
-    /** A Monday; `days` has the changes of each day from it until today. */
-    from: string;
-    days: number[];
-    changes: { number: number; title: string; translated: boolean; author: string; at: string; added: number; removed: number; files: number }[];
-    languages: { name: string; share: number }[];
-}
+export type CodeActivity = Required<Api.CodeActivity>;
 
 /** Nothing, when it is switched off or GitHub has not been read yet. */
 export async function getCodeActivity(): Promise<CodeActivity | null> {
@@ -1643,7 +1301,7 @@ export async function changeWithPencil(change: { target: string; path: TextPath;
 }
 
 /** `gone` and `came`: what the change after it took away and added, for the texts that are too long to be read in a list. */
-export interface EarlierText { when: string; who: string; text: string; gone: string; came: string }
+export type EarlierText = Api.EarlierText;
 
 /** What stood in this place before the last changes, the newest first. */
 export async function getEarlierTexts(target: string, path: TextPath): Promise<EarlierText[]> {
@@ -1652,25 +1310,11 @@ export async function getEarlierTexts(target: string, path: TextPath): Promise<E
     return response.json();
 }
 
-export type HeaderLogoEffect =
-    | 'none' | 'snow' | 'leaves' | 'petals' | 'hearts' | 'confetti'
-    | 'stars' | 'balloons' | 'martenitsa' | 'tricolor' | 'bats' | 'eggs' | 'letters';
+export type HeaderLogoEffect = HeaderLogo["effect"];
 
-export interface HeaderLogo {
-    image_url: string;
-    static_image_url: string | null;
-    greeting: string;
-    alt: string;
-    effect: HeaderLogoEffect;
-}
+export type HeaderLogo = Api.HeaderLogoNow;
 
-export interface ProgramScheduleResponse {
-    classes: string[];
-    headers: string[];
-    rows: Array<Record<string, string>>;
-    /** Whether each grade has lessons today: {"11": …}. */
-    days?: Record<string, SchoolDay>;
-}
+export type ProgramScheduleResponse = Api.ProgramSchedule;
 
 export async function getProgramSchedule(): Promise<ProgramScheduleResponse> {
     const response = await apiRequest('/api/program/', { method: 'GET' });
@@ -1701,10 +1345,7 @@ export async function getSiteStatus(): Promise<SiteStatus> {
     }
 }
 
-export interface ChangelogEntry {
-  content: string;
-  updated_at: string;
-}
+export type ChangelogEntry = Api.Changelog;
 
 export async function getChangelog(): Promise<ChangelogEntry[]> {
     try {
@@ -1765,7 +1406,7 @@ export async function updateUserPassword(data: PasswordChangeData): Promise<{ st
 }
 
 /** `waits`: a new address whose letter is not opened yet; until then the old one stays. */
-export interface EmailState { email: string; waits: string; until: string | null }
+export type EmailState = Api.EmailState;
 
 const askAboutEmail = async (init: RequestInit, problem: string): Promise<EmailState> => {
     const response = await apiRequest('/api/auth/profile/email/', init);
@@ -1913,25 +1554,9 @@ export async function resetProfileAvatar(): Promise<AvatarUpdateResponse> {
     return resolveAvatarUpdate(await response.json());
 }
 
-export type BlogSessionStatus = 'active' | 'expired' | 'revoked';
+export type BlogSessionStatus = Api.SessionStatus;
 
-export interface BlogLoginSession {
-    id: string;
-    auth_method: 'password' | 'google';
-    auth_method_display: string;
-    ip_address: string | null;
-    network_operator: string;
-    network_asn: number | null;
-    device_label: string;
-    created_at: string;
-    last_seen_at: string;
-    expires_at: string;
-    revoked_at: string | null;
-    revoked_reason: string;
-    revoked_reason_display: string;
-    status: BlogSessionStatus;
-    is_current: boolean;
-}
+export type BlogLoginSession = Api.BlogLoginSession;
 
 export async function getBlogLoginSessions(): Promise<BlogLoginSession[]> {
     const response = await apiRequest('/api/profile/sessions/', {
@@ -2108,101 +1733,27 @@ export async function deleteMyMeme(memeId: number): Promise<void> {
     }
 }
 
-export interface GamificationLevel {
-    number: number;
-    title: string;
-    icon: string;
-    minimum_points: number;
-}
+export type GamificationLevel = Api.GamificationLevel;
 
-export type GamificationBadgeRarity = 'common' | 'rare' | 'epic' | 'seasonal';
+export type GamificationBadgeRarity = Api.BadgeRarity;
 
-export interface GamificationBadge {
-    slug: string;
-    title: string;
-    description: string;
-    icon: string;
-    rarity: GamificationBadgeRarity;
-    hidden: boolean;
-    points_reward: number;
-    earned: boolean;
-    awarded_at: string | null;
-}
+export type GamificationBadge = Api.GamificationBadge;
 
-export interface PointTransaction {
-    id: number;
-    action: string;
-    points: number;
-    balance_after: number;
-    description: string;
-    source: 'activity' | 'badge' | 'admin' | 'reversal';
-    created_at: string;
-}
+export type PointTransaction = Api.PointTransaction;
 
-export interface MissionRequirementProgress {
-    key: string;
-    label: string;
-    current: number;
-    target: number;
-    complete: boolean;
-}
+export type MissionRequirementProgress = Api.MissionRequirement;
 
-export interface GamificationMission {
-    slug: string;
-    title: string;
-    description: string;
-    start_date: string;
-    end_date: string;
-    reward_points: number;
-    requirements: MissionRequirementProgress[];
-    progress_percent: number;
-    completed_at: string | null;
-    rewarded_at: string | null;
-}
+export type GamificationMission = Api.Mission;
 
-export interface GamificationProfile {
-    points: number;
-    level: GamificationLevel | null;
-    next_level: GamificationLevel | null;
-    progress_percent: number;
-    points_to_next: number;
-    leaderboard_opt_in: boolean;
-    badges: GamificationBadge[];
-    recent_transactions: PointTransaction[];
-    missions: GamificationMission[];
-    rewards: PublicDigitalReward[];
-}
+export type GamificationProfile = Api.GamificationProfileResponse;
 
-export interface GamificationPointRule {
-    action: string;
-    title: string;
-    points: number;
-    daily_limit: number | null;
-    active: boolean;
-    note: string;
-}
+export type GamificationPointRule = Api.PointRule;
 
-export interface CatalogBadge {
-    slug: string;
-    title: string;
-    description: string;
-    icon: string;
-    rarity: GamificationBadgeRarity;
-    points_reward: number;
-    condition: string;
-    ends_at: string | null;
-}
+export type CatalogBadge = Api.CatalogBadge;
 
-export interface CatalogReward extends Pick<PublicDigitalReward, 'key' | 'title' | 'kind' | 'config'> {
-    badges: CatalogBadge[];
-}
+export type CatalogReward = Api.CatalogReward;
 
-export interface GamificationCatalog {
-    levels: GamificationLevel[];
-    point_rules: GamificationPointRule[];
-    badges: CatalogBadge[];
-    rewards: CatalogReward[];
-}
+export type GamificationCatalog = Api.GamificationCatalog;
 
 export async function getGamificationCatalog(): Promise<GamificationCatalog> {
     const response = await apiRequest('/api/gamification/catalog/', { method: 'GET' });
@@ -2245,25 +1796,11 @@ export async function selectDigitalReward(
     return response.json();
 }
 
-export interface LeaderboardEntry {
-    rank: number;
-    username: string;
-    avatar_url: string | null;
-    points: number;
-    site_role: SiteRole;
-    equipped_rewards: PublicDigitalReward[];
-}
+export type LeaderboardEntry = Api.LeaderboardEntry;
 
-export interface LeaderboardSection {
-    top: LeaderboardEntry[];
-    current_user: LeaderboardEntry | null;
-}
+export type LeaderboardSection = Api.LeaderboardSection;
 
-export interface GamificationLeaderboard {
-    weekly: LeaderboardSection;
-    monthly: LeaderboardSection;
-    all_time: LeaderboardSection;
-}
+export type GamificationLeaderboard = Api.GamificationLeaderboard;
 
 export async function getGamificationLeaderboard(): Promise<GamificationLeaderboard> {
     const response = await apiRequest('/api/gamification/leaderboard/', {
@@ -2314,63 +1851,15 @@ export async function recordGamificationActivity(
     }
 }
 
-export interface PublicProfileUser {
-    id: number;
-    username: string;
-    avatar_url: string | null;
-    email: string | null;
-    member_since: string;
-    site_role: SiteRole;
-}
+export type PublicProfileUser = Api.PublicUserSummary;
 
-export interface PublicProfileBadge {
-    slug: string;
-    title: string;
-    description: string;
-    icon: string;
-    rarity: GamificationBadgeRarity;
-    awarded_at: string;
-}
+export type PublicProfileBadge = Api.PublicEarnedBadge;
 
-export interface PublicDigitalReward {
-    key: string;
-    title: string;
-    kind: 'avatar_frame' | 'profile_border' | 'profile_theme' | 'user_title' | 'special_icon';
-    config: Record<string, unknown>;
-    unlocked_at: string;
-    selected: boolean;
-}
+export type PublicDigitalReward = Api.ShownReward;
 
-export interface PublicProfileComment {
-    id: number;
-    post_id: number;
-    post_title: string;
-    content: string;
-    created_at: string;
-}
+export type PublicProfileComment = Api.PublicProfileComment;
 
-export interface PublicUserProfile {
-    user: PublicProfileUser;
-    is_owner: boolean;
-    profile_is_public: boolean;
-    email_is_public: boolean;
-    comments_are_public: boolean;
-    bio: string;
-    level: GamificationLevel | null;
-    points: number;
-    badges: PublicProfileBadge[];
-    rewards: PublicDigitalReward[];
-    stats: {
-        comments: number;
-        approved_memes: number;
-        approved_songs: number;
-        poll_answers: number;
-        badges: number;
-        rewards: number;
-    };
-    recent_comments: PublicProfileComment[];
-    comments_visible: boolean;
-}
+export type PublicUserProfile = Api.PublicProfileResponse;
 
 export async function getPublicUserProfile(username: string): Promise<PublicUserProfile> {
     const response = await apiRequest(

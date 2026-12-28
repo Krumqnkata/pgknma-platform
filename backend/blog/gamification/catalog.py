@@ -28,7 +28,7 @@ class CatalogBadgeSerializer(serializers.Serializer):
     title = serializers.CharField()
     description = serializers.CharField()
     icon = serializers.CharField()
-    rarity = serializers.CharField()
+    rarity = serializers.ChoiceField(choices=Badge.Rarity.choices)
     points_reward = serializers.IntegerField()
     condition = serializers.CharField()
     ends_at = serializers.DateTimeField(allow_null=True)
@@ -37,7 +37,7 @@ class CatalogBadgeSerializer(serializers.Serializer):
 class CatalogRewardSerializer(serializers.Serializer):
     key = serializers.CharField()
     title = serializers.CharField()
-    kind = serializers.CharField()
+    kind = serializers.ChoiceField(choices=DigitalReward.Kind.choices)
     config = serializers.DictField()
     badges = CatalogBadgeSerializer(many=True)
 

@@ -496,6 +496,19 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Вътрешна документация на API-то. Достъпна е само за superuser.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    # What is sent and what comes back are two shapes: an answer always has all its fields.
+    'COMPONENT_SPLIT_REQUEST': True,
+    'PREPROCESSING_HOOKS': ['blog.api_description.describe'],
+    'POSTPROCESSING_HOOKS': ['drf_spectacular.hooks.postprocess_schema_enums', 'blog.api_description.finish'],
+    # Names for lists of values that several fields share, or that several lists would like to have.
+    'ENUM_NAME_OVERRIDES': {
+        'SiteRole': ['administrator', 'contributor'],
+        'RewardKind': 'blog.models.DigitalReward.Kind',
+        'BadgeRarity': 'blog.models.Badge.Rarity',
+        'SessionStatus': ['active', 'expired', 'revoked'],
+        'ReviewStatus': 'blog.models.STATUS_CHOICES',
+        'ActionKind': 'blog.models.SiteAction.Kind',
+    },
 }
 
 MEDIA_URL = '/files/'

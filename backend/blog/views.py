@@ -318,6 +318,7 @@ def blocked_meme_media(request, media_path=None):
 
 
 class MemeOfWeekViewSet(viewsets.ModelViewSet):
+    queryset = MemeOfWeek.objects.none()  # for the description of the API; the real one is below
     serializer_class = MemeOfWeekSerializer
     http_method_names = ['get', 'post', 'head', 'options']
 
@@ -417,6 +418,13 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
 
+    @extend_schema(
+        operation_id='auth_register',
+        summary='Регистрация с имейл, парола и последващо потвърждение',
+        request=RegisterSerializer,
+        responses={201: RegistrationResponseSerializer},
+        tags=['Автентикация'],
+    )
     def post(self, request, *args, **kwargs):
         site_settings, created = SiteSettings.objects.get_or_create(pk=1)
         if not site_settings.enable_user_registration:
@@ -426,13 +434,6 @@ class RegisterView(generics.CreateAPIView):
             )
         return super().post(request, *args, **kwargs)
 
-    @extend_schema(
-        operation_id='auth_register',
-        summary='Регистрация с имейл, парола и последващо потвърждение',
-        request=RegisterSerializer,
-        responses={201: RegistrationResponseSerializer},
-        tags=['Автентикация'],
-    )
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -2628,7 +2629,6 @@ class PageProgressView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-@extend_schema(exclude=True)
 class TeamBarView(APIView):
     """Links to the admin for the page a staff member has open on the site."""
 

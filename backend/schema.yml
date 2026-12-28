@@ -4,6 +4,170 @@ info:
   version: 1.0.0
   description: Вътрешна документация на API-то. Достъпна е само за superuser.
 paths:
+  /api/ai/assistant/:
+    post:
+      operationId: ai_assistant_create
+      description: |-
+        POST /api/ai/assistant/
+
+        Logged-in users: the conversation is stored (see AssistantConversation).
+        Anonymous visitors: nothing is stored; the browser keeps the conversation.
+      tags:
+      - ai
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssistantRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssistantRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantReply'
+          description: ''
+  /api/ai/conversations/:
+    get:
+      operationId: ai_conversations_list
+      description: GET /api/ai/conversations/ — the user's latest conversations.
+      tags:
+      - ai
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssistantConversationSummary'
+          description: ''
+  /api/ai/conversations/{id}/:
+    get:
+      operationId: ai_conversations_retrieve
+      description: GET / DELETE /api/ai/conversations/<id>/ — only the owner can see
+        or delete it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - ai
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantConversationDetail'
+          description: ''
+    delete:
+      operationId: ai_conversations_destroy
+      description: GET / DELETE /api/ai/conversations/<id>/ — only the owner can see
+        or delete it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - ai
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/analytics/action/:
+    post:
+      operationId: analytics_action_create
+      description: A share, a started video, an opened gallery or a search. Also without
+        a person.
+      tags:
+      - analytics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SiteActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SiteActionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/analytics/page-view/:
+    post:
+      operationId: analytics_page_view_create
+      description: 'Counts an opened page. Nothing about the person is stored: see
+        blog/visit_stats.py.'
+      tags:
+      - analytics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageViewCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PageViewCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PageViewCreateRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitToken'
+          description: ''
+  /api/analytics/progress/:
+    post:
+      operationId: analytics_progress_create
+      description: How long the page was open and how far it was read, sent when the
+        visitor leaves it.
+      tags:
+      - analytics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageProgressRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PageProgressRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PageProgressRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/approved-songs/:
     get:
       operationId: approved_songs_list
@@ -24,6 +188,13 @@ paths:
   /api/auth/check-username/:
     get:
       operationId: auth_check_username_retrieve
+      parameters:
+      - in: query
+        name: username
+        schema:
+          type: string
+        description: Името, което се проверява.
+        required: true
       tags:
       - auth
       security:
@@ -31,55 +202,113 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NameFree'
+          description: ''
+  /api/auth/from-admin/:
+    post:
+      operationId: auth_from_admin_create
+      description: The site asks for its tokens when the person is already in the
+        admin.
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedIn'
+          description: ''
   /api/auth/google/:
     post:
       operationId: auth_google_create
-      tags:
-      - auth
-      security:
-      - jwtAuth: []
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /api/auth/google/link/:
-    post:
-      operationId: auth_google_link_create
-      description: Explicitly link Google from an already authenticated local account.
-      tags:
-      - auth
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          description: No response body
-  /api/auth/logout/:
-    post:
-      operationId: auth_logout_create
-      tags:
-      - auth
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          description: No response body
-  /api/auth/profile/change-password/:
-    put:
-      operationId: auth_profile_change_password_update
       tags:
       - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PasswordChange'
+              type: object
+              properties:
+                credential:
+                  type: string
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedIn'
+          description: ''
+  /api/auth/google/link/:
+    post:
+      operationId: auth_google_link_create
+      description: Explicitly link Google from an already authenticated local account.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                credential:
+                  type: string
+                current_password:
+                  type: string
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Said'
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh:
+                  type: string
+      security:
+      - jwtAuth: []
+      responses:
+        '205':
+          description: No response body
+  /api/auth/profile/change-password/:
+    put:
+      operationId: auth_profile_change_password_update
+      description: |-
+        Changes the password, or gives the first one to somebody who signs in with Google.
+
+        All the other devices are signed out. This one gets a new session in the answer.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PasswordChange'
+              $ref: '#/components/schemas/PasswordChangeRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PasswordChange'
+              $ref: '#/components/schemas/PasswordChangeRequest'
         required: true
       security:
       - jwtAuth: []
@@ -88,23 +317,27 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PasswordChange'
+                $ref: '#/components/schemas/PasswordChanged'
           description: ''
     patch:
       operationId: auth_profile_change_password_partial_update
+      description: |-
+        Changes the password, or gives the first one to somebody who signs in with Google.
+
+        All the other devices are signed out. This one gets a new session in the answer.
       tags:
       - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedPasswordChange'
+              $ref: '#/components/schemas/PatchedPasswordChangeRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedPasswordChange'
+              $ref: '#/components/schemas/PatchedPasswordChangeRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedPasswordChange'
+              $ref: '#/components/schemas/PatchedPasswordChangeRequest'
       security:
       - jwtAuth: []
       responses:
@@ -112,7 +345,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PasswordChange'
+                $ref: '#/components/schemas/PasswordChanged'
           description: ''
   /api/auth/profile/change-username/:
     put:
@@ -123,13 +356,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UsernameChange'
+              $ref: '#/components/schemas/UsernameChangeRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/UsernameChange'
+              $ref: '#/components/schemas/UsernameChangeRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/UsernameChange'
+              $ref: '#/components/schemas/UsernameChangeRequest'
         required: true
       security:
       - jwtAuth: []
@@ -138,7 +371,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UsernameChange'
+                $ref: '#/components/schemas/UsernameChanged'
           description: ''
     patch:
       operationId: auth_profile_change_username_partial_update
@@ -148,13 +381,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedUsernameChange'
+              $ref: '#/components/schemas/PatchedUsernameChangeRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedUsernameChange'
+              $ref: '#/components/schemas/PatchedUsernameChangeRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedUsernameChange'
+              $ref: '#/components/schemas/PatchedUsernameChangeRequest'
       security:
       - jwtAuth: []
       responses:
@@ -162,52 +395,219 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UsernameChange'
+                $ref: '#/components/schemas/UsernameChanged'
           description: ''
   /api/auth/profile/deactivate/:
     post:
       operationId: auth_profile_deactivate_create
+      description: 'What stopping and deleting an account have in common: it is really
+        its owner, and somebody stays in the admin.'
       tags:
       - auth
       security:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+          description: ''
     put:
       operationId: auth_profile_deactivate_update
+      description: 'What stopping and deleting an account have in common: it is really
+        its owner, and somebody stays in the admin.'
       tags:
       - auth
       security:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+          description: ''
     patch:
       operationId: auth_profile_deactivate_partial_update
+      description: 'What stopping and deleting an account have in common: it is really
+        its owner, and somebody stays in the admin.'
       tags:
       - auth
       security:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
-  /api/auth/register/:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Letter'
+          description: ''
+  /api/auth/profile/delete/:
+    get:
+      operationId: auth_profile_delete_retrieve
+      description: 'GET: what will be lost. POST: hides the account; after 30 days
+        it is deleted for good.'
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionPlan'
+          description: ''
     post:
-      operationId: auth_register_create
+      operationId: auth_profile_delete_create
+      description: 'GET: what will be lost. POST: hides the account; after 30 days
+        it is deleted for good.'
       tags:
       - auth
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Register'
+              type: object
+              properties:
+                word:
+                  type: string
+                current_password:
+                  type: string
+                google_credential:
+                  type: string
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionDay'
+          description: ''
+  /api/auth/profile/email/:
+    get:
+      operationId: auth_profile_email_retrieve
+      description: 'GET: the e-mail and the one that waits. POST: a letter goes to
+        the new address. DELETE: the new one is given up.'
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailState'
+          description: ''
+    post:
+      operationId: auth_profile_email_create
+      description: 'GET: the e-mail and the one that waits. POST: a letter goes to
+        the new address. DELETE: the new one is given up.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Register'
+              $ref: '#/components/schemas/EmailChangeRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Register'
+              $ref: '#/components/schemas/EmailChangeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailState'
+          description: ''
+    delete:
+      operationId: auth_profile_email_destroy
+      description: 'GET: the e-mail and the one that waits. POST: a letter goes to
+        the new address. DELETE: the new one is given up.'
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailState'
+          description: ''
+  /api/auth/profile/email/letter/:
+    post:
+      operationId: auth_profile_email_letter_create
+      description: The buttons in the two letters about another e-mail. The page asks
+        with POST, because mail programs open links by themselves.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterResult'
+          description: ''
+  /api/auth/profile/return/:
+    post:
+      operationId: auth_profile_return_create
+      description: '„Не бях аз“ in a letter: brings the account back without a sign-in.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Username'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: auth_register
+      summary: Регистрация с имейл, парола и последващо потвърждение
+      tags:
+      - Автентикация
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
         required: true
       security:
       - jwtAuth: []
@@ -217,7 +617,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Register'
+                $ref: '#/components/schemas/RegistrationResponse'
           description: ''
   /api/auth/token/:
     post:
@@ -231,20 +631,20 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BlogTokenObtainPair'
+              $ref: '#/components/schemas/BlogTokenObtainPairRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/BlogTokenObtainPair'
+              $ref: '#/components/schemas/BlogTokenObtainPairRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/BlogTokenObtainPair'
+              $ref: '#/components/schemas/BlogTokenObtainPairRequest'
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BlogTokenObtainPair'
+                $ref: '#/components/schemas/SignedIn'
           description: ''
   /api/auth/token/refresh/:
     post:
@@ -258,13 +658,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SessionTokenRefresh'
+              $ref: '#/components/schemas/SessionTokenRefreshRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/SessionTokenRefresh'
+              $ref: '#/components/schemas/SessionTokenRefreshRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/SessionTokenRefresh'
+              $ref: '#/components/schemas/SessionTokenRefreshRequest'
         required: true
       responses:
         '200':
@@ -278,12 +678,51 @@ paths:
       operationId: auth_validate_password_create
       tags:
       - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
       security:
       - jwtAuth: []
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordRight'
+          description: ''
+  /api/auth/verify-email/resend/:
+    post:
+      operationId: email_verification_resend
+      summary: Повторно изпращане на имейл за потвърждение
+      tags:
+      - Автентикация
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationResendRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationResendRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailVerificationResendRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiDetailResponse'
+          description: ''
   /api/bell-song-suggestions/submit/:
     post:
       operationId: bell_song_suggestions_submit_create
@@ -293,13 +732,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/BellSongSuggestion'
+              $ref: '#/components/schemas/BellSongSuggestionRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/BellSongSuggestion'
+              $ref: '#/components/schemas/BellSongSuggestionRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/BellSongSuggestion'
+              $ref: '#/components/schemas/BellSongSuggestionRequest'
         required: true
       security:
       - jwtAuth: []
@@ -327,6 +766,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/Changelog'
           description: ''
+  /api/code-activity/:
+    get:
+      operationId: code_activity_retrieve
+      description: The accepted changes and the days of work in /developers. Empty
+        while there is nothing to show.
+      tags:
+      - code-activity
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeActivity'
+          description: ''
   /api/consent/:
     post:
       operationId: consent_create
@@ -336,13 +791,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ConsentRecord'
+              $ref: '#/components/schemas/ConsentRecordRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ConsentRecord'
+              $ref: '#/components/schemas/ConsentRecordRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ConsentRecord'
+              $ref: '#/components/schemas/ConsentRecordRequest'
         required: true
       security:
       - jwtAuth: []
@@ -359,12 +814,28 @@ paths:
       operationId: contact_create
       tags:
       - contact
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactSubmissionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContactSubmissionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContactSubmissionRequest'
+        required: true
       security:
       - jwtAuth: []
       - {}
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Said'
+          description: ''
   /api/events/:
     get:
       operationId: events_list
@@ -381,6 +852,293 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Event'
+          description: ''
+  /api/events/{id}/calendar.ics:
+    get:
+      operationId: events_calendar_file
+      description: „Добави в календара“ for the calendars that open a file.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - events
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            text/calendar:
+              schema:
+                type: string
+          description: ''
+  /api/events/calendar.ics:
+    get:
+      operationId: events_calendar_whole
+      description: All events under one address, for the calendars that subscribe
+        to it and read it again on their own.
+      tags:
+      - events
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            text/calendar:
+              schema:
+                type: string
+          description: ''
+  /api/games/:
+    get:
+      operationId: games_retrieve
+      tags:
+      - Игри
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameCatalog'
+          description: ''
+  /api/games/sessions/:
+    post:
+      operationId: games_sessions_create
+      tags:
+      - Игри
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StartRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/games/sessions/{session_id}/:
+    get:
+      operationId: games_sessions_retrieve
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Игри
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/games/sessions/{session_id}/actions/:
+    post:
+      operationId: games_sessions_actions_create
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Игри
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/gamification/activity/:
+    post:
+      operationId: gamification_activity_create
+      tags:
+      - gamification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GamificationActivityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GamificationActivityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GamificationActivityRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityRecorded'
+          description: ''
+  /api/gamification/catalog/:
+    get:
+      operationId: gamification_catalog
+      summary: Актуални правила за точки и публични награди
+      tags:
+      - Геймификация
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GamificationCatalog'
+          description: ''
+  /api/gamification/leaderboard/:
+    get:
+      operationId: gamification_leaderboard_retrieve
+      tags:
+      - gamification
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GamificationLeaderboard'
+          description: ''
+  /api/gamification/preferences/:
+    patch:
+      operationId: gamification_preferences_partial_update
+      tags:
+      - gamification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaderboardPreferenceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaderboardPreferenceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaderboardPreferenceRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardChoice'
+          description: ''
+  /api/gamification/profile/:
+    get:
+      operationId: gamification_profile
+      summary: Точки, ниво, значки и последни промени
+      tags:
+      - Геймификация
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GamificationProfileResponse'
+          description: ''
+  /api/gamification/rewards/{reward_key}/select/:
+    patch:
+      operationId: gamification_rewards_select_partial_update
+      parameters:
+      - in: path
+        name: reward_key
+        schema:
+          type: string
+        required: true
+      tags:
+      - gamification
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDigitalRewardSelectionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDigitalRewardSelectionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDigitalRewardSelectionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShownReward'
+          description: ''
+  /api/gamification/transactions/:
+    get:
+      operationId: gamification_transactions_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - gamification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPointTransactionList'
           description: ''
   /api/memes/:
     get:
@@ -407,13 +1165,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MemeOfWeek'
+              $ref: '#/components/schemas/MemeOfWeekRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/MemeOfWeek'
+              $ref: '#/components/schemas/MemeOfWeekRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/MemeOfWeek'
+              $ref: '#/components/schemas/MemeOfWeekRequest'
         required: true
       security:
       - jwtAuth: []
@@ -464,7 +1222,12 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/memes/{id}/vote/:
     post:
       operationId: memes_vote_create
@@ -480,7 +1243,50 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemeOfWeek'
+          description: ''
+  /api/memes/weeks/:
+    get:
+      operationId: memes_weeks_retrieve
+      description: Archive of closed weeks with their winners (newest first), plus
+        the running week.
+      parameters:
+      - in: query
+        name: before
+        schema:
+          type: string
+        description: 'Само по-стари седмици: ГГГГ-ММ-ДД.'
+      tags:
+      - memes
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemeWeeks'
+          description: ''
+  /api/memes/winner/:
+    get:
+      operationId: memes_winner_retrieve
+      description: The latest weekly winner, for the home page and the TV screen.
+      tags:
+      - memes
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemeWinner'
+          description: ''
   /api/my-content/comments/:
     get:
       operationId: my_content_comments_list
@@ -495,7 +1301,36 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Comment'
+                  $ref: '#/components/schemas/MyComment'
+          description: ''
+  /api/my-content/comments/{id}/:
+    patch:
+      operationId: my_content_comments_partial_update
+      description: „Поправи“ under an own comment.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - my-content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
           description: ''
   /api/my-content/comments/{id}/delete/:
     delete:
@@ -594,6 +1429,322 @@ paths:
                 items:
                   $ref: '#/components/schemas/Notification'
           description: ''
+  /api/notifications/{id}/archive/:
+    post:
+      operationId: notifications_archive_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationArchived'
+          description: ''
+    delete:
+      operationId: notifications_archive_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationArchived'
+          description: ''
+  /api/notifications/{id}/read/:
+    post:
+      operationId: notifications_read_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRead'
+          description: ''
+  /api/notifications/{id}/target/:
+    get:
+      operationId: notifications_target_retrieve
+      description: Resolve a push destination only while its source still exists.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTarget'
+          description: ''
+        '410':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTarget'
+          description: ''
+  /api/notifications/archive-read/:
+    post:
+      operationId: notifications_archive_read_create
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  enum:
+                  - official
+                  - updates
+                  - gamification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivedCount'
+          description: ''
+  /api/notifications/preferences/:
+    get:
+      operationId: notifications_preferences_retrieve
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreference'
+          description: ''
+    patch:
+      operationId: notifications_preferences_partial_update
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreferenceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreferenceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreferenceRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreference'
+          description: ''
+  /api/notifications/read-all/:
+    post:
+      operationId: notifications_read_all_create
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channel:
+                  type: string
+                  enum:
+                  - official
+                  - updates
+                  - gamification
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadCount'
+          description: ''
+  /api/pages/{slug}/:
+    get:
+      operationId: pages_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - pages
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShownPage'
+          description: ''
+  /api/pages/{slug}/form/{key}/:
+    post:
+      operationId: pages_form_create
+      description: „Запиши се“ in a form of a page.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - pages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers:
+                  type: object
+                  additionalProperties: {}
+                website:
+                  type: string
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormTaken'
+          description: ''
+  /api/pencil/:
+    get:
+      operationId: pencil_retrieve
+      description: The earlier texts of one place, the newest first.
+      parameters:
+      - in: query
+        name: path
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: target
+        schema:
+          type: string
+        required: true
+      tags:
+      - pencil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EarlierText'
+          description: ''
+    post:
+      operationId: pencil_create
+      description: |-
+        Changes one text from the page on which it stands.
+
+        {'target': 'content:faq' | 'post:94' | 'page:3', 'path': ['questions', 3, 'answer'], 'before', 'value'}.
+        `before` is what the person saw: if somebody has changed it meanwhile, nothing is overwritten.
+      tags:
+      - pencil
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+                path:
+                  type: array
+                  items: {}
+                before: {}
+                value: {}
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PencilSaved'
+          description: ''
+  /api/poll/history/:
+    get:
+      operationId: poll_history_retrieve
+      description: '„Минали въпроси“: the newest first, some at a time.'
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: string
+      tags:
+      - poll
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PastPolls'
+          description: ''
   /api/poll/statistics/:
     get:
       operationId: poll_statistics_retrieve
@@ -616,6 +1767,7 @@ paths:
       - poll
       security:
       - jwtAuth: []
+      - {}
       responses:
         '200':
           content:
@@ -632,26 +1784,37 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PollAnswer'
+              $ref: '#/components/schemas/PollAnswerRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PollAnswer'
+              $ref: '#/components/schemas/PollAnswerRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PollAnswer'
+              $ref: '#/components/schemas/PollAnswerRequest'
         required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PollAnswer'
+                $ref: '#/components/schemas/UserPollStatus'
           description: ''
   /api/posts/:
     get:
       operationId: posts_list
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Думи от публикацията.
+      - in: query
+        name: view
+        schema:
+          type: string
+        description: „cards“ дава леки картички, без текст и документи.
       tags:
       - posts
       security:
@@ -664,11 +1827,35 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Post'
+                  $ref: '#/components/schemas/PostInList'
           description: ''
   /api/posts/{id}/:
     get:
       operationId: posts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Публикация.
+        required: true
+      tags:
+      - posts
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+          description: ''
+  /api/posts/{id}/share-preview/:
+    get:
+      operationId: posts_share_preview_retrieve
+      description: Return crawler-friendly metadata, then send readers to the SPA
+        post.
       parameters:
       - in: path
         name: id
@@ -722,11 +1909,77 @@ paths:
         required: true
       tags:
       - posts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
+  /api/preview/{key}/:
+    get:
+      operationId: preview_retrieve
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - preview
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+          description: ''
+    post:
+      operationId: preview_create
+      description: „Одобри“ under the preview.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: string
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preview'
+          description: ''
   /api/privacy-policy/:
     get:
       operationId: privacy_policy_retrieve
@@ -741,6 +1994,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PrivacyPolicy'
+          description: ''
+  /api/profile/:
+    get:
+      operationId: profile_current
+      summary: Текущ профил и настройки за аватара
+      tags:
+      - Профил
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentProfileResponse'
+          description: ''
+  /api/profile/avatar/:
+    put:
+      operationId: profile_avatar_update
+      summary: Качване на снимка или избор на готов аватар
+      tags:
+      - Профил
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProfileAvatarUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProfileAvatarUpdateRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileAvatarUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvatarUpdateResponse'
+          description: ''
+    delete:
+      operationId: profile_avatar_reset
+      summary: Връщане към инициали
+      tags:
+      - Профил
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvatarUpdateResponse'
           description: ''
   /api/profile/export/:
     get:
@@ -799,6 +2107,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiDetailResponse'
           description: Сайтът е в режим на поддръжка.
+  /api/profile/public-settings/:
+    patch:
+      operationId: profile_public_settings_update
+      summary: Настройки за публичната профилна страница
+      tags:
+      - Профил
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPublicProfileSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPublicProfileSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPublicProfileSettingsRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfileSettings'
+          description: ''
   /api/profile/sessions/:
     get:
       operationId: profile_session_history
@@ -976,7 +2310,128 @@ paths:
       - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramSchedule'
+          description: ''
+  /api/push/config/:
+    get:
+      operationId: push_config_retrieve
+      tags:
+      - push
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushConfig'
+          description: ''
+  /api/push/subscription/:
+    get:
+      operationId: push_subscription_retrieve
+      parameters:
+      - in: query
+        name: endpoint
+        schema:
+          type: string
+      tags:
+      - push
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscriptionStatus'
+          description: ''
+    post:
+      operationId: push_subscription_create
+      tags:
+      - push
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscriptionStatus'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscriptionStatus'
+          description: ''
+    delete:
+      operationId: push_subscription_destroy
+      tags:
+      - push
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushRemoved'
+          description: ''
+  /api/search/:
+    get:
+      operationId: search_retrieve
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Думите, които се търсят.
+        required: true
+      tags:
+      - search
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalSearchResponse'
+          description: ''
+  /api/site-content/:
+    get:
+      operationId: site_content_retrieve
+      tags:
+      - site-content
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteContentChanges'
+          description: ''
   /api/site-status/:
     get:
       operationId: site_status_retrieve
@@ -1007,7 +2462,33 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BellSongSuggestion'
+          description: ''
+  /api/team-bar/:
+    get:
+      operationId: team_bar_retrieve
+      description: Links to the admin for the page a staff member has open on the
+        site.
+      parameters:
+      - in: query
+        name: path
+        schema:
+          type: string
+        description: Отворената страница.
+      tags:
+      - team-bar
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamBar'
+          description: ''
   /api/terms-of-service/:
     get:
       operationId: terms_of_service_retrieve
@@ -1023,8 +2504,91 @@ paths:
               schema:
                 $ref: '#/components/schemas/TermsOfService'
           description: ''
+  /api/users/{username}/profile/:
+    get:
+      operationId: public_user_profile
+      summary: Публичен потребителски профил
+      parameters:
+      - in: path
+        name: username
+        schema:
+          type: string
+        required: true
+      tags:
+      - Профил
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfileResponse'
+          description: ''
 components:
   schemas:
+    ActionEnum:
+      enum:
+      - post_read
+      - calendar_visit
+      type: string
+      description: |-
+        * `post_read` - post_read
+        * `calendar_visit` - calendar_visit
+    ActionKind:
+      enum:
+      - share
+      - video
+      - video_end
+      - gallery
+      - search
+      - search_empty
+      - error
+      - not_found
+      - broken
+      type: string
+      description: |-
+        * `share` - Споделяне
+        * `video` - Пуснато видео
+        * `video_end` - Докъде е гледано видео
+        * `gallery` - Отворена галерия
+        * `search` - Търсене
+        * `search_empty` - Търсене без резултат
+        * `error` - Грешка в страницата
+        * `not_found` - Липсваща страница
+        * `broken` - Снимка, която не се зарежда
+    ActionRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 0
+        action:
+          type: object
+          additionalProperties: {}
+      required:
+      - action
+      - request_id
+      - revision
+    ActivityRecorded:
+      type: object
+      properties:
+        recorded:
+          type: boolean
+        points_awarded:
+          type: integer
+        completed_mission_ids:
+          type: array
+          items:
+            type: integer
+      required:
+      - completed_mission_ids
+      - points_awarded
+      - recorded
     ApiDetailResponse:
       type: object
       properties:
@@ -1033,16 +2597,219 @@ components:
           description: Съобщение с резултата или причината за грешката.
       required:
       - detail
+    ArchivedCount:
+      type: object
+      properties:
+        archived:
+          type: integer
+      required:
+      - archived
+    AssistantConversationDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        updated_at:
+          type: string
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantStoredMessage'
+      required:
+      - id
+      - messages
+      - title
+      - updated_at
+    AssistantConversationSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - title
+      - updated_at
+    AssistantReply:
+      type: object
+      properties:
+        answer:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantSource'
+        answer_source:
+          type: string
+          enum:
+          - rule
+          - ai
+          - none
+        conversation_id:
+          type: integer
+        message_id:
+          type: integer
+        ai_session:
+          type: string
+      required:
+      - answer
+      - answer_source
+      - sources
+    AssistantRequestRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantTurnRequest'
+        conversation_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        turnstile_token:
+          type: string
+          maxLength: 2048
+        ai_session:
+          type: string
+          maxLength: 300
+      required:
+      - question
+    AssistantSource:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+      required:
+      - title
+      - url
+    AssistantStoredMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        content:
+          type: string
+        answer_source:
+          type: string
+          enum:
+          - rule
+          - ai
+          - none
+          - ''
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssistantSource'
+        created_at:
+          type: string
+      required:
+      - answer_source
+      - content
+      - created_at
+      - id
+      - role
+      - sources
+    AssistantTurnRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        content:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - content
+      - role
     AuthMethodEnum:
       enum:
       - password
       - google
+      - admin
       type: string
       description: |-
         * `password` - Парола
         * `google` - Google
+        * `admin` - От админ панела
+    AvatarOptions:
+      type: object
+      properties:
+        max_upload_bytes:
+          type: integer
+        output_size:
+          type: integer
+        allowed_mime_types:
+          type: array
+          items:
+            type: string
+        presets:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvatarPreset'
+      required:
+      - allowed_mime_types
+      - max_upload_bytes
+      - output_size
+      - presets
+    AvatarPreset:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
+      required:
+      - id
+      - label
+      - url
+    AvatarSourceEnum:
+      enum:
+      - initials
+      - upload
+      - preset
+      - google
+      type: string
+    AvatarUpdateResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+      required:
+      - user
+    BadgeRarity:
+      enum:
+      - common
+      - rare
+      - epic
+      - seasonal
+      type: string
+      description: |-
+        * `common` - Обикновена
+        * `rare` - Рядка
+        * `epic` - Епична
+        * `seasonal` - Сезонна
     BellSongSuggestion:
       type: object
+      description: The name is empty for a deleted account and for one that its owner
+        has stopped; this tells them apart.
       properties:
         id:
           type: integer
@@ -1075,7 +2842,7 @@ components:
           maxLength: 255
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/ReviewStatus'
           readOnly: true
           title: Статус
           description: |-
@@ -1084,15 +2851,29 @@ components:
             * `pending` - Чакащо одобрение
             * `approved` - Одобрено
             * `rejected` - Отхвърлено
+        refusal:
+          type: string
+          readOnly: true
+          title: Защо е отказано
+          description: Вижда го само човекът, който го е пратил.
+        playing_since:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Звучи в училище от
         submitted_at:
           type: string
           format: date-time
           readOnly: true
           title: Изпратено на
-          description: 'Дата и час на изпращане на предложението. Формат: YYYY-MM-DD
-            HH:MM:SS.'
+          description: Дата и час на изпращане на предложението.
         user_username:
           type: string
+          nullable: true
+          readOnly: true
+        user_hidden:
+          type: boolean
           readOnly: true
         votes:
           type: integer
@@ -1100,17 +2881,61 @@ components:
           title: Гласове
           description: Брой на гласовете за песента.
         has_voted:
-          type: string
+          type: boolean
           readOnly: true
       required:
       - has_voted
       - id
       - link
+      - note
+      - playing_since
+      - refusal
+      - slot
       - status
       - submitted_at
       - title
+      - user_hidden
       - user_username
       - votes
+    BellSongSuggestionRequest:
+      type: object
+      description: The name is empty for a deleted account and for one that its owner
+        has stopped; this tells them apart.
+      properties:
+        link:
+          type: string
+          format: uri
+          minLength: 1
+          title: Линк към песента
+          description: URL към песента в Spotify или YouTube.
+          maxLength: 2048
+        slot:
+          allOf:
+          - $ref: '#/components/schemas/SlotEnum'
+          title: Кога да звучи
+          description: |-
+            Изберете кога да звучи песента.
+
+            * `startClass` - Начало на час
+            * `endClass` - Край на час
+            * `beforeLunch` - Преди голямо междучасие
+            * `afterLunch` - След голямо междучасие
+            * `morning` - Сутрешен звънец
+            * `special` - Специален повод
+        note:
+          type: string
+          nullable: true
+          maxLength: 1000
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - link
+      - title
+    BlankEnum:
+      enum:
+      - ''
     BlogLoginSession:
       type: object
       properties:
@@ -1139,7 +2964,7 @@ components:
           type: integer
           readOnly: true
           nullable: true
-          title: ASN
+          title: Мрежа (ASN)
         device_label:
           type: string
           readOnly: true
@@ -1166,16 +2991,17 @@ components:
           nullable: true
           title: Прекратена на
         revoked_reason:
-          allOf:
-          - $ref: '#/components/schemas/RevokedReasonEnum'
           readOnly: true
-          title: Причина за прекратяване
+          oneOf:
+          - $ref: '#/components/schemas/RevokedReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         revoked_reason_display:
           type: string
           readOnly: true
           description: Човеко-четимо описание на причината за прекратяване.
         status:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/SessionStatus'
           readOnly: true
           description: 'Текущ статус: active, expired или revoked.'
         is_current:
@@ -1211,34 +3037,171 @@ components:
       required:
       - detail
       - revoked_count
-    BlogTokenObtainPair:
+    BlogTokenObtainPairRequest:
       type: object
       properties:
         username:
           type: string
           writeOnly: true
+          minLength: 1
         password:
           type: string
           writeOnly: true
+          minLength: 1
       required:
       - password
       - username
+    CatalogBadge:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        rarity:
+          $ref: '#/components/schemas/BadgeRarity'
+        points_reward:
+          type: integer
+        condition:
+          type: string
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - condition
+      - description
+      - ends_at
+      - icon
+      - points_reward
+      - rarity
+      - slug
+      - title
+    CatalogReward:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RewardKind'
+        config:
+          type: object
+          additionalProperties: {}
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogBadge'
+      required:
+      - badges
+      - config
+      - key
+      - kind
+      - title
+    CategoryEnum:
+      enum:
+      - Academic
+      - Sports
+      - Arts
+      - Community
+      - Holiday
+      - Other
+      type: string
+      description: |-
+        * `Academic` - Академично
+        * `Sports` - Спортно
+        * `Arts` - Изкуства
+        * `Community` - Общностно
+        * `Holiday` - Празник
+        * `Other` - Друго
     Changelog:
       type: object
       properties:
         content:
           type: string
-          description: Съдържание на промените в Markdown формат.
+          title: Текст
+          description: Какво е ново или поправено.
         updated_at:
           type: string
           format: date-time
           readOnly: true
+          title: Променен на
           description: Дата на последна редакция.
       required:
       - content
       - updated_at
+    CodeActivity:
+      type: object
+      properties:
+        repository:
+          type: string
+        commits:
+          type: integer
+        merged:
+          type: integer
+        days_of_work:
+          type: integer
+        from:
+          type: string
+        days:
+          type: array
+          items:
+            type: integer
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeChange'
+        languages:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeLanguage'
+    CodeChange:
+      type: object
+      properties:
+        number:
+          type: integer
+        title:
+          type: string
+        translated:
+          type: boolean
+        author:
+          type: string
+        at:
+          type: string
+        added:
+          type: integer
+        removed:
+          type: integer
+        files:
+          type: integer
+      required:
+      - added
+      - at
+      - author
+      - files
+      - number
+      - removed
+      - title
+      - translated
+    CodeLanguage:
+      type: object
+      properties:
+        name:
+          type: string
+        share:
+          type: number
+      required:
+      - name
+      - share
     Comment:
       type: object
+      description: The name is empty for a deleted account and for one that its owner
+        has stopped; this tells them apart.
       properties:
         id:
           type: integer
@@ -1248,6 +3211,24 @@ components:
           readOnly: true
         username:
           type: string
+          nullable: true
+          readOnly: true
+        user_hidden:
+          type: boolean
+          readOnly: true
+        avatar_url:
+          type: string
+          nullable: true
+          readOnly: true
+        site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        equipped_rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownReward'
           readOnly: true
         content:
           type: string
@@ -1256,36 +3237,74 @@ components:
           type: string
           format: date-time
           readOnly: true
-          description: 'Дата и час на създаване на коментара. Формат: YYYY-MM-DD HH:MM:SS.'
+          title: Написан на
+          description: Дата и час на създаване на коментара.
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Поправен на
+        is_deleted:
+          type: boolean
+          description: 'An empty place: the comment is gone, its answers are not.'
+          readOnly: true
+        parent_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        parent_username:
+          type: string
+          nullable: true
+          readOnly: true
+        parent_site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        reply_count:
+          type: integer
+          readOnly: true
+      required:
+      - avatar_url
+      - content
+      - created_at
+      - edited_at
+      - equipped_rewards
+      - id
+      - is_deleted
+      - parent_id
+      - parent_site_role
+      - parent_username
+      - post_id
+      - reply_count
+      - site_role
+      - user_hidden
+      - username
+    CommentRequest:
+      type: object
+      description: The name is empty for a deleted account and for one that its owner
+        has stopped; this tells them apart.
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 5000
         parent:
           type: integer
           writeOnly: true
           nullable: true
+          title: Отговор на
           description: Родителският коментар, ако този е отговор.
-        parent_id:
-          type: integer
-          readOnly: true
-        parent_username:
-          type: string
-          readOnly: true
-        reply_count:
-          type: string
-          readOnly: true
       required:
       - content
-      - created_at
-      - id
-      - parent_id
-      - parent_username
-      - post_id
-      - reply_count
-      - username
     ConsentRecord:
       type: object
       properties:
         consent_status:
           allOf:
           - $ref: '#/components/schemas/ConsentStatusEnum'
+          title: Съгласие
           description: |-
             Статус на даденото съгласие.
 
@@ -1294,6 +3313,29 @@ components:
             * `REJECTED` - Отказал
         policy_version:
           type: string
+          title: Версия на политиката
+          description: Версия на политиката за бисквитки, за която е дадено съгласието.
+          maxLength: 50
+      required:
+      - consent_status
+      - policy_version
+    ConsentRecordRequest:
+      type: object
+      properties:
+        consent_status:
+          allOf:
+          - $ref: '#/components/schemas/ConsentStatusEnum'
+          title: Съгласие
+          description: |-
+            Статус на даденото съгласие.
+
+            * `INFORMED` - Информиран (Необходими)
+            * `ACCEPTED` - Приел
+            * `REJECTED` - Отказал
+        policy_version:
+          type: string
+          minLength: 1
+          title: Версия на политиката
           description: Версия на политиката за бисквитки, за която е дадено съгласието.
           maxLength: 50
       required:
@@ -1308,11 +3350,231 @@ components:
         * `INFORMED` - Информиран (Необходими)
         * `ACCEPTED` - Приел
         * `REJECTED` - Отказал
+    ContactSubmissionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Име
+          description: Име на изпращача.
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          minLength: 1
+          title: Имейл
+          description: Имейл адрес на изпращача.
+          maxLength: 254
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        reason:
+          type: string
+          minLength: 1
+          title: Причина за контакт
+          description: Както е избрана от списъка в „Сайт“ → „Контакти и долна част“.
+          maxLength: 60
+      required:
+      - email
+      - message
+      - name
+      - reason
+    CurrentProfileResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+        avatar_options:
+          $ref: '#/components/schemas/AvatarOptions'
+        public_profile:
+          $ref: '#/components/schemas/PublicProfileSettings'
+      required:
+      - avatar_options
+      - public_profile
+      - user
+    CurrentUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          title: Потребител
+          description: Задължително. 150 знака или по-малко. Букви, цифри и @/./+/-/_
+            .
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Имейл
+        has_password:
+          type: boolean
+          readOnly: true
+        has_google:
+          type: boolean
+          readOnly: true
+          description: Свързан ли е Google акаунт.
+        writing_stopped:
+          allOf:
+          - $ref: '#/components/schemas/WritingStop'
+          nullable: true
+          readOnly: true
+          description: Докога и защо човекът не може да пише; null, когато може.
+        avatar_url:
+          type: string
+          nullable: true
+          readOnly: true
+        avatar_source:
+          allOf:
+          - $ref: '#/components/schemas/AvatarSourceEnum'
+          readOnly: true
+        avatar_preset:
+          type: string
+          readOnly: true
+        email_verified:
+          type: boolean
+          readOnly: true
+        site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        can_access_admin:
+          type: boolean
+          readOnly: true
+        equipped_rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownReward'
+          readOnly: true
+      required:
+      - avatar_preset
+      - avatar_source
+      - avatar_url
+      - can_access_admin
+      - email
+      - email_verified
+      - equipped_rewards
+      - has_google
+      - has_password
+      - id
+      - site_role
+      - username
+      - writing_stopped
+    DeletionDay:
+      type: object
+      properties:
+        delete_on:
+          type: string
+          nullable: true
+        letter:
+          type: boolean
+      required:
+      - delete_on
+      - letter
+    DeletionPlan:
+      type: object
+      properties:
+        may:
+          type: boolean
+        days:
+          type: integer
+        needs_password:
+          type: boolean
+        goes:
+          type: object
+          additionalProperties:
+            type: integer
+        stays:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - days
+      - goes
+      - may
+      - needs_password
+      - stays
+    EarlierText:
+      type: object
+      properties:
+        when:
+          type: string
+        who:
+          type: string
+        text:
+          type: string
+        gone:
+          type: string
+        came:
+          type: string
+      required:
+      - came
+      - gone
+      - text
+      - when
+      - who
+    EmailChangeRequest:
+      type: object
+      properties:
+        new_email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - new_email
+    EmailFailureReasonEnum:
+      enum:
+      - daily_quota_exceeded
+      - monthly_quota_exceeded
+      - rate_limit_exceeded
+      - service_unavailable
+      - delivery_failed
+      type: string
+      description: |-
+        * `daily_quota_exceeded` - daily_quota_exceeded
+        * `monthly_quota_exceeded` - monthly_quota_exceeded
+        * `rate_limit_exceeded` - rate_limit_exceeded
+        * `service_unavailable` - service_unavailable
+        * `delivery_failed` - delivery_failed
+    EmailState:
+      type: object
+      properties:
+        email:
+          type: string
+        waits:
+          type: string
+        until:
+          type: string
+          nullable: true
+      required:
+      - email
+      - until
+      - waits
+    EmailVerificationResendRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
     Event:
       type: object
       properties:
         id:
           type: integer
+          readOnly: true
+        post:
+          allOf:
+          - $ref: '#/components/schemas/EventPost'
+          nullable: true
           readOnly: true
         title:
           type: string
@@ -1323,28 +3585,35 @@ components:
           type: string
           format: date-time
           title: Начална дата и час
-          description: 'Кога започва събитието. Формат: YYYY-MM-DD HH:MM:SS.'
+          description: Кога започва събитието.
         end_datetime:
           type: string
           format: date-time
           nullable: true
           title: Крайна дата и час (по избор)
-          description: 'Кога приключва събитието (ако е приложимо). Формат: YYYY-MM-DD
-            HH:MM:SS.'
+          description: Кога приключва събитието (ако е приложимо).
         location:
           type: string
           title: Местоположение
           description: Къде ще се проведе събитието.
           maxLength: 255
         category:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
           title: Категория
-          description: Тип на събитието (напр. 'Училищно', 'Спортно').
-          maxLength: 100
+          description: |-
+            Тип на събитието.
+
+            * `Academic` - Академично
+            * `Sports` - Спортно
+            * `Arts` - Изкуства
+            * `Community` - Общностно
+            * `Holiday` - Празник
+            * `Other` - Друго
         description:
           type: string
           title: Описание
-          description: Подробно описание на събитието. Поддържа се Markdown.
+          description: Подробно описание на събитието.
         attendees_text:
           type: string
           title: Участници (текст)
@@ -1354,22 +3623,342 @@ components:
           type: boolean
           title: Публикувано
           description: Отбележете, за да се показва събитието на сайта.
+        cancelled:
+          type: boolean
+          title: Отменено
+          description: Остава в календара като отменено и всички получават известие.
         created_at:
           type: string
           format: date-time
           readOnly: true
           title: Създадено на
-          description: 'Дата на създаване на записа за събитието. Формат: YYYY-MM-DD
-            HH:MM:SS.'
+          description: Дата на създаване на записа за събитието.
       required:
       - attendees_text
+      - cancelled
       - category
       - created_at
       - description
+      - end_datetime
       - id
       - location
+      - post
+      - published
       - start_datetime
       - title
+    EventPost:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+      required:
+      - id
+      - title
+    FormTaken:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+      - ok
+    GameCatalog:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        day:
+          type: string
+          format: date
+        daily_cap:
+          type: integer
+        earned_today:
+          type: integer
+        games:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - daily_cap
+      - day
+      - earned_today
+      - enabled
+      - games
+      - start_date
+    GameEnum:
+      enum:
+      - quiz
+      - word
+      - code
+      - robot
+      - memory
+      - hunt
+      type: string
+      description: |-
+        * `quiz` - Дневна викторина
+        * `word` - Познай думата
+        * `code` - Разбий кода
+        * `robot` - Подреди алгоритъма
+        * `memory` - Открий двойките
+        * `hunt` - Лов на следи
+    GamificationActivityRequest:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        object_id:
+          type: integer
+          minimum: 1
+        engagement_seconds:
+          type: integer
+          maximum: 86400
+          minimum: 0
+      required:
+      - action
+    GamificationBadge:
+      type: object
+      properties:
+        slug:
+          type: string
+          title: Кратко име (за адреса)
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          title: Име
+          maxLength: 100
+        description:
+          type: string
+          title: Описание
+        icon:
+          type: string
+          title: Икона
+          description: Име на икона от lucide-react.
+          maxLength: 40
+        rarity:
+          allOf:
+          - $ref: '#/components/schemas/BadgeRarity'
+          title: Рядкост
+        hidden:
+          type: boolean
+          title: Тайна
+        points_reward:
+          type: integer
+          minimum: 0
+          title: Бонус точки
+        earned:
+          type: boolean
+          readOnly: true
+        awarded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - awarded_at
+      - description
+      - earned
+      - hidden
+      - icon
+      - points_reward
+      - rarity
+      - slug
+      - title
+    GamificationCatalog:
+      type: object
+      properties:
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/GamificationLevel'
+        point_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointRule'
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogBadge'
+        rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogReward'
+      required:
+      - badges
+      - levels
+      - point_rules
+      - rewards
+    GamificationLeaderboard:
+      type: object
+      properties:
+        weekly:
+          $ref: '#/components/schemas/LeaderboardSection'
+        monthly:
+          $ref: '#/components/schemas/LeaderboardSection'
+        all_time:
+          $ref: '#/components/schemas/LeaderboardSection'
+      required:
+      - all_time
+      - monthly
+      - weekly
+    GamificationLevel:
+      type: object
+      properties:
+        number:
+          type: integer
+          minimum: 0
+          title: Ниво
+        title:
+          type: string
+          title: Име
+          maxLength: 80
+        icon:
+          type: string
+          title: Икона
+          description: Име на икона от lucide-react.
+          maxLength: 40
+        minimum_points:
+          type: integer
+          minimum: 0
+          title: Минимални точки
+      required:
+      - icon
+      - minimum_points
+      - number
+      - title
+    GamificationProfileResponse:
+      type: object
+      properties:
+        points:
+          type: integer
+        level:
+          allOf:
+          - $ref: '#/components/schemas/GamificationLevel'
+          nullable: true
+        next_level:
+          allOf:
+          - $ref: '#/components/schemas/GamificationLevel'
+          nullable: true
+        progress_percent:
+          type: integer
+        points_to_next:
+          type: integer
+        leaderboard_opt_in:
+          type: boolean
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/GamificationBadge'
+        recent_transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointTransaction'
+        missions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mission'
+        rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownReward'
+      required:
+      - badges
+      - leaderboard_opt_in
+      - level
+      - missions
+      - next_level
+      - points
+      - points_to_next
+      - progress_percent
+      - recent_transactions
+      - rewards
+    GlobalSearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GlobalSearchResult'
+        exact:
+          type: boolean
+      required:
+      - exact
+      - query
+      - results
+    GlobalSearchResult:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - page
+          - question
+          - post
+          - event
+          - song
+          - meme
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        url:
+          type: string
+        image_url:
+          type: string
+        meta:
+          type: string
+      required:
+      - description
+      - id
+      - image_url
+      - kind
+      - meta
+      - title
+      - url
+    HeaderLogoNow:
+      type: object
+      properties:
+        image_url:
+          type: string
+        static_image_url:
+          type: string
+          nullable: true
+        greeting:
+          type: string
+        alt:
+          type: string
+        effect:
+          type: string
+          enum:
+          - none
+          - snow
+          - leaves
+          - petals
+          - hearts
+          - confetti
+          - stars
+          - balloons
+          - martenitsa
+          - tricolor
+          - bats
+          - eggs
+          - letters
+      required:
+      - alt
+      - effect
+      - greeting
+      - image_url
+      - static_image_url
     KeyEnum:
       enum:
       - a
@@ -1382,8 +3971,77 @@ components:
         * `b` - B
         * `c` - C
         * `d` - D
+    LeaderboardChoice:
+      type: object
+      properties:
+        leaderboard_opt_in:
+          type: boolean
+      required:
+      - leaderboard_opt_in
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        username:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        points:
+          type: integer
+        site_role:
+          type: string
+          enum:
+          - administrator
+          - contributor
+          nullable: true
+        equipped_rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownReward'
+      required:
+      - avatar_url
+      - equipped_rewards
+      - points
+      - rank
+      - site_role
+      - username
+    LeaderboardSection:
+      type: object
+      properties:
+        top:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
+        current_user:
+          allOf:
+          - $ref: '#/components/schemas/LeaderboardEntry'
+          nullable: true
+      required:
+      - current_user
+      - top
+    Letter:
+      type: object
+      properties:
+        status:
+          type: string
+        letter:
+          type: boolean
+      required:
+      - letter
+      - status
+    LetterResult:
+      type: object
+      properties:
+        result:
+          type: string
+      required:
+      - result
     MemeOfWeek:
       type: object
+      description: The name is empty for a deleted account and for one that its owner
+        has stopped; this tells them apart.
       properties:
         id:
           type: integer
@@ -1391,15 +4049,16 @@ components:
         title:
           type: string
           maxLength: 100
-        image:
-          type: string
-          format: uri
-          writeOnly: true
         image_url:
           type: string
+          nullable: true
           readOnly: true
         user_username:
           type: string
+          nullable: true
+          readOnly: true
+        user_hidden:
+          type: boolean
           readOnly: true
         created_at:
           type: string
@@ -1407,10 +4066,10 @@ components:
           readOnly: true
           nullable: true
           title: Дата на качване
-          description: 'Дата и час на качване на мемето. Формат: YYYY-MM-DD HH:MM:SS.'
+          description: Дата и час на качване на мемето.
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/ReviewStatus'
           readOnly: true
           title: Статус
           description: |-
@@ -1419,24 +4078,274 @@ components:
             * `pending` - Чакащо одобрение
             * `approved` - Одобрено
             * `rejected` - Отхвърлено
+        refusal:
+          type: string
+          readOnly: true
+          title: Защо е отказано
+          description: Вижда го само човекът, който го е пратил.
         votes:
           type: integer
           readOnly: true
           title: Гласове
           description: Брой на гласовете за мемето.
         has_voted:
+          type: boolean
+          readOnly: true
+        week_start:
           type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Седмица
+          description: Понеделникът на седмицата, в която мемето участва. Попълва
+            се автоматично при одобрение — мемето влиза в седмицата на одобрението.
+        is_current_week:
+          type: boolean
           readOnly: true
       required:
       - created_at
       - has_voted
       - id
-      - image
       - image_url
+      - is_current_week
+      - refusal
       - status
       - title
+      - user_hidden
       - user_username
       - votes
+      - week_start
+    MemeOfWeekRequest:
+      type: object
+      description: The name is empty for a deleted account and for one that its owner
+        has stopped; this tells them apart.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        image:
+          type: string
+          format: binary
+          writeOnly: true
+      required:
+      - image
+      - title
+    MemeWeek:
+      type: object
+      properties:
+        week_start:
+          type: string
+        meme_count:
+          type: integer
+        winner:
+          allOf:
+          - $ref: '#/components/schemas/MemeOfWeek'
+          nullable: true
+        winner_votes:
+          type: integer
+      required:
+      - meme_count
+      - week_start
+      - winner
+      - winner_votes
+    MemeWeeks:
+      type: object
+      properties:
+        current_week_start:
+          type: string
+          nullable: true
+        voting_ends_at:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemeWeek'
+        has_more:
+          type: boolean
+      required:
+      - current_week_start
+      - has_more
+      - results
+      - voting_ends_at
+    MemeWinner:
+      type: object
+      properties:
+        week_start:
+          type: string
+        winner_votes:
+          type: integer
+        winner:
+          allOf:
+          - $ref: '#/components/schemas/MemeOfWeek'
+          nullable: true
+      required:
+      - winner
+    Mission:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        start_date:
+          type: string
+        end_date:
+          type: string
+        reward_points:
+          type: integer
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissionRequirement'
+        progress_percent:
+          type: integer
+        completed_at:
+          type: string
+          nullable: true
+        rewarded_at:
+          type: string
+          nullable: true
+      required:
+      - completed_at
+      - description
+      - end_date
+      - progress_percent
+      - requirements
+      - reward_points
+      - rewarded_at
+      - slug
+      - start_date
+      - title
+    MissionRequirement:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        current:
+          type: integer
+        target:
+          type: integer
+        complete:
+          type: boolean
+      required:
+      - complete
+      - current
+      - key
+      - label
+      - target
+    ModeEnum:
+      enum:
+      - daily
+      - practice
+      - replay
+      type: string
+      description: |-
+        * `daily` - daily
+        * `practice` - practice
+        * `replay` - replay
+    MyComment:
+      type: object
+      description: In the profile, where the post is not on the screen.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        post_id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          nullable: true
+          readOnly: true
+        user_hidden:
+          type: boolean
+          readOnly: true
+        avatar_url:
+          type: string
+          nullable: true
+          readOnly: true
+        site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        equipped_rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownReward'
+          readOnly: true
+        content:
+          type: string
+          maxLength: 5000
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Написан на
+          description: Дата и час на създаване на коментара.
+        edited_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Поправен на
+        is_deleted:
+          type: boolean
+          description: 'An empty place: the comment is gone, its answers are not.'
+          readOnly: true
+        parent_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        parent_username:
+          type: string
+          nullable: true
+          readOnly: true
+        parent_site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        reply_count:
+          type: integer
+          readOnly: true
+        post_title:
+          type: string
+          readOnly: true
+      required:
+      - avatar_url
+      - content
+      - created_at
+      - edited_at
+      - equipped_rewards
+      - id
+      - is_deleted
+      - parent_id
+      - parent_site_role
+      - parent_username
+      - post_id
+      - post_title
+      - reply_count
+      - site_role
+      - user_hidden
+      - username
+    NameFree:
+      type: object
+      properties:
+        is_available:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: string
+      required:
+      - is_available
     Notification:
       type: object
       properties:
@@ -1445,10 +4354,12 @@ components:
           readOnly: true
         text:
           type: string
+          readOnly: true
           title: Текст на известието
           description: Съдържанието на известието, което ще се показва на потребителите.
         enabled:
           type: boolean
+          readOnly: true
           title: Активирано
           description: Отбележете, за да активирате и покажете известието на сайта.
         created_at:
@@ -1456,47 +4367,506 @@ components:
           format: date-time
           readOnly: true
           title: Създадено на
-          description: 'Дата и час на създаване на известието. Формат: YYYY-MM-DD
-            HH:MM:SS.'
+          description: Дата и час на създаване на известието.
         html_text:
           type: string
           readOnly: true
+        category:
+          type: string
+          readOnly: true
+          title: Категория
+        action_url:
+          type: string
+          readOnly: true
+          title: Връзка при натискане
+        is_gamification:
+          type: boolean
+          readOnly: true
+        is_read:
+          type: boolean
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        important:
+          type: boolean
+          readOnly: true
+          title: Важно / без автоматично архивиране
+          description: Важните известия остават активни, докато не бъдат изключени
+            или архивирани ръчно.
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Автоматично архивиране на
+          description: След тази дата известието се скрива от камбанката и се премества
+            в архива. Оставете празно за автоматичен срок според категорията.
+        is_archived:
+          type: boolean
+          readOnly: true
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        is_auto_archived:
+          type: boolean
+          readOnly: true
+        can_restore:
+          type: boolean
+          readOnly: true
       required:
+      - action_url
+      - archived_at
+      - can_restore
+      - category
       - created_at
+      - enabled
+      - expires_at
       - html_text
       - id
+      - important
+      - is_archived
+      - is_auto_archived
+      - is_gamification
+      - is_read
+      - read_at
       - text
-    PasswordChange:
+    NotificationArchived:
       type: object
       properties:
-        current_password:
+        id:
+          type: integer
+        is_archived:
+          type: boolean
+        archived_at:
           type: string
-        new_password:
+          nullable: true
+      required:
+      - archived_at
+      - id
+      - is_archived
+    NotificationPreference:
+      type: object
+      properties:
+        general_enabled:
+          type: boolean
+          title: Официални известия
+        points_enabled:
+          type: boolean
+          title: Получени точки
+        levels_enabled:
+          type: boolean
+          title: Нови нива
+        badges_enabled:
+          type: boolean
+          title: Получени значки
+        missions_enabled:
+          type: boolean
+          title: Завършени мисии
+        rewards_enabled:
+          type: boolean
+          title: Дигитални награди
+        posts_enabled:
+          type: boolean
+          title: Нови публикации
+        events_enabled:
+          type: boolean
+          title: Събития и напомняния
+        polls_enabled:
+          type: boolean
+          title: Нови анкети
+        memes_enabled:
+          type: boolean
+          title: Меме на седмицата
+        changelog_enabled:
+          type: boolean
+          title: Промени по сайта
+        comment_replies_enabled:
+          type: boolean
+          title: Отговори на коментари
+        submissions_enabled:
+          type: boolean
+          title: Решения за предложения
+        mission_available_enabled:
+          type: boolean
+          title: Нови мисии
+        security_enabled:
+          type: boolean
+          title: Сигурност на профила
+        updated_at:
           type: string
-        new_password_confirm:
+          format: date-time
+          readOnly: true
+          title: Обновени на
+      required:
+      - badges_enabled
+      - changelog_enabled
+      - comment_replies_enabled
+      - events_enabled
+      - general_enabled
+      - levels_enabled
+      - memes_enabled
+      - mission_available_enabled
+      - missions_enabled
+      - points_enabled
+      - polls_enabled
+      - posts_enabled
+      - rewards_enabled
+      - security_enabled
+      - submissions_enabled
+      - updated_at
+    NotificationRead:
+      type: object
+      properties:
+        id:
+          type: integer
+        read_at:
+          type: string
+          nullable: true
+      required:
+      - id
+      - read_at
+    NotificationTarget:
+      type: object
+      properties:
+        available:
+          type: boolean
+        action_url:
+          type: string
+        detail:
           type: string
       required:
-      - current_password
-      - new_password
-      - new_password_confirm
-    PatchedPasswordChange:
+      - action_url
+      - available
+      - detail
+    NullEnum:
+      enum:
+      - null
+    PageProgressRequest:
       type: object
       properties:
-        current_password:
+        token:
           type: string
+          minLength: 1
+          maxLength: 120
+        seconds:
+          type: integer
+          maximum: 86400
+          minimum: 0
+        read_percent:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+        stage:
+          type: integer
+          maximum: 2
+          minimum: 0
+          default: 0
+        load_ms:
+          type: integer
+          maximum: 600000
+          minimum: 0
+          nullable: true
+      required:
+      - seconds
+      - token
+    PageViewCreateRequest:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 255
+        entry:
+          type: boolean
+          default: false
+        referrer:
+          type: string
+          default: ''
+          maxLength: 2000
+        campaign:
+          type: string
+          default: ''
+          maxLength: 60
+        previous:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - path
+    PaginatedPointTransactionList:
+      type: object
+      required:
+      - count
+      - next
+      - previous
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointTransaction'
+    PasswordChangeRequest:
+      type: object
+      properties:
         new_password:
           type: string
+          minLength: 1
         new_password_confirm:
           type: string
-    PatchedUsernameChange:
+          minLength: 1
+      required:
+      - new_password
+      - new_password_confirm
+    PasswordChanged:
+      type: object
+      properties:
+        status:
+          type: string
+        access:
+          type: string
+        refresh:
+          type: string
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+      required:
+      - access
+      - refresh
+      - status
+      - user
+    PasswordRight:
+      type: object
+      properties:
+        is_valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: string
+      required:
+      - is_valid
+    PastPoll:
+      type: object
+      description: 'A question whose time is over: with its right answer and how the
+        school did.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: Заглавие
+          description: Заглавието на анкетата.
+          maxLength: 255
+        subtitle:
+          type: string
+          nullable: true
+          title: Подзаглавие
+          description: Подзаглавие на анкетата (по избор).
+          maxLength: 255
+        task_description:
+          type: string
+          title: Описание на задачата
+          description: Текст на въпроса или описание на задачата.
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/PollOption'
+          readOnly: true
+        end_date:
+          type: string
+          format: date-time
+          title: Крайна дата
+          description: Дата и час, до които анкетата е активна.
+        explanation:
+          type: string
+          title: Защо е верен отговорът
+          description: Вижда го всеки, след като отговори, и после в „Минали въпроси“.
+        correct:
+          type: string
+          nullable: true
+          readOnly: true
+        selected:
+          type: string
+          nullable: true
+          description: What this person has answered.
+          readOnly: true
+        answers:
+          type: integer
+        right_answers:
+          type: integer
+      required:
+      - answers
+      - correct
+      - end_date
+      - explanation
+      - id
+      - image_url
+      - options
+      - right_answers
+      - selected
+      - subtitle
+      - task_description
+      - title
+    PastPolls:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PastPoll'
+        has_more:
+          type: boolean
+      required:
+      - has_more
+      - results
+    PatchedDigitalRewardSelectionRequest:
+      type: object
+      properties:
+        selected:
+          type: boolean
+          default: true
+    PatchedLeaderboardPreferenceRequest:
+      type: object
+      properties:
+        leaderboard_opt_in:
+          type: boolean
+    PatchedNotificationPreferenceRequest:
+      type: object
+      properties:
+        general_enabled:
+          type: boolean
+          title: Официални известия
+        points_enabled:
+          type: boolean
+          title: Получени точки
+        levels_enabled:
+          type: boolean
+          title: Нови нива
+        badges_enabled:
+          type: boolean
+          title: Получени значки
+        missions_enabled:
+          type: boolean
+          title: Завършени мисии
+        rewards_enabled:
+          type: boolean
+          title: Дигитални награди
+        posts_enabled:
+          type: boolean
+          title: Нови публикации
+        events_enabled:
+          type: boolean
+          title: Събития и напомняния
+        polls_enabled:
+          type: boolean
+          title: Нови анкети
+        memes_enabled:
+          type: boolean
+          title: Меме на седмицата
+        changelog_enabled:
+          type: boolean
+          title: Промени по сайта
+        comment_replies_enabled:
+          type: boolean
+          title: Отговори на коментари
+        submissions_enabled:
+          type: boolean
+          title: Решения за предложения
+        mission_available_enabled:
+          type: boolean
+          title: Нови мисии
+        security_enabled:
+          type: boolean
+          title: Сигурност на профила
+    PatchedPasswordChangeRequest:
+      type: object
+      properties:
+        new_password:
+          type: string
+          minLength: 1
+        new_password_confirm:
+          type: string
+          minLength: 1
+    PatchedPublicProfileSettingsRequest:
+      type: object
+      properties:
+        bio:
+          type: string
+          title: За мен
+          maxLength: 500
+        public_profile_enabled:
+          type: boolean
+          title: Публичен профил
+          description: Позволява на останалите да отварят профилната страница.
+        show_email_on_profile:
+          type: boolean
+          title: Публичен имейл
+          description: Имейлът никога не е публичен без изрично включване.
+        show_comments_on_profile:
+          type: boolean
+          title: Публични коментари
+          description: Показва последните коментари към публични публикации.
+    PatchedUsernameChangeRequest:
       type: object
       properties:
         current_password:
           type: string
+          default: ''
         new_username:
           type: string
+          minLength: 1
           pattern: ^[\w.@+-]+$
           maxLength: 150
+    PencilRights:
+      type: object
+      properties:
+        content:
+          type: boolean
+        page:
+          type: boolean
+        post:
+          type: boolean
+        post_waits:
+          type: boolean
+      required:
+      - content
+      - page
+      - post
+      - post_waits
+    PencilSaved:
+      type: object
+      properties:
+        value: {}
+        version:
+          type: string
+        waiting:
+          type: boolean
+      required:
+      - value
+      - version
     PersonalDataExportSchema:
       type: object
       properties:
@@ -1535,7 +4905,68 @@ components:
       - notes
       - privacy_and_security
       - scope
-    PollAnswer:
+    PointRule:
+      type: object
+      properties:
+        action:
+          type: string
+        title:
+          type: string
+        points:
+          type: integer
+        daily_limit:
+          type: integer
+          nullable: true
+        active:
+          type: boolean
+        note:
+          type: string
+      required:
+      - action
+      - active
+      - daily_limit
+      - note
+      - points
+      - title
+    PointTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        action:
+          type: string
+          title: Действие
+          maxLength: 60
+        points:
+          type: integer
+          title: Промяна
+        balance_after:
+          type: integer
+          minimum: 0
+          title: Баланс след промяната
+        description:
+          type: string
+          title: Описание
+          maxLength: 255
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          title: Източник
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Създадена на
+      required:
+      - action
+      - balance_after
+      - created_at
+      - description
+      - id
+      - points
+      - source
+    PollAnswerRequest:
       type: object
       properties:
         question:
@@ -1558,9 +4989,15 @@ components:
           type: string
         correct_answers:
           type: integer
+        site_role:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/SiteRole'
+          - $ref: '#/components/schemas/NullEnum'
       required:
       - correct_answers
       - id
+      - site_role
       - username
     PollOption:
       type: object
@@ -1586,6 +5023,7 @@ components:
           maxLength: 255
         image_url:
           type: string
+          nullable: true
           readOnly: true
       required:
       - id
@@ -1615,6 +5053,7 @@ components:
           description: Текст на въпроса или описание на задачата.
         image_url:
           type: string
+          nullable: true
           readOnly: true
         options:
           type: array
@@ -1625,7 +5064,26 @@ components:
       - id
       - image_url
       - options
+      - subtitle
+      - task_description
       - title
+    PollResult:
+      type: object
+      properties:
+        questionId:
+          type: integer
+        selected:
+          type: string
+        correct:
+          type: string
+          nullable: true
+        explanation:
+          type: string
+      required:
+      - correct
+      - explanation
+      - questionId
+      - selected
     PollStatistics:
       type: object
       properties:
@@ -1650,34 +5108,58 @@ components:
         id:
           type: integer
           readOnly: true
-        category:
-          type: integer
-          description: Категорията, към която принадлежи публикацията.
         category_name:
           type: string
+          nullable: true
+          readOnly: true
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostCategory'
           readOnly: true
         author:
           type: integer
           nullable: true
+          title: Автор
           description: Авторът на публикацията. Полето се попълва автоматично.
         author_username:
           type: string
+          nullable: true
+          readOnly: true
+        author_avatar_url:
+          type: string
+          nullable: true
+          readOnly: true
+        author_site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        author_equipped_rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownReward'
           readOnly: true
         title:
           type: string
+          title: Заглавие
           description: Заглавието на публикацията до 100 символа.
           maxLength: 100
         banner:
           type: string
+          nullable: true
           readOnly: true
         hook:
           type: string
+          title: Кратко въведение
           description: Кратко въведение или 'кукичка', което да привлече вниманието
             на читателя до 100 символа.
           maxLength: 100
         content:
           type: string
-          description: Пълното съдържание на публикацията. Поддържа се Markdown формат.
+          title: Текст
+          description: Удебеленото и заглавията се виждат още тук. От „Добави“ слагаш
+            снимка, видео, бутон или цветно каре.
         created_at:
           type: string
           format: date-time
@@ -1693,14 +5175,18 @@ components:
             статията скрита до зададения момент.
         published:
           type: boolean
+          title: Публикувана
           description: Включете, за да бъде публикацията публикувана веднага или на
             зададената дата.
         allowed:
           type: boolean
+          title: Одобрена
           description: Отбележете, за да одобрите публикацията за показване (за публикации,
             изискващи одобрение).
         images:
-          type: string
+          type: array
+          items:
+            type: string
           readOnly: true
         gallery:
           type: array
@@ -1708,12 +5194,31 @@ components:
             $ref: '#/components/schemas/PostImage'
           readOnly: true
         documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostDocument'
+          readOnly: true
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostVideo'
+          readOnly: true
+        views_this_month:
+          type: integer
+          readOnly: true
+        ai_summary:
           type: string
           readOnly: true
       required:
+      - ai_summary
+      - allowed
+      - author
+      - author_avatar_url
+      - author_equipped_rewards
+      - author_site_role
       - author_username
       - banner
-      - category
+      - categories
       - category_name
       - content
       - created_at
@@ -1722,7 +5227,152 @@ components:
       - hook
       - id
       - images
+      - published
+      - published_at
       - title
+      - videos
+      - views_this_month
+    PostCard:
+      type: object
+      description: |-
+        One post in a list: what a card, an album cover or a „next article“ link needs.
+
+        The text, the documents and the whole gallery come only with the post itself,
+        so the list stays small.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        category_name:
+          type: string
+          nullable: true
+          readOnly: true
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostCategory'
+          readOnly: true
+        author:
+          type: integer
+          nullable: true
+          title: Автор
+          description: Авторът на публикацията. Полето се попълва автоматично.
+        author_username:
+          type: string
+          nullable: true
+          readOnly: true
+        author_site_role:
+          allOf:
+          - $ref: '#/components/schemas/SiteRole'
+          nullable: true
+          readOnly: true
+        title:
+          type: string
+          title: Заглавие
+          description: Заглавието на публикацията до 100 символа.
+          maxLength: 100
+        banner:
+          type: string
+          nullable: true
+          readOnly: true
+        hook:
+          type: string
+          title: Кратко въведение
+          description: Кратко въведение или 'кукичка', което да привлече вниманието
+            на читателя до 100 символа.
+          maxLength: 100
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Създадена на
+          description: Записва се автоматично при първото създаване на публикацията.
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Публикувай на
+          description: Оставете празно за незабавно публикуване. Бъдеща дата пази
+            статията скрита до зададения момент.
+        published:
+          type: boolean
+          title: Публикувана
+          description: Включете, за да бъде публикацията публикувана веднага или на
+            зададената дата.
+        allowed:
+          type: boolean
+          title: Одобрена
+          description: Отбележете, за да одобрите публикацията за показване (за публикации,
+            изискващи одобрение).
+        gallery:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostImage'
+          readOnly: true
+        photo_count:
+          type: integer
+          readOnly: true
+        read_time:
+          type: integer
+          description: Minutes to read at 200 words per minute.
+          readOnly: true
+        views_this_month:
+          type: integer
+          readOnly: true
+      required:
+      - allowed
+      - author
+      - author_site_role
+      - author_username
+      - banner
+      - categories
+      - category_name
+      - created_at
+      - gallery
+      - hook
+      - id
+      - photo_count
+      - published
+      - published_at
+      - read_time
+      - title
+      - views_this_month
+    PostCategory:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+        short_name:
+          type: string
+      required:
+      - full_name
+      - id
+      - short_name
+    PostDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        file_name:
+          type: string
+          readOnly: true
+        file_url:
+          type: string
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Качен на
+          description: Дата и час на качване на документа.
+      required:
+      - file_name
+      - file_url
+      - id
+      - uploaded_at
     PostImage:
       type: object
       properties:
@@ -1731,7 +5381,12 @@ components:
           readOnly: true
         image_url:
           type: string
-          nullable: true
+          readOnly: true
+        display_url:
+          type: string
+          readOnly: true
+        thumbnail_url:
+          type: string
           readOnly: true
         title:
           type: string
@@ -1745,9 +5400,7 @@ components:
           maxLength: 255
         position:
           type: integer
-          maximum: 9223372036854775807
           minimum: 0
-          format: int64
           title: Позиция
           description: Редът на снимката в галерията.
         is_featured:
@@ -1767,47 +5420,483 @@ components:
           title: Вертикален фокус (%)
           description: 0 е горният край, 50 е центърът, а 100 е долният край.
       required:
+      - alt_text
+      - display_url
+      - focus_x
+      - focus_y
       - id
       - image_url
+      - is_featured
+      - position
+      - thumbnail_url
+      - title
+    PostInList:
+      oneOf:
+      - $ref: '#/components/schemas/PostCard'
+      - $ref: '#/components/schemas/Post'
+    PostVideo:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        video_url:
+          type: string
+        poster_url:
+          type: string
+          nullable: true
+        duration:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+      required:
+      - duration
+      - height
+      - id
+      - poster_url
+      - title
+      - video_url
+      - width
+    PresetIdEnum:
+      enum:
+      - atom
+      - books
+      - calculator
+      - code
+      - gamepad
+      - geometry
+      - idea
+      - music
+      - pencil
+      - robot
+      - rocket
+      - terminal
+      type: string
+      description: |-
+        * `atom` - atom
+        * `books` - books
+        * `calculator` - calculator
+        * `code` - code
+        * `gamepad` - gamepad
+        * `geometry` - geometry
+        * `idea` - idea
+        * `music` - music
+        * `pencil` - pencil
+        * `robot` - robot
+        * `rocket` - rocket
+        * `terminal` - terminal
+    Preview:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - post
+          - page
+        expires_at:
+          type: string
+        sent_by:
+          type: string
+        post:
+          $ref: '#/components/schemas/Post'
+        page:
+          $ref: '#/components/schemas/ShownPage'
+        change:
+          type: boolean
+        approved:
+          type: boolean
+        can_approve:
+          type: boolean
+        version:
+          type: string
+      required:
+      - expires_at
+      - kind
+      - sent_by
     PrivacyPolicy:
       type: object
       properties:
         content:
           type: string
-          description: Пълният текст на Политиката за поверителност. Поддържа се Markdown.
+          title: Текст
+          description: Пълният текст на Политиката за поверителност.
         date:
           type: string
           format: date-time
           readOnly: true
-          description: 'Дата на последната промяна. Формат: YYYY-MM-DD HH:MM:SS.'
+          title: Дата
+          description: Дата на последната промяна.
       required:
       - content
       - date
-    Register:
+    ProfileAvatarUpdateRequest:
+      type: object
+      properties:
+        avatar:
+          type: string
+          format: binary
+        preset_id:
+          $ref: '#/components/schemas/PresetIdEnum'
+    ProgramSchedule:
+      type: object
+      properties:
+        classes:
+          type: array
+          items:
+            type: string
+        headers:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties:
+              type: string
+        days:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SchoolDay'
+      required:
+      - classes
+      - days
+      - headers
+      - rows
+    PublicDigitalReward:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RewardKind'
+        config:
+          type: object
+          additionalProperties: {}
+        unlocked_at:
+          type: string
+          format: date-time
+        selected:
+          type: boolean
+      required:
+      - config
+      - key
+      - kind
+      - selected
+      - title
+      - unlocked_at
+    PublicEarnedBadge:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        rarity:
+          $ref: '#/components/schemas/BadgeRarity'
+        awarded_at:
+          type: string
+          format: date-time
+      required:
+      - awarded_at
+      - description
+      - icon
+      - rarity
+      - slug
+      - title
+    PublicProfileComment:
+      type: object
+      properties:
+        id:
+          type: integer
+        post_id:
+          type: integer
+        post_title:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - content
+      - created_at
+      - id
+      - post_id
+      - post_title
+    PublicProfileResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/PublicUserSummary'
+        is_owner:
+          type: boolean
+        profile_is_public:
+          type: boolean
+        email_is_public:
+          type: boolean
+        comments_are_public:
+          type: boolean
+        bio:
+          type: string
+        level:
+          allOf:
+          - $ref: '#/components/schemas/GamificationLevel'
+          nullable: true
+        points:
+          type: integer
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicEarnedBadge'
+        rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicDigitalReward'
+        stats:
+          $ref: '#/components/schemas/PublicProfileStats'
+        recent_comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProfileComment'
+        comments_visible:
+          type: boolean
+      required:
+      - badges
+      - bio
+      - comments_are_public
+      - comments_visible
+      - email_is_public
+      - is_owner
+      - level
+      - points
+      - profile_is_public
+      - recent_comments
+      - rewards
+      - stats
+      - user
+    PublicProfileSettings:
+      type: object
+      properties:
+        bio:
+          type: string
+          title: За мен
+          maxLength: 500
+        public_profile_enabled:
+          type: boolean
+          title: Публичен профил
+          description: Позволява на останалите да отварят профилната страница.
+        show_email_on_profile:
+          type: boolean
+          title: Публичен имейл
+          description: Имейлът никога не е публичен без изрично включване.
+        show_comments_on_profile:
+          type: boolean
+          title: Публични коментари
+          description: Показва последните коментари към публични публикации.
+      required:
+      - bio
+      - public_profile_enabled
+      - show_comments_on_profile
+      - show_email_on_profile
+    PublicProfileStats:
+      type: object
+      properties:
+        comments:
+          type: integer
+        approved_memes:
+          type: integer
+        approved_songs:
+          type: integer
+        poll_answers:
+          type: integer
+        badges:
+          type: integer
+        rewards:
+          type: integer
+      required:
+      - approved_memes
+      - approved_songs
+      - badges
+      - comments
+      - poll_answers
+      - rewards
+    PublicUserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        member_since:
+          type: string
+          format: date-time
+        site_role:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/SiteRole'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - avatar_url
+      - email
+      - id
+      - member_since
+      - site_role
+      - username
+    PushConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        public_key:
+          type: string
+      required:
+      - enabled
+      - public_key
+    PushDevicePreferences:
+      type: object
+      properties:
+        general_enabled:
+          type: boolean
+        posts_enabled:
+          type: boolean
+        events_enabled:
+          type: boolean
+        polls_enabled:
+          type: boolean
+        memes_enabled:
+          type: boolean
+        changelog_enabled:
+          type: boolean
+      required:
+      - changelog_enabled
+      - events_enabled
+      - general_enabled
+      - memes_enabled
+      - polls_enabled
+      - posts_enabled
+    PushRemoved:
+      type: object
+      properties:
+        subscribed:
+          type: boolean
+        removed:
+          type: boolean
+      required:
+      - removed
+      - subscribed
+    PushSubscriptionRequest:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+          minLength: 1
+          maxLength: 2048
+        p256dh:
+          type: string
+          minLength: 1
+          title: Публичен ключ на браузъра
+          maxLength: 255
+        auth:
+          type: string
+          minLength: 1
+          title: Auth ключ на браузъра
+          maxLength: 255
+        management_token:
+          type: string
+          writeOnly: true
+          maxLength: 200
+        general_enabled:
+          type: boolean
+          title: Официални известия
+        posts_enabled:
+          type: boolean
+          title: Нови публикации
+        events_enabled:
+          type: boolean
+          title: Събития и напомняния
+        polls_enabled:
+          type: boolean
+          title: Нови анкети
+        memes_enabled:
+          type: boolean
+          title: Меме на седмицата
+        changelog_enabled:
+          type: boolean
+          title: Промени по сайта
+      required:
+      - auth
+      - endpoint
+      - p256dh
+    PushSubscriptionStatus:
+      type: object
+      properties:
+        subscribed:
+          type: boolean
+        linked_to_account:
+          type: boolean
+        management_token:
+          type: string
+        preferences:
+          $ref: '#/components/schemas/PushDevicePreferences'
+      required:
+      - subscribed
+    ReadCount:
+      type: object
+      properties:
+        marked_read:
+          type: integer
+      required:
+      - marked_read
+    RegisterRequest:
       type: object
       properties:
         username:
           type: string
+          minLength: 1
           pattern: ^[\w.@+-]+$
           maxLength: 150
         password:
           type: string
           writeOnly: true
+          minLength: 1
         password2:
           type: string
           writeOnly: true
+          minLength: 1
         email:
           type: string
           format: email
+          minLength: 1
         first_name:
           type: string
+          minLength: 1
           maxLength: 150
         last_name:
           type: string
+          minLength: 1
           maxLength: 150
         captcha_answer:
           type: string
           writeOnly: true
+          minLength: 1
       required:
       - captcha_answer
       - email
@@ -1816,6 +5905,53 @@ components:
       - password
       - password2
       - username
+    RegistrationResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Съобщение с резултата или причината за грешката.
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        verification_required:
+          type: boolean
+        email_sent:
+          type: boolean
+        auto_verified:
+          type: boolean
+        email_failure_reason:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/EmailFailureReasonEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - auto_verified
+      - detail
+      - email
+      - email_failure_reason
+      - email_sent
+      - username
+      - verification_required
+    Returned:
+      type: object
+      properties:
+        was_waiting:
+          type: boolean
+      required:
+      - was_waiting
+    ReviewStatus:
+      enum:
+      - pending
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `pending` - Чакащо одобрение
+        * `approved` - Одобрено
+        * `rejected` - Отхвърлено
     RevokedReasonEnum:
       enum:
       - logout
@@ -1830,6 +5966,101 @@ components:
         * `password_change` - Смяна на парола
         * `account_deactivated` - Деактивиран профил
         * `admin` - Прекратена от администратор
+    RewardKind:
+      enum:
+      - avatar_frame
+      - profile_border
+      - profile_theme
+      - user_title
+      - special_icon
+      type: string
+      description: |-
+        * `avatar_frame` - Рамка за аватар
+        * `profile_border` - Рамка за профил
+        * `profile_theme` - Тема за профил
+        * `user_title` - Титла
+        * `special_icon` - Специална икона
+    RoleEnum:
+      enum:
+      - user
+      - assistant
+      type: string
+      description: |-
+        * `user` - user
+        * `assistant` - assistant
+    Said:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    SchoolDay:
+      type: object
+      properties:
+        date:
+          type: string
+        'off':
+          type: string
+        next:
+          type: string
+      required:
+      - date
+      - next
+      - 'off'
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        puzzle_id:
+          type: string
+          format: uuid
+        game:
+          type: string
+        mode:
+          type: string
+        status:
+          type: string
+        revision:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+        reward_eligible:
+          type: boolean
+        points_awarded:
+          type: integer
+        score:
+          type: integer
+          nullable: true
+        earned_today:
+          type: integer
+        daily_cap:
+          type: integer
+        state:
+          description: Visible game state only; discriminated by game and status.
+      required:
+      - daily_cap
+      - earned_today
+      - expires_at
+      - game
+      - id
+      - mode
+      - points_awarded
+      - puzzle_id
+      - revision
+      - reward_eligible
+      - score
+      - state
+      - status
+    SessionStatus:
+      enum:
+      - active
+      - expired
+      - revoked
+      type: string
     SessionTokenRefresh:
       type: object
       description: Rotate tokens only while their persisted login session is active.
@@ -1842,6 +6073,175 @@ components:
       required:
       - access
       - refresh
+    SessionTokenRefreshRequest:
+      type: object
+      description: Rotate tokens only while their persisted login session is active.
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    ShownPage:
+      type: object
+      properties:
+        id:
+          type: integer
+        path:
+          type: string
+        title:
+          type: string
+        label:
+          type: string
+        text:
+          type: string
+        art:
+          type: string
+          enum:
+          - newspaper
+          - calendar
+          - schedule
+          - photos
+          - bell
+          - poll
+          - meme
+          - trophy
+          - gamepad
+          - help
+          - envelope
+          - laptop
+          - scroll
+          - star
+          - box
+          - pencil
+          - map
+          - lock
+          - key
+          - badge
+          - comment
+          - document
+          - rocket
+          - sun
+          - cap
+          - tree
+          - magnifier
+          - robot
+          - person
+          - house
+        picture:
+          type: string
+        published:
+          type: boolean
+        updated_at:
+          type: string
+        blocks:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - art
+      - blocks
+      - id
+      - label
+      - path
+      - picture
+      - published
+      - text
+      - title
+      - updated_at
+    ShownReward:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        kind:
+          type: string
+          enum:
+          - avatar_frame
+          - profile_border
+          - profile_theme
+          - user_title
+          - special_icon
+        config:
+          type: object
+          additionalProperties: {}
+        unlocked_at:
+          type: string
+        selected:
+          type: boolean
+      required:
+      - config
+      - key
+      - kind
+      - selected
+      - title
+      - unlocked_at
+    SignedIn:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+        returned:
+          allOf:
+          - $ref: '#/components/schemas/Returned'
+          nullable: true
+      required:
+      - access
+      - refresh
+      - user
+    SiteActionRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ActionKind'
+        post:
+          type: integer
+          minimum: 1
+          nullable: true
+        detail:
+          type: string
+          default: ''
+          maxLength: 500
+        value:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+      required:
+      - kind
+    SiteContentChanges:
+      type: object
+      properties:
+        version:
+          type: string
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+        hidden:
+          type: array
+          items:
+            type: string
+        around:
+          type: array
+          items:
+            type: string
+      required:
+      - changes
+      - version
+    SiteRole:
+      enum:
+      - administrator
+      - contributor
+      type: string
     SiteSettings:
       type: object
       properties:
@@ -1855,6 +6255,10 @@ components:
           title: Активирани 'Предложения за песни'
           description: Позволява на потребителите да предлагат песни за училищния
             звънец.
+        bell_rules:
+          type: string
+          readOnly: true
+          description: Адресът на качения регламент за звънеца или празно.
         enable_weekly_poll:
           type: boolean
           title: Активирана 'Седмична анкета'
@@ -1863,6 +6267,11 @@ components:
           type: boolean
           title: Активирано 'Меме на седмицата'
           description: Позволява на потребителите да качват и гласуват за мемета.
+        enable_comments:
+          type: boolean
+          title: Активирани коментари
+          description: Изключете, за да спрете писането на нови коментари. Старите
+            остават видими.
         enable_user_registration:
           type: boolean
           title: Активирани 'Регистрации на потребители'
@@ -1871,6 +6280,59 @@ components:
           type: boolean
           title: Активирана страница 'Програма'
           description: Показва или скрива страницата с учебната програма.
+        enable_push_prompt:
+          type: boolean
+          title: Подкана за известия
+          description: Малкото прозорче „Не пропускай важните новини“ на втората отворена
+            страница. Известията се включват и от най-долу на сайта.
+        enable_install_prompt:
+          type: boolean
+          title: Подкана за инсталиране
+          description: Прозорчето „Инсталирай приложението“ на телефони и компютри,
+            които го позволяват.
+        meme_max_mb:
+          type: integer
+          maximum: 10
+          minimum: 1
+          title: 'Меме: най-голяма картинка (MB)'
+        header_logo:
+          allOf:
+          - $ref: '#/components/schemas/HeaderLogoNow'
+          nullable: true
+          readOnly: true
+        ai_summaries_enabled:
+          type: boolean
+          readOnly: true
+        ai_assistant_enabled:
+          type: boolean
+          readOnly: true
+        content_version:
+          type: string
+          readOnly: true
+          description: Сменя се, щом някой промени текстовете на сайта.
+        school_day:
+          allOf:
+          - $ref: '#/components/schemas/SchoolDay'
+          readOnly: true
+          description: 'Има ли днес часове: {date, off: защо няма или празно, next:
+            следващият учебен ден}.'
+      required:
+      - ai_assistant_enabled
+      - ai_summaries_enabled
+      - bell_rules
+      - content_version
+      - enable_bell_suggestions
+      - enable_comments
+      - enable_install_prompt
+      - enable_meme_of_the_week
+      - enable_program_page
+      - enable_push_prompt
+      - enable_user_registration
+      - enable_weekly_poll
+      - header_logo
+      - maintenance_mode
+      - meme_max_mb
+      - school_day
     SlotEnum:
       enum:
       - startClass
@@ -1887,27 +6349,95 @@ components:
         * `afterLunch` - След голямо междучасие
         * `morning` - Сутрешен звънец
         * `special` - Специален повод
-    StatusEnum:
+    SourceEnum:
       enum:
-      - pending
-      - approved
-      - rejected
+      - activity
+      - badge
+      - admin
+      - reversal
       type: string
       description: |-
-        * `pending` - Чакащо одобрение
-        * `approved` - Одобрено
-        * `rejected` - Отхвърлено
+        * `activity` - Активност
+        * `badge` - Значка
+        * `admin` - Администратор
+        * `reversal` - Корекция
+    StartRequest:
+      type: object
+      properties:
+        game:
+          $ref: '#/components/schemas/GameEnum'
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        request_id:
+          type: string
+          format: uuid
+        puzzle_id:
+          type: string
+          format: uuid
+      required:
+      - game
+      - mode
+      - request_id
+    TeamBar:
+      type: object
+      properties:
+        edit:
+          allOf:
+          - $ref: '#/components/schemas/TeamEditLink'
+          nullable: true
+        statistics:
+          type: string
+          nullable: true
+        pencil:
+          $ref: '#/components/schemas/PencilRights'
+        new:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamLink'
+        admin:
+          type: string
+      required:
+      - admin
+      - edit
+      - new
+      - pencil
+      - statistics
+    TeamEditLink:
+      type: object
+      properties:
+        label:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+      required:
+      - label
+      - title
+      - url
+    TeamLink:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+      required:
+      - title
+      - url
     TermsOfService:
       type: object
       properties:
         content:
           type: string
-          description: Пълният текст на Условията за ползване. Поддържа се Markdown.
+          title: Текст
+          description: Пълният текст на Условията за ползване.
         date:
           type: string
           format: date-time
           readOnly: true
-          description: 'Дата на последната промяна. Формат: YYYY-MM-DD HH:MM:SS.'
+          title: Дата
+          description: Дата на последната промяна.
       required:
       - content
       - date
@@ -1921,6 +6451,8 @@ components:
           format: date-time
           nullable: true
         last_result:
+          allOf:
+          - $ref: '#/components/schemas/PollResult'
           nullable: true
         question:
           allOf:
@@ -1931,18 +6463,54 @@ components:
       - last_result
       - question
       - unlocks_at
-    UsernameChange:
+    Username:
+      type: object
+      properties:
+        username:
+          type: string
+      required:
+      - username
+    UsernameChangeRequest:
       type: object
       properties:
         current_password:
           type: string
+          default: ''
         new_username:
           type: string
+          minLength: 1
           pattern: ^[\w.@+-]+$
           maxLength: 150
       required:
-      - current_password
       - new_username
+    UsernameChanged:
+      type: object
+      properties:
+        status:
+          type: string
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+      required:
+      - status
+      - user
+    VisitToken:
+      type: object
+      properties:
+        token:
+          type: string
+          nullable: true
+      required:
+      - token
+    WritingStop:
+      type: object
+      properties:
+        until:
+          type: string
+        reason:
+          type: string
+      required:
+      - reason
+      - until
   securitySchemes:
     cookieAuth:
       type: apiKey

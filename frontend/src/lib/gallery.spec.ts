@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Post, PostGalleryImage } from "@/lib/api";
 import { albumFromPost, albumsFromPosts } from "@/lib/gallery";
 
-const photo = (id: number, extra: Partial<PostGalleryImage> = {}): PostGalleryImage => ({ id, image_url: `/photo-${id}.jpg`, title: "", alt_text: "", position: id, is_featured: false, focus_x: 50, focus_y: 50, ...extra });
+const photo = (id: number, extra: Partial<PostGalleryImage> = {}): PostGalleryImage => ({ id, image_url: `/photo-${id}.jpg`, display_url: `/photo-${id}.webp`, thumbnail_url: `/photo-${id}-s.webp`, title: "", alt_text: "", position: id, is_featured: false, focus_x: 50, focus_y: 50, ...extra });
 const post = (extra: Partial<Post> = {}): Post => ({ id: 1, title: "Събитие", published: true, allowed: true, created_at: "2025-06-01T09:00:00Z", published_at: null, gallery: [photo(1)], ...extra } as Post);
 const now = Date.parse("2026-09-27T09:00:00Z");
 

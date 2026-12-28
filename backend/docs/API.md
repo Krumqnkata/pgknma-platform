@@ -5,6 +5,10 @@ authenticated; конкретните public endpoints изрично изпол
 Swagger/OpenAPI: `/api/schema/`, `/api/docs/`, `/api/redoc/` — само active
 superuser, защото endpoint картата не е публична документация.
 
+Точните полета на всеки отговор са в [schema.yml](../schema.yml), а за сайта – в `frontend/src/lib/api-types.ts`.
+Двата файла се пишат от самия код с `python manage.py describe_api` и не се пипат на ръка. Тук са само целта и
+правилата, които не личат от полетата.
+
 ## Authentication
 
 | Метод и път | Цел |
@@ -30,6 +34,7 @@ frontend `api_auth.ts` управлява refresh rotation.
 | `GET /api/posts/?view=cards` | public | Лекият списък за сайта: без текст, документи и видеа, само заглавната снимка, `photo_count` и `read_time`. |
 | `GET /api/posts/?search=…` | public | Същото търсене като `/api/search/`, само в публикациите; работи и с `view=cards`. |
 | `GET /api/posts/<id>/` | public според visibility | Detail, с `videos` (само готовите). |
+| `GET /api/posts/<id>/share-preview/` | public | Картинката и текстът, които се виждат при споделяне. |
 | `POST/PATCH/DELETE /api/posts/...` | permission-based | ViewSet/admin role policy. |
 | `GET /api/posts/<post_pk>/comments/` | public | Списък с видими comments. Изтрит коментар с отговори остава с `is_deleted`, без текст и име; `edited_at` е за поправен. |
 | `POST /api/posts/<post_pk>/comments/add/` | authenticated | Създава comment; reply може да генерира personal notification. |
@@ -50,6 +55,9 @@ filters; не разчитай на frontend тип само като server val
 | `POST /api/gamification/rewards/<key>/select/` | Equip/select reward. |
 | `PATCH /api/gamification/preferences/` | Leaderboard preference. |
 | `GET /api/gamification/leaderboard/` | Public/filtered leaderboard. |
+| `GET /api/gamification/catalog/` | Нива, правила за точките, значки и награди; публично. |
+| `GET /api/auth/check-username/?username=` | Свободно ли е името; при отказ и защо. |
+| `POST /api/auth/validate-password/` | Става ли паролата, преди да се изпрати формата. |
 | `POST /api/profile/avatar/` | Upload/select/reset avatar according to payload. |
 | `GET /api/profile/sessions/` | Current account device sessions. |
 | `POST /api/profile/sessions/<uuid>/revoke/` | Revoke one session. |
@@ -82,11 +90,16 @@ filters; не разчитай на frontend тип само като server val
 | `POST /api/bell-song-suggestions/submit/` | Ново song suggestion; throttled. Песен, която чака или е одобрена, се отказва с грешка за `link`. |
 | `GET /api/approved-songs/` | Публичен approved list; `playing_since` е за песента, която звучи сега. |
 | `POST /api/songs/<id>/vote/` | Vote; throttled. |
-| `GET/POST /api/memes/...` | Meme ViewSet/create/list според status. |
+| `GET/POST /api/memes/`, `GET /api/memes/<id>/` | Одобрените мемета от тази седмица; ново меме. |
+| `GET /api/memes/weeks/?before=` | Минали седмици с победителите: `{results, has_more, voting_ends_at}`. |
+| `GET /api/memes/winner/` | Последният победител, или `{winner: null}`. |
 | `POST /api/memes/<id>/vote/` | Meme vote. |
 | `GET /api/poll/status/` | Въпросът на седмицата, също и за гости. Верният отговор и `explanation` идват само след собствен отговор. |
 | `GET /api/poll/history/?page=` | Приключилите въпроси с верния отговор: `{results, has_more}`. |
 | `POST /api/poll/submit/` | Отговор; веднъж на въпрос. |
+| `GET /api/poll/statistics/` | Общи числа и класация. |
+| `POST /api/ai/assistant/` | Въпрос към помощника (виж [AI.md](AI.md)). |
+| `GET /api/ai/conversations/`, `GET/DELETE /api/ai/conversations/<id>/` | Собствените разговори с него. |
 
 ## Notifications и Push
 
@@ -122,19 +135,21 @@ providers; виж `SECURITY_AND_DATA.md`.
 | `GET /api/site-content/` | Променените текстове и менюта на сайта. |
 | `GET /api/code-activity/` | Приетите промени и дните с работа, прочетени от GitHub. Празно, ако са спрени. |
 | `GET /api/pages/<slug>/` | Публикувана страница от блокове. |
+| `POST /api/pages/<slug>/form/<key>/` | Записване през форма от страница. |
+| `GET /api/team-bar/?path=` | Какво може човек от екипа да направи с отворената страница. |
 | `GET /api/preview/<key>/` | Чернова по таен линк, или промяна, която чака (`change`). `POST {version}` я одобрява (`can_allow_posts`); 400, ако е сменена междувременно. |
 | `POST /api/pencil/` | Сменя един текст от страницата (екип). `waiting: true` значи, че промяната чака редактор. |
 | `GET /api/pencil/?target=…&path=[…]` | Предишните текстове на същото място (екип). |
 | `POST /api/auth/from-admin/` | Токени за човек, който вече е в админ панела (сесия + CSRF). |
 | `GET /api/search/?q=` | Публикации, събития, страници, въпроси, песни и мемета: `{query, results, exact}`. `exact: false` е само най-близкото. |
-| `POST /api/analytics/page-view/` | Anonymized page-view metric. |
+| `POST /api/analytics/page-view/`, `…/progress/`, `…/action/` | Anonymized page-view metric, докъде е стигнал човекът и какво е направил. |
 | `POST /api/contact/` | Contact form; `AllowAny`, throttled. |
 | `GET /api/memes/<id>/image/` | Permission-aware meme binary. |
 
 ## API change правила
 
-Миниигрите използват `/api/games/`, `/api/games/sessions/` и
-`/api/games/sessions/{uuid}/actions/`. Каталогът е публичен, играенето
+Миниигрите използват `/api/games/`, `/api/games/sessions/`,
+`/api/games/sessions/{uuid}/` и `/api/games/sessions/{uuid}/actions/`. Каталогът е публичен, играенето
 изисква вход и собствена сесия. Пълният договор е в [GAMES.md](GAMES.md#api).
 
 1. Не променяй response shape на използван endpoint без frontend промяна и
@@ -142,8 +157,11 @@ providers; виж `SECURITY_AND_DATA.md`.
 2. Добавяй optional field вместо да преименуваш/премахваш field, когато има
    deployed frontend.
 3. Backend винаги валидира независимо от Zod/form validation във frontend.
-4. Documentирай нов endpoint тук и добави OpenAPI schema/example, когато е
-   user/staff facing.
+4. Нов или променен endpoint казва какво взима и връща: със serializer във view-то, или с форма в
+   `blog/api_shapes.py` и ред в `blog/api_description.py`. После `python manage.py describe_api` записва `schema.yml`
+   и типовете на сайта, а тук се добавя редът за целта му. Забравеното не минава: всеки отговор, който тестовете
+   получават, се сверява с описанието (`cms/described_answers.py`), и `test_api_description.py` гледа дали двата
+   файла са нови.
 5. За destructive action използвай explicit POST/DELETE route, owner check,
    throttle при нужда и audit/notification effects.
 

@@ -2,11 +2,12 @@
  * When the bell rings. The times are „Кой час кога е“ in the admin. Whether there are lessons today is
  * known by the server (blog/school_day.py), because it has the calendar.
  */
+import type * as Api from "@/lib/api-types";
 import { SITE_TIME_ZONE } from "@/lib/date-time";
 import type { SiteContent } from "@/lib/site-content";
 
 /** `off`: why there are no lessons today, or empty. `next`: the next day with lessons. */
-export interface SchoolDay { date: string; off: string; next: string }
+export type SchoolDay = Api.SchoolDay;
 /** Minutes after midnight. */
 export interface Lesson { number: number; start: number; end: number }
 
