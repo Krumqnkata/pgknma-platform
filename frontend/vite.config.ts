@@ -29,7 +29,8 @@ export default defineConfig(({ mode }) => {
   return {
     server: {
       // Only this computer: a development server that the whole network can open can be made to run code.
-      host: "localhost",
+      // Not "localhost": on Windows that is only the IPv6 address, and 127.0.0.1:5173 does not open.
+      host: "127.0.0.1",
       // Django uses port 8000 locally. Keeping Vite on a separate port prevents
       // the frontend dev server from intercepting requests intended for the API.
       port: 5173,

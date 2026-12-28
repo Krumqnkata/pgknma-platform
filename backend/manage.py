@@ -4,8 +4,16 @@ import os
 import sys
 
 
+def write_bulgarian():
+    """On Windows what goes to a file, not to the screen, cannot hold Bulgarian letters by itself."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
+
+
 def main():
     """Run administrative tasks."""
+    write_bulgarian()
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'cms.settings')
     try:
         from django.core.management import execute_from_command_line

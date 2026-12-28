@@ -87,17 +87,18 @@ permissions; `user.can_access_admin` е само UI hint.
 
 ## Типове и contract промени
 
-Frontend types не валидират response runtime. При backend API change:
+Типовете на отговорите са в `src/lib/api-types.ts` и се пишат от самия сървър: `python manage.py describe_api`
+в `backend/`. Не се пипат на ръка. `api.tsx` им дава имената, с които сайтът ги знае, и добавя само каквото сървърът
+не може да каже (`Meme` е с пълен адрес на картинката, `SitePage` знае вида на блоковете си).
 
-1. обнови backend serializer/schema;
-2. обнови frontend interface и mapper/function в `api.tsx`;
-3. прегледай всички `rg` usages на засегнатата функция/type;
-4. добави fallback за optional field, ако backend/frontend могат да се deploy-нат
-   в различен момент;
-5. добави/обнови unit test.
+При промяна в отговор:
 
-Избягвай `as SomeType` на API boundary. Съществуващите casts са technical debt
-от relaxed TypeScript config; нов код трябва да предпочита explicit narrow/guard.
+1. промени serializer-а или формата в `backend/blog/api_shapes.py` и пусни `describe_api`;
+2. `npm run typecheck` показва всяко място в сайта, което вече не отговаря на новото;
+3. добави или обнови unit test.
+
+TypeScript е строг (`strict` в `tsconfig.app.json`): `null` се проверява, а неизползваното е грешка. Избягвай
+`as SomeType` и `!`; където ги има, до тях пише защо са сигурни.
 
 ## Push integration
 
