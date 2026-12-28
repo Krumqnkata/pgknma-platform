@@ -81,7 +81,7 @@ def insights(period, before=None):
     found, views = [], period['views']
     if views < ENOUGH:
         return found
-    posts = Posts.objects.in_bulk([post for post in period.posts('post_views')])
+    posts = Posts.objects.in_bulk(list(period.posts('post_views')))
     out = published_posts(period.first, period.last)
 
     busy = {day: value for day, value in period.by_day.items() if value}

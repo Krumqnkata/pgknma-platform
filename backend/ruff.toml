@@ -1,0 +1,14 @@
+# The automatic check of the Python code: `ruff check .` here and in GitHub Actions. It looks for mistakes, not for style.
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+select = [
+    "E9", "F",     # does not run, unused or undefined names, something written twice
+    "B", "PLE",    # usual traps
+    "C4", "PIE", "UP",
+    "DTZ005",      # the hour without a time zone
+]
+ignore = [
+    "B905",        # zip() of lists that are not of the same length is used on purpose
+]

@@ -1,8 +1,8 @@
 from rest_framework import serializers
 from .models import GoogleIdentity, Posts, UserProfile, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, \
     Event, TermsOfService, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, PostDocument, Changelog, ScheduleEntry, \
-    validate_meme_image_size, BlogLoginSession, Badge, DigitalReward, GamificationLevel, PointTransaction, UserBadge, UserDigitalReward, \
-    NotificationPreference, PushSubscription, SiteAction, Category, meme_week_start
+    validate_meme_image_size, BlogLoginSession, Badge, GamificationLevel, PointTransaction, UserDigitalReward, \
+    NotificationPreference, PushSubscription, SiteAction, meme_week_start
 from .avatars import AVATAR_PRESET_IDS, validate_avatar_upload_size
 from .header_logos import current_header_logo
 from django.conf import settings
@@ -498,7 +498,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         try:
             validate_password(attrs['password'], user=candidate)
         except DjangoValidationError as exc:
-            raise serializers.ValidationError({'password': exc.messages})
+            raise serializers.ValidationError({'password': exc.messages}) from exc
 
         request = self.context.get('request')
         answer = ask_turnstile(attrs['captcha_answer'], get_client_ip(request) if request else None)
@@ -563,7 +563,7 @@ class RegisterSerializer(serializers.ModelSerializer):
                     "Акаунт с тези данни вече съществува. "
                     "Проверете потребителското име и имейла."
                 )
-            })
+            }) from None
 
         return user
 

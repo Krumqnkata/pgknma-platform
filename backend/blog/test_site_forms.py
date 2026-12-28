@@ -164,7 +164,7 @@ class PageLifeTests(TestCase):
         make_page({'type': 'text', 'text': 'Лаптоп'}, slug='chernova', published=False)
         found = [row for row in self.client.get('/api/search/', {'q': 'ЛАПТОП'}).json()['results'] if row['kind'] == 'page']
         self.assertEqual([row['url'] for row in found], ['/klub'])
-        self.assertEqual([row for row in self.client.get('/api/search/', {'q': 'достатъчно'}).json()['results']][0]['description'], 'Не, имаме достатъчно.')
+        self.assertEqual(self.client.get('/api/search/', {'q': 'достатъчно'}).json()['results'][0]['description'], 'Не, имаме достатъчно.')
 
     def test_the_screens_open(self):
         self.client.force_login(self.boss)

@@ -1,9 +1,8 @@
-from datetime import datetime, timedelta, timezone as datetime_timezone
+from datetime import datetime, timedelta, UTC
 
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import Category, PageView, Posts
@@ -54,7 +53,7 @@ class PostMonthlyViewsTests(TestCase):
         self.assertEqual(detail_response.json()['views_this_month'], 2)
 
     def test_month_boundary_uses_bulgarian_local_time(self):
-        instant = datetime(2026, 8, 31, 21, 30, tzinfo=datetime_timezone.utc)
+        instant = datetime(2026, 8, 31, 21, 30, tzinfo=UTC)
 
         start, end = current_site_month_bounds(instant)
 

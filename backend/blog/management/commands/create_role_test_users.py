@@ -6,7 +6,7 @@ from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from blog.admin_roles import ADMIN_ROLE_BY_NAME, sync_admin_roles
+from blog.admin_roles import sync_admin_roles
 
 
 TEST_USER_MARKER = "[ROLE TEST]"
@@ -119,7 +119,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Test accounts ready: {len(accounts)}"))
         self.stdout.write(f"Shared password: {password}")
         self.stdout.write("Login URL: /admin/")
-        for user, role_name, created in accounts:
+        for user, _, created in accounts:
             state = "created" if created else "updated"
             permission_count = len(user.get_all_permissions())
             self.stdout.write(

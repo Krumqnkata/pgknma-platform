@@ -16,7 +16,6 @@ from django.utils import timezone
 from django.utils.text import Truncator
 
 from .models import (
-    TeamChatAttachment,
     TeamChatDiscussion,
     TeamChatDiscussionReadState,
     TeamChatMessage,
@@ -396,7 +395,7 @@ def discussion_unread_counts(discussions, user):
             user=user,
         ).values_list('discussion_id', 'last_read_message_id')
     )
-    counts = {discussion_id: 0 for discussion_id in ids}
+    counts = dict.fromkeys(ids, 0)
     unread_filter = Q()
     for discussion_id in ids:
         unread_filter |= Q(
@@ -937,7 +936,7 @@ def mark_messages_read(user, requested_message_id=None):
         try:
             maximum_id = min(maximum_id, max(0, int(requested_message_id)))
         except (TypeError, ValueError):
-            raise TeamChatValidationError('Невалиден идентификатор на съобщение.')
+            raise TeamChatValidationError('Невалиден идентификатор на съобщение.') from None
     state, _ = TeamChatReadState.objects.select_for_update().get_or_create(user=user)
     if maximum_id > state.last_read_message_id:
         state.last_read_message_id = maximum_id
@@ -1187,7 +1186,7 @@ def mark_discussion_read(discussion, user, requested_message_id=None):
         try:
             maximum_id = min(maximum_id, max(0, int(requested_message_id)))
         except (TypeError, ValueError):
-            raise TeamChatValidationError('Невалиден идентификатор на съобщение.')
+            raise TeamChatValidationError('Невалиден идентификатор на съобщение.') from None
     state, _ = TeamChatDiscussionReadState.objects.select_for_update().get_or_create(
         discussion=discussion,
         user=user,

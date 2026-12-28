@@ -207,7 +207,7 @@ def _verify(answer, lead, context, model):
 def draft_for(lead, site_settings, *, now=None):
     """Try to write a draft for `lead` and the same questions. Returns the rule or None."""
     now = now or timezone.now()
-    others = [question for question in candidates(now).exclude(pk=lead.pk)[:MAX_CANDIDATES_TO_GROUP]]
+    others = list(candidates(now).exclude(pk=lead.pk)[:MAX_CANDIDATES_TO_GROUP])
     group = [lead] + similar_questions(lead, others)
     ids = [question.pk for question in group]
 

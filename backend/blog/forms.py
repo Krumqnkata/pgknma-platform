@@ -22,7 +22,6 @@ from .models import (
     MemeOfWeek,
     Mission,
     PollQuestion,
-    PostDocument,
     Posts,
     ScheduleEntry,
     UserDigitalReward,
@@ -305,7 +304,7 @@ class MissionAdminForm(forms.ModelForm):
             except (TypeError, ValueError):
                 raise ValidationError(
                     f'Условие №{index}: необходимият брой трябва да е число.'
-                )
+                ) from None
             if not 1 <= target <= 10000:
                 raise ValidationError(
                     f'Условие №{index}: необходимият брой трябва да е между 1 и 10 000.'

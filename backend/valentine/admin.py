@@ -973,12 +973,6 @@ class RegisterAdmin(ModelAdmin):
     def network_asn_display(self, obj):
         return f"AS{obj.network_asn}" if obj.network_asn else "—"
 
-    def get_search_fields(self, request):
-        fields = list(super().get_search_fields(request))
-        if not request.user.has_perm("valentine.view_profile_codes"):
-            fields.remove("profile__code")
-        return tuple(fields)
-
     @admin.action(
         description="Прекрати избраните сесии",
         permissions=("change",),

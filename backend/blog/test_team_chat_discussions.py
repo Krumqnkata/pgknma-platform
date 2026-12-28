@@ -120,7 +120,7 @@ class TeamChatDiscussionTests(TestCase):
 
         marked = self.client.post(
             reverse('team-chat-discussion-read', args=(discussion.pk,)),
-            data='{"last_message_id": %d}' % discussion_message.pk,
+            data=f'{{"last_message_id": {discussion_message.pk}}}',
             content_type='application/json',
         )
         self.assertEqual(marked.status_code, 200)

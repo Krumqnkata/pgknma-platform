@@ -2677,9 +2677,9 @@ class SchoolCalendarPasteForm(forms.ModelForm):
         try:
             self.calendar_items, self.calendar_model = read_calendar_text(block, get_site_settings())
         except CalendarParseError as exc:
-            raise ValidationError(f'ИИ не успя да прочете датите: {exc} Опитайте пак.')
+            raise ValidationError(f'ИИ не успя да прочете датите: {exc} Опитайте пак.') from exc
         except AIError as exc:
-            raise ValidationError(f'ИИ не е достъпен в момента: {exc}')
+            raise ValidationError(f'ИИ не е достъпен в момента: {exc}') from exc
         self.calendar_block = block
         return block
 
@@ -3352,7 +3352,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         if request.method != 'POST':
             return HttpResponseNotAllowed(['POST'])
 
-        obj = self._get_change_object(request, object_id)
+        self._get_change_object(request, object_id)
         if not self._has_related_delete_permission(request, model):
             raise PermissionDenied
 

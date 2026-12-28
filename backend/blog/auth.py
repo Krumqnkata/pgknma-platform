@@ -80,7 +80,7 @@ def verify_google_credential(credential):
         raise GoogleAuthError(
             GOOGLE_UNAVAILABLE_MESSAGE,
             status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
+        ) from None
 
     issuer = id_info.get('iss')
     subject = id_info.get('sub')
@@ -177,7 +177,7 @@ def verify_google_credential(credential):
             .first()
         )
         if not identity or not identity.user.is_active:
-            raise GoogleAuthError('Профилът не можа да се създаде. Опитайте пак.')
+            raise GoogleAuthError('Профилът не можа да се създаде. Опитайте пак.') from None
         user = identity.user
 
     mark_google_email_verified(user)

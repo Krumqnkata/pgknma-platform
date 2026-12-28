@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import requests
 from django.contrib.auth.models import User
