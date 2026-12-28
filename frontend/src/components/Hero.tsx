@@ -11,6 +11,7 @@ import { SiteArt } from "@/components/art/SiteArt";
 import { PageEyebrow } from "@/components/InteriorPage";
 import { SiteText } from "@/components/pencil/SiteText";
 import { SiteLink } from "@/components/SiteLink";
+import HomeBell from "@/components/bell/HomeBell";
 import HeroVideo from "@/components/home/HeroVideo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -35,18 +36,21 @@ export default function Hero() {
 
       <div className="container mx-auto grid items-center gap-8 px-4 py-10 sm:gap-12 sm:py-14 lg:grid-cols-12 lg:gap-16 lg:py-16">
         <div className="relative z-10 text-center lg:col-span-7 lg:text-left">
-          {user ? (
-            <p className="home-hero-enter inline-flex max-w-full items-center gap-2.5 rounded-full border border-primary/25 bg-card/80 py-1.5 pl-1.5 pr-4 text-base font-bold shadow-sm backdrop-blur-sm sm:text-lg">
-              <SiteArt name={greeting.art} className="art-pop h-9 w-9" />
-              <span className="min-w-0 truncate">
-                {greeting.text}, <span className="text-primary">{user.username}</span>!
-              </span>
-            </p>
-          ) : (
-            <PageEyebrow icon={Sparkles} className="home-hero-enter">
-              <SiteText doc="home" at="hero_label" />
-            </PageEyebrow>
-          )}
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+            {user ? (
+              <p className="home-hero-enter inline-flex max-w-full items-center gap-2.5 rounded-full border border-primary/25 bg-card/80 py-1.5 pl-1.5 pr-4 text-base font-bold shadow-sm backdrop-blur-sm sm:text-lg">
+                <SiteArt name={greeting.art} className="art-pop h-9 w-9" />
+                <span className="min-w-0 truncate">
+                  {greeting.text}, <span className="text-primary">{user.username}</span>!
+                </span>
+              </p>
+            ) : (
+              <PageEyebrow icon={Sparkles} className="home-hero-enter">
+                <SiteText doc="home" at="hero_label" />
+              </PageEyebrow>
+            )}
+            <HomeBell />
+          </div>
 
           <h1
             id="home-hero-title"

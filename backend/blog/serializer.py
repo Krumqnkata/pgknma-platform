@@ -27,6 +27,7 @@ from drf_spectacular.utils import extend_schema_field
 from .network import get_client_ip
 from . import site_content, turnstile
 from .one_login import open_admin
+from .school_day import school_day
 from .session_auth import issue_session_tokens
 from .site_roles import get_site_role
 from .turnstile import ask_turnstile
@@ -1261,10 +1262,11 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
     ai_assistant_enabled = serializers.SerializerMethodField()
     bell_rules = serializers.SerializerMethodField(help_text='Адресът на качения регламент за звънеца или празно.')
     content_version = serializers.SerializerMethodField(help_text='Сменя се, щом някой промени текстовете на сайта.')
+    school_day = serializers.SerializerMethodField(help_text='Има ли днес часове: {date, off: защо няма или празно, next: следващият учебен ден}.')
 
     class Meta:
         model = SiteSettings
-        fields = ['maintenance_mode', 'enable_bell_suggestions', 'bell_rules', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_comments', 'enable_user_registration', 'enable_program_page', 'enable_push_prompt', 'enable_install_prompt', 'meme_max_mb', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled', 'content_version']
+        fields = ['maintenance_mode', 'enable_bell_suggestions', 'bell_rules', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_comments', 'enable_user_registration', 'enable_program_page', 'enable_push_prompt', 'enable_install_prompt', 'meme_max_mb', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled', 'content_version', 'school_day']
 
     def get_header_logo(self, obj):
         return current_header_logo()
@@ -1274,6 +1276,9 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
 
     def get_content_version(self, obj) -> str:
         return site_content.version()
+
+    def get_school_day(self, obj) -> dict[str, str]:
+        return school_day()
 
     # Effective values: main switch + feature switch + configured credentials.
     def get_ai_summaries_enabled(self, obj) -> bool:

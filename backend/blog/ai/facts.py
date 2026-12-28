@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from blog.models import ScheduleEntry
 from blog.public_content import public_events_queryset, public_posts_queryset
+from blog.school_day import times_text
 
 from .intents import DAY_FIELDS, gamification_rules_text, lesson_subject, match_all_builtin, schedule_class
 from .text import WEEKDAY_NAMES, is_personal
@@ -101,7 +102,7 @@ def week_timetable(ctx):
     entries = list(ScheduleEntry.objects.filter(class_name__iexact=class_name).order_by('lesson_number'))
     if not entries:
         return f'За {class_name} няма въведена програма.'
-    lines = [f'Програма на {class_name} (/program; в колко часа започват и свършват часовете, не е известно):']
+    lines = [f'Програма на {class_name} (/program):']
     for index, name in enumerate(DAY_FIELDS):
         lessons = [
             f'{entry.lesson_number}. {lesson_subject(entry, name)}'
@@ -123,6 +124,8 @@ def collect(ctx, rule=None):
         parts.append('Най-новите публикации (/news):\n' + '\n'.join(
             f'{post.title} ({timezone.localtime(post.visible_at):%d.%m.%Y}, /post/{post.pk})' for post in posts
         ))
+    if ctx.site_settings is None or ctx.site_settings.enable_program_page:
+        parts.append(f'Кога са учебните часове днес, ако е учебен ден (/program): {times_text(ctx.today)}.')
     timetable = week_timetable(ctx)
     if timetable:
         parts.append(timetable)

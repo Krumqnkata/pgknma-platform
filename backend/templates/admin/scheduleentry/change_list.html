@@ -1,6 +1,11 @@
 {% extends "admin/change_list.html" %}
 
 {% block object-tools-items %}
+    {% if perms.blog.view_sitepage or perms.blog.change_sitepage %}
+    <a href="{% url 'admin:blog_sitepage_built_in' 'program' %}?part=docs.lessons.times" class="ux-tool-link" title="Кой час кога е" aria-label="Кой час кога е">
+        <span class="material-symbols-outlined" aria-hidden="true">schedule</span><span class="ux-tool-text">Кой час кога е</span>
+    </a>
+    {% endif %}
     <a href="{% url 'admin:blog_scheduleimport_changelist' %}" class="ux-tool-link" title="История на импорти" aria-label="История на импорти">
         <span class="material-symbols-outlined" aria-hidden="true">history</span><span class="ux-tool-text">История на импорти</span>
     </a>

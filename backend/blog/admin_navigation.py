@@ -46,6 +46,11 @@ def _can_review(request):
     return can_review(request)
 
 
+def _can_change_pages(request):
+    """The lesson times are in the form of the page „Програма“."""
+    return request.user.has_perm("blog.view_sitepage") or request.user.has_perm("blog.change_sitepage")
+
+
 def _model_items(app_label, rows):
     return tuple(
         _item(title, f"/admin/{app_label}/{model}/", icon, *_permissions(app_label, model), _full=bool(full))
@@ -141,6 +146,7 @@ ADMIN_NAVIGATION = (
         "area": "write",
         "title": "Училище",
         "items": (
+            _item("Кой час кога е", "/admin/blog/sitepage/site/program/?part=docs.lessons.times", "schedule", *_SITE_TEXTS, _visible=_can_change_pages),
             _item("Учебна програма", "/admin/blog/scheduleentry/", "calendar_month", *_permissions("blog", "scheduleentry"), _full=True),
             _item("Ваканции от МОН", "/admin/blog/schoolcalendarimport/", "beach_access", *_permissions("blog", "schoolcalendarimport"), badge="blog.admin_badges.calendar_imports_pending", badge_variant="warning", _full=True),
             _item("Отбелязвани дни", "/admin/blog/calendarobservance/", "celebration", *_permissions("blog", "calendarobservance"), _full=True),

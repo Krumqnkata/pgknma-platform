@@ -13,7 +13,7 @@ import copy
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -82,6 +82,16 @@ def picture(label='Снимка', **extra):
 def moment(label, **extra):
     """A day and an hour, kept as 2027-06-30T17:00:00+03:00."""
     return {'type': 'moment', 'label': label, **extra}
+
+
+def day(label, **extra):
+    """A day without an hour, kept as 2027-02-05."""
+    return {'type': 'day', 'label': label, **extra}
+
+
+def times(label, **extra):
+    """The lessons of a day in their order: [{start: '08:00', end: '08:45'}, …]. The first one is 1. час."""
+    return {'type': 'times', 'label': label, 'count': 12, **extra}
 
 
 def choice(label, options, **extra):
@@ -315,6 +325,19 @@ DOCUMENTS = {
             }),
         ],
     },
+    'lessons': {
+        'title': 'Кой час кога е', 'icon': 'schedule', 'page': '/program', 'about': 'От колко до колко е всеки час. По него сайтът брои минутите до звънеца',
+        'groups': [
+            ('Кой час кога е', 'Междучасията се смятат сами.', {'times': times('Часовете', least=1)}),
+            ('Намалени часове', 'Важат само в дните, които избереш, например преди празник или в жегите.', {
+                'short': times('Кога са намалените часове', like='times'),
+                'short_days': rows('В кои дни', 'ден', 60, {'day': day('Ден'), 'until': day('До (ако са няколко)', optional=True)}),
+            }),
+            ('Броячът до звънеца', 'Стои в „Програма“ и показва колко остава от часа или от междучасието. В почивни дни пише защо няма часове.', {
+                'on_home': {'type': 'switch', 'label': 'В учебно време се вижда и на началната страница'},
+            }),
+        ],
+    },
     'tv': {
         'title': 'Екранът в училище', 'icon': 'tv', 'page': '/tv', 'about': 'Какво се сменя на телевизора в коридора, в какъв ред и за колко време',
         'groups': [
@@ -410,6 +433,7 @@ def page_fields(path):
 # ---------- Checking ----------
 
 _PHONE = re.compile(r'\+?[\d\s()/-]{5,30}')
+_HOUR = re.compile(r'([01]\d|2[0-3]):[0-5]\d')
 
 
 def safe_link(value, *, files=False):
@@ -466,6 +490,27 @@ def _clean_text(field, value):
     return value
 
 
+def _clean_times(field, value):
+    if not isinstance(value, list) or not all(isinstance(row, dict) for row in value):
+        raise ValidationError('Очаква се списък.')
+    found = [{key: str(row.get(key) or '') for key in ('start', 'end')} for row in value]
+    found = [row for row in found if row['start'] or row['end']]
+    if len(found) < field.get('least', 0):
+        raise ValidationError('Остави поне един час.')
+    if len(found) > field['count']:
+        raise ValidationError(f'Най-много {field["count"]} часа.')
+    bell = ''
+    for number, row in enumerate(found, 1):
+        if not _HOUR.fullmatch(row['start']) or not _HOUR.fullmatch(row['end']):
+            raise ValidationError(f'{number}. час: напиши кога почва и кога свършва.')
+        if row['end'] <= row['start']:
+            raise ValidationError(f'{number}. час свършва, преди да е почнал.')
+        if row['start'] < bell:
+            raise ValidationError(f'{number}. час почва, преди да е свършил {number - 1}. час.')
+        bell = row['end']
+    return found
+
+
 def clean(field, value, path=(), errors=None):
     """The checked value. What is wrong goes in `errors` as {path: message}."""
     errors = {} if errors is None else errors
@@ -491,6 +536,15 @@ def _clean(field, value, path, errors):
         if found is None:
             raise ValidationError('Избери ден и час.')
         return timezone.localtime(found).replace(second=0, microsecond=0).isoformat()
+    if kind == 'day':
+        if not value and field.get('optional'):
+            return ''
+        try:
+            return date.fromisoformat(value).isoformat()
+        except (TypeError, ValueError):
+            raise ValidationError('Избери ден.') from None
+    if kind == 'times':
+        return _clean_times(field, value)
     if kind == 'number':
         if value in ('', None) and field.get('optional'):
             return ''
@@ -565,6 +619,14 @@ def _check_notice(data, errors):
         errors['link'] = 'Избери към какво води връзката.'
 
 
+def _check_lessons(data, errors):
+    if data['short_days'] and not data['short']:
+        errors['short'] = 'Напиши и намалените часове, иначе сайтът няма да знае кога звъни в тези дни.'
+    for index, row in enumerate(data['short_days']):
+        if row['until'] and row['until'] < row['day']:
+            errors[f'short_days.{index}.until'] = 'Този ден е преди първия.'
+
+
 _ROBOTS_LINE = re.compile(r'(user-agent|allow|disallow|sitemap|crawl-delay|host|clean-param|content-signal)\s*:\s*(.*)', re.IGNORECASE)
 
 
@@ -634,6 +696,8 @@ def clean_document(name, data):
         _check_menus(cleaned, errors)
     if name == 'notice' and not errors:
         _check_notice(cleaned, errors)
+    if name == 'lessons' and not errors:
+        _check_lessons(cleaned, errors)
     if name == 'mail' and not errors:
         _check_mail(cleaned, errors)
     if name == 'robots' and not errors:
@@ -759,7 +823,7 @@ def field_at(name, path):
         return page_fields(path[0]).get(path[1]) if len(path) == 2 and path[0] in DEFAULTS['pages'] else None
     field = fields_of(name).get(path[0])
     if len(path) == 1:
-        return field if field and field['type'] not in ('rows', 'words', 'order', 'several') else None
+        return field if field and field['type'] not in ('rows', 'words', 'order', 'several', 'times') else None
     if len(path) == 2 and field and field['type'] == 'words' and isinstance(path[1], int):
         return {'type': 'text', 'label': field['label'], 'max': field['max']}
     if len(path) == 3 and field and field['type'] == 'rows' and isinstance(path[1], int):

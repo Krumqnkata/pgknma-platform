@@ -70,12 +70,13 @@ class ValentinePlatformTests(TestCase):
             email="maria2@example.com",
         )
         reveal_at = timezone.now() + timedelta(days=3)
+        # By the clock of the school: on 29 December, between midnight and two, it is another year than in Greenwich.
         self.campaign = ValentineCampaign.objects.create(
-            year=reveal_at.year,
+            year=timezone.localdate(reveal_at).year,
         )
         self.platform_settings = Settings.objects.create(
             active_campaign=self.campaign,
-            reveal_date=date.today() + timedelta(days=3),
+            reveal_date=timezone.localdate(reveal_at),
             reveal_at=reveal_at,
             sending_starts_at=timezone.now() - timedelta(days=1),
             sending_ends_at=timezone.now() + timedelta(days=2),
@@ -108,6 +109,12 @@ class ValentinePlatformTests(TestCase):
             timezone.now() - timedelta(minutes=1)
         )
         self.platform_settings.reveal_date = timezone.localdate()
+        # In the last days of December the reveal „after three days“ is in the next year and this one is not.
+        ValentineCampaign.objects.filter(pk=self.campaign.pk).update(
+            year=self.platform_settings.reveal_date.year,
+        )
+        self.campaign.refresh_from_db()
+        self.platform_settings.active_campaign = self.campaign
         self.platform_settings.save()
 
     def test_login_creates_hardened_cookie(self):
@@ -458,7 +465,7 @@ class ValentinePlatformTests(TestCase):
             email="secret@example.com",
         )
         archived_campaign = ValentineCampaign.objects.create(
-            year=self.campaign.year - 1,
+            year=self.campaign.year - 2,
             is_archived=True,
             archived_at=timezone.now(),
         )
@@ -818,11 +825,7 @@ class ValentinePlatformTests(TestCase):
         self.assertNotContains(response, "Тайно послание")
 
     def test_inbox_reveals_messages_after_reveal_time(self):
-        self.platform_settings.sending_ends_at = timezone.now() - timedelta(
-            minutes=2
-        )
-        self.platform_settings.reveal_at = timezone.now() - timedelta(minutes=1)
-        self.platform_settings.save()
+        self.reveal_campaign()
         Valenitines.objects.create(
             profile=self.sender,
             sender_profile=self.recipient,
@@ -1462,11 +1465,7 @@ class ValentinePlatformTests(TestCase):
             campaign=self.campaign,
             content="Заключено послание",
         )
-        self.platform_settings.sending_ends_at = timezone.now() - timedelta(
-            minutes=2
-        )
-        self.platform_settings.reveal_at = timezone.now() - timedelta(minutes=1)
-        self.platform_settings.save()
+        self.reveal_campaign()
         self.login()
 
         response = self.client.post(
@@ -1795,11 +1794,7 @@ class ValentinePlatformTests(TestCase):
         self.assertEqual(edit_response.status_code, 404)
 
     def test_revealed_card_has_png_download_control(self):
-        self.platform_settings.sending_ends_at = timezone.now() - timedelta(
-            minutes=2
-        )
-        self.platform_settings.reveal_at = timezone.now() - timedelta(minutes=1)
-        self.platform_settings.save()
+        self.reveal_campaign()
         Valenitines.objects.create(
             profile=self.recipient,
             sender_profile=self.sender,

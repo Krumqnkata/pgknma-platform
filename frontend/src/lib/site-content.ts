@@ -30,7 +30,7 @@ export type JokeKind = keyof File["jokes"];
 type File = typeof file;
 type WithArt<T> = Omit<T, "art"> & { art: SiteArtName };
 
-export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "faq" | "team" | "tv" | "pages" | "off"> {
+export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "faq" | "team" | "lessons" | "tv" | "pages" | "off"> {
   notice: Omit<File["notice"], "tone"> & { tone: NoticeTone };
   home: Omit<File["home"], "sections" | "benefits" | "welcome_steps"> & {
     sections: { key: HomeSection; visible: boolean }[];
@@ -40,6 +40,8 @@ export interface SiteContent extends Omit<File, "notice" | "home" | "menus" | "f
   menus: { main: MainMenuLink[]; quick: MenuLink[]; resources: MenuLink[] };
   faq: Omit<File["faq"], "questions"> & { questions: FaqEntry[] };
   team: Omit<File["team"], "members"> & { members: TeamMember[] };
+  /** When each lesson is: „08:00“. The shortened ones are only for their days („2027-02-05“). */
+  lessons: Omit<File["lessons"], "short" | "short_days"> & { short: File["lessons"]["times"]; short_days: { day: string; until: string }[] };
   tv: Omit<File["tv"], "sections"> & { sections: { key: TVSection; visible: boolean }[] };
   pages: Record<string, PageTexts>;
   /** The pages that are switched off from „Страници“. */

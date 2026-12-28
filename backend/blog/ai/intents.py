@@ -25,6 +25,7 @@ from blog.models import (
 from blog.public_content import public_events_queryset, public_posts_queryset
 
 from blog.school_calendar import day_off
+from blog.school_day import lessons_on
 
 from .summaries import markdown_to_text
 from .text import WEEKDAY_NAMES, contains_stem, find_class, find_day, find_lesson, is_personal, normalize, stems
@@ -170,6 +171,25 @@ def _school_day(day):
 def lesson_subject(entry, field_name):
     """The subject, or '' for an empty cell or the „-“ some timetables have there."""
     return (getattr(entry, field_name) or '').strip(' -–—')
+
+
+def lesson_times(ctx):
+    """„Кога почва 3. час“, „в колко часа свършват часовете“, „кога бие звънецът“."""
+    lesson = find_lesson(ctx.question)
+    asks_when = ctx.has_word('кога') or (ctx.has_word('колко') and ctx.has_word('часа')) or ctx.has('почва', 'започва', 'свършва')
+    about = lesson is not None or ctx.has_word('часовете') or ctx.has('междучасие') or (ctx.has('звънец', 'звънеца') and not ctx.has('песн', 'музик', 'предлож'))
+    if not asks_when or not about or (ctx.site_settings is not None and not ctx.site_settings.enable_program_page):
+        return None
+    day = find_day(ctx.question, ctx.today) or ctx.today
+    lessons, is_short = lessons_on(day)
+    sources = [_source('Програма', '/program')]
+    which = f' на {_date(day)} (намалени часове)' if is_short else ''
+    if lesson is None:
+        return RuleAnswer('\n'.join([f'Часовете{which}:', *(f'{number}. час: {row["start"]} – {row["end"]}' for number, row in enumerate(lessons, 1))]), 'lesson_times', sources)
+    if not 1 <= lesson <= len(lessons):
+        return RuleAnswer(f'За {lesson}. час не е написано кога е. Последният е {len(lessons)}. час, до {lessons[-1]["end"]}.', 'lesson_times', sources)
+    row = lessons[lesson - 1]
+    return RuleAnswer(f'{lesson}. час{which} е от {row["start"]} до {row["end"]}.', 'lesson_times', sources)
 
 
 def schedule(ctx):
@@ -553,6 +573,7 @@ BUILTIN_RULES = (
     help_rule,
     about_site,
     personal_stats,
+    lesson_times,
     schedule,
     holidays,
     events,

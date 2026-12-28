@@ -1,18 +1,28 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import SchoolBell from "@/components/bell/SchoolBell";
 import { InteriorPage, InteriorSection, PageHero } from "@/components/InteriorPage";
 import { ContentSkeleton, QueryErrorState } from "@/components/query/QueryStates";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useBell } from "@/hooks/use-bell";
+import { useSiteContent } from "@/hooks/use-site-content";
 import { getProgramSchedule, type ProgramScheduleResponse } from "@/lib/api";
-import { toSiteCalendarDate } from "@/lib/date-time";
+import { clockOf, lessonsOn, type Lesson } from "@/lib/bell";
+import { siteDateKey, toSiteCalendarDate } from "@/lib/date-time";
 import { cn } from "@/lib/utils";
 
 const CLASS_KEY = "preferredProgramClass";
 const HOUR = "Час";
 const EMPTY = new Set(["", "-", "–"]);
+
+type Row = ProgramScheduleResponse["rows"][number];
+const subjectIn = (row: Row, day: string) => {
+  const subject = (row[day] ?? "").trim();
+  return EMPTY.has(subject) ? "" : subject;
+};
 
 /** Today's column; at the weekend the week that comes starts with its first day. */
 const todayIndex = (days: number) => {
@@ -20,11 +30,27 @@ const todayIndex = (days: number) => {
   return weekday >= 1 && weekday <= days ? weekday - 1 : 0;
 };
 
+/** „08:00 – 08:45“. A lesson without a time in the admin has none here either. */
+const LessonTime = ({ lessons, row, className }: { lessons: Lesson[]; row: Row; className?: string }) => {
+  const lesson = lessons.find(({ number }) => String(number) === row[HOUR]);
+  if (!lesson) return null;
+  return (
+    <span data-place={`lessons/times/${lesson.number - 1}`} className={cn("whitespace-nowrap text-xs font-medium tabular-nums text-muted-foreground", className)}>
+      {clockOf(lesson.start)} – {clockOf(lesson.end)}
+    </span>
+  );
+};
+
+/** What is on now: the name of the day, its times, which can be shorter, and the number of the lesson. */
+interface Today { day: string; lessons: Lesson[]; current?: string }
+interface WeekProps { days: string[]; rows: Row[]; usual: Lesson[]; today: Today }
+
 /** A phone has room for one day, so the days are buttons and today's is open. */
-const DayList = ({ days, rows }: { days: string[]; rows: ProgramScheduleResponse["rows"] }) => {
+const DayList = ({ days, rows, usual, today }: WeekProps) => {
   const [open, setOpen] = useState(() => todayIndex(days.length));
   const day = days[open] ?? days[0];
-  const lessons = rows.filter((row) => !EMPTY.has((row[day] ?? "").trim()));
+  const isToday = day === today.day;
+  const lessons = rows.filter((row) => subjectIn(row, day));
 
   return (
     <div className="sm:hidden">
@@ -42,71 +68,100 @@ const DayList = ({ days, rows }: { days: string[]; rows: ProgramScheduleResponse
           </button>
         ))}
       </div>
-      <h2 className="mb-2 text-lg font-black">{day}</h2>
+      <h3 className="mb-2 text-lg font-black">{day}</h3>
       {lessons.length ? (
         <ol className="divide-y divide-border">
-          {lessons.map((row) => (
-            <li key={row[HOUR]} className="flex items-center gap-3 py-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary"><span className="sr-only">Час </span>{row[HOUR]}</span>
-              <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{row[day]}</span>
-            </li>
-          ))}
+          {lessons.map((row) => {
+            const isNow = isToday && row[HOUR] === today.current;
+            return (
+              <li key={row[HOUR]} aria-current={isNow ? "time" : undefined} className="flex items-center gap-3 py-3">
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black", isNow ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary")}><span className="sr-only">Час </span>{row[HOUR]}</span>
+                <span className={cn("min-w-0 flex-1 text-sm [overflow-wrap:anywhere]", isNow ? "font-bold" : "font-medium")}>{row[day]}</span>
+                <LessonTime lessons={isToday ? today.lessons : usual} row={row} />
+              </li>
+            );
+          })}
         </ol>
       ) : <p className="py-6 text-center text-sm text-muted-foreground">Няма часове в този ден.</p>}
     </div>
   );
 };
 
-const Schedule = () => {
+const WeekTable = ({ days, rows, usual, today }: WeekProps) => (
+  <div className="hidden overflow-x-auto sm:block">
+    <Table>
+      <TableHeader>
+        <TableRow>{[HOUR, ...days].map((name) => <TableHead key={name} className={cn("whitespace-nowrap", name === today.day && "font-bold text-primary")}>{name}</TableHead>)}</TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row[HOUR]}>
+            <TableCell>{row[HOUR]}<LessonTime lessons={usual} row={row} className="block" /></TableCell>
+            {days.map((day) => {
+              const isNow = day === today.day && row[HOUR] === today.current;
+              return <TableCell key={day} aria-current={isNow ? "time" : undefined} className={cn(isNow && "bg-primary/10 font-bold")}>{row[day]}</TableCell>;
+            })}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </div>
+);
+
+const ClassSchedule = ({ data }: { data: ProgramScheduleResponse }) => {
   const [chosen, setChosen] = useState(() => localStorage.getItem(CLASS_KEY) ?? "");
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["program"],
-    queryFn: getProgramSchedule,
-    staleTime: 10 * 60 * 1000,
-  });
+  const { lessons: times } = useSiteContent();
+  const { classes = [], headers = [] } = data; // before the first timetable there is nothing in them
+  const selected = classes.includes(chosen) ? chosen : classes[0] ?? "";
+  const rows = (data.rows ?? []).filter((row) => row["Клас"] === selected);
+  const days = headers.filter((header) => header !== HOUR && header !== "Клас");
+  const dayName = (date: string) => days[new Date(`${date}T10:00:00Z`).getUTCDay() - 1] ?? "";
 
-  if (isLoading) return <ContentSkeleton variant="detail" label="Зареждане на програмата" />;
-  if (error || !data) return <QueryErrorState title="Програмата не може да се зареди" message={error?.message} onRetry={() => void refetch()} />;
+  const found = useBell(data.days?.[/^\d+/.exec(selected)?.[0] ?? ""], (date) => rows.filter((row) => subjectIn(row, dayName(date))).map((row) => Number(row[HOUR])));
+  const date = siteDateKey(new Date());
+  const today: Today = { day: dayName(date), lessons: lessonsOn(times, date).lessons };
+  if (found?.hasLessons && found.bell.now === "lesson") today.current = String(found.bell.lesson.number);
+  const week = { days, rows, usual: lessonsOn({ ...times, short_days: [] }, date).lessons, today };
+  const subjectNow = (number: number) => subjectIn(rows.find((row) => row[HOUR] === String(number)) ?? {}, today.day);
 
-  const selected = data.classes.includes(chosen) ? chosen : data.classes[0] ?? "";
-  const rows = data.rows.filter((row) => row["Клас"] === selected);
   const choose = (value: string) => {
     setChosen(value);
     localStorage.setItem(CLASS_KEY, value);
   };
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
-        <CardTitle className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <span>Програма за <span className="text-primary">{selected}</span></span>
-          {data.classes.length > 0 && (
-            <Select onValueChange={choose} value={selected}>
-              <SelectTrigger aria-label="Изберете клас" className="w-full md:w-[200px]"><SelectValue placeholder="Избери клас" /></SelectTrigger>
-              <SelectContent>{data.classes.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
-            </Select>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-5 sm:pt-6">
-        {rows.length === 0 ? <p className="py-10 text-center text-muted-foreground">Няма програма за избрания клас.</p> : (
-          <>
-            <DayList days={data.headers.filter((header) => header !== HOUR && header !== "Клас")} rows={rows} />
-            <div className="hidden overflow-x-auto sm:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>{data.headers.map((header) => <TableHead key={header} className="whitespace-nowrap">{header}</TableHead>)}</TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row) => <TableRow key={row[HOUR]}>{data.headers.map((header) => <TableCell key={header}>{row[header]}</TableCell>)}</TableRow>)}
-                </TableBody>
-              </Table>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <>
+      {found && rows.length > 0 && <SchoolBell found={found} subjectOf={subjectNow} />}
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
+          <h2 className="flex flex-col items-start justify-between gap-4 text-xl font-bold leading-tight tracking-tight sm:text-2xl md:flex-row md:items-center">
+            <span>Програма за <span className="text-primary">{selected}</span></span>
+            {classes.length > 0 && (
+              <Select onValueChange={choose} value={selected}>
+                <SelectTrigger aria-label="Изберете клас" className="w-full md:w-[200px]"><SelectValue placeholder="Избери клас" /></SelectTrigger>
+                <SelectContent>{classes.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
+              </Select>
+            )}
+          </h2>
+        </CardHeader>
+        <CardContent className="pt-5 sm:pt-6">
+          {rows.length === 0 ? <p className="py-10 text-center text-muted-foreground">Няма програма за избрания клас.</p> : <><DayList {...week} /><WeekTable {...week} /></>}
+        </CardContent>
+      </Card>
+    </>
   );
+};
+
+const Schedule = () => {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["program", siteDateKey(new Date())], // whether there are lessons is asked again on the next day
+    queryFn: getProgramSchedule,
+    staleTime: 10 * 60 * 1000,
+  });
+
+  if (isLoading) return <ContentSkeleton variant="detail" label="Зареждане на програмата" />;
+  if (error || !data) return <QueryErrorState title="Програмата не може да се зареди" message={error?.message} onRetry={() => void refetch()} />;
+  return <ClassSchedule data={data} />;
 };
 
 const Program = () => (

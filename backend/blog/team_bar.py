@@ -29,7 +29,7 @@ MANAGED = {
 
 
 # The texts of one page: they are changed together with it.
-TEXT_OF = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron', '/tv': 'tv'}
+TEXT_OF = {'/': 'home', '/faq': 'faq', '/contact': 'contact', '/developers': 'team', '/gamification': 'points', '/easter-egg': 'patron', '/tv': 'tv', '/program': 'lessons'}
 # Texts of other screens with words on this page.
 TEXTS_ON = {'/games': ('points', 'jokes'), '/weekly-poll': ('jokes',), '/bell-suggest': ('rules',), '/meme-of-the-week': ('rules',)}
 

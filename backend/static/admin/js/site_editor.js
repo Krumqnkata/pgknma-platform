@@ -117,17 +117,96 @@ document.addEventListener("DOMContentLoaded", () => {
         return { node: box.node, control, read, mark: (errors, path) => box.say(errors[path]) };
     }
 
-    /** A day and an hour; kept with the zone of the school, typed without it. */
+    /** A day, with an hour or without. The hour is kept with the zone of the school and typed without it. */
     function moment(schema, value, options) {
         const control = make("input");
-        control.type = "datetime-local";
-        control.value = (value || "").slice(0, 16);
+        control.type = schema.type === "day" ? "date" : "datetime-local";
+        control.value = (value || "").slice(0, schema.type === "day" ? 10 : 16);
         control.disabled = locked;
         const clear = button("se-icon", "close", "", () => { control.value = ""; changed(); }, "Изчисти");
         const box = wrap(schema, schema.optional ? make("div", "se-moment", control, clear) : control, options);
         control.setAttribute("aria-label", schema.label);
         control.addEventListener("input", () => box.say(""));
         return { node: box.node, control, read: () => control.value, mark: (errors, path) => box.say(errors[path]) };
+    }
+
+    /** The lessons of a day: when each of them starts and ends, how long it is and how long the break after it is. */
+    function times(schema, value, options) {
+        const list = make("ol", "se-times");
+        const lessons = new Map(); // row -> its two fields
+        const minutes = (text) => (text ? Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5)) : NaN);
+        const clock = (total) => `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+        const read = () => [...list.children].map((row) => { const { from, to } = lessons.get(row); return { start: from.value, end: to.value }; });
+        const fill = (found) => { list.replaceChildren(); lessons.clear(); found.forEach(insert); refresh(); };
+        const add = button("se-button", "add", "Добави час", () => {
+            const rows = read();
+            const [last, before] = [rows.at(-1), rows.at(-2)];
+            // The next one is as long as the last one, after the same break.
+            const start = last?.end ? minutes(last.end) + (before?.end && last.start ? Math.max(0, minutes(last.start) - minutes(before.end)) : 10) : 480;
+            const length = last?.start && last.end ? minutes(last.end) - minutes(last.start) : 45;
+            insert({ start: clock(start), end: clock(start + length) }).querySelector("input").focus();
+            refresh();
+            changed();
+        });
+        const box = wrap(schema, make("div", "", list, make("div", "se-buttons", add)), { ...options, reset: fill });
+
+        function refresh() {
+            [...list.children].forEach((row, index) => {
+                const { from, to, name, about } = lessons.get(row);
+                const next = list.children[index + 1] && lessons.get(list.children[index + 1]).from.value;
+                const [length, pause] = [minutes(to.value) - minutes(from.value), minutes(next) - minutes(to.value)];
+                name.textContent = `${index + 1}. час`;
+                from.setAttribute("aria-label", `${index + 1}. час почва`);
+                to.setAttribute("aria-label", `${index + 1}. час свършва`);
+                about.textContent = [length > 0 && `${length} мин`, pause > 0 && `после ${pause} мин междучасие`].filter(Boolean).join(", ");
+            });
+            add.hidden = locked || list.childElementCount >= schema.count;
+            box.compare(read());
+        }
+        function insert({ start, end }) {
+            const [from, to] = [start, end].map((time) => {
+                const control = make("input");
+                control.type = "time";
+                control.value = time || "";
+                control.disabled = locked;
+                control.addEventListener("input", () => { box.say(""); refresh(); });
+                return control;
+            });
+            const [name, about] = [make("b"), make("small")];
+            const row = make("li", "", name, make("span", "se-times-pair", from, "–", to), about, button("se-icon", "close", "", () => { row.remove(); refresh(); changed(); }, "Махни часа"));
+            lessons.set(row, { from, to, name, about });
+            list.append(row);
+            return row;
+        }
+
+        // The shortened lessons are different every time, so they are counted from the ordinary ones.
+        if (schema.like && !locked) {
+            const number = (label, amount, most) => {
+                const control = make("input");
+                Object.assign(control, { type: "number", min: 0, max: most, value: amount });
+                control.dataset.quick = "";
+                return [make("label", "", label, control), () => Math.min(most, Math.max(0, Number(control.value) || 0))];
+            };
+            const [[lesson, lessonLength], [short, shortLength], [long, longLength]] = [number("Час", 30, 90), number("Междучасие", 5, 60), number("Голямото междучасие", 10, 90)];
+            const quick = make("div", "se-times-quick", make("p", "", "Напиши по колко минути са и часовете ще се попълнят сами:"), lesson, short, long, button("se-button", "calculate", "Попълни", () => {
+                const usual = (fields.get(`docs.lessons.${schema.like}`) || fields.get(schema.like)).read();
+                const pauses = usual.slice(1).map(({ start }, index) => minutes(start) - minutes(usual[index].end));
+                const longest = pauses.indexOf(Math.max(...pauses));
+                let now = minutes(usual[0]?.start) || 480;
+                fill(usual.map((_, index) => {
+                    const start = now;
+                    now += lessonLength() + (index === longest ? longLength() : shortLength());
+                    return { start: clock(start), end: clock(start + lessonLength()) };
+                }));
+                box.say("");
+                changed();
+            }));
+            quick.addEventListener("input", (event) => event.stopPropagation()); // these three are not kept
+            box.node.querySelector(".se-times").before(quick);
+        }
+        (value || []).forEach(insert);
+        refresh();
+        return { node: box.node, read, mark: (errors, path) => box.say(errors[path]) };
     }
 
     function count(schema, value, options) {
@@ -435,8 +514,8 @@ document.addEventListener("DOMContentLoaded", () => {
         };
     }
 
-    const KINDS = { choice, switch: toggle, order, words, picture, media: things, markdown, rows, moment, number: count, place };
-    const draw = (schema, value, options) => (KINDS[schema.type] || line)(schema, value ?? schema.default ?? { words: [], rows: [], media: [], order: [] }[schema.type] ?? "", options || {});
+    const KINDS = { choice, switch: toggle, order, words, picture, media: things, markdown, rows, moment, day: moment, times, number: count, place };
+    const draw = (schema, value, options) => (KINDS[schema.type] || line)(schema, value ?? schema.default ?? { words: [], rows: [], media: [], order: [], times: [] }[schema.type] ?? "", options || {});
 
     // ---------- „Върни“ after something was removed ----------
 
@@ -729,8 +808,8 @@ document.addEventListener("DOMContentLoaded", () => {
             form.before(make("p", "se-note", icon("warning"), make("span", "", "На сайта още стои старият файл. Сървърът се настройва веднъж с една команда, виж „robots.txt“ в ръководството.")));
         }).catch(() => {});
     }
-    // From the search of the admin: /…/faq/#docs.faq.questions
-    const asked = fields.get(decodeURIComponent(location.hash.slice(1)));
+    // From the search of the admin: /…/faq/#docs.faq.questions, and from its menu: /…/program/?part=docs.lessons.times
+    const asked = fields.get(decodeURIComponent(location.hash.slice(1)) || new URLSearchParams(location.search).get("part"));
     if (asked) {
         asked.node.closest("details:not([open])")?.setAttribute("open", "");
         const box = asked.node.closest(".se-card") || asked.node;
