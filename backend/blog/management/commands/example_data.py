@@ -184,6 +184,8 @@ class Command(BaseCommand):
                 country='BG', city=self.dice.choice(['Стара Загора', 'Стара Загора', 'Казанлък', 'София']), load_ms=self.dice.randrange(300, 2600), seconds=seconds, read_percent=min(100, seconds) if post else None,
             ))
             moments.append(self.now - timedelta(days=self.dice.triangular(0, 30, 0), hours=self.dice.randrange(0, 14)))
-        for row, moment in zip(PageView.objects.bulk_create(rows), moments, strict=True):
+        PageView.objects.bulk_create(rows)
+        rows = list(PageView.objects.order_by('pk'))  # there were none before; MySQL does not say the numbers of the new ones
+        for row, moment in zip(rows, moments, strict=True):
             row.created_at = moment
         PageView.objects.bulk_update(rows, ['created_at'], batch_size=200)

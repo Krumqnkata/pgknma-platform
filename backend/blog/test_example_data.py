@@ -11,7 +11,7 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from .management.commands import example_data
-from .models import Posts
+from .models import PageView, Posts
 
 
 class CommandLineTests(SimpleTestCase):
@@ -53,3 +53,4 @@ class ExampleDataTests(TestCase):
                     self.assertEqual(self.client.get(f'/api/{address}').status_code, 200)
             self.assertTrue(self.client.login(username='primer_urednik', password='primer-za-proba-1'))
             self.assertEqual(self.client.get('/admin/').status_code, 200)
+            self.assertGreater(len(set(PageView.objects.values_list('created_at__date', flat=True))), 20)  # a month of visits, not one day
