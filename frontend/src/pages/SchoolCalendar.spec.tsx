@@ -12,7 +12,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({ ...await importOriginal<typeof
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ isAuthenticated: false, user: null }) }));
 
 const event = (id: number, title: string, start: string, more: Partial<Event> = {}): Event => ({
-  id, title, start_datetime: start, end_datetime: null, location: "Актова зала", category: "Other", description: "Ела", attendees_text: "Всички", published: true, created_at: start, ...more,
+  id, title, start_datetime: start, end_datetime: null, location: "Актова зала", category: "Other", description: "Ела", attendees_text: "Всички", published: true, created_at: start, cancelled: false, post: null, ...more,
 });
 const events = [
   event(1, "Турнир по шах", "2099-01-12T16:00:00Z"),

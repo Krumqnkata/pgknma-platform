@@ -1,10 +1,13 @@
-"""No test may depend on the internet, or send something there."""
+"""No test may depend on the internet, or send something there. The answers of the API are compared with schema.yml."""
 
 import socket
 from ipaddress import ip_address
 from unittest.mock import patch
 
+from django.test.client import Client
 from django.test.runner import DiscoverRunner
+
+from .described_answers import checked
 
 
 def _is_here(host):
@@ -28,5 +31,5 @@ class OfflineRunner(DiscoverRunner):
                 raise OSError(f'The tests have no internet: {address[0]}. Use a mock.')
             return connect(self, address)
 
-        with patch('socket.getaddrinfo', getaddrinfo), patch('socket.socket.connect', connect_here):
+        with patch('socket.getaddrinfo', getaddrinfo), patch('socket.socket.connect', connect_here), patch.object(Client, 'request', checked(Client.request)):
             return super().run_suite(suite, **kwargs)

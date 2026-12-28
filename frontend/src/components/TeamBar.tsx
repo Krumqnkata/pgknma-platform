@@ -10,17 +10,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PencilContext, type PencilRights } from "@/contexts/pencil-context";
+import { PencilContext } from "@/contexts/pencil-context";
+import type * as Api from "@/lib/api-types";
 import { apiRequest } from "@/lib/api_auth";
 import { cn } from "@/lib/utils";
-
-interface TeamBarLinks {
-  edit: { label: string; title: string; url: string } | null;
-  statistics: string | null;
-  new: { title: string; url: string }[];
-  admin: string;
-  pencil?: PencilRights;
-}
 
 const HIDDEN_KEY = "pgknma-team-bar-hidden";
 const wasHidden = () => { try { return localStorage.getItem(HIDDEN_KEY) === "1"; } catch { return false; } };
@@ -42,7 +35,7 @@ const TeamBar = () => {
     queryFn: async () => {
       const response = await apiRequest(`/api/team-bar/?${new URLSearchParams({ path: pathname })}`);
       if (!response.ok) throw new Error("Лентата за екипа не се зареди.");
-      return await response.json() as TeamBarLinks;
+      return await response.json() as Api.TeamBar;
     },
     staleTime: 5 * 60 * 1000,
     retry: false,

@@ -23,7 +23,7 @@ interface SubmissionCardProps {
   status: string;
   refusal?: string;
   playingSince?: string | null;
-  sentAt: string;
+  sentAt: string | null;
   votes: number;
   onDelete: () => Promise<unknown>;
   children: ReactNode;
@@ -40,7 +40,7 @@ export const SubmissionCard = ({ title, kind, status, refusal, playingSince, sen
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
           <div className="min-w-0 flex-1">
             <CardTitle className="break-words [overflow-wrap:anywhere]">{title}</CardTitle>
-            <CardDescription className="mt-1">{formatSiteDate(sentAt)} · {votes === 1 ? "1 глас" : `${votes} гласа`}</CardDescription>
+            <CardDescription className="mt-1">{sentAt && `${formatSiteDate(sentAt)} · `}{votes === 1 ? "1 глас" : `${votes} гласа`}</CardDescription>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${look}`}>{state}</span>

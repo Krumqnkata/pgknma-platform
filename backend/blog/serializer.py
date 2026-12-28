@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import GoogleIdentity, Posts, UserProfile, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, Notification, \
     Event, TermsOfService, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, PostDocument, Changelog, ScheduleEntry, \
-    validate_meme_image_size, BlogLoginSession, Badge, GamificationLevel, PointTransaction, UserDigitalReward, \
+    validate_meme_image_size, BlogLoginSession, Badge, DigitalReward, GamificationLevel, PointTransaction, UserDigitalReward, \
     NotificationPreference, PushSubscription, SiteAction, meme_week_start
 from .avatars import AVATAR_PRESET_IDS, validate_avatar_upload_size
 from .header_logos import current_header_logo
@@ -14,6 +14,8 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 import re
+from datetime import datetime
+from typing import Literal, get_args
 from urllib.parse import parse_qs, urlsplit
 from django.utils.html import escape
 from rest_framework_simplejwt.serializers import (
@@ -24,12 +26,13 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.response import Response
 from rest_framework import status
 from drf_spectacular.utils import extend_schema_field
+from .api_shapes import EventPost, HeaderLogoNow, Mission, PollResult, PostCategory, PostVideo, SchoolDay, ShownReward, WritingStop, gives
 from .network import get_client_ip
 from . import site_content, turnstile
 from .one_login import open_admin
 from .school_day import school_day
 from .session_auth import issue_session_tokens
-from .site_roles import get_site_role
+from .site_roles import SiteRole, get_site_role
 from .turnstile import ask_turnstile
 from . import accounts
 from .accounts import seen, writing_stop
@@ -131,13 +134,14 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     def get_has_google(self, obj) -> bool:
         return GoogleIdentity.objects.filter(user=obj).exists()
 
-    def get_writing_stopped(self, obj) -> dict | None:
+    @gives(WritingStop | None)
+    def get_writing_stopped(self, obj):
         return writing_stop(obj)
 
     def get_avatar_url(self, obj) -> str | None:
         return _user_avatar_url(obj)
 
-    def get_avatar_source(self, obj) -> str:
+    def get_avatar_source(self, obj) -> Literal[*UserProfile.AvatarSource.values]:
         profile = _user_profile(obj)
         return (
             profile.avatar_source
@@ -153,13 +157,14 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         profile = _user_profile(obj)
         return profile.email_verified if profile else True
 
-    def get_site_role(self, obj) -> str | None:
+    def get_site_role(self, obj) -> SiteRole | None:
         return get_site_role(obj)
 
     def get_can_access_admin(self, obj) -> bool:
         return bool(obj.is_active and obj.is_staff)
 
-    def get_equipped_rewards(self, obj) -> list[dict]:
+    @gives(list[ShownReward])
+    def get_equipped_rewards(self, obj):
         return _user_equipped_rewards(obj)
 
 
@@ -240,15 +245,14 @@ class PostImageSerializer(serializers.ModelSerializer):
             'focus_y',
         )
 
-    def get_image_url(self, obj) -> str | None:
-        if obj.image and hasattr(obj.image, 'url'):
-            return obj.image.url
-        return None
+    # Only pictures that have a file come here (PostSerializer._photos).
+    def get_image_url(self, obj) -> str:
+        return obj.image.url
 
-    def get_display_url(self, obj) -> str | None:
+    def get_display_url(self, obj) -> str:
         return obj.display_image.url if obj.display_image else self.get_image_url(obj)
 
-    def get_thumbnail_url(self, obj) -> str | None:
+    def get_thumbnail_url(self, obj) -> str:
         return obj.thumbnail_image.url if obj.thumbnail_image else self.get_image_url(obj)
 
 class PostDocumentSerializer(serializers.ModelSerializer):
@@ -259,15 +263,12 @@ class PostDocumentSerializer(serializers.ModelSerializer):
         model = PostDocument
         fields = ['id', 'file_name', 'file_url', 'uploaded_at']
 
-    def get_file_url(self, obj):
-        if obj.file and hasattr(obj.file, 'url'):
-            return obj.file.url
-        return None
+    # A document without its file is not shown (PostSerializer.get_documents).
+    def get_file_url(self, obj) -> str:
+        return obj.file.url
 
-    def get_file_name(self, obj):
-        if obj.file and hasattr(obj.file, 'name'):
-            return obj.file.name.split('/')[-1]
-        return None
+    def get_file_name(self, obj) -> str:
+        return obj.file.name.split('/')[-1]
 
 class PostSerializer(serializers.ModelSerializer):
     author_username = serializers.SerializerMethodField()
@@ -311,7 +312,8 @@ class PostSerializer(serializers.ModelSerializer):
             'ai_summary',
         )
 
-    def get_videos(self, obj) -> list[dict]:
+    @gives(list[PostVideo])
+    def get_videos(self, obj):
         """Only videos that are ready to play."""
         return [
             {
@@ -337,32 +339,34 @@ class PostSerializer(serializers.ModelSerializer):
             self.context['_ai_summaries_enabled'] = enabled
         return obj.ai_summary if enabled else ''
 
-    def get_banner(self, obj):
+    def get_banner(self, obj) -> str | None:
         if obj.banner and hasattr(obj.banner, 'url'):
             return obj.banner.url
         return None
 
-    def get_category_name(self, obj):
+    def get_category_name(self, obj) -> str | None:
         # .all() reads the prefetched rows; .first() would ask the database again for every post.
         first = min(obj.categories.all(), key=lambda category: category.pk, default=None)
         return first.full_name if first else None
 
+    @gives(list[PostCategory])
     def get_categories(self, obj):
         return [
             {'id': c.pk, 'full_name': c.full_name, 'short_name': c.short_name}
             for c in obj.categories.all()
         ]
 
-    def get_author_username(self, obj):
+    def get_author_username(self, obj) -> str | None:
         return _seen_name(obj.author)
 
     def get_author_avatar_url(self, obj) -> str | None:
         return _user_avatar_url(obj.author)
 
-    def get_author_site_role(self, obj) -> str | None:
+    def get_author_site_role(self, obj) -> SiteRole | None:
         return get_site_role(seen(obj.author))
 
-    def get_author_equipped_rewards(self, obj) -> list[dict]:
+    @gives(list[ShownReward])
+    def get_author_equipped_rewards(self, obj):
         return _user_equipped_rewards(seen(obj.author))
 
     def _photos(self, obj):
@@ -376,9 +380,10 @@ class PostSerializer(serializers.ModelSerializer):
     def get_gallery(self, obj):
         return PostImageSerializer(self._photos(obj), many=True, context=self.context).data
 
+    @extend_schema_field(PostDocumentSerializer(many=True))
     def get_documents(self, obj):
         request = self.context.get('request')
-        documents = [document for document in obj.documents.all() if not document.waiting]
+        documents = [document for document in obj.documents.all() if document.file and not document.waiting]
         return [PostDocumentSerializer(doc, context={'request': request}).data for doc in documents]
 
     def get_views_this_month(self, obj) -> int:
@@ -416,7 +421,8 @@ class PostCardSerializer(PostSerializer):
             'views_this_month',
         )
 
-    def get_gallery(self, obj) -> list[dict]:
+    @extend_schema_field(PostImageSerializer(many=True))
+    def get_gallery(self, obj):
         """Only the cover photo: the featured one, else the first."""
         photos = self._photos(obj)
         if not photos:
@@ -627,7 +633,7 @@ class CommentSerializer(HiddenPersonMixin, serializers.ModelSerializer):
     site_role = serializers.SerializerMethodField()
     equipped_rewards = serializers.SerializerMethodField()
     post_id = serializers.IntegerField(source='post.id', read_only=True)
-    parent_id = serializers.PrimaryKeyRelatedField(source='parent', read_only=True)
+    parent_id = serializers.PrimaryKeyRelatedField(source='parent', read_only=True, allow_null=True)
     parent_username = serializers.SerializerMethodField()
     parent_site_role = serializers.SerializerMethodField()
     reply_count = serializers.SerializerMethodField()
@@ -651,27 +657,28 @@ class CommentSerializer(HiddenPersonMixin, serializers.ModelSerializer):
         """An empty place: the comment is gone, its answers are not."""
         return obj.deleted_at is not None
 
-    def get_parent_username(self, obj):
+    def get_parent_username(self, obj) -> str | None:
         answered = obj.reply_to or obj.parent
         return _seen_name(answered.user) if answered else None
 
-    def get_parent_site_role(self, obj) -> str | None:
+    def get_parent_site_role(self, obj) -> SiteRole | None:
         answered = obj.reply_to or obj.parent
         return get_site_role(seen(answered.user)) if answered else None
 
-    def get_username(self, obj):
+    def get_username(self, obj) -> str | None:
         return _seen_name(obj.user)
 
     def get_avatar_url(self, obj) -> str | None:
         return _user_avatar_url(obj.user)
 
-    def get_site_role(self, obj) -> str | None:
+    def get_site_role(self, obj) -> SiteRole | None:
         return get_site_role(seen(obj.user))
 
-    def get_equipped_rewards(self, obj) -> list[dict]:
+    @gives(list[ShownReward])
+    def get_equipped_rewards(self, obj):
         return _user_equipped_rewards(seen(obj.user))
 
-    def get_reply_count(self, obj):
+    def get_reply_count(self, obj) -> int:
         if obj.parent is None:
             annotated_count = getattr(obj, 'reply_count_value', None)
             if annotated_count is not None:
@@ -710,7 +717,7 @@ class PollOptionSerializer(serializers.ModelSerializer):
         model = PollOption
         fields = ['id', 'key', 'text', 'image_url']
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> str | None:
         if obj.image and hasattr(obj.image, 'url'):
             return obj.image.url
         return None
@@ -724,7 +731,7 @@ class PollQuestionSerializer(serializers.ModelSerializer):
         model = PollQuestion
         fields = ['id', 'title', 'subtitle', 'task_description', 'image_url', 'options']
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> str | None:
         if obj.image and hasattr(obj.image, 'url'):
             return obj.image.url
         return None
@@ -748,10 +755,15 @@ class PollAnswerSerializer(serializers.ModelSerializer):
         return attrs
 
 
+@gives(PollResult | None)
+class PollResultField(serializers.JSONField):
+    """What the person has answered and what is right."""
+
+
 class UserPollStatusSerializer(serializers.Serializer):
     is_locked = serializers.BooleanField()
     unlocks_at = serializers.DateTimeField(allow_null=True)
-    last_result = serializers.JSONField(allow_null=True)
+    last_result = PollResultField(allow_null=True)
     question = PollQuestionSerializer(allow_null=True)
 
 
@@ -778,7 +790,7 @@ class PollLeaderboardEntrySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     username = serializers.CharField()
     correct_answers = serializers.IntegerField()
-    site_role = serializers.CharField(allow_null=True)
+    site_role = serializers.ChoiceField(choices=get_args(SiteRole), allow_null=True)
 
 
 class PollStatisticsSerializer(serializers.Serializer):
@@ -827,7 +839,7 @@ class NotificationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_html_text(self, obj):
+    def get_html_text(self, obj) -> str:
         # Markdown with the HTML in it escaped. Two spaces at the end of a line are a line break;
         # with <br> the next line would not start a list.
         return '  \n'.join(escape(obj.text).splitlines())
@@ -838,7 +850,7 @@ class NotificationSerializer(serializers.ModelSerializer):
     def get_is_read(self, obj) -> bool:
         return getattr(obj, '_read_at', None) is not None
 
-    def get_read_at(self, obj):
+    def get_read_at(self, obj) -> datetime | None:
         return getattr(obj, '_read_at', None)
 
     def get_is_archived(self, obj) -> bool:
@@ -847,7 +859,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             or notification_is_expired(obj)
         )
 
-    def get_archived_at(self, obj):
+    def get_archived_at(self, obj) -> datetime | None:
         if notification_is_expired(obj):
             return obj.expires_at
         return getattr(obj, '_archived_at', None)
@@ -997,6 +1009,16 @@ class PointTransactionSerializer(serializers.ModelSerializer):
         )
 
 
+@gives(list[Mission])
+class MissionsField(serializers.ListField):
+    """Rows of `active_missions_for_user`."""
+
+
+@gives(list[ShownReward])
+class RewardsField(serializers.ListField):
+    """Rows of `_digital_reward_payload`."""
+
+
 class GamificationProfileResponseSerializer(serializers.Serializer):
     points = serializers.IntegerField()
     level = GamificationLevelSerializer(allow_null=True)
@@ -1006,8 +1028,8 @@ class GamificationProfileResponseSerializer(serializers.Serializer):
     leaderboard_opt_in = serializers.BooleanField()
     badges = GamificationBadgeSerializer(many=True)
     recent_transactions = PointTransactionSerializer(many=True)
-    missions = serializers.ListField(child=serializers.DictField())
-    rewards = serializers.ListField(child=serializers.DictField())
+    missions = MissionsField(child=serializers.DictField())
+    rewards = RewardsField(child=serializers.DictField())
 
 
 class GamificationActivitySerializer(serializers.Serializer):
@@ -1046,7 +1068,7 @@ class PublicUserSummarySerializer(serializers.Serializer):
     avatar_url = serializers.CharField(allow_null=True)
     email = serializers.EmailField(allow_null=True)
     member_since = serializers.DateTimeField()
-    site_role = serializers.CharField(allow_null=True)
+    site_role = serializers.ChoiceField(choices=get_args(SiteRole), allow_null=True)
 
 
 class PublicEarnedBadgeSerializer(serializers.Serializer):
@@ -1054,14 +1076,14 @@ class PublicEarnedBadgeSerializer(serializers.Serializer):
     title = serializers.CharField()
     description = serializers.CharField()
     icon = serializers.CharField()
-    rarity = serializers.CharField()
+    rarity = serializers.ChoiceField(choices=Badge.Rarity.choices)
     awarded_at = serializers.DateTimeField()
 
 
 class PublicDigitalRewardSerializer(serializers.Serializer):
     key = serializers.CharField()
     title = serializers.CharField()
-    kind = serializers.CharField()
+    kind = serializers.ChoiceField(choices=DigitalReward.Kind.choices)
     config = serializers.DictField()
     unlocked_at = serializers.DateTimeField()
     selected = serializers.BooleanField()
@@ -1105,9 +1127,10 @@ class EventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        exclude = ('auto_key', 'calendar_import')
+        exclude = ('auto_key', 'calendar_import', 'publication_notified_at', 'reminder_notified_at')
 
-    def get_post(self, obj) -> dict | None:
+    @gives(EventPost | None)
+    def get_post(self, obj):
         """The news about the event, once it is on the site."""
         post = obj.post
         if post is None or not (post.published and post.allowed) or post.published_at and post.published_at > timezone.now():
@@ -1154,7 +1177,7 @@ class BellSongSuggestionSerializer(HiddenPersonMixin, serializers.ModelSerialize
         fields = ['id', 'link', 'slot', 'note', 'title', 'status', 'refusal', 'playing_since', 'submitted_at', 'user_username', 'user_hidden', 'votes', 'has_voted']
         read_only_fields = ['user', 'status', 'refusal', 'playing_since', 'submitted_at', 'votes', 'user_username', 'user_hidden', 'has_voted']
 
-    def get_has_voted(self, obj):
+    def get_has_voted(self, obj) -> bool:
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         if not user:
@@ -1166,7 +1189,7 @@ class BellSongSuggestionSerializer(HiddenPersonMixin, serializers.ModelSerialize
             return obj.voted_by.filter(id=user.id).exists()
         return False
 
-    def get_user_username(self, obj):
+    def get_user_username(self, obj) -> str | None:
         return _seen_name(obj.user)
 
 
@@ -1230,12 +1253,12 @@ class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
             self.context['_current_meme_week'] = current
         return obj.status == 'approved' and obj.week_start == current
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> str | None:
         if obj.pk and obj.image:
             return reverse('meme-image', kwargs={'pk': obj.pk})
         return None
 
-    def get_has_voted(self, obj):
+    def get_has_voted(self, obj) -> bool:
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         if not user:
@@ -1247,7 +1270,7 @@ class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
             return obj.voted_by.filter(id=user.id).exists()
         return False
 
-    def get_user_username(self, obj):
+    def get_user_username(self, obj) -> str | None:
         return _seen_name(obj.user)
 
 class ConsentRecordSerializer(serializers.ModelSerializer):
@@ -1268,6 +1291,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
         model = SiteSettings
         fields = ['maintenance_mode', 'enable_bell_suggestions', 'bell_rules', 'enable_weekly_poll', 'enable_meme_of_the_week', 'enable_comments', 'enable_user_registration', 'enable_program_page', 'enable_push_prompt', 'enable_install_prompt', 'meme_max_mb', 'header_logo', 'ai_summaries_enabled', 'ai_assistant_enabled', 'content_version', 'school_day']
 
+    @gives(HeaderLogoNow | None)
     def get_header_logo(self, obj):
         return current_header_logo()
 
@@ -1277,7 +1301,8 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
     def get_content_version(self, obj) -> str:
         return site_content.version()
 
-    def get_school_day(self, obj) -> dict[str, str]:
+    @gives(SchoolDay)
+    def get_school_day(self, obj):
         return school_day()
 
     # Effective values: main switch + feature switch + configured credentials.
@@ -1299,6 +1324,7 @@ class ScheduleEntrySerializer(serializers.ModelSerializer):
 
 
 class BlogLoginSessionSerializer(serializers.ModelSerializer):
+    revoked_reason = serializers.ChoiceField(choices=BlogLoginSession.REVOKED_REASON_CHOICES, allow_blank=True, read_only=True)
     auth_method_display = serializers.CharField(
         source='get_auth_method_display',
         read_only=True,
@@ -1337,7 +1363,7 @@ class BlogLoginSessionSerializer(serializers.ModelSerializer):
     def get_revoked_reason_display(self, obj) -> str:
         return obj.get_revoked_reason_display() if obj.revoked_reason else ''
 
-    def get_status(self, obj) -> str:
+    def get_status(self, obj) -> Literal['active', 'expired', 'revoked']:
         if obj.revoked_at is not None:
             return 'revoked'
         if obj.expires_at <= timezone.now():

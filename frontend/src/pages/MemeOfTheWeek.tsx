@@ -55,7 +55,7 @@ const MemeCard = ({ meme, canVote, onVote, isWinner = false }: MemeCardProps) =>
     </CardContent>
     <div className="p-5">
       <CardTitle className="text-lg">{meme.title}</CardTitle>
-      <CardDescription>Качено от: <Author username={meme.user_username} hidden={meme.user_hidden} /> на {formatSiteDate(meme.created_at)}</CardDescription>
+      <CardDescription>Качено от: <Author username={meme.user_username} hidden={meme.user_hidden} />{meme.created_at && <> на {formatSiteDate(meme.created_at)}</>}</CardDescription>
       <div className="mt-4 flex items-center justify-between">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Heart className="h-4 w-4 text-rose-500" aria-hidden="true" />

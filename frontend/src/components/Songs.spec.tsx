@@ -19,7 +19,7 @@ const goToLogin = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-go-to-login", () => ({ useGoToLogin: () => goToLogin }));
 
 const song = (id: number, more: Partial<ApprovedSong> = {}): ApprovedSong => ({
-  id, title: `Песен ${id}`, link: "https://example.com/x", slot: "morning", note: "", status: "approved", submitted_at: "2026-11-03T09:00:00Z", user_username: "ani", votes: 9, has_voted: false, ...more,
+  id, title: `Песен ${id}`, link: "https://example.com/x", slot: "morning", note: "", status: "approved", refusal: "", playing_since: null, user_hidden: false, submitted_at: "2026-11-03T09:00:00Z", user_username: "ani", votes: 9, has_voted: false, ...more,
 });
 
 describe("songs for the bell", () => {

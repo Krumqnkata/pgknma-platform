@@ -19,12 +19,15 @@
 .\.venv\Scripts\python.exe manage.py test blog.test_search_push
 .\.venv\Scripts\python.exe manage.py test
 .\.venv\Scripts\python.exe -m ruff check .                # грешки, които тестовете не виждат (ruff.toml)
+.\.venv\Scripts\python.exe manage.py describe_api        # след промяна в отговор на API: schema.yml и типовете на сайта
 ```
 
 Инструментите за работа по кода са в `requirements-dev.txt` (`pip install -r requirements-dev.txt`). Каквото `ruff`
 намери, спира и проверката в GitHub.
 
 Тестовете нямат интернет (`cms/test_runner.py`): заявка навън дава грешка „The tests have no internet“. Сложи mock.
+Всеки отговор от `/api/`, който тест получи, се сверява с `schema.yml`; при разлика тестът пада и казва кое поле не е
+както е описано (виж правилата в [API.md](API.md)).
 
 Linux equivalent: `source .venv/bin/activate`, после `python manage.py ...`.
 

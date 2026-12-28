@@ -11,6 +11,8 @@ const meme = (overrides: Partial<Meme>): Meme => ({
   title: 'Меме',
   image_url: '/api/memes/1/image/',
   user_username: 'автор',
+  user_hidden: false,
+  refusal: '',
   created_at: '2026-11-10T09:00:00Z',
   status: 'approved',
   votes: 0,
