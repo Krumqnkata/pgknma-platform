@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { CredentialResponse } from "@react-oauth/google";
 import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
 import { useMutation } from "@tanstack/react-query";
-import { AlertTriangle, Loader2, LockKeyhole, Palette, ShieldCheck, UserRound } from "lucide-react";
+import { Loader2, LockKeyhole, Palette, ShieldCheck, UserRound } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import AccountCredentialSettings from "@/components/account/AccountCredentialSettings";
@@ -13,10 +13,8 @@ import ProfileAvatarSettings from "@/components/ProfileAvatarSettings";
 import PublicProfileSettingsCard from '@/components/PublicProfileSettingsCard';
 import NotificationPreferencesCard from '@/components/NotificationPreferencesCard';
 import ThemeSettingsCard from '@/components/ThemeSettingsCard';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";

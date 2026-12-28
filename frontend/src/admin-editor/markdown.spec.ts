@@ -77,7 +77,7 @@ describe("the text of the editor", () => {
       const doc = schema.node("doc", null, [schema.node("paragraph", null, [schema.text(words)])]);
       const again = text.read(text.text(doc));
       expect(again.textContent, words).toBe(words);
-      expect(again.childCount === 1 && again.firstChild.type.name, words).toBe("paragraph");
+      expect(again.childCount === 1 && again.firstChild?.type.name, words).toBe("paragraph");
     }
   });
 

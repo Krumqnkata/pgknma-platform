@@ -180,11 +180,11 @@ export default function GamificationProgress() {
     );
   }
 
-  if (progressQuery.isError) {
+  if (progressQuery.isError || !progressQuery.data) {
     return (
       <QueryErrorState
         title="Прогресът не може да бъде зареден"
-        message={progressQuery.error.message}
+        message={progressQuery.error?.message}
         onRetry={() => void progressQuery.refetch()}
       />
     );

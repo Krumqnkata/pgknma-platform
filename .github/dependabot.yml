@@ -11,6 +11,10 @@ updates:
         patterns: ["@radix-ui/*"]
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The calendar (react-day-picker 8) needs the third version.
+      - dependency-name: date-fns
+        versions: [">=4"]
 
   - package-ecosystem: pip
     directory: /backend
@@ -23,6 +27,13 @@ updates:
         patterns: ["django*", "djangorestframework*", "drf-*"]
       minor-and-patch:
         update-types: [minor, patch]
+    # These two wait for a newer server: backend/docs/operations/SERVER_UPGRADE.md. In one group with the rest they
+    # stopped every other update.
+    ignore:
+      - dependency-name: django        # from 6.1 on it needs MySQL 8.4, the server has 8.0
+        versions: [">=6.1"]
+      - dependency-name: django-unfold # from 0.111 on it needs Python 3.13; look at every screen of the admin after it
+        versions: [">=0.103"]
 
   - package-ecosystem: github-actions
     directory: /

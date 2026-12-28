@@ -3,7 +3,8 @@ import { createContext } from "react";
 import type { SiteStatus } from "@/lib/api";
 
 export interface SettingsContextValue {
-  settings: SiteStatus | null;
+  /** Never empty: until the answer comes there are safe values. */
+  settings: SiteStatus;
   isLoading: boolean;
   error: string | null;
 }

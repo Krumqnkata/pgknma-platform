@@ -17,7 +17,7 @@ declare global {
 }
 
 /** Addresses and rights from templates/admin/_text_editor.html. */
-const config = JSON.parse(document.getElementById("text-editor-config")?.textContent ?? "{}") as { upload?: string; library?: string; libraryScript?: string; libraryStyle?: string; assist?: string; links?: string };
+const config = JSON.parse(document.getElementById("text-editor-config")?.textContent ?? "{}") as { upload?: string; library?: string; libraryScript: string; libraryStyle: string; assist?: string; links?: string };
 const csrf = () => document.querySelector<HTMLInputElement>("[name=csrfmiddlewaretoken]")?.value ?? "";
 const pictureOf = (item: LibraryItem): TextPicture => ({ src: item.display || item.url, alt: item.text || item.title || "" });
 
@@ -25,7 +25,7 @@ const upload = (file: File, onProgress: (share: number) => void) => new Promise<
   const body = new FormData();
   body.append("file", file, /\.\w+$/.test(file.name) ? file.name : `snimka.${file.type.split("/")[1]}`);
   const request = new XMLHttpRequest();
-  request.open("POST", config.upload);
+  request.open("POST", config.upload!); // offered only when there is such an address
   request.setRequestHeader("X-CSRFToken", csrf());
   request.responseType = "json";
   request.upload.addEventListener("progress", ({ loaded, total }) => onProgress(loaded / total));
@@ -56,14 +56,14 @@ async function pickPicture() {
   await loadLibrary();
   const source = document.createElement("div");
   if (config.upload) source.dataset.uploadUrl = config.upload;
-  const [item] = await window.pickFromLibrary({ kind: "image", many: false, source, csrf: csrf() });
+  const [item] = await window.pickFromLibrary!({ kind: "image", many: false, source, csrf: csrf() });
   return item ? pictureOf(item) : null;
 }
 
 async function assist(action: string, text: string) {
   let answer: Response;
   try {
-    answer = await fetch(config.assist, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() }, body: JSON.stringify({ action, text }) });
+    answer = await fetch(config.assist!, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() }, body: JSON.stringify({ action, text }) });
   } catch {
     throw new Error("Няма връзка със сайта. Провери интернета и опитай пак.");
   }
@@ -72,7 +72,8 @@ async function assist(action: string, text: string) {
   return found.text;
 }
 
-if (config.links) setLinks(async () => ((await (await fetch(config.links)).json()) as { links: [string, string][] }).links);
+const { links } = config;
+if (links) setLinks(async () => ((await (await fetch(links)).json()) as { links: [string, string][] }).links);
 
 const create = (area: HTMLTextAreaElement, options: EditorOptions = {}) => createEditor(area, {
   upload: config.upload ? upload : undefined, pickPicture: config.library ? pickPicture : undefined, assist: config.assist ? assist : undefined, ...options,

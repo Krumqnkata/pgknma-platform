@@ -2,6 +2,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
+import { keepAfterClosingPress } from "@/components/ui/closing-press";
 import { cn } from "@/lib/utils";
 
 const Dialog = DialogPrimitive.Root;
@@ -30,7 +31,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, children, onOpenAutoFocus, onCloseAutoFocus, onPointerDownOutside, ...props }, ref) => {
   const opener = React.useRef<Element | null>(null);
   return (
   <DialogPortal>
@@ -51,6 +52,10 @@ const DialogContent = React.forwardRef<
         if (event.defaultPrevented || !(opener.current instanceof HTMLElement) || !opener.current.isConnected || opener.current === document.body) return;
         event.preventDefault();
         opener.current.focus();
+      }}
+      onPointerDownOutside={(event) => {
+        keepAfterClosingPress(event);
+        onPointerDownOutside?.(event);
       }}
       {...props}
     >

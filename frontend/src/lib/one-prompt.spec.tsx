@@ -26,7 +26,7 @@ describe("which of the two windows asks", () => {
   });
 
   it("takes turns when nobody answers, also when the second page is never opened", async () => {
-    const found = [];
+    const found: (string | null)[] = [];
     for (let time = 0; time < 4; time += 1) {
       found.push((await visit({ install: "now", push: "later" })).shown());
       cleanup();

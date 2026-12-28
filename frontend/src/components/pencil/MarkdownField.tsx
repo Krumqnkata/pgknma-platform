@@ -16,6 +16,7 @@ const MarkdownField = ({ value, onChange }: MarkdownFieldProps) => {
 
   useEffect(() => {
     const field = area.current;
+    if (!field) return undefined;
     const box = field.parentElement;
     const listen = () => changed.current(field.value);
     field.addEventListener("input", listen);
@@ -24,7 +25,7 @@ const MarkdownField = ({ value, onChange }: MarkdownFieldProps) => {
     return () => {
       field.removeEventListener("input", listen);
       editor.destroy();
-      box.replaceChildren(field); // React takes away what it has put
+      box?.replaceChildren(field); // React takes away what it has put
     };
   }, []);
 

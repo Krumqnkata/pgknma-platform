@@ -1,6 +1,5 @@
 import { useLayoutEffect } from "react";
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import { type ThemeProviderProps } from "next-themes/dist/types";
+import { ThemeProvider as NextThemesProvider, useTheme, type ThemeProviderProps } from "next-themes";
 import { isDarkTheme } from "@/lib/themes";
 
 const ThemeClassSynchronizer = () => {
