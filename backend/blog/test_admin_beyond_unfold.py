@@ -279,6 +279,16 @@ class LoginPageTests(TestCase):
         self.assertRedirects(self.client.post(f'{url}?next=/admin/review/', {'username': 'boss', 'password': 'Дълга-парола-91'}), '/admin/review/')
         self.assertContains(self.client.post(reverse('admin:logout')), 'class="lp" data-ready>')
 
+    def test_the_page_opened_by_itself_leads_to_the_admin(self):
+        User.objects.create_superuser('boss', 'boss@example.com', 'Дълга-парола-91')
+        for asked, goes_to in ((None, '/admin/'), ('/admin/review/', '/admin/review/'), ('https://example.com/', '/admin/')):
+            with self.subTest(asked=asked):
+                page = self.client.get(reverse('admin:login'), {'next': asked} if asked else {})
+                field = re.search(r'name="next" value="([^"]*)"', page.content.decode()).group(1)
+                answer = self.client.post(reverse('admin:login'), {'username': 'boss', 'password': 'Дълга-парола-91', 'next': field or '/admin/'})
+                self.assertRedirects(answer, goes_to, fetch_redirect_response=False)
+                self.client.logout()
+
     def test_a_name_cannot_bring_html(self):
         self.assertNotContains(self.client.post(reverse('admin:login'), {'username': '"><script>x</script>', 'password': 'x'}), '<script>x</script>')
 

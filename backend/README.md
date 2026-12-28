@@ -49,6 +49,7 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env  # Linux/macOS: cp .env.example .env
 python manage.py migrate
+python manage.py example_data
 python manage.py runserver 8000
 ```
 

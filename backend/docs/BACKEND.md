@@ -136,6 +136,8 @@ chat, но private discussion се проверява през service ACL.
 | `repair_notification_sources` | Backfill/sync на notification source lifecycle. |
 | `sync_admin_roles` | Създава/синхронизира predefined groups; `--reset` презаписва custom role changes. |
 | `create_role_test_users` | Локални test users за permission smoke checks. |
+| `example_data` | Измислени новини, събития, хора и посещения за празен местен сайт. Отказва извън `DJANGO_DEBUG=True` + SQLite. |
+| `describe_api` | Записва `schema.yml` и типовете на сайта от кода. |
 | `assign_random_default_avatars` | Maintenance/backfill за avatars. |
 | `send_test_email` | Пробен имейл от сървъра. Същото прави „Запази и ми прати пробен“ в админа. |
 

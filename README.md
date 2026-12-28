@@ -22,18 +22,24 @@ python -m venv .venv          # Windows: .\.venv\Scripts\Activate.ps1, Linux: so
 pip install -r requirements.txt
 cp .env.example .env
 python manage.py migrate
+python manage.py example_data # измислени новини, събития, хора и посещения; накрая пише с какво се влиза
 python manage.py runserver 8000
 
 # сайт на http://127.0.0.1:5173, в друг терминал
 cd frontend
+cp .env.example .env
 npm ci
 npm run dev
 ```
+
+`example_data` работи само на твоя компютър и само в празна база. За ново начало изтрий `backend/db.sqlite3`.
 
 ## Как се работи
 
 1. Нов клон от `main` и pull request. Тестовете тръгват сами.
 2. **Сливането в `main` качва промяната на истинския сайт** след няколко минути.
+
+Правилата, които пазят сайта подреден, са в [CONTRIBUTING.md](CONTRIBUTING.md). Прочети ги преди първата промяна.
 
 До декември 2026 двете части бяха в отделни репота (`PGKNMA-Blog` и `pgknma-blog-backend`). Цялата им
 история е тук; номерата `#…` в старите съобщения са от тях.
