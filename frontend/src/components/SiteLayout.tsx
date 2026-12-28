@@ -32,7 +32,8 @@ const SiteLayout = () => {
       <SiteNotice />
       <Header />
       <BottomNavigation />
-      <div id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      {/* As high as the screen from the start: the footer must not be seen while the page comes and then jump away. */}
+      <div id="main-content" tabIndex={-1} className="min-h-[calc(100svh-var(--site-header-height))] flex-1 outline-none">
         <PageErrorBoundary resetKey={location.pathname}>
           {/* Keep the header and navigation on screen while a page's code downloads. */}
           <Suspense fallback={<AppLoadingScreen fullScreen={false} />}>

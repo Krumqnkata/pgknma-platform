@@ -24,6 +24,7 @@ SEMANTIC_WEIGHT = 0.65
 KEYWORD_WEIGHT = 0.35
 MIN_SCORE = 0.32
 MIN_KEYWORD_ONLY = 0.34
+SEARCH_SECONDS = 8  # the search by meaning is only a help; without it there are the words
 
 _cache = {'key': None, 'chunks': []}
 
@@ -89,7 +90,7 @@ def search(question, *, limit=6, use_embeddings=True):
     query = None
     if use_embeddings and any(chunk['vector'] for chunk in chunks):
         try:
-            vector = run_embeddings([question])[0]
+            vector = run_embeddings([question], seconds=SEARCH_SECONDS)[0]
             query = (vector, math.sqrt(sum(value * value for value in vector)) or 1.0)
         except AIError as exc:
             logger.info('Question embedding unavailable, using keywords only: %s', exc)
