@@ -25,9 +25,11 @@ class Base(TestCase):
         self.maria = self.person('KMT45X', 'Мария', '10A')
         self.petya = self.person('PEH67B', 'Петя', '11A')
         now = timezone.now()
-        self.campaign = ValentineCampaign.objects.create(year=(now + timedelta(days=3)).year)
+        # By the clock of the school: on 29 December, between midnight and two, it is another year than in Greenwich.
+        reveal_date = timezone.localdate(now + timedelta(days=3))
+        self.campaign = ValentineCampaign.objects.create(year=reveal_date.year)
         self.settings = Settings.objects.create(
-            active_campaign=self.campaign, reveal_date=timezone.localdate() + timedelta(days=3), reveal_at=now + timedelta(days=3),
+            active_campaign=self.campaign, reveal_date=reveal_date, reveal_at=now + timedelta(days=3),
             sending_starts_at=now - timedelta(days=1), sending_ends_at=now + timedelta(days=2), daily_limit=10, cooldown_seconds=0,
         )
 
