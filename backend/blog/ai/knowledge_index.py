@@ -239,7 +239,7 @@ def _lines(*parts):
 def site_texts():
     """[(name, title, address, text)]: the texts, menus and pages of the site from „Сайт“ in the admin (blog/site_content.py)."""
     texts = site_content.load_all()
-    faq, rules, contact, team, points, patron, home, menus = (texts[name] for name in ('faq', 'rules', 'contact', 'team', 'points', 'patron', 'home', 'menus'))
+    faq, rules, contact, team, points, patron, home, menus, lessons = (texts[name] for name in ('faq', 'rules', 'contact', 'team', 'points', 'patron', 'home', 'menus', 'lessons'))
     plain = site_content.without_colour
 
     def questions(rows, prefix, url):
@@ -259,6 +259,9 @@ def site_texts():
             f'• Имейл на училището: {contact["school_email"]}', f'• Техническа поддръжка на блога: {contact["support_email"]}',
             f'• Уебсайт на гимназията: {contact["school_site"]}', socials and f'• Социални мрежи: {socials}',
             'Съобщение до екипа на блога може да се изпрати и през формата на страницата „Контакти“ (/contact).',
+        )),
+        ('lesson-times', 'Кой час кога е', '/program', _lines(
+            'Кога почва и свършва всеки учебен час и кога бие звънецът:', *(f'• {number}. час: {row["start"]} – {row["end"]}' for number, row in enumerate(lessons['times'], 1)),
         )),
         ('footer-links', 'Полезни връзки', '/', _lines(
             f'ПГКНМА Блог: {contact["footer_text"]}', f'Бързи връзки: {links(menus["quick"])}', f'Ресурси: {links(menus["resources"])}',

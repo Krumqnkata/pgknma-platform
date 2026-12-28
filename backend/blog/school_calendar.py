@@ -240,22 +240,39 @@ def create_holiday_events(today=None):
     return len(events)
 
 
+class DaysOff:
+    """The days without lessons between two dates, read from the calendar once for all the questions about them."""
+
+    def __init__(self, first, last):
+        start, end = _day_start(first), _day_start(last + timedelta(days=1))
+        events = Event.objects.filter(published=True, cancelled=False, category=HOLIDAY_CATEGORY, start_datetime__lt=end).filter(
+            Q(end_datetime__gt=start) | Q(end_datetime__isnull=True, start_datetime__gte=start)
+        ).order_by('start_datetime')
+        self.events = [
+            (timezone.localdate(event.start_datetime), timezone.localdate(event.end_datetime or event.start_datetime), event.title, self._grades(event)) for event in events
+        ]
+        ends = Event.objects.filter(published=True, cancelled=False, auto_key__contains=':last_school_day:', start_datetime__gte=_day_start(date(first.year, 1, 1)), start_datetime__lt=end)
+        self.last_days = [(timezone.localdate(event.start_datetime), self._grades(event)) for event in ends]
+
+    @staticmethod
+    def _grades(event):
+        """„… (VIII – XI клас)“: a day off only for them. Empty: for everybody."""
+        written = _GRADES_BEFORE_KLAS.findall(f'{event.title} {event.attendees_text}')
+        return set().union(*(grade_numbers(part) or set() for part in written)) if written else set()
+
+    def why(self, day, grade=None):
+        """„Коледна ваканция“, or '' when this grade has lessons. The weekend is not counted here."""
+        # XII finishes weeks before the others, and MON writes when.
+        last = next((last for last, grades in self.last_days if last.year == day.year and (not grades or grade in grades)), date(day.year, 6, 30))
+        if last < day <= date(day.year, 9, 14):
+            return 'Лятна ваканция'
+        return next((title for first, last, title, grades in self.events if first <= day <= last and (not grades or grade is None or grade in grades)), '')
+
+
 def day_off(day, class_name=''):
     """Why this class has no lessons on this day („Коледна ваканция“), or ''. The weekend is not counted here."""
-    if (7, 1) <= (day.month, day.day) <= (9, 14):
-        return 'Лятна ваканция'
     grade = re.match(r'\d+', class_name or '')
-    start, end = _day_start(day), _day_start(day + timedelta(days=1))
-    events = Event.objects.filter(published=True, cancelled=False, category=HOLIDAY_CATEGORY, start_datetime__lt=end).filter(
-        Q(end_datetime__gt=start) | Q(end_datetime__isnull=True, start_datetime__gte=start)
-    ).order_by('start_datetime')
-    for event in events:
-        # „… (VIII – XI клас)“: a day off only for them.
-        written = _GRADES_BEFORE_KLAS.findall(f'{event.title} {event.attendees_text}')
-        grades = set().union(*(grade_numbers(part) or set() for part in written)) if written else set()
-        if not grades or not grade or int(grade[0]) in grades:
-            return event.title
-    return ''
+    return DaysOff(day, day).why(day, int(grade[0]) if grade else None)
 
 
 # --- Observed days (not days off) ----------------------------------------------

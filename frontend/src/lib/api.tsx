@@ -1,4 +1,5 @@
 import type { SiteArtName } from '@/components/art/SiteArt';
+import type { SchoolDay } from '@/lib/bell';
 import type { SiteChanges, TextPath } from '@/lib/site-content';
 import { apiRequest, apiUrl, API_BASE_URL, resolveApiUrl, siteFetch } from './api_auth';
 
@@ -1481,6 +1482,8 @@ export interface SiteStatus {
     ai_assistant_enabled?: boolean;
     /** Another value means that somebody has changed the texts of the site. */
     content_version?: string;
+    /** For the whole school. It is about its own `date` only: a kept answer can be from yesterday. */
+    school_day?: SchoolDay;
 }
 
 // ---------- „Сайт“ in the admin: texts, pages from blocks, preview and the pencil ----------
@@ -1665,6 +1668,8 @@ export interface ProgramScheduleResponse {
     classes: string[];
     headers: string[];
     rows: Array<Record<string, string>>;
+    /** Whether each grade has lessons today: {"11": …}. */
+    days?: Record<string, SchoolDay>;
 }
 
 export async function getProgramSchedule(): Promise<ProgramScheduleResponse> {

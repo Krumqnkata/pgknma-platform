@@ -93,6 +93,7 @@ from .session_auth import (
 from . import site_shell
 from .auth import GoogleAuthError, google_confirms
 from .one_login import close_admin, close_other_admins, open_admin
+from .school_day import school_days
 from .site_roles import get_site_role
 from .team_bar import team_bar
 from .notification_categories import (
@@ -2724,10 +2725,12 @@ class ProgramScheduleView(APIView):
             {entry['class_name'] for entry in serialized_entries},
             key=class_sort_key,
         )
+        grades = {found[1] for name in classes if (found := re.match(r'\s*(\d+)', name))}
         return Response({
             'classes': classes,
             'headers': ['Час', 'Понеделник', 'Вторник', 'Сряда', 'Четвъртък', 'Петък'],
             'rows': rows,
+            'days': school_days({grade: [int(grade)] for grade in grades}),  # XII finishes weeks before the others
         })
 
 class ChangelogListView(generics.ListAPIView):

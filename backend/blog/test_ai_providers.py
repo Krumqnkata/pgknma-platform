@@ -324,7 +324,7 @@ class FreeAssistantTests(TestCase):
         self.ask('Каква е програмата на 11б в петък?')
         prompt = self.calls['chat'][0]['messages'][-1]['content']
         self.assertIn('петък: 1. Математика\n', prompt)
-        self.assertNotIn('2. час', prompt)
+        self.assertNotIn('2. час —', prompt)
 
     def test_student_text_needs_an_allowed_provider(self):
         openai = turn_on('OpenAI')

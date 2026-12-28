@@ -3,7 +3,7 @@
         <div class="flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between">
             <div class="max-w-3xl">
                 <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-font-subtle">
-                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v3.4</span>
+                    <span class="rounded-full bg-primary-500/10 px-3 py-1 font-semibold text-primary-600 dark:text-primary-400">Help Guide v3.5</span>
                     <span>Актуализиран на 27.12.2026 г.</span>
                     <span aria-hidden="true">•</span>
                     <span>Търсете с полето най-горе; бутонът „?“ на всеки екран отваря неговия раздел</span>
@@ -742,13 +742,14 @@
 
         <details id="guide-schedule" class="rounded-lg border border-border-subtle bg-card-background shadow-sm">
             <summary class="cursor-pointer p-5 text-lg font-semibold text-font-important">
-                8. Учебна програма — CSV импорт и възстановяване
+                8. Учебна програма: CSV импорт и кой час кога е
             </summary>
             <div class="border-t border-border-subtle p-5 text-sm leading-6 text-font-default">
                 <div class="flex flex-wrap gap-3">
                     <a href="{% url 'admin:blog_scheduleentry_import_csv' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Импортирай CSV</a>
                     <a href="{% url 'admin:blog_scheduleentry_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Текуща програма</a>
                     <a href="{% url 'admin:blog_scheduleimport_changelist' %}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">История на импортите</a>
+                    {% if perms.blog.view_sitepage or perms.blog.change_sitepage %}<a href="{% url 'admin:blog_sitepage_built_in' 'program' %}?part=docs.lessons.times" class="font-semibold text-primary-600 hover:underline dark:text-primary-400">Кой час кога е</a>{% endif %}
                 </div>
                 <div class="mt-5 rounded-lg border border-border-subtle p-4">
                     <strong class="text-font-important">Задължителни колони:</strong>
@@ -768,6 +769,21 @@
                     „История на импортираните програми“ и може да бъде върната чрез
                     „Върни тази версия“ след отделно потвърждение.
                 </div>
+
+                <h3 id="guide-lessons" class="mt-5 font-semibold text-font-important">Кой час кога е и броячът до звънеца</h3>
+                <p class="mt-2">
+                    Намира се в „Съдържание“ → <strong>„Кой час кога е“</strong>. По тези часове сайтът показва „До звънеца остават 7 минути“ в „Програма“ и на
+                    началната страница, а роботът отговаря кога почва даден час.
+                </p>
+                <ol class="mt-2 list-decimal space-y-2 pl-5">
+                    <li><strong>Обикновен ден:</strong> напиши кога почва и свършва всеки час. Междучасията се смятат сами. „Добави час“ предлага следващия.</li>
+                    <li><strong>Намалени часове:</strong> напиши по колко минути са часът и междучасието и натисни „Попълни“. После добави деня, а ако са няколко, и до кога. Във всички други дни важат обикновените.</li>
+                    <li><strong>На началната страница</strong> броячът се вижда само в учебно време. Ключът за него е най-долу.</li>
+                </ol>
+                <p class="mt-2">
+                    В почивните дни броячът спира сам и пише защо няма часове. Взема ги от „Събития“: празниците, ваканциите и неучебните дни. Ако директорът обяви
+                    почивен ден, добави събитие с категория „Празник“.
+                </p>
             </div>
         </details>
 
@@ -978,6 +994,7 @@
                     <li>Всичко за изкуствения интелект е в раздел <strong>„ИИ“</strong>: настройките, въпросите без отговор, правилата, поздравът, черновите и доставчиците.</li>
                     <li>Режимът за поддръжка скрива публичния сайт за обикновените потребители. Ти го виждаш, ако си влязъл.</li>
                     <li>В „Сайт“ се включват и изключват регистрациите, програмата, анкетите, меметата, песните, коментарите и двете прозорчета с подкана (за известия и за инсталиране). Изключена страница изчезва и от менютата.</li>
+                    <li>Двете прозорчета с подкана се редуват: при едно посещение пита едното, при следващото другото. Затворено прозорче не излиза 30 дни.</li>
                     <li>В „Лимити за посетителите“ избираш колко мемета, песни и коментари приемаш от един човек и колко голяма може да е картинката. Важат веднага.</li>
                     <li>При съществена промяна на Политиката или Условията добави нов запис, за да запазиш предишната версия.</li>
                     <li>Публичният API връща най-новия правен запис по дата.</li>

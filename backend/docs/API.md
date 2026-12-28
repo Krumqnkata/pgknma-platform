@@ -113,12 +113,12 @@ providers; виж `SECURITY_AND_DATA.md`.
 | `GET /api/events/` | Публикувани събития, с `cancelled` и `post` (новината за него). |
 | `GET /api/events/<id>/calendar.ics` | Едно събитие за календара на телефона. |
 | `GET /api/events/calendar.ics` | Всички публикувани събития от последната година нататък, за абонамент (`webcal://`). Отмененото остава като отменено. |
-| `GET /api/program/` | Учебна програма. |
+| `GET /api/program/` | Учебна програма и `days`: има ли днес часове всеки випуск (`date`, `off`, `next`). |
 | `GET /api/changelog/` | Активни changelog записи. |
 | `GET /api/terms-of-service/` | Активен текст на условията. |
 | `GET /api/privacy-policy/` | Активна политика. |
 | `POST /api/consent/` | Cookie consent record; throttled. |
-| `GET /api/site-status/` | Maintenance/feature flags и `content_version`. |
+| `GET /api/site-status/` | Maintenance/feature flags, `content_version` и `school_day`: има ли днес часове училището. |
 | `GET /api/site-content/` | Променените текстове и менюта на сайта. |
 | `GET /api/code-activity/` | Приетите промени и дните с работа, прочетени от GitHub. Празно, ако са спрени. |
 | `GET /api/pages/<slug>/` | Публикувана страница от блокове. |
