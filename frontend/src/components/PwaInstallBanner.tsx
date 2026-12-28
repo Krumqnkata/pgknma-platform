@@ -4,7 +4,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Download, X, Sparkles } from "lucide-react";
 import { COOKIE_CONSENT_EVENT, readConsentCookie } from "@/lib/cookie-consent";
 import { useSettings } from "@/hooks/use-settings";
-import { liftTeamBar, useAskTurn } from "@/lib/one-prompt";
+import { closeForNow, isClosedForNow, liftTeamBar, useAskTurn } from "@/lib/one-prompt";
+
+const CLOSED_KEY = "pgknma-install-prompt-dismissed-at-v1";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -18,6 +20,7 @@ interface BeforeInstallPromptEvent extends Event {
 export const PwaInstallBanner: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isClosed, setIsClosed] = useState(() => isClosedForNow(CLOSED_KEY));
   const { settings } = useSettings();
   // Wait for the cookie banner to be answered so the two never overlap.
   const [cookieChoiceMade, setCookieChoiceMade] = useState(() => readConsentCookie() !== null);
@@ -60,7 +63,8 @@ export const PwaInstallBanner: React.FC = () => {
     // Show the install prompt
     deferredPrompt.prompt();
 
-    await deferredPrompt.userChoice;
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "dismissed") handleClose();
 
     // We've used the prompt, and can't use it again
     setDeferredPrompt(null);
@@ -68,12 +72,11 @@ export const PwaInstallBanner: React.FC = () => {
   };
 
   const handleClose = () => {
-    setIsVisible(false);
-    // Stash in session storage so we don't annoy the user in this session
-    sessionStorage.setItem("pwa-banner-dismissed", "true");
+    closeForNow(CLOSED_KEY);
+    setIsClosed(true);
   };
 
-  const isMyTurn = useAskTurn("install", settings.enable_install_prompt && isVisible && cookieChoiceMade && sessionStorage.getItem("pwa-banner-dismissed") !== "true");
+  const isMyTurn = useAskTurn("install", settings.enable_install_prompt && isVisible && !isClosed && cookieChoiceMade ? "now" : "no");
   if (!isMyTurn) return null;
 
   return (

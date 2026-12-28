@@ -8,7 +8,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useToast } from '@/hooks/use-toast';
 import { getPushConfig } from '@/lib/api';
 import { COOKIE_CONSENT_EVENT, readConsentCookie } from '@/lib/cookie-consent';
-import { liftTeamBar, useAskTurn } from '@/lib/one-prompt';
+import { closeForNow, isClosedForNow, liftTeamBar, useAskTurn } from '@/lib/one-prompt';
 import {
   currentPushRegistration,
   isPushSupported,
@@ -17,12 +17,6 @@ import {
 
 const DISMISSED_AT_KEY = 'pgknma-push-prompt-dismissed-at-v1';
 const SESSION_PAGE_COUNT_KEY = 'pgknma-push-prompt-page-count-v1';
-const DISMISS_FOR_MS = 30 * 24 * 60 * 60 * 1000;
-
-const wasRecentlyDismissed = () => {
-  const dismissedAt = Number(localStorage.getItem(DISMISSED_AT_KEY) || 0);
-  return dismissedAt > 0 && Date.now() - dismissedAt < DISMISS_FOR_MS;
-};
 
 export default function PushOptInPrompt() {
   const location = useLocation();
@@ -31,7 +25,7 @@ export default function PushOptInPrompt() {
   const { settings } = useSettings();
   const supported = isPushSupported();
   const [visible, setVisible] = useState(false);
-  const [dismissed, setDismissed] = useState(() => wasRecentlyDismissed());
+  const [dismissed, setDismissed] = useState(() => isClosedForNow(DISMISSED_AT_KEY));
   // Never stack this prompt on top of the cookie banner on a first visit.
   const [cookieChoiceMade, setCookieChoiceMade] = useState(() => readConsentCookie() !== null);
   const countedPath = useRef('');
@@ -96,12 +90,15 @@ export default function PushOptInPrompt() {
   });
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_AT_KEY, String(Date.now()));
+    closeForNow(DISMISSED_AT_KEY);
     setDismissed(true);
     setVisible(false);
   };
 
-  const isMyTurn = useAskTurn('push', settings.enable_push_prompt && visible && subscriptionQuery.isSuccess);
+  // While the answers are on their way it still may ask, and the other window waits for it.
+  const mayAsk = settings.enable_push_prompt && supported && !permissionDenied && !isTvPage && !dismissed && !isSubscribed
+    && !configQuery.isError && configQuery.data?.enabled !== false && !subscriptionQuery.isError;
+  const isMyTurn = useAskTurn('push', !mayAsk ? 'no' : visible && subscriptionQuery.isSuccess ? 'now' : 'later');
   if (!isMyTurn) return null;
 
   return (
