@@ -444,7 +444,7 @@ def team_chat_staff(request):
         try:
             discussion = get_accessible_discussion(request, discussion_id)
         except (TeamChatDiscussion.DoesNotExist, TeamChatPermissionError, ValueError):
-            raise Http404
+            raise Http404 from None
     results = []
     for user in users.order_by('username'):
         if (

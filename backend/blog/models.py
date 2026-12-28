@@ -438,7 +438,7 @@ class AssistantRule(models.Model):
     def clean(self):
         super().clean()
         url = (self.link_url or '').strip()
-        if url and not (url.startswith('/') or url.startswith('https://')):
+        if url and not url.startswith(('/', 'https://')):
             raise ValidationError({'link_url': 'Линкът трябва да започва с „/“ или „https://“.'})
         if not any(line.strip() for line in (self.phrases or '').splitlines()):
             raise ValidationError({'phrases': 'Добавете поне една фраза.'})
@@ -1519,7 +1519,6 @@ class ConsentRecord(models.Model):
 
 class Cookie(models.Model):
     """Legacy empty model retained for migration and admin compatibility."""
-    pass
 
 
 # Backwards compatibility for older imports without nesting a registered model.

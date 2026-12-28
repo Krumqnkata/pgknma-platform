@@ -134,7 +134,7 @@ def normalize_avatar(uploaded_file):
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
         raise _avatar_validation_error(
             'Файлът не е снимка или е повреден. Изберете JPEG, PNG или WebP.'
-        )
+        ) from None
     finally:
         try:
             uploaded_file.seek(0)

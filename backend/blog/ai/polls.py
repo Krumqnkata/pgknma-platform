@@ -84,7 +84,7 @@ def _json_object(text):
 
 
 def _key(value):
-    value = str(value or '').strip().lower().strip('()).:')
+    value = str(value or '').strip().lower().strip('().:')
     value = _CYRILLIC_KEYS.get(value, value)
     return value if value in KEYS else ''
 

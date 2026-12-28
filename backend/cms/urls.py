@@ -17,8 +17,6 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, re_path, include
 from rest_framework_simplejwt.views import TokenRefreshView
-from django.views.generic.base import RedirectView
-from valentine import views
 from blog.serializer import MyTokenObtainPairView
 from blog.session_auth import SessionTokenRefreshSerializer
 from blog.site_shell import post_page, robots, site_page

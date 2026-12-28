@@ -7,7 +7,7 @@ address it is a saved view, for example „Моите чернови“. Everyon
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from django.contrib import admin, messages
+from django.contrib import messages
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect
 from django.utils.text import Truncator

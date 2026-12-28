@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from . import site_forms
 from .models import GuideVideo, MediaItem, OldPageAddress, PostVideo, SiteContent, SitePage
-from .site_content import ART, DEFAULTS, choice, clean, link, long, markdown, moment, picture, read_moment, rows, text
+from .site_content import ART, DEFAULTS, clean, link, long, markdown, moment, picture, read_moment, rows, text
 
 MOST_BLOCKS = 60
 SCHOOL = DEFAULTS['contact']['map']

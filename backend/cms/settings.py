@@ -314,6 +314,7 @@ TEMPLATES = [
     },
 ]
 WSGI_APPLICATION = 'cms.wsgi.application'
+TEST_RUNNER = 'cms.test_runner.OfflineRunner'
 
 
 # Database

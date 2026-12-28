@@ -137,7 +137,7 @@ def _detect_delimiter(text):
         if counts[delimiter] == 0:
             raise ProfileImportError(
                 ["Не е открит CSV разделител (; или ,)."]
-            )
+            ) from None
         return delimiter
 
 

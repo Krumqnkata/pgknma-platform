@@ -1,0 +1,3 @@
+-r requirements.txt
+# Only for work on the code; the server does not need them.
+ruff==0.17.8

@@ -11,7 +11,6 @@ from django.urls import reverse
 from .admin_navigation import build_admin_navigation
 from .admin_roles import ADMIN_ROLE_BY_NAME, ADMIN_ROLES, sync_admin_roles
 from .models import (
-    Badge,
     Category,
     ConsentRecord,
     MemeOfWeek,
@@ -744,9 +743,7 @@ class ValentineCodeIsolationTests(TestCase):
         self.client.force_login(user)
         csv_file = SimpleUploadedFile(
             "profiles.csv",
-            "first_name;last_name;class;email;code\nTest;Student;8A;;ABC123\n".encode(
-                "utf-8"
-            ),
+            b"first_name;last_name;class;email;code\nTest;Student;8A;;ABC123\n",
             content_type="text/csv",
         )
 

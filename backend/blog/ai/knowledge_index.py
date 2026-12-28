@@ -311,7 +311,7 @@ def _site_pieces():
 # ------------------------------------------------------------------ sync
 
 def _hash(piece):
-    return hashlib.sha256(f'{piece.title}\n{piece.url}\n{piece.text}'.encode('utf-8')).hexdigest()
+    return hashlib.sha256(f'{piece.title}\n{piece.url}\n{piece.text}'.encode()).hexdigest()
 
 
 def pack(vector):

@@ -133,7 +133,7 @@ def _settings(request, term):
     if record is None:
         return
     url = _url(SiteSettings, 'change', record.pk)
-    for (section, options), (icon, about) in zip(model_admin.fieldsets, model_admin.SECTIONS, strict=True):
+    for (section, options), (icon, _) in zip(model_admin.fieldsets, model_admin.SECTIONS, strict=True):
         is_ai = section in model_admin.AI_SECTIONS
         for name in options['fields']:
             if name in model_admin.readonly_fields:

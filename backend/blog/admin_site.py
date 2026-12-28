@@ -386,7 +386,7 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
         data = body.get('data') if isinstance(body.get('data'), dict) else {}
         pages, errors = site_content.clean_document('pages', {**site_content.load('pages'), address: data})
         errors = {key.removeprefix(f'{address}.'): message for key, message in errors.items()}
-        blocks = before = site_pages.around(address)
+        blocks = site_pages.around(address)
         if address not in site_pages.WITHOUT_BLOCKS:
             blocks, wrong = site_pages.clean_around(data.get('blocks'))
             errors.update(wrong)
@@ -461,7 +461,7 @@ class SitePageAdmin(PreviewLinkMixin, EditorMixin, ModelAdmin):
 
     def _form(self, request, page, start=None):
         data = site_pages.as_data(page) if page else start or {
-            **{key: '' for key in (*site_pages.FIELDS, *site_pages.DATES)}, 'slug': '', 'art': 'document', 'blocks': [{'type': 'text', 'text': ''}], 'published': False,
+            **dict.fromkeys((*site_pages.FIELDS, *site_pages.DATES), ''), 'slug': '', 'art': 'document', 'blocks': [{'type': 'text', 'text': ''}], 'published': False,
         }
         opened, parts = old_texts.before(f'page:{page.pk}', request.GET.get('before')) if page else (None, {})
         data.update(parts)

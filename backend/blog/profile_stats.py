@@ -32,7 +32,7 @@ def remove_lifetime_activity(user_id, activity, reference_id):
 
 
 def lifetime_activity_counts(user_id):
-    counts = {key: 0 for key in LIFETIME_ACTIVITY_KEYS}
+    counts = dict.fromkeys(LIFETIME_ACTIVITY_KEYS, 0)
     rows = (
         LifetimeProfileActivity.objects.filter(user_id=user_id)
         .values('activity')

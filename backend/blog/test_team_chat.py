@@ -572,7 +572,7 @@ class TeamChatSharingTests(TestCase):
 
     def test_message_text_is_returned_as_data_not_rendered_into_admin_html(self):
         dangerous = '<img src=x onerror=alert(1)>'
-        message = create_message(author=self.superuser, text=dangerous)
+        create_message(author=self.superuser, text=dangerous)
         self.client.force_login(self.superuser)
 
         payload = self.client.get(reverse('team-chat-messages')).json()

@@ -18,7 +18,13 @@
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
 .\.venv\Scripts\python.exe manage.py test blog.test_search_push
 .\.venv\Scripts\python.exe manage.py test
+.\.venv\Scripts\python.exe -m ruff check .                # грешки, които тестовете не виждат (ruff.toml)
 ```
+
+Инструментите за работа по кода са в `requirements-dev.txt` (`pip install -r requirements-dev.txt`). Каквото `ruff`
+намери, спира и проверката в GitHub.
+
+Тестовете нямат интернет (`cms/test_runner.py`): заявка навън дава грешка „The tests have no internet“. Сложи mock.
 
 Linux equivalent: `source .venv/bin/activate`, после `python manage.py ...`.
 

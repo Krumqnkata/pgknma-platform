@@ -113,7 +113,7 @@ def trend(period, before=None, only_post=None):
 
 def heat(period):
     """Weekday × hour. The night is one column: there is almost nobody."""
-    columns = [('0–6', range(0, 6))] + [(str(hour), range(hour, hour + 1)) for hour in range(6, 24)]
+    columns = [('0–6', range(6))] + [(str(hour), range(hour, hour + 1)) for hour in range(6, 24)]
     grid = [[sum(period.by_hour[day, hour] for hour in hours) for _, hours in columns] for day in range(7)]
     top = max(max(row) for row in grid)
     if not top:

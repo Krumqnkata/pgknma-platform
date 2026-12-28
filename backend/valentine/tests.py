@@ -1,7 +1,7 @@
 import json
 import re
 import uuid
-from datetime import date, datetime, timedelta, timezone as datetime_timezone
+from datetime import date, datetime, timedelta, UTC
 from unittest.mock import patch
 
 from django.contrib.admin.sites import AdminSite
@@ -1298,7 +1298,7 @@ class ValentinePlatformTests(TestCase):
                 "first_name,last_name,class,email\n"
                 "Валидна,Ученичка,8А,valid@example.com\n"
                 "Грешна,Ученичка,13Я,not-an-email\n"
-            ).encode("utf-8"),
+            ).encode(),
             content_type="text/csv",
         )
 
@@ -2073,7 +2073,7 @@ class ValentinePlatformTests(TestCase):
             (
                 "first_name,last_name,class,email,code\n"
                 "Променено,Име,8A,,SEND01\n"
-            ).encode("utf-8"),
+            ).encode(),
             content_type="text/csv",
         )
 
@@ -2229,7 +2229,7 @@ class ValentinePlatformTests(TestCase):
             31,
             22,
             30,
-            tzinfo=datetime_timezone.utc,
+            tzinfo=UTC,
         )
         self.platform_settings.reveal_date = date(target_year, 1, 1)
         self.platform_settings.save()

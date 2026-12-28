@@ -5,7 +5,6 @@ from datetime import timedelta
 
 from django.contrib import admin
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
-from django.contrib.contenttypes.models import ContentType
 from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone

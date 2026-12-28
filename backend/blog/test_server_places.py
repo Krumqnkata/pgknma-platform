@@ -20,7 +20,7 @@ class ServerTests(SimpleTestCase):
         started = {}
         run(['waitress-serve', '--host=127.0.0.1', '--port=8000', 'cms.wsgi:application'], _serve=lambda app, **said: started.update(threads=Adjustments(**said).threads))
         self.assertEqual(started['threads'], settings.SERVER_THREADS)
-        run(['waitress-serve', '--threads=7', 'cms.wsgi:application'], _serve=lambda app, **said: started.update(threads=Adjustments(**said).threads))
+        run(['waitress-serve', '--host=127.0.0.1', '--threads=7', 'cms.wsgi:application'], _serve=lambda app, **said: started.update(threads=Adjustments(**said).threads))
         self.assertEqual(started['threads'], 7)  # what the service says is stronger
         self.assertLess(settings.AI_ASSISTANT_AT_ONCE, settings.SERVER_THREADS)
 

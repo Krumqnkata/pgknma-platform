@@ -145,6 +145,10 @@ jobs:
           mysql -h127.0.0.1 -uroot -proot -e "SELECT VERSION(); SET GLOBAL collation_server = utf8mb4_unicode_ci; CREATE DATABASE blog"
           mysql_tzinfo_to_sql /usr/share/zoneinfo 2>/dev/null | mysql -h127.0.0.1 -uroot -proot mysql
 
+      - name: Check the code (ruff)
+        if: matrix.database == 'sqlite'
+        run: pip install -r requirements-dev.txt && ruff check .
+
       - name: Django system check
         run: python manage.py check
 

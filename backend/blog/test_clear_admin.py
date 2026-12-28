@@ -1,6 +1,5 @@
 """One screen for each page, switched-off pages, the sitemap, the two menus and the search of the admin."""
 
-import json
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace

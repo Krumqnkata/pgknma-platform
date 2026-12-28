@@ -41,7 +41,7 @@ from django.contrib.auth.models import User
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from .visit_stats import is_robot, record_progress, record_view
-from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, ContactSubmission, LifetimeProfileActivity, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
+from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, LifetimeProfileActivity, Notification, Event, TermsOfService, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, ConsentRecord, SiteSettings, Changelog, ScheduleEntry, BlogLoginSession, UserProfile, Badge, PointTransaction, UserBadge, UserDigitalReward, NotificationPreference, NotificationReadState, PushSubscription, MemeWeekResult, SiteAction, meme_week_start
 from . import accounts, search
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
@@ -287,7 +287,7 @@ class ProtectedMemeImageView(APIView):
         try:
             image_file = meme.image.open('rb')
         except (FileNotFoundError, OSError, ValueError):
-            raise Http404
+            raise Http404 from None
 
         content_type, _ = mimetypes.guess_type(meme.image.name)
         unsafe_inline_type = (
@@ -341,7 +341,7 @@ class MemeOfWeekViewSet(viewsets.ModelViewSet):
             try:
                 return meme_week_start(datetime.strptime(raw, '%Y-%m-%d').date())
             except ValueError:
-                raise RestValidationError({'week': 'Очаква се дата във формат ГГГГ-ММ-ДД.'})
+                raise RestValidationError({'week': 'Очаква се дата във формат ГГГГ-ММ-ДД.'}) from None
         return meme_week_start()
 
     @action(detail=False, methods=['get'], url_path='weeks')
@@ -357,7 +357,7 @@ class MemeOfWeekViewSet(viewsets.ModelViewSet):
             try:
                 results = results.filter(week_start__lt=datetime.strptime(before, '%Y-%m-%d').date())
             except ValueError:
-                raise RestValidationError({'before': 'Очаква се дата във формат ГГГГ-ММ-ДД.'})
+                raise RestValidationError({'before': 'Очаква се дата във формат ГГГГ-ММ-ДД.'}) from None
         page = list(results[:MEME_WEEKS_PAGE_SIZE + 1])
         serializer_context = self.get_serializer_context()
         payload = []
@@ -841,7 +841,7 @@ class DigitalRewardSelectionView(APIView):
                 selected=serializer.validated_data['selected'],
             )
         except UserDigitalReward.DoesNotExist:
-            raise Http404
+            raise Http404 from None
         except DigitalRewardSelectionLimitError as exc:
             raise RestValidationError({'detail': str(exc)}) from exc
         return Response({

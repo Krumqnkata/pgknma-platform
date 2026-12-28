@@ -1,7 +1,7 @@
 """The content calendar, the live preview, Ctrl+K and the statistics chart."""
 
 import json
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.models import Permission, User

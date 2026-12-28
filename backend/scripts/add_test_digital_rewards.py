@@ -139,7 +139,7 @@ def get_user(username: str):
             user_model.objects.order_by('username').values_list('username', flat=True)[:10]
         )
         suffix = f' Налични потребители: {examples}.' if examples else ''
-        raise SystemExit(f'Няма потребител с име „{username}“.{suffix}')
+        raise SystemExit(f'Няма потребител с име „{username}“.{suffix}') from None
 
 
 def add_rewards(user, *, select: bool) -> None:

@@ -21,7 +21,7 @@ from .forms import post_version
 from .models import OldPageAddress, Posts, PreviewLink, SiteContent, SitePage
 from .permissions import SiteIsAvailable
 from .site_forms import FormRefused, send
-from .site_pages import as_data, clean_around, clean_page, field_at, keep, show_page
+from .site_pages import as_data, clean_around, clean_page, field_at, show_page
 
 CHANGED_ON_SITE = 'Променено с молива на сайта: {}.'
 

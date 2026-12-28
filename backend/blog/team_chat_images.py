@@ -139,7 +139,7 @@ def normalize_team_chat_image(uploaded_file):
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError):
         raise TeamChatImageValidationError(
             'Файлът не е снимка или е повреден. Изберете друг.'
-        )
+        ) from None
     finally:
         try:
             uploaded_file.seek(0)

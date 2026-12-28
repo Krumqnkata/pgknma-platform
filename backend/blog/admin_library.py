@@ -251,7 +251,7 @@ class MediaItemAdmin(ModelAdmin):
         if not request.user.has_perm('blog.add_mediaitem'):
             raise PermissionDenied
         letter, pk = key[:1], key[1:]
-        rows = dict((found, rows) for found, rows, _ in _sources(request.user, '', ()) if found in 'ibd').get(letter)
+        rows = {found: rows for found, rows, _ in _sources(request.user, '', ()) if found in 'ibd'}.get(letter)
         row = get_object_or_404(rows, pk=int(pk)) if rows is not None and pk.isdigit() else None
         if row is None:
             raise PermissionDenied

@@ -1,6 +1,6 @@
 import hashlib
 import re
-from datetime import datetime, timedelta, timezone as datetime_timezone
+from datetime import datetime, timedelta, UTC
 
 from django.conf import settings
 from django.db import transaction
@@ -29,7 +29,7 @@ SESSION_ID_CLAIM = 'session_id'
 def _token_expiry(token):
     return datetime.fromtimestamp(
         int(token['exp']),
-        tz=datetime_timezone.utc,
+        tz=UTC,
     )
 
 
@@ -219,7 +219,7 @@ class SessionJWTAuthentication(JWTAuthentication):
             raise AuthenticationFailed(
                 'Сесията не е валидна. Моля, влезте отново.',
                 code='session_not_found',
-            )
+            ) from None
 
         now = timezone.now()
         if login_session.revoked_at is not None:
@@ -271,7 +271,7 @@ class SessionTokenRefreshSerializer(TokenRefreshSerializer):
                 except (BlogLoginSession.DoesNotExist, ValueError, TypeError):
                     raise InvalidToken(
                         'Сесията не е валидна. Моля, влезте отново.'
-                    )
+                    ) from None
 
                 now = timezone.now()
                 # After a new password the old tokens are refused everywhere, so a renewed one would be, too.
