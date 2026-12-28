@@ -71,12 +71,12 @@ def _remember(provider, error=''):
         AIProvider.objects.filter(pk=provider.pk).update(last_success_at=now)
 
 
-def _post_json(provider, url, body, headers):
+def _post_json(provider, url, body, headers, seconds=None):
     """POST and return (status code, parsed body). Redirects are not followed: they could carry the key away."""
     try:
         response = requests.post(
             url, json=body, headers=headers, allow_redirects=False,
-            timeout=(5, settings.AI_REQUEST_TIMEOUT_SECONDS),
+            timeout=(5, seconds or settings.AI_REQUEST_TIMEOUT_SECONDS),
         )
     except requests.RequestException as exc:
         raise AINoConnection(f'Няма връзка с {provider}.') from exc
@@ -128,9 +128,9 @@ def _error_codes(payload):
     }
 
 
-def _cloudflare(provider, model_id, body):
+def _cloudflare(provider, model_id, body, seconds=None):
     url = f'{settings.AI_API_BASE_URL}/accounts/{provider.cloudflare_account}/ai/run/{model_id}'
-    status, payload = _post_json(provider, url, body, {'Authorization': f'Bearer {provider.api_key}'})
+    status, payload = _post_json(provider, url, body, {'Authorization': f'Bearer {provider.api_key}'}, seconds)
     codes = _error_codes(payload)
     if codes & BUSY_ERROR_CODES:
         raise AINoConnection('Cloudflare е претоварен в момента. Опитайте пак след минута.')
@@ -142,23 +142,23 @@ def _cloudflare(provider, model_id, body):
     return payload.get('result') or {}
 
 
-def _cloudflare_chat(provider, model_id, messages, max_tokens, temperature):
+def _cloudflare_chat(provider, model_id, messages, max_tokens, temperature, seconds):
     result = _cloudflare(provider, model_id, {
         'messages': messages, 'temperature': temperature, **_model_options(model_id, max_tokens),
-    })
+    }, seconds)
     return extract_text(result), result.get('usage')
 
 
 # --- OpenAI-compatible -----------------------------------------------------------
 
-def _openai_chat(provider, model_id, messages, max_tokens, temperature):
+def _openai_chat(provider, model_id, messages, max_tokens, temperature, seconds):
     url = f'{provider.base_url.rstrip("/")}/chat/completions'
     headers = {'Authorization': f'Bearer {provider.api_key}'}
     body = {
         'model': model_id, 'messages': messages, 'temperature': temperature, **_model_options(model_id, max_tokens),
     }
     for _attempt in range(3):
-        status, payload = _post_json(provider, url, body, headers)
+        status, payload = _post_json(provider, url, body, headers, seconds)
         if status not in (400, 422):
             break
         # Providers and models differ in what they accept: change what was refused and ask again.
@@ -184,7 +184,7 @@ def _openai_chat(provider, model_id, messages, max_tokens, temperature):
 
 # --- Anthropic -------------------------------------------------------------------
 
-def _anthropic_chat(provider, model_id, messages, max_tokens, temperature):
+def _anthropic_chat(provider, model_id, messages, max_tokens, temperature, seconds):
     import anthropic
 
     system = '\n\n'.join(item['content'] for item in messages if item['role'] == 'system')
@@ -192,7 +192,7 @@ def _anthropic_chat(provider, model_id, messages, max_tokens, temperature):
     while turns and turns[0]['role'] != 'user':
         turns.pop(0)
     client = anthropic.Anthropic(
-        api_key=provider.api_key, timeout=settings.AI_REQUEST_TIMEOUT_SECONDS, max_retries=1,
+        api_key=provider.api_key, timeout=seconds or settings.AI_REQUEST_TIMEOUT_SECONDS, max_retries=0 if seconds else 1,
     )
     try:
         # No temperature: the current Claude models refuse it. Low effort: these are short tasks.
@@ -222,11 +222,12 @@ _SENDERS = {
 }
 
 
-def run_chat(*, model, messages, max_tokens=400, temperature=0.3, even_if_off=False):
+def run_chat(*, model, messages, max_tokens=400, temperature=0.3, even_if_off=False, seconds=None):
     """Send a chat request and return the answer text.
 
     `model` is an AIModel from the admin. Raises AIUnavailable or
-    AIQuotaExceeded; never returns an empty text.
+    AIQuotaExceeded; never returns an empty text. `seconds`: how long to wait
+    when a person is waiting, too, instead of AI_REQUEST_TIMEOUT_SECONDS.
     """
     if not isinstance(model, AIModel):
         raise AIUnavailable('Няма избран ИИ модел.')
@@ -235,7 +236,7 @@ def run_chat(*, model, messages, max_tokens=400, temperature=0.3, even_if_off=Fa
         raise AIUnavailable(f'{provider} не е включен или няма ключ.')
     # Never log the messages: they can contain text written by students.
     try:
-        text, usage = _SENDERS[provider.kind](provider, model.model_id, messages, max_tokens, temperature)
+        text, usage = _SENDERS[provider.kind](provider, model.model_id, messages, max_tokens, temperature, seconds)
         if not text:
             raise AIUnavailable('Моделът върна празен отговор.')
     except AIError as exc:
@@ -250,7 +251,7 @@ def run_chat(*, model, messages, max_tokens=400, temperature=0.3, even_if_off=Fa
 EMBEDDING_MODEL = '@cf/baai/bge-m3'  # multilingual, 1024 dimensions, ~1075 neurons / 1M tokens
 
 
-def run_embeddings(texts, model=EMBEDDING_MODEL):
+def run_embeddings(texts, model=EMBEDDING_MODEL, seconds=None):
     """Return one vector (list of floats) per text, in the same order.
 
     Always Cloudflare: vectors of different models cannot be compared. Without
@@ -262,7 +263,7 @@ def run_embeddings(texts, model=EMBEDDING_MODEL):
     provider = cloudflare_provider()
     if provider is None or not provider.is_ready:
         raise AIUnavailable('Cloudflare не е включен.')
-    result = _cloudflare(provider, model, {'text': texts})
+    result = _cloudflare(provider, model, {'text': texts}, seconds)
     vectors = result.get('data') if isinstance(result, dict) else None
     if not isinstance(vectors, list) or len(vectors) != len(texts):
         raise AIUnavailable('Cloudflare върна неочакван отговор при търсенето по смисъл.')

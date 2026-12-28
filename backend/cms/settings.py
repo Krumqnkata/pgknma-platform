@@ -144,6 +144,12 @@ AI_API_BASE_URL = "https://api.cloudflare.com/client/v4"
 # Providers and models are managed in the admin (AIProvider, AIModel, SiteSettings).
 AI_REQUEST_TIMEOUT_SECONDS = env_int("AI_REQUEST_TIMEOUT_SECONDS", 60)
 AI_BATCH_SIZE = env_int("AI_BATCH_SIZE", 20)
+# How many requests the server answers at the same time (cms/wsgi.py), and how many of them may be questions to the
+# assistant, which wait for the AI. The rest are always free for the pages.
+SERVER_THREADS = env_int("SERVER_THREADS", 16)
+AI_ASSISTANT_AT_ONCE = env_int("AI_ASSISTANT_AT_ONCE", 5)
+if not 1 <= AI_ASSISTANT_AT_ONCE < SERVER_THREADS:
+    raise ImproperlyConfigured("AI_ASSISTANT_AT_ONCE must be at least 1 and less than SERVER_THREADS.")
 if AI_REQUEST_TIMEOUT_SECONDS < 5:
     raise ImproperlyConfigured("AI_REQUEST_TIMEOUT_SECONDS must be at least 5.")
 if AI_BATCH_SIZE < 1:

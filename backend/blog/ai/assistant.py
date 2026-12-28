@@ -12,6 +12,9 @@ user data, so admins can add a rule for them.
 
 import re
 from dataclasses import dataclass, field
+from threading import BoundedSemaphore
+
+from django.conf import settings
 
 from blog.models import SiteSettings, UserBadge, UserProfile
 
@@ -42,6 +45,10 @@ AI_DOWN_TEXT = (
     'ИИ в момента не е достъпен, затова мога да отговарям само на въпроси, за които имам '
     'готов отговор — програмата, събитията, новините, точките. Опитайте след малко.'
 )
+BUSY_TEXT = (
+    'Точно сега отговарям на няколко души наведнъж. Попитайте ме пак след малко. За програмата, '
+    'събитията, новините и точките мога да отговоря и веднага.'
+)
 _SAYS_UNKNOWN = re.compile(
     r'не знам|нямам (?:такава |достатъчно )?информация|не намерих|не мога да (?:намеря|отговоря)|няма информация'
     r'|не (?:е|са) (?:посочен|публикуван|уточнен)'
@@ -50,6 +57,11 @@ _SAYS_UNKNOWN = re.compile(
 _ALWAYS_READY = {'greeting', 'thanks', 'personal_login'}
 MAX_ANSWER_TOKENS = 700
 HISTORY_TURNS = 6
+ANSWER_SECONDS = 25  # a person is waiting
+SEAT_SECONDS = 3
+# Every answer of the AI keeps one of the places of the server (SERVER_THREADS) busy for seconds. Without a limit
+# a few people who ask at the same time would stop the pages for everybody.
+_seats = BoundedSemaphore(settings.AI_ASSISTANT_AT_ONCE)
 
 
 @dataclass
@@ -163,9 +175,18 @@ def answer_question(question, *, user=None, history=(), site_settings=None, rese
             return ready
         log_unanswered(question)
         return AssistantResult(RULES_ONLY_TEXT, [FAQ_SOURCE, CONTACT_SOURCE], 'none')
-    if reserve_ai is not None and not reserve_ai():
-        return ready or AssistantResult(LIMIT_TEXT, [], 'none', 'daily_limit')
+    if not _seats.acquire(timeout=SEAT_SECONDS):
+        return ready or AssistantResult(BUSY_TEXT, [], 'none', 'busy')
+    try:
+        if reserve_ai is not None and not reserve_ai():
+            return ready or AssistantResult(LIMIT_TEXT, [], 'none', 'daily_limit')
+        return _ask_the_ai(ctx, rule, ready, release_ai)
+    finally:
+        _seats.release()
 
+
+def _ask_the_ai(ctx, rule, ready, release_ai):
+    question, user, history, site_settings = ctx.question, ctx.user, ctx.history, ctx.site_settings
     logged_in = bool(user and user.is_authenticated)
     hits = search(_search_text(question, history))
     found, _ = build_context(hits)
@@ -180,6 +201,7 @@ def answer_question(question, *, user=None, history=(), site_settings=None, rese
             ),
             max_tokens=MAX_ANSWER_TOKENS,
             temperature=0.4,
+            seconds=ANSWER_SECONDS,
         )
     except (AIQuotaExceeded, AIUnavailable) as exc:
         if release_ai:
