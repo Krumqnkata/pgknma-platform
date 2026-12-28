@@ -2,9 +2,10 @@ import { Check, Palette } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { SiteArt } from "@/components/art/SiteArt";
-import { THEME_OPTIONS, ThemeSwatch } from "@/components/ThemeSelector";
+import { ThemeSwatch } from "@/components/ThemeSelector";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { THEME_OPTIONS } from "@/lib/theme-options";
 
 const ThemeSettingsCard = () => {
   const { theme, setTheme } = useTheme();
