@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import ThemeSelector, { THEME_OPTIONS } from "./ThemeSelector";
+import ThemeSelector from "./ThemeSelector";
+import { THEME_OPTIONS } from "@/lib/theme-options";
 
 const themeState = vi.hoisted(() => ({ theme: "dark" as string | undefined }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ theme: themeState.theme, setTheme: vi.fn() }) }));
