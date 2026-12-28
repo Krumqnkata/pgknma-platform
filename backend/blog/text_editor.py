@@ -21,7 +21,7 @@ from .ai.client import AIQuotaExceeded, AIUnavailable, run_chat
 
 logger = logging.getLogger(__name__)
 
-VERSION = '20261229a'
+VERSION = '20261229b'
 SCRIPT = f'{settings.STATIC_URL}admin/js/text_editor.js?v={VERSION}'
 STYLE = f'{settings.STATIC_URL}admin/css/text_editor.css?v={VERSION}'
 

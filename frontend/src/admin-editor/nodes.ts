@@ -64,7 +64,7 @@ const Picture = Node.create({
   name: "picture", group: "block", atom: true, draggable: true, selectable: true,
   addAttributes: () => ({ src: { default: "" }, alt: { default: "" }, title: { default: null } }),
   // A picture copied from Word is a file on another computer: it cannot be shown.
-  parseHTML: () => [{ tag: "img[src]", getAttrs: (image) => (/^(https?:\/\/|\/(?!\/))/.test(image.getAttribute("src")) ? { src: image.getAttribute("src"), alt: image.getAttribute("alt") ?? "", title: null } : false) }],
+  parseHTML: () => [{ tag: "img[src]", getAttrs: (image) => (/^(https?:\/\/|\/(?!\/))/.test(image.getAttribute("src") ?? "") ? { src: image.getAttribute("src"), alt: image.getAttribute("alt") ?? "", title: null } : false) }],
   renderHTML: ({ HTMLAttributes }) => ["img", HTMLAttributes],
   addNodeView: () => card(({ attrs }, { dom, change, remove, editable }) => {
     const image = make("img");
@@ -87,7 +87,7 @@ const Video = Node.create({
   addAttributes: () => ({ url: { default: "" }, text: { default: "" } }),
   parseHTML: () => [
     { tag: "div[data-video]", getAttrs: (box) => ({ url: box.dataset.video, text: box.dataset.text ?? "" }) },
-    { tag: "iframe[src]", getAttrs: (frame) => { const video = videoFrom(frame.getAttribute("src")); return video?.service === "youtube" ? { url: frame.getAttribute("src"), text: "" } : false; } },
+    { tag: "iframe[src]", getAttrs: (frame) => { const video = videoFrom(frame.getAttribute("src") ?? ""); return video?.service === "youtube" ? { url: frame.getAttribute("src"), text: "" } : false; } },
   ],
   renderHTML: ({ node }) => ["div", { "data-video": node.attrs.url, "data-text": node.attrs.text }],
   addNodeView: () => card(({ attrs }, { dom, change, remove, editable }) => {
@@ -182,9 +182,12 @@ const Callout = Node.create({
   renderHTML: ({ node }) => ["aside", { "data-callout": node.attrs.kind, "data-name": CALLOUTS[node.attrs.kind as keyof typeof CALLOUTS], class: `te-callout is-${node.attrs.kind}` }, 0],
 });
 
+/** What a part of the editor gives when another one is built on it. */
+interface Extends { parent?: () => object }
+
 const cell = {
   content: "inline*",
-  addAttributes() {
+  addAttributes(this: Extends) {
     return { ...this.parent?.(), align: { default: null, parseHTML: () => null, renderHTML: ({ align }: { align: string | null }) => (align ? { style: `text-align:${align}` } : {}) } };
   },
 };
@@ -195,7 +198,7 @@ const CellKeys = Extension.create({
   addKeyboardShortcuts: () => ({ Enter: ({ editor }) => (/^table(Cell|Header)$/.test(editor.state.selection.$from.parent.type.name) ? editor.commands.setHardBreak() : false) }),
 });
 
-const list = { addAttributes() { return { ...this.parent?.(), tight: { default: true, rendered: false } }; } };
+const list = { addAttributes(this: Extends) { return { ...this.parent?.(), tight: { default: true, rendered: false } }; } };
 
 /** Only „1. “ begins a list while typing: „8. клас“ and „24. май“ are ordinary beginnings of a sentence here. */
 const NumberedList = OrderedList.extend({ ...list, addInputRules() { return [wrappingInputRule({ find: /^1\.\s$/, type: this.type })]; } });

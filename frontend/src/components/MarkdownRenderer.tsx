@@ -203,7 +203,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           },
           a({ node, children, href, ...props }) {
             const isPdf = href?.toLowerCase().endsWith('.pdf');
-            if (isPdf && onPdfClick) {
+            if (href && isPdf && onPdfClick) {
               return (
                 <a 
                   className="text-primary hover:underline underline-offset-4 cursor-pointer" 

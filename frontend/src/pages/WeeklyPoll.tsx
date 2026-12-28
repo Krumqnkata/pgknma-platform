@@ -17,8 +17,6 @@ import { pickRandom } from '@/lib/playful-messages';
 import { SiteArt } from '@/components/art/SiteArt';
 import { ConfettiBurst } from '@/components/art/ConfettiBurst';
 
-type AnswerKey = "a" | "b" | "c" | "d";
-
 interface AnswerMoment {
   correct: boolean;
   correctKey: string;

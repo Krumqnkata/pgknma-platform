@@ -1,6 +1,6 @@
 import { Palette } from "lucide-react";
 import { useTheme } from "next-themes";
-import { SiteArt, type SiteArtName } from "@/components/art/SiteArt";
+import { SiteArt } from "@/components/art/SiteArt";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

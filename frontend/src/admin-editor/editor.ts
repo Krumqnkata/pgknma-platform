@@ -74,7 +74,9 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
 
   // ---------- The text ----------
 
-  let markdown: MarkdownText = null;
+  // Comes with the first text. What stands before it asks for it earlier.
+  // eslint-disable-next-line prefer-const
+  let markdown!: MarkdownText;
   let original = area.value;
   let first = "";
   let own = false; // the change of the textarea comes from here
@@ -89,15 +91,17 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
       attributes: { class: "te-text", role: "textbox", "aria-multiline": "true", "aria-label": label, lang: "bg", spellcheck: "true" },
       transformPastedHTML: cleanPaste,
       handlePaste: (view, event) => {
-        const files = pictures(event.clipboardData);
-        if (files.length && !event.clipboardData.getData("text/html").includes("<p")) { void upload(files); return true; }
-        const text = event.clipboardData.getData("text/plain").trim();
+        const pasted = event.clipboardData;
+        if (!pasted) return false;
+        const files = pictures(pasted);
+        if (files.length && !pasted.getData("text/html").includes("<p")) { void upload(files); return true; }
+        const text = pasted.getData("text/plain").trim();
         const { $from, empty } = view.state.selection;
         if (/^https:\/\/\S+$/.test(text) && videoFrom(text) && empty && $from.parent.type.name === "paragraph" && !$from.parent.childCount) {
           put(view.state.schema.nodes.video.create({ url: text }));
           return true;
         }
-        if (!event.clipboardData.getData("text/html") && looksWritten(text) && $from.parent.type.name !== "codeBlock") {
+        if (!pasted.getData("text/html") && looksWritten(text) && $from.parent.type.name !== "codeBlock") {
           view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(markdown.nodes(text)), 0, 0)).scrollIntoView());
           return true;
         }
@@ -173,7 +177,7 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
       for (const [index, file] of files.entries()) {
         const many = files.length > 1 ? ` ${index + 1} от ${files.length}` : "";
         say(`Качвам снимката${many}…`);
-        const picture = await options.upload(file, (share) => say(`Качвам снимката${many}… ${Math.round(share * 100)}%`));
+        const picture = await options.upload!(file, (share) => say(`Качвам снимката${many}… ${Math.round(share * 100)}%`));
         put(editor.schema.nodes.picture.create(picture), place.at);
         place.at = editor.state.selection.from;
       }
@@ -186,7 +190,7 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
   }
 
   async function addPicture() {
-    const picture = await options.pickPicture();
+    const picture = await options.pickPicture?.();
     if (picture) put(editor.schema.nodes.picture.create(picture));
   }
   async function addVideo() {
@@ -258,7 +262,7 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
     document.body.append(dialog);
     dialog.showModal();
     try {
-      const answer = await options.assist(action, sent);
+      const answer = await options.assist!(action, sent);
       if (!dialog.isConnected) return;
       const back = markdown.nodes(answer).map((node) => {
         const place = /^@@(\d+)@@$/.exec(node.textContent.trim())?.[1];
@@ -268,7 +272,7 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
       if (isInline && (back.length > 1 || !back[0].isTextblock)) throw new Error("ИИ върна нещо друго вместо поправен текст. Опитай пак.");
       const before = plain(nodes);
       const after = plain(back);
-      if (before === after) { body.replaceChildren(make("p", "te-wait", icon("check"), "Няма какво да се променя.")); actions.lastElementChild.lastElementChild.textContent = "Затвори"; return; }
+      if (before === after) { body.replaceChildren(make("p", "te-wait", icon("check"), "Няма какво да се променя.")); actions.lastElementChild!.lastElementChild!.textContent = "Затвори"; return; }
       const text = make("p", "te-diff", ...compare(before, after).map(({ text: part, kind }) => (kind === "same" ? part : make(kind === "gone" ? "del" : "ins", "", part))));
       body.replaceChildren(make("p", "te-help", "Зачертаното отпада, оцветеното е ново. Прочети го: ИИ може да сбърка име или дата."), text);
       actions.prepend(button("te-main", "check", "Приеми", () => {
@@ -408,7 +412,7 @@ export function createEditor(area: HTMLTextAreaElement, options: EditorOptions =
     if (!markdown) return;
     tools.forEach(({ node, isOn }) => node.setAttribute("aria-pressed", String(!isCode && isOn())));
     const level = editor.getAttributes("heading").level as number | undefined;
-    style.opener.querySelector("span:not(.te-icon)").textContent = editor.isActive("heading") ? ({ 2: "Заглавие", 3: "Подзаглавие" }[level] ?? `Заглавие ${level}`) : editor.isActive("blockquote") ? "Цитат" : "Текст";
+    style.opener.querySelector("span:not(.te-icon)")!.textContent = editor.isActive("heading") ? (({ 2: "Заглавие", 3: "Подзаглавие" } as Record<number, string>)[level ?? 0] ?? `Заглавие ${level}`) : editor.isActive("blockquote") ? "Цитат" : "Текст";
     undo.disabled = !editor.can().undo();
     redo.disabled = !editor.can().redo();
     paintNear();

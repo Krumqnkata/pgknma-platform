@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PRINT_ASSETS_TIMEOUT_MS, usePostPrint } from "./use-post-print";
 
+/** The article is drawn by the page, which is not here. */
+const put = (ref: { readonly current: HTMLDivElement | null }, view: unknown) => { (ref as { current: unknown }).current = view; };
+
 const viewWithImage = (decode: () => Promise<void>) => {
   const view = document.createElement("div");
   const image = document.createElement("img");
@@ -37,7 +40,7 @@ describe("usePostPrint", () => {
       finishDecoding = resolve;
     });
     const { result } = renderHook(() => usePostPrint(1));
-    result.current.viewRef.current = viewWithImage(decode) as HTMLDivElement;
+    put(result.current.viewRef, viewWithImage(decode));
 
     act(() => result.current.startPrint());
     expect(result.current.isMounted).toBe(true);
@@ -57,7 +60,7 @@ describe("usePostPrint", () => {
 
   it("still prints when an image never finishes loading", async () => {
     const { result } = renderHook(() => usePostPrint(1));
-    result.current.viewRef.current = viewWithImage(() => new Promise(() => {})) as HTMLDivElement;
+    put(result.current.viewRef, viewWithImage(() => new Promise(() => {})));
 
     act(() => result.current.startPrint());
     await act(async () => {
@@ -68,7 +71,7 @@ describe("usePostPrint", () => {
 
   it("still prints when an image is broken", async () => {
     const { result } = renderHook(() => usePostPrint(1));
-    result.current.viewRef.current = viewWithImage(() => Promise.reject(new Error("broken"))) as HTMLDivElement;
+    put(result.current.viewRef, viewWithImage(() => Promise.reject(new Error("broken"))));
 
     act(() => result.current.startPrint());
     await act(async () => {
@@ -107,7 +110,7 @@ describe("usePostPrint", () => {
 
   it("does not print a previous article after navigating away while preparing", async () => {
     const { result, rerender } = renderHook(({ id }) => usePostPrint(id), { initialProps: { id: 1 } });
-    result.current.viewRef.current = viewWithImage(() => new Promise(() => {})) as HTMLDivElement;
+    put(result.current.viewRef, viewWithImage(() => new Promise(() => {})));
 
     act(() => result.current.startPrint());
     rerender({ id: 2 });

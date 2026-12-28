@@ -32,7 +32,7 @@ function inside(children: Token[]): Token[] {
     if (!name || !(name in HTML_MARKS)) return;
     if (!close) { open.push({ name, index }); return; }
     if (open[open.length - 1]?.name !== name) return;
-    const from = open.pop();
+    const from = open.pop()!;
     found[from.index] = token(`${HTML_MARKS[name]}_open`, 1);
     found[index] = token(`${HTML_MARKS[name]}_close`, -1);
   });
@@ -59,11 +59,11 @@ function prepared(tokens: Token[]): Token[] {
   for (let index = 0; index < tokens.length; index += 1) {
     const now = tokens[index];
     if (now.type === "paragraph_open") {
-      const single = alone(tokens[index + 1].children);
+      const single = alone(tokens[index + 1].children ?? []);
       if (single) { found.push(single); index += 2; continue; }
     }
     if (now.type === "blockquote_open") {
-      const first = tokens[index + 2]?.type === "inline" ? tokens[index + 2].children : [];
+      const first = (tokens[index + 2]?.type === "inline" ? tokens[index + 2].children : null) ?? [];
       const kind = tokens[index + 1]?.type === "paragraph_open" && first[0]?.type === "text" ? calloutKind(first[0].content) : null;
       boxes.push(Boolean(kind));
       if (kind) {
@@ -78,7 +78,7 @@ function prepared(tokens: Token[]): Token[] {
       }
     }
     if (now.type === "blockquote_close" && boxes.pop()) { found.push(token("callout_close", -1)); continue; }
-    found.push(now.type === "inline" ? Object.assign(token("inline", 0), { children: inside(now.children) }) : now);
+    found.push(now.type === "inline" ? Object.assign(token("inline", 0), { children: inside(now.children ?? []) }) : now);
   }
   return found;
 }
@@ -174,7 +174,7 @@ function writer(otherList: boolean) {
       state.wrapBlock("> ", null, node, () => {
         state.write(`[!${node.attrs.kind.toUpperCase()}]`);
         state.ensureNewLine();
-        if (node.firstChild.type.name !== "paragraph") state.closeBlock(node);
+        if (node.firstChild?.type.name !== "paragraph") state.closeBlock(node);
         state.renderContent(node);
       });
     },
@@ -228,16 +228,19 @@ export class MarkdownText {
     for (let index = 0; index < tokens.length; index += 1) {
       const first = index;
       if (tokens[index].nesting === 1) while (!(tokens[index].nesting === -1 && tokens[index].level === 0)) index += 1;
-      found.push({ from: tokens[first].map[0], to: tokens[first].map[1], tokens: tokens.slice(first, index + 1) });
+      const [from, to] = tokens[first].map!; // every block knows its lines
+      found.push({ from, to, tokens: tokens.slice(first, index + 1) });
     }
     // <div>, an empty line, a frame, an empty line, </div>: that is one thing.
     for (let index = 0; index < found.length; index += 1) {
-      if (found[index].tokens[0].type !== "html_block") continue;
-      let open = openAfter(found[index].tokens[0].content);
+      const begins = found[index].tokens?.[0];
+      if (begins?.type !== "html_block") continue;
+      let open = openAfter(begins.content);
       let last = index;
       while (open > 0 && last + 1 < found.length) {
         last += 1;
-        if (found[last].tokens[0].type === "html_block") open += openAfter(found[last].tokens[0].content);
+        const next = found[last].tokens?.[0];
+        if (next?.type === "html_block") open += openAfter(next.content);
       }
       if (open <= 0 && last > index) found.splice(index, last - index + 1, { from: found[index].from, to: found[last].to, tokens: null });
     }
@@ -268,7 +271,7 @@ export class MarkdownText {
           doc.check();
           nodes = doc.content.content.slice();
           // The editor may not know something that is inside: then nothing of it is lost.
-          if (nodes.map(wordsIn).join("") !== wordsOf(ready) + ready.filter(({ type }) => type === "video" || type === "button").map(({ meta }) => String(meta.text ?? meta.label).replace(/\s+/g, "")).join("")) nodes = [];
+          if (nodes.map(wordsIn).join("") !== wordsOf(ready) + ready.filter(({ type }) => type === "video" || type === "button").map(({ meta }) => String(meta?.text ?? meta?.label).replace(/\s+/g, "")).join("")) nodes = [];
         } catch {
           nodes = [];
         }
