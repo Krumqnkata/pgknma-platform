@@ -181,16 +181,17 @@ VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "").strip()
 WEB_PUSH_MAX_PUBLIC_PER_HOUR = env_int("WEB_PUSH_MAX_PUBLIC_PER_HOUR", 10)
 WEB_PUSH_EVENT_REMINDER_HOURS = env_int("WEB_PUSH_EVENT_REMINDER_HOURS", 24)
 WEB_PUSH_REQUEST_TIMEOUT_SECONDS = env_int("WEB_PUSH_REQUEST_TIMEOUT_SECONDS", 10)
-WEB_PUSH_ALLOWED_ENDPOINT_HOSTS = env_list(
-    "WEB_PUSH_ALLOWED_ENDPOINT_HOSTS",
-    (
-        "fcm.googleapis.com",
-        "android.googleapis.com",
-        "push.services.mozilla.com",
-        "push.apple.com",
-        "notify.windows.com",
-    ),
-)
+# The services that carry the notifications of the browsers. The server sends nowhere else.
+# The setting only adds to them, so an old .env cannot leave a phone without notifications.
+WEB_PUSH_ALLOWED_ENDPOINT_HOSTS = [
+    "fcm.googleapis.com",
+    "android.googleapis.com",
+    "jmt17.google.com",  # the same service of Google for Chrome Beta, Dev and Canary, and for browsers made from it
+    "push.services.mozilla.com",
+    "push.apple.com",
+    "notify.windows.com",
+    *env_list("WEB_PUSH_ALLOWED_ENDPOINT_HOSTS"),
+]
 VAPID_SUBJECT = os.getenv(
     "VAPID_SUBJECT",
     "mailto:support@pgknma.space",

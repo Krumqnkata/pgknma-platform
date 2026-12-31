@@ -225,6 +225,22 @@ class PushSubscriptionApiTests(APITestCase):
         self.assertFalse(PushSubscription.objects.exists())
 
 
+@override_settings(DEBUG=False)
+class KnownPushServicesTests(SimpleTestCase):
+    def test_every_usual_browser_may_switch_its_notifications_on(self):
+        for endpoint in (
+            'https://fcm.googleapis.com/fcm/send/one', 'https://jmt17.google.com/fcm/send/one',  # Chrome, and Chrome Beta, Dev and Canary
+            'https://updates.push.services.mozilla.com/wpush/v2/one', 'https://web.push.apple.com/one', 'https://wns2-db5p.notify.windows.com/w/?token=one',
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.assertEqual(validate_web_push_endpoint(endpoint), endpoint)
+
+    def test_other_addresses_of_google_are_not_services_for_notifications(self):
+        for endpoint in ('https://google.com/push', 'https://www.google.com/push', 'https://jmt17.google.com.attacker.example/push'):
+            with self.subTest(endpoint=endpoint), self.assertLogs('blog.push_endpoints', 'WARNING'), self.assertRaises(UnsafePushEndpoint):
+                validate_web_push_endpoint(endpoint)
+
+
 @override_settings(
     DEBUG=False,
     WEB_PUSH_ALLOWED_ENDPOINT_HOSTS=('push.example.test',),
@@ -236,11 +252,15 @@ class WebPushEndpointSecurityTests(SimpleTestCase):
         self.assertEqual(validate_web_push_endpoint(endpoint), endpoint)
 
     def test_endpoint_with_untrusted_host_is_rejected(self):
-        with self.assertRaises(UnsafePushEndpoint):
+        with self.assertLogs('blog.push_endpoints', 'WARNING'), self.assertRaisesMessage(UnsafePushEndpoint, 'през attacker.example, а сайтът'):
             validate_web_push_endpoint('https://attacker.example/push')
 
         with self.assertRaises(UnsafePushEndpoint):
             validate_web_push_endpoint('https://push.example.test.attacker.example/push')
+
+    def test_an_old_subscription_that_is_over_says_what_to_do(self):
+        with self.assertRaisesMessage(UnsafePushEndpoint, 'Изключете ги и ги включете пак'):
+            validate_web_push_endpoint('https://permanently-removed.invalid/fcm/send/one')
 
     def test_endpoint_cannot_smuggle_host_or_custom_port(self):
         unsafe_endpoints = (
