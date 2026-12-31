@@ -1117,8 +1117,9 @@ class PointTransaction(models.Model):
     )
     reversal_of = models.OneToOneField(
         'self',
-        # Not PROTECT: it would also stop the deletion of the whole account, together with both transactions.
-        on_delete=models.RESTRICT,
+        # Not PROTECT: it also stops the deletion of the whole account, together with both transactions. Not RESTRICT:
+        # with it MySQL refuses, because Django cannot find an order for rows of the same table.
+        on_delete=models.CASCADE,
         null=True,
         blank=True,
         related_name='reversal',
