@@ -73,8 +73,9 @@
 За включен Push са нужни `WEB_PUSH_ENABLED=True`, public/private VAPID key
 pair и валиден `VAPID_SUBJECT` (`mailto:` или HTTPS URL). `VAPID_PRIVATE_KEY`
 може да е PEM съдържание или абсолютен path, поддържан от `pywebpush`.
-Остави `WEB_PUSH_ALLOWED_ENDPOINT_HOSTS` ограничен до истинските push
-провайдъри; не го разширявай, за да „оправиш“ една неуспешна subscription.
+Услугите за известия на Chrome, Firefox, Safari и Edge са в `cms/settings.py`, а `WEB_PUSH_ALLOWED_ENDPOINT_HOSTS`
+само добавя към тях. Ако браузър ползва друга, човекът вижда адреса ѝ в съобщението, а в лога пише „A browser gets
+its notifications through …“. Добави я само ако е услуга на производителя на браузъра.
 
 ### Boolean и числови стойности
 

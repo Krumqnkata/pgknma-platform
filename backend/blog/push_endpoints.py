@@ -1,9 +1,12 @@
 import ipaddress
+import logging
 import socket
 from urllib.parse import urlsplit
 
 import requests
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 
 class UnsafePushEndpoint(ValueError):
@@ -117,7 +120,13 @@ def validate_web_push_endpoint(endpoint, *, resolve_dns=False):
         if port not in (None, 443):
             raise UnsafePushEndpoint('Web Push endpoint-ът използва непозволен порт.')
         if not _host_is_allowed(normalized_host):
-            raise UnsafePushEndpoint('Web Push доставчикът не е разрешен.')
+            if normalized_host.endswith('.invalid'):  # Chrome says so when an old subscription is over
+                raise UnsafePushEndpoint('Старото включване на известията в този браузър вече не важи. Изключете ги и ги включете пак.')
+            logger.warning('A browser gets its notifications through %s, which is not in WEB_PUSH_ALLOWED_ENDPOINT_HOSTS.', normalized_host)
+            raise UnsafePushEndpoint(
+                f'Този браузър получава известия през {normalized_host}, а сайтът още не го познава. '
+                'Опитайте с Chrome, Firefox, Edge или Safari, или пишете на екипа и кажете този адрес.'
+            )
 
     if resolve_dns and not debug_local:
         _assert_public_dns(normalized_host, port or 443)

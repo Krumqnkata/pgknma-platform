@@ -18,11 +18,10 @@ python manage.py check
 
 ```env
 WEB_PUSH_REQUEST_TIMEOUT_SECONDS=10
-WEB_PUSH_ALLOWED_ENDPOINT_HOSTS=fcm.googleapis.com,android.googleapis.com,push.services.mozilla.com,push.apple.com,notify.windows.com
 ```
 
-Допълнителен host се добавя само след проверка, че е собственост на реално
-използвания push доставчик. Не добавяйте общи домейни, localhost или IP адреси.
+Познатите доставчици са в `cms/settings.py`. `WEB_PUSH_ALLOWED_ENDPOINT_HOSTS` добавя
+още, и то само след проверка, че host-ът е собственост на реално използвания push доставчик. Не добавяйте общи домейни, localhost или IP адреси.
 
 ## 3. Фонова команда
 

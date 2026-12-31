@@ -66,6 +66,9 @@ export async function currentPushRegistration() {
   return { subscription, registered: status.subscribed, status };
 }
 
+/** Chrome gives this address when an old subscription is over. Nothing can be sent there any more. */
+const isOver = ({ endpoint }: PushSubscription) => new URL(endpoint).hostname.endsWith('.invalid');
+
 export async function subscribeToPush(
   publicKey: string,
   preferences: PushDevicePreferences = defaultPushDevicePreferences,
@@ -82,7 +85,11 @@ export async function subscribeToPush(
   }
 
   const registration = await navigator.serviceWorker.ready;
-  const existing = await registration.pushManager.getSubscription();
+  let existing = await registration.pushManager.getSubscription();
+  if (existing && isOver(existing)) {
+    await existing.unsubscribe().catch(() => false);
+    existing = null;
+  }
   const subscription = existing ?? await registration.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(publicKey),
