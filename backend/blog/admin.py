@@ -1,5 +1,6 @@
 from blog.models import AssistantRule, AssistantUnansweredQuestion, KnowledgeChunk, MemeWeekResult, SchoolCalendarImport, CalendarObservance, Posts, Category, UserProfile, PollQuestion, PollOption, PollAnswer, PollDraft, Notification, GamificationNotification, NotificationPreference, NotificationReadState, PushSubscription, PushDelivery, PageView, TermsOfService, Event, PostImage, BellSongSuggestion, PrivacyPolicy, MemeOfWeek, Cookie, SiteSettings, PostDocument, Changelog, ScheduleEntry, ScheduleImport, GENERAL_CATEGORY_SLUG, BlogLoginSession, PersonalDataCleanupRun, DigitalReward, GamificationLevel, GamificationPointRule, MissionActivity, PointTransaction, UserBadge, UserDigitalReward, UserMissionProgress, calculate_file_sha256
 from django.contrib import admin
+from django.contrib.admin.models import LogEntry
 from django.contrib.admin.utils import flatten
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
@@ -54,8 +55,11 @@ from .avatars import reset_profile_avatar
 from .game_icons import icon_svg
 from .gamification.services import award_badge, change_points
 from .games import admin as games_admin  # noqa: F401
+from .games.models import GameSession
+from . import accounts
 from . import admin_header_logos, admin_mail, old_texts, post_changes  # noqa: F401
 from .admin_ai import AIModelChoiceMixin
+from .admin_delete import GoesWithMixin
 from .admin_forms import GAME_ART, IconWidget, PreviewFormMixin
 from .admin_library import visible_posts
 from .admin_person import BadgeAwardForm, PersonPageMixin, PointAdjustmentForm
@@ -866,7 +870,11 @@ class UserProfileAdmin(PersonColumnMixin, ModelAdmin):
 
 
 @admin.register(User)
-class UserAdmin(PersonPageMixin, BaseUserAdmin, ModelAdmin):
+class UserAdmin(GoesWithMixin, PersonPageMixin, BaseUserAdmin, ModelAdmin):
+    # Everything of the person that nobody deletes by hand. What they have written stays without a name.
+    goes_with = (
+        UserProfile, UserBadge, UserDigitalReward, UserMissionProgress, MissionActivity, PointTransaction, GameSession, NotificationReadState, PushDelivery, BlogLoginSession, LogEntry,
+    )
     form = UserChangeForm
     add_form = UserCreationForm
     list_display = ('person_and_email', 'assigned_roles', 'is_staff', 'last_seen', 'joined')
@@ -999,7 +1007,24 @@ class UserAdmin(PersonPageMixin, BaseUserAdmin, ModelAdmin):
         return request.user.is_active and request.user.is_superuser
 
     def has_delete_permission(self, request, obj=None):
-        return request.user.is_active and request.user.is_superuser
+        """Only somebody with full access, and never the own account: the last one could not come back."""
+        return request.user.is_active and request.user.is_superuser and (obj is None or obj.pk != request.user.pk)
+
+    def get_deleted_objects(self, objs, request):
+        to_delete, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        return to_delete, model_count, {'твоят собствен профил'} if request.user in objs else perms_needed, protected
+
+    def delete_view(self, request, object_id, extra_context=None):
+        user = self.get_object(request, object_id)
+        return super().delete_view(request, object_id, {**(extra_context or {}), 'stays': accounts.what_stays(user) if user else []})
+
+    def delete_model(self, request, obj):
+        """As the site does it 30 days after the person has asked: also the name stays taken for some time."""
+        accounts.delete_for_good(obj)
+
+    def delete_queryset(self, request, queryset):
+        for user in queryset:
+            accounts.delete_for_good(user)
 
 
 class PostImageInlineFormSet(BaseInlineFormSet):
@@ -2012,7 +2037,8 @@ class PollAnswerAdmin(PersonColumnMixin, ModelAdmin):
         return False
 
 @admin.register(Notification)
-class NotificationAdmin(PreviewFormMixin, ModelAdmin):
+class NotificationAdmin(GoesWithMixin, PreviewFormMixin, ModelAdmin):
+    goes_with = (NotificationReadState, PushDelivery)  # who has read it and where it was sent
     preview_kind = 'notification'
     chips = ('audience',)
     field_words = {
@@ -2180,7 +2206,8 @@ class NotificationReadStateAdmin(ModelAdmin):
 
 
 @admin.register(PushSubscription)
-class PushSubscriptionAdmin(ModelAdmin):
+class PushSubscriptionAdmin(GoesWithMixin, ModelAdmin):
+    goes_with = (PushDelivery,)
     list_display = ('owner_display', 'browser_display', 'active', 'general_enabled', 'posts_enabled', 'events_enabled', 'polls_enabled', 'memes_enabled', 'changelog_enabled', 'failure_count', 'last_success_at', 'updated_at')
     list_filter = ('active', 'general_enabled', 'posts_enabled', 'events_enabled', 'polls_enabled', 'memes_enabled', 'changelog_enabled', 'updated_at', 'last_success_at')
     search_fields = ('user__username', 'user__email', 'endpoint', 'user_agent')
