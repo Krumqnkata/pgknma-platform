@@ -89,6 +89,13 @@ def what_goes(user):
     }
 
 
+def what_stays(user):
+    """[„коментари: 3“] – for the question in the admin before a person is deleted."""
+    words = {'posts': 'публикации', 'comments': 'коментари', 'memes': 'мемета', 'songs': 'песни'}
+    counts = what_goes(user)['stays']
+    return [f'{word}: {counts[key]}' for key, word in words.items() if counts[key]]
+
+
 def stop(user, *, delete=False, now=None):
     """Hide the account and sign it out everywhere. With `delete` it waits for its last day."""
     now = now or timezone.now()

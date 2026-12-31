@@ -1117,7 +1117,8 @@ class PointTransaction(models.Model):
     )
     reversal_of = models.OneToOneField(
         'self',
-        on_delete=models.PROTECT,
+        # Not PROTECT: it would also stop the deletion of the whole account, together with both transactions.
+        on_delete=models.RESTRICT,
         null=True,
         blank=True,
         related_name='reversal',

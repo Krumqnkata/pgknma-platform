@@ -6,8 +6,8 @@
 <section class="bin-ask{% if not perms_lacking and not protected %} is-danger{% endif %}">
     {% if perms_lacking or protected %}
         <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-        <h2>{% if perms_lacking %}Нямаш право да изтриеш това{% else %}Не може да се изтрие, докато има свързани записи{% endif %}</h2>
-        <p>{% if perms_lacking %}Заедно с него ще се изтрият и записи, до които нямаш права:{% else %}Първо изтрий тези:{% endif %}</p>
+        <h2>{% if perms_lacking %}Нямаш право да изтриеш това{% else %}Не може да се изтрие, докато се ползва{% endif %}</h2>
+        <p>{% if perms_lacking %}Заедно с него ще се изтрият и записи, до които нямаш права:{% else %}Първо избери друго тук:{% endif %}</p>
         <ul>{% for item in perms_lacking|default:protected %}<li>{{ item }}</li>{% endfor %}</ul>
         <form><a href="{{ back }}" class="bin-button is-main">Назад</a></form>
     {% else %}
@@ -16,6 +16,7 @@
         <ul>{% if selected %}{% for item in selected|slice:":10" %}<li>{{ item }}</li>{% endfor %}{% if selected|length > 10 %}<li>и още {{ selected|length|add:"-10" }}</li>{% endif %}{% else %}<li>{{ object }}</li>{% endif %}</ul>
         {% deleted_together model_count opts selected as together %}
         <p>{% if together %}Заедно с това се изтриват: {{ together|join:", " }}. {% endif %}Не може да се върне.</p>
+        {% if stays %}<p>Остават, но без име: {{ stays|join:", " }}.</p>{% endif %}
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="post" value="yes">
