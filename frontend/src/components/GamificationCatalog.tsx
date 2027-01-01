@@ -24,7 +24,7 @@ const activityLinks: Record<string, { path: string; label: string }> = {
   meme_approved: { path: '/meme-of-the-week', label: 'Към меметата' },
   game_quiz: { path: '/games/quiz', label: 'Към викторината' },
   game_word: { path: '/games/word', label: 'Познайте думата' },
-  game_code: { path: '/games/code', label: 'Разбий кода' },
+  game_code: { path: '/games/code', label: 'Разбийте кода' },
   game_robot: { path: '/games/robot', label: 'Подредете алгоритъма' },
   game_memory: { path: '/games/memory', label: 'Открийте двойките' },
   game_hunt: { path: '/games/hunt', label: 'Лов на следи' },

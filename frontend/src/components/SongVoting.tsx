@@ -164,8 +164,8 @@ export function SongVoting() {
                     disabled={isExporting}
                     variant="ghost" 
                     size="icon" 
-                    title="Експортирай в PDF"
-                    aria-label="Експортирай предложенията в PDF"
+                    title="Експортирайте в PDF"
+                    aria-label="Експортирайте предложенията в PDF"
                     className="text-muted-foreground hover:text-primary transition-colors"
                 >
                     {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}

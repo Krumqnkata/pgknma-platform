@@ -1161,10 +1161,10 @@ class GamificationPointRule(models.Model):
         ('post_read', 'Прочетена публикация'),
         ('calendar_visit', 'Посещение на календара'),
         ('game_quiz', 'Игра: Дневна викторина'),
-        ('game_word', 'Игра: Познай думата'),
-        ('game_code', 'Игра: Разбий кода'),
-        ('game_robot', 'Игра: Подреди алгоритъма'),
-        ('game_memory', 'Игра: Открий двойките'),
+        ('game_word', 'Игра: Познайте думата'),
+        ('game_code', 'Игра: Разбийте кода'),
+        ('game_robot', 'Игра: Подредете алгоритъма'),
+        ('game_memory', 'Игра: Открийте двойките'),
         ('game_hunt', 'Игра: Лов на следи'),
     )
 
@@ -3582,11 +3582,11 @@ class SiteSettings(models.Model):
     )
     enable_push_prompt = models.BooleanField(
         default=True, verbose_name="Подкана за известия",
-        help_text="Малкото прозорче „Не пропускай важните новини“ на втората отворена страница. Известията се включват и от най-долу на сайта.",
+        help_text="Малкото прозорче „Не пропускайте важните новини“ на втората отворена страница. Известията се включват и от най-долу на сайта.",
     )
     enable_install_prompt = models.BooleanField(
         default=True, verbose_name="Подкана за инсталиране",
-        help_text="Прозорчето „Инсталирай приложението“ на телефони и компютри, които го позволяват.",
+        help_text="Прозорчето „Инсталирайте приложението“ на телефони и компютри, които го позволяват.",
     )
     memes_per_day = models.PositiveSmallIntegerField(
         default=5, validators=[MinValueValidator(1), MaxValueValidator(30)],

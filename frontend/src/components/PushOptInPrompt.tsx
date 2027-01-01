@@ -120,9 +120,9 @@ export default function PushOptInPrompt() {
           <BellRing className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="font-black text-foreground">Не пропускай важните новини</h2>
+          <h2 className="font-black text-foreground">Не пропускайте важните новини</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Получавай известия за новини, събития и анкети. Не е необходим профил.
+            Получавайте известия за новини, събития и анкети. Не е необходим профил.
           </p>
         </div>
       </div>

@@ -61,7 +61,7 @@ describe("home landing page", () => {
     try {
       renderWithProviders(<Index />);
       expect(screen.getByText("maria_10b")).toBeInTheDocument();
-      expect(screen.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будуваш),/)).toBeInTheDocument();
+      expect(screen.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будувате),/)).toBeInTheDocument();
       expect(screen.queryByText("Официалният дигитален портал на ПГКНМА")).not.toBeInTheDocument();
     } finally {
       auth.user = null;

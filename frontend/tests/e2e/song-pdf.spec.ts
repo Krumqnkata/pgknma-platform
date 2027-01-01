@@ -28,7 +28,7 @@ test("the song suggestions PDF is written in Cyrillic", async ({ page }, testInf
   await expect(page.getByRole("heading", { name: "Хоро за междучасието" })).toBeVisible();
 
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Експортирай предложенията в PDF" }).click();
+  await page.getByRole("button", { name: "Експортирайте предложенията в PDF" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe("predlozheniya-zvunec.pdf");
   const path = testInfo.outputPath("songs.pdf");

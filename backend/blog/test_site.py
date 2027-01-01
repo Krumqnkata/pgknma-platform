@@ -288,6 +288,14 @@ class HeadTests(TestCase):
         self.assertNotIn('maya', written.output[0])
         self.assertEqual(self.client.post('/api/csp-report/', 'не е JSON', content_type='application/csp-report').status_code, 204)
 
+    def test_a_report_cannot_write_lines_of_its_own_into_the_journal(self):
+        report = {'csp-report': {'document-uri': 'https://pgknma.space/news', 'effective-directive': ' ',
+                                 'blocked-uri': 'inline\nCSP: img-src от „ok“ на /'}}
+        with self.assertLogs('blog.site_shell', 'WARNING') as written:
+            self.assertEqual(self.client.post('/api/csp-report/', json.dumps(report), content_type='application/csp-report').status_code, 204)
+        self.assertEqual(len(written.output), 1)
+        self.assertNotIn('\n', written.output[0])
+
     def test_profiles_are_not_for_search_engines_and_a_hidden_one_is_not_there(self):
         pupil = User.objects.create_user('Maya', password='A-strong-test-password-2026')
         shown = self.client.get('/users/maya')

@@ -325,7 +325,7 @@ export default function GamificationProgress() {
                       onClick={() => rewardMutation.mutate({ key: reward.key, selected: !reward.selected })}
                     >
                       {reward.selected
-                        ? 'Свали наградата'
+                        ? 'Свалете наградата'
                         : titleLimitReached
                           ? 'Максимум 3 титли'
                           : 'Използвайте наградата'}

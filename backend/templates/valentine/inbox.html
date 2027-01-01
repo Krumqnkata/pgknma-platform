@@ -51,7 +51,7 @@
             </button>
         </div>
         <details class="report-details" data-download-exclude>
-            <summary>Докладвай</summary>
+            <summary>Докладвайте</summary>
             <form method="post" action="{% url 'valentine:report' valentine.id %}">
                 {% csrf_token %}
                 <label for="reason-{{ valentine.id }}">Причина за сигнала</label>

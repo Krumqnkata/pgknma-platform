@@ -131,7 +131,7 @@ export const PageForm = ({ form, path, preview = false }: { form: PageFormBlock;
             />
           ))}
           {/* Programs that fill in every field are recognised by this one. */}
-          <div className="absolute -left-[9999px]" aria-hidden="true"><label>Не попълвай<input ref={trap} name="website" tabIndex={-1} autoComplete="off" /></label></div>
+          <div className="absolute -left-[9999px]" aria-hidden="true"><label>Не попълвайте<input ref={trap} name="website" tabIndex={-1} autoComplete="off" /></label></div>
           {message && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 font-semibold text-destructive">{message}</p>}
           <Button type="submit" size="lg" disabled={state === "sending"} className="h-auto min-h-12 w-full whitespace-normal rounded-2xl text-base font-bold sm:w-auto sm:px-8">
             {state === "sending" && <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}{form.button}

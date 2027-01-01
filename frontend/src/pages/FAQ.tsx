@@ -148,7 +148,7 @@ const FAQ = () => {
                   description="Няма въпроси, отговарящи на търсенето. Опитайте с друга дума или ни питайте директно."
                   className="m-4"
                 >
-                  <Button asChild variant="outline"><Link to="/contact">Питай ни</Link></Button>
+                  <Button asChild variant="outline"><Link to="/contact">Попитайте ни</Link></Button>
                 </QueryEmptyState>
               )}
             </div>

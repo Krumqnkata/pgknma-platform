@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { GameSession, GameSlug } from '../../src/lib/games-api';
 
 const user = { id: 77, username: 'game_reader', email: 'player@example.test', has_password: true, site_role: null, avatar_url: null, equipped_rewards: [] };
-const titles: Record<GameSlug,string> = { quiz:'Дневна викторина', word:'Познайте думата', code:'Разбий кода', robot:'Подредете алгоритъма', memory:'Открийте двойките', hunt:'Лов на следи' };
+const titles: Record<GameSlug,string> = { quiz:'Дневна викторина', word:'Познайте думата', code:'Разбийте кода', robot:'Подредете алгоритъма', memory:'Открийте двойките', hunt:'Лов на следи' };
 const base = { id: '11111111-1111-4111-8111-111111111111', puzzle_id:'22222222-2222-4222-8222-222222222222', mode:'daily' as const, status:'active' as const, revision:0, expires_at:'2099-10-06T00:00:00+03:00', reward_eligible:true, points_awarded:0, score:null, earned_today:0, daily_cap:30 };
 function fixture(game: GameSlug): GameSession {
   switch(game) {
@@ -21,7 +21,7 @@ async function setup(page: Page, game: GameSlug = 'code', signedIn = true, disco
   let disconnected = false;
   const actions: unknown[] = [];
   const receipts = new Set<string>();
-  const catalog = () => ({enabled:true,start_date:'2026-10-05',day:'2026-10-05',daily_cap:30,earned_today:session.earned_today,games:(Object.keys(titles) as GameSlug[]).map(slug=>({slug,title:titles[slug],rules:'Реши задачата и спечели точки.',icon:'🎮',points:5,daily_status:slug===game&&session.status!=='active'?session.status:null,best_score:null,wins:0}))});
+  const catalog = () => ({enabled:true,start_date:'2026-10-05',day:'2026-10-05',daily_cap:30,earned_today:session.earned_today,games:(Object.keys(titles) as GameSlug[]).map(slug=>({slug,title:titles[slug],rules:'Решете задачата и спечелете точки.',icon:'🎮',points:5,daily_status:slug===game&&session.status!=='active'?session.status:null,best_score:null,wins:0}))});
   await page.route('**/api/**',async route=>{
     const path=new URL(route.request().url()).pathname;
     if(path==='/api/games/')return route.fulfill({json:catalog()});
@@ -63,7 +63,7 @@ test('guests discover all six games and open login',async({page})=>{
   await setup(page,'code',false);
   await page.goto('/games');await dismissCookies(page);
   for(const title of Object.values(titles))await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
-  await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Разбий кода',exact:true})}).click();
+  await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Разбийте кода',exact:true})}).click();
   await page.getByRole('button',{name:'Влезте и играйте',exact:true}).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fgames%2Fcode$/);
   await expect(page.getByRole('heading',{name:'Добре дошли'})).toBeVisible();

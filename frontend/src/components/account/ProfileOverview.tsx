@@ -96,7 +96,7 @@ export default function ProfileOverview() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link to="/profile?tab=settings" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><Settings className="size-5 shrink-0 text-primary" aria-hidden="true" />Редактирай профила</Link>
+        <Link to="/profile?tab=settings" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><Settings className="size-5 shrink-0 text-primary" aria-hidden="true" />Редактирайте профила</Link>
         <Link to="/profile?tab=sessions" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />Проверете активните сесии</Link>
       </div>
     </div>

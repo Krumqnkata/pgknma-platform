@@ -91,7 +91,7 @@ test("does not download full-size gallery photos until printing is requested", a
   expect(fullSize).toEqual([]);
   await expect(page.locator(".post-print-view")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Принтирай" }).click();
+  await page.getByRole("button", { name: "Принтирайте" }).click();
   // Printing waits for images and web fonts for up to PRINT_ASSETS_TIMEOUT_MS (15s).
   await expect.poll(() => page.evaluate(() => (window as unknown as { printCalls: number }).printCalls), { timeout: 20_000 }).toBe(1);
   expect(fullSize).toHaveLength(article.gallery.length);
@@ -108,8 +108,8 @@ test("print media shows only the article, on white, in every theme", async ({ pa
   for (const theme of ["light", "dark"] as const) {
     await openArticle(page);
     await page.evaluate((name) => document.documentElement.classList.toggle("dark", name === "dark"), theme);
-    await page.getByRole("button", { name: "Принтирай" }).click();
-    await expect(page.getByRole("button", { name: "Принтирай" })).toBeEnabled();
+    await page.getByRole("button", { name: "Принтирайте" }).click();
+    await expect(page.getByRole("button", { name: "Принтирайте" })).toBeEnabled();
 
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".post-print-view")).toBeVisible();

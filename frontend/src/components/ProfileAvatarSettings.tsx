@@ -311,7 +311,7 @@ const ProfileAvatarSettings = () => {
                   type="button"
                   size="icon"
                   variant="outline"
-                  aria-label="Завърти на 90 градуса"
+                  aria-label="Завъртете на 90 градуса"
                   onClick={() => setRotation((value) => (
                     value >= 90 ? value - 270 : value + 90
                   ))}

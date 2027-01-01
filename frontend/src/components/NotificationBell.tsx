@@ -417,8 +417,8 @@ const NotificationBell: React.FC = () => {
                   className="h-7 w-7 text-muted-foreground hover:text-primary"
                   onClick={handleArchiveRead}
                   disabled={archiveReadMutation.isPending}
-                  aria-label="Архивирай прочетените"
-                  title="Архивирай прочетените"
+                  aria-label="Архивирайте прочетените"
+                  title="Архивирайте прочетените"
                 >
                   <Archive className="h-3.5 w-3.5" />
                 </Button>

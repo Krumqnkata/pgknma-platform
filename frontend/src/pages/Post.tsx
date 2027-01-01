@@ -245,12 +245,12 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                                         <button
                                             type="button"
                                             className="flex min-h-6 items-center justify-start gap-1.5 py-1 text-muted-foreground hover:text-primary transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-70"
-                                            title="Принтирай статията със снимките"
+                                            title="Принтирайте статията със снимките"
                                             onClick={startPrint}
                                             disabled={isPreparingPrint}
                                         >
                                             <Printer className="h-4 w-4" aria-hidden="true" />
-                                            <span aria-live="polite">{isPreparingPrint ? "Подготвям…" : "Принтирай"}</span>
+                                            <span aria-live="polite">{isPreparingPrint ? "Подготвям…" : "Принтирайте"}</span>
                                         </button>
                                     </div>
                                 </div>

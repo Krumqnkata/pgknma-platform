@@ -45,7 +45,7 @@ export const UserDropdown: React.FC = () => {
       
       <DropdownMenuContent className="w-[min(18rem,calc(100vw-1rem))]" align="end">
         <DropdownMenuLabel className="flex items-start justify-between gap-2">
-          <span className="min-w-0 flex-1 break-words leading-5 [overflow-wrap:anywhere]">Здравей, {user.username}</span>
+          <span className="min-w-0 flex-1 break-words leading-5 [overflow-wrap:anywhere]">Здравейте, {user.username}</span>
           <SiteRoleBadge role={user.site_role} compact />
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

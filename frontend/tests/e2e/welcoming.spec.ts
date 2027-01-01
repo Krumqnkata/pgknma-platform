@@ -47,7 +47,7 @@ async function dismissCookies(page: Page) {
 test("the home page greets a signed-in visitor by name", async ({ page }) => {
   await setup(page);
   await page.goto("/");
-  await expect(page.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будуваш), veseliyat_ucenik!$/)).toBeVisible();
+  await expect(page.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будувате), veseliyat_ucenik!$/)).toBeVisible();
   await expect(page.getByText("Официалният дигитален портал на ПГКНМА")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -118,5 +118,5 @@ test("a FAQ search with no match offers to ask directly", async ({ page }) => {
   await dismissCookies(page);
   await page.getByLabel("Търсене в често задаваните въпроси").fill("жирафи на покрива");
   await expect(page.getByRole("heading", { name: "Този въпрос още никой не го е задал" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Питай ни" })).toHaveAttribute("href", "/contact");
+  await expect(page.getByRole("main").getByRole("link", { name: "Попитайте ни" })).toHaveAttribute("href", "/contact");
 });

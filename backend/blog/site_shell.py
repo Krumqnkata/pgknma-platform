@@ -195,6 +195,11 @@ def _policy(nonce):
     ))
 
 
+def _for_the_journal(value, limit):
+    """Visible ASCII only: what a browser sends must not start lines of its own in the journal."""
+    return re.sub(r'[^\x21-\x7e]', '?', value.replace('\n', ' ')[:limit])
+
+
 @csrf_exempt
 @require_POST
 def csp_report(request):
@@ -204,10 +209,11 @@ def csp_report(request):
     """
     try:
         report = json.loads(request.body[:16384]).get('csp-report') or {}
-        directive = str(report.get('effective-directive') or report.get('violated-directive') or '?').split()[0][:40]
+        directive = (str(report.get('effective-directive') or report.get('violated-directive') or '').split() or ['?'])[0]
+        directive = _for_the_journal(directive, 40)
         blocked = str(report.get('blocked-uri') or '?')
-        blocked = (urlsplit(blocked).netloc or blocked.split(':')[0])[:80]
-        page = urlsplit(str(report.get('document-uri') or '')).path[:120]
+        blocked = _for_the_journal(urlsplit(blocked).netloc or blocked.split(':')[0], 80)
+        page = _for_the_journal(urlsplit(str(report.get('document-uri') or '')).path, 120)
     except (ValueError, AttributeError, TypeError):
         return HttpResponse(status=204)
     day = timezone.localdate().isoformat()

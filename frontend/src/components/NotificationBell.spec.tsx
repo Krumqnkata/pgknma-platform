@@ -123,7 +123,7 @@ describe('NotificationBell', () => {
 
     await user.click(screen.getByRole('button', { name: /^Известия/ }));
     await user.click(screen.getByRole('tab', { name: /Постижения/ }));
-    await user.click(await screen.findByRole('button', { name: 'Архивирай известието' }));
+    await user.click(await screen.findByRole('button', { name: 'Архивирайте известието' }));
 
     await waitFor(() => {
       expect(apiMocks.archiveNotification).toHaveBeenCalled();

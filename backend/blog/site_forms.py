@@ -100,12 +100,12 @@ def _read(question, value):
         return ''
     if kind == 'choice':
         if value not in question['options']:
-            raise ValidationError('Избери от списъка.')
+            raise ValidationError('Изберете от списъка.')
         return value
     if len(value) > LONGEST[kind]:
         raise ValidationError(f'Най-много {LONGEST[kind]} знака.')
     if kind == 'email' and not is_email(value):
-        raise ValidationError('Този имейл изглежда непълен. Провери за @.')
+        raise ValidationError('Този имейл изглежда непълен. Проверете за @.')
     if kind == 'phone' and not _PHONE.fullmatch(value):
         raise ValidationError('Телефонът може да има само цифри, интервали и „+“.')
     return value if kind == 'long' else ' '.join(value.split())
@@ -123,9 +123,9 @@ def send(page, key, given, user):
     """Check and keep an answer. Raises ValidationError with {question: message} or FormRefused."""
     block = next((_whole(block) for block in page.blocks if block['type'] == 'form' and block['key'] == key), None)
     if block is None:
-        raise FormRefused('Тази форма вече я няма. Презареди страницата.')
+        raise FormRefused('Тази форма вече я няма. Презаредете страницата.')
     if block['who'] == 'members' and user is None:
-        raise FormRefused('Влез в профила си, за да попълниш формата.')
+        raise FormRefused('Влезте в профила си, за да попълните формата.')
     answers, errors = [], {}
     for question in block['questions']:
         try:

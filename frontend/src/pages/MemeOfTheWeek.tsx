@@ -361,7 +361,7 @@ const MemeOfTheWeek: React.FC = () => {
             ) : (
               <>
                 {memes.length === 0 ? (
-                  <QueryEmptyState art="meme" title="Тази седмица все още няма одобрени мемета" description="Бъди първият, който ще разсмее цялото училище!" />
+                  <QueryEmptyState art="meme" title="Тази седмица все още няма одобрени мемета" description="Бъдете първият, който ще разсмее цялото училище!" />
                 ) : (
                   <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {memes.map((meme) => (

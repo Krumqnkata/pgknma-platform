@@ -89,7 +89,7 @@ export const PwaInstallBanner: React.FC = () => {
               <Sparkles className="h-5 w-5 animate-pulse" />
             </div>
             <div className="space-y-0.5">
-              <p className="text-sm font-bold tracking-tight text-foreground">Инсталирай приложението</p>
+              <p className="text-sm font-bold tracking-tight text-foreground">Инсталирайте приложението</p>
               <p className="text-xs text-muted-foreground leading-snug">
                 Добавете ПГКНМА на началния екран за бърз и лесен достъп.
               </p>
