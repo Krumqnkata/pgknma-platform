@@ -39,32 +39,32 @@ const SubscribeCalendar = ({ isMobile }: { isMobile: boolean }) => {
       await navigator.clipboard.writeText(plain);
       toast.success("Адресът на календара е копиран.");
     } catch {
-      toast.error("Не се копира. Маркирай адреса и го копирай на ръка.");
+      toast.error("Не се копира. Маркирайте адреса и го копирайте на ръка.");
     }
   };
 
   // A button only where it works. Elsewhere the row says where to go.
   const forApple = (
-    <Way key="apple" name="iPhone, iPad и Mac" action={isApple() && <Button asChild className="shrink-0"><a href={subscribe}><CalendarSync className="h-4 w-4" aria-hidden="true" />Абонирай се</a></Button>}>
-      {isApple() ? "Календарът ще те попита дали да се абонираш." : "Отвори тази страница от iPhone, iPad или Mac и натисни същия бутон."}
+    <Way key="apple" name="iPhone, iPad и Mac" action={isApple() && <Button asChild className="shrink-0"><a href={subscribe}><CalendarSync className="h-4 w-4" aria-hidden="true" />Абонирайте се</a></Button>}>
+      {isApple() ? "Календарът ще ви попита дали да се абонирате." : "Отворете тази страница от iPhone, iPad или Mac и натиснете същия бутон."}
     </Way>
   );
   const forGoogle = (
     // Google takes such an address only in a browser on a computer: https://support.google.com/calendar/answer/37100
-    <Way key="google" name="Google Календар" action={!isPhone() && <Button asChild className="shrink-0"><a href={google} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Отвори Google</a></Button>}>
-      {!isPhone() ? "После събитията се виждат и в телефона ти." : "Google го позволява само от компютър. Отвори там тази страница и натисни същия бутон. После събитията се виждат и в телефона ти."}
+    <Way key="google" name="Google Календар" action={!isPhone() && <Button asChild className="shrink-0"><a href={google} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Отворете Google</a></Button>}>
+      {!isPhone() ? "После събитията се виждат и в телефона ви." : "Google го позволява само от компютър. Отворете там тази страница и натиснете същия бутон. После събитията се виждат и в телефона ви."}
       {" "}Google обновява бавно, понякога чак на другия ден.
     </Way>
   );
 
   return (
     <>
-      <Button variant="outline" className="mt-3 min-h-11 w-full" aria-haspopup="dialog" onClick={() => setOpen(true)}><CalendarSync className="h-4 w-4" aria-hidden="true" />Добави целия календар</Button>
-      <EventWindow open={open} onClose={() => setOpen(false)} isMobile={isMobile} title="Училищният календар при теб" about="Всички събития и ваканции влизат в твоя календар и сами се сменят, когато ги сменим тук.">
+      <Button variant="outline" className="mt-3 min-h-11 w-full" aria-haspopup="dialog" onClick={() => setOpen(true)}><CalendarSync className="h-4 w-4" aria-hidden="true" />Добавете целия календар</Button>
+      <EventWindow open={open} onClose={() => setOpen(false)} isMobile={isMobile} title="Училищният календар при вас" about="Всички събития и ваканции влизат във вашия календар и сами се сменят, когато ги сменим тук.">
         <ul className="space-y-3">
           {isApple() ? [forApple, forGoogle] : [forGoogle, forApple]}
-          <Way name="Outlook и други" action={<Button variant="outline" className="shrink-0" onClick={() => void copy()}><Copy className="h-4 w-4" aria-hidden="true" />Копирай адреса</Button>}>
-            Сложи този адрес, където календарът ти предлага абонамент:
+          <Way name="Outlook и други" action={<Button variant="outline" className="shrink-0" onClick={() => void copy()}><Copy className="h-4 w-4" aria-hidden="true" />Копирайте адреса</Button>}>
+            Сложете този адрес, където календарът ви предлага абонамент:
             <span className="mt-1 block select-all break-all font-mono text-xs text-foreground">{plain}</span>
           </Way>
         </ul>

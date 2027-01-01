@@ -66,7 +66,7 @@ const EmailSettings = () => {
                   <Label htmlFor={`${id}-password`}>Паролата ви</Label>
                   <Input id={`${id}-password`} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={changing.isPending} />
                 </div>
-                <Button type="submit" className="w-full sm:w-auto" disabled={changing.isPending || !email.trim()}>{changing.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Прати писмото</Button>
+                <Button type="submit" className="w-full sm:w-auto" disabled={changing.isPending || !email.trim()}>{changing.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Пратете писмото</Button>
               </>
             ) : <ConfirmWithGoogle ready={isFilled && !changing.isPending} onConfirm={(google_credential) => changing.mutate({ google_credential })} onProblem={setProblem} />}
           </form>

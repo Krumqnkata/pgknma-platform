@@ -1,6 +1,7 @@
 #!/bin/bash
 # Прекарва страниците на сайта през Django, за да има всяка свое заглавие, описание и картинка в Google и
-# при споделяне във Facebook (backend/blog/site_shell.py). Файловете (снимки, скриптове) пак ги дава Apache.
+# при споделяне във Facebook (backend/blog/site_shell.py). Файловете (снимки, скриптове) пак ги дава Apache,
+# а тези в assets/ браузърът пази цяла година: новата версия идва с ново име на файла.
 #
 #   sudo bash site-pages.sh        включва
 #   sudo bash site-pages.sh --off  връща както беше
@@ -35,6 +36,10 @@ if [ "${1:-}" != --off ]; then
         ErrorDocument 502 /index.html
         ErrorDocument 503 /index.html
         ErrorDocument 504 /index.html
+        # Всеки файл в assets/ носи версията в името си, затова браузърът може да го пази година.
+        <If "%{REQUEST_URI} =~ m#^/assets/#">
+            Header set Cache-Control "public, max-age=31536000, immutable"
+        </If>
 APACHE
 )
   BLOCK="        $BEGIN"$'\n'"$BLOCK"$'\n'"        $END"
@@ -69,7 +74,10 @@ works() {
   [ "${1:-}" = --off ] || page / | grep -q 'property="og:url"' || return 1
   [ "${1:-}" = --off ] || page /robots.txt | grep -qi '^user-agent' || return 1
   [ "${1:-}" = --off ] || page /news | grep -q 'property="og:url" content="[^"]*/news"' || return 1
+  [ "${1:-}" = --off ] || kept_a_year "$(page / | grep -o '/assets/[^"]*\.js' | head -n 1)" || return 1
 }
+# Страница без файл от assets/ няма какво да покаже тук.
+kept_a_year() { [ -z "$1" ] || curl -skI -m 20 --resolve "$HOST:443:127.0.0.1" "https://$HOST$1" | grep -qi '^cache-control: public, max-age=31536000, immutable'; }
 works "${1:-}" || { sleep 5; works "${1:-}"; } || undo "Страниците не излязоха както трябва."
-if [ "${1:-}" = --off ]; then echo "ГОТОВО. Върнато е както беше."; else echo "ГОТОВО. Всяка страница вече има свое заглавие."; fi
+if [ "${1:-}" = --off ]; then echo "ГОТОВО. Върнато е както беше."; else echo "ГОТОВО. Всяка страница вече има свое заглавие, а файловете в assets/ се пазят година."; fi
 echo "Копие на старата настройка: $BACKUP"

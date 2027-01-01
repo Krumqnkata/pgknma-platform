@@ -15,8 +15,8 @@ const MySongSuggestionsList = () => {
   if (isError) return <QueryErrorState message={error.message} onRetry={() => void refetch()} />;
   if (!songs?.length) {
     return (
-      <QueryEmptyState art="bell" title="Нямате предложения" description="Звънецът чака твоята песен. Какво да звучи в междучасието?">
-        <Button asChild><Link to="/bell-suggest">Предложи песен</Link></Button>
+      <QueryEmptyState art="bell" title="Нямате предложения" description="Звънецът чака вашата песен. Какво да звучи в междучасието?">
+        <Button asChild><Link to="/bell-suggest">Предложете песен</Link></Button>
       </QueryEmptyState>
     );
   }

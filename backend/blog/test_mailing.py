@@ -33,9 +33,9 @@ class LettersTests(SimpleTestCase):
         self.assertNotIn('<img src=x>', html)
         self.assertNotIn('<b>', html)
         self.assertIn('<strong>&lt;img src=x&gt;</strong>, виж.', html)
-        self.assertIn('Не бях аз, върни го: https://pgknma.space/a', text)
+        self.assertIn('Не бях аз, върнете го: https://pgknma.space/a', text)
         self.assertNotIn('**', text)
-        self.assertEqual(subject, 'Спря профила си в ПГКНМА Блог')
+        self.assertEqual(subject, 'Спряхте профила си в ПГКНМА Блог')
 
     def test_every_letter_is_complete(self):
         for letter in letters.examples(letters.FIRST_WORDS):
@@ -210,7 +210,7 @@ class MailPageTests(TestCase):
     def test_the_preview_shows_what_is_not_kept_yet(self):
         address = reverse('admin:blog_sitecontent_letters')
         page = self.client.get(address)
-        self.assertContains(page, 'Потвърди имейла си в ПГКНМА Блог')
+        self.assertContains(page, 'Потвърдете имейла си в ПГКНМА Блог')
         self.assertContains(page, 'PGKNMA Blog &lt;noreply@pgknma.space&gt;')
         answer = self.client.post(address, json.dumps({'verify_text': 'Ново до {до}', 'other': 'x', 'foot': 7}), content_type='application/json').json()
         letter = next(letter for letter in answer['letters'] if letter['key'] == 'verify')

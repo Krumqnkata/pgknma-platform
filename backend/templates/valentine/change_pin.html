@@ -1,12 +1,12 @@
 {% extends "valentine/base.html" %}
 
-{% block title %}Смени PIN · Valentine ПГКНМА{% endblock %}
+{% block title %}Сменете PIN · Valentine ПГКНМА{% endblock %}
 
 {% block content %}
 <section class="page-hero compact wrap">
     <span class="eyebrow">Защита на профила</span>
-    <h1>Смени своя PIN код</h1>
-    <p>Използвай нов 6-цифрен PIN, който не споделяш с никого.</p>
+    <h1>Сменете своя PIN код</h1>
+    <p>Използвайте нов 6-цифрен PIN, който не споделяте с никого.</p>
 </section>
 
 <section class="panel pin-change-panel wrap">
@@ -28,7 +28,7 @@
         {{ form.pin_confirmation }}
         {% if form.pin_confirmation.errors %}<div class="field-error">{{ form.pin_confirmation.errors }}</div>{% endif %}
 
-        <button class="button button-primary" type="submit">Запази новия PIN</button>
+        <button class="button button-primary" type="submit">Запазете новия PIN</button>
     </form>
 </section>
 {% endblock %}

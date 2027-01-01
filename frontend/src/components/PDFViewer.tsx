@@ -53,7 +53,7 @@ const PDFViewer = ({ fileUrl }: { fileUrl: string }) => {
   const step = (by: number) => setZoom((now) => ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(now) + by))]);
   const elsewhere = (
     <Button asChild variant="outline" size="sm" className="gap-2">
-      <a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Отвори в нов раздел</a>
+      <a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Отворете в нов раздел</a>
     </Button>
   );
 

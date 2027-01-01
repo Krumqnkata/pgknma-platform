@@ -44,7 +44,7 @@ const MyCommentsList = () => {
   if (isError) return <QueryErrorState message={error.message} onRetry={() => void refetch()} />;
   if (!comments?.length) {
     return (
-      <QueryEmptyState art="comment" title="Нямате написани коментари" description="Имаш мнение за някоя новина? Разговорът те чака.">
+      <QueryEmptyState art="comment" title="Нямате написани коментари" description="Имате мнение за някоя новина? Разговорът ви чака.">
         <Button asChild><Link to="/news">Към новините</Link></Button>
       </QueryEmptyState>
     );

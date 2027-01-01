@@ -55,8 +55,8 @@ const NotificationItem = ({ notification, isUnread, isArchiving = false, onOpen,
       <button
         type="button"
         onClick={onArchive}
-        title="Архивирай известието"
-        aria-label="Архивирай известието"
+        title="Архивирайте известието"
+        aria-label="Архивирайте известието"
         disabled={isArchiving}
         className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-primary/10 hover:text-primary disabled:opacity-50"
       >
@@ -69,8 +69,8 @@ const NotificationItem = ({ notification, isUnread, isArchiving = false, onOpen,
             event.stopPropagation();
             onRead();
           }}
-          title="Маркирай като прочетено"
-          aria-label="Маркирай като прочетено"
+          title="Маркирайте като прочетено"
+          aria-label="Маркирайте като прочетено"
           className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-primary/10 hover:text-primary"
         >
           <Check className="h-3.5 w-3.5" />

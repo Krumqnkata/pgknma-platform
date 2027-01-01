@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
@@ -43,6 +44,24 @@ class NameTests(AccountCase):
         self.assertFalse(is_taken('Кrum', except_user=krum))
         self.assertFalse(is_taken('Крум'))
         self.assertFalse(self.client.get('/api/auth/check-username/', {'username': 'Кrum'}).json()['is_available'])
+
+    def test_a_pupil_cannot_sound_like_the_team_or_the_school(self):
+        pupil, team = self.person('ученик'), self.person('редактор', is_staff=True)
+        client, _ = self.signed_in(pupil)
+        for name in ('admin', 'Admin_2', 'АДМИН', 'аdmin', 'ПГКНМА', 'pgknma.2027', 'Модератор-1', 'директор'):  # „аdmin“ with a Cyrillic „а“
+            with self.subTest(name=name):
+                cache.clear()  # the limit of account changes is not what is tested here
+                answer = client.put('/api/auth/profile/change-username/', {'new_username': name, 'current_password': PASSWORD}, format='json')
+                self.assertIn('new_username', answer.json())
+                self.assertEqual(self.client.get('/api/auth/check-username/', {'username': name}).status_code, 400)
+        for name in ('badminton', 'adminka', 'Мария'):  # a kept word only inside another word
+            with self.subTest(name=name):
+                self.assertTrue(self.client.get('/api/auth/check-username/', {'username': name}).json()['is_available'])
+        cache.clear()
+        self.addCleanup(cache.clear)
+        team_client, _ = self.signed_in(team)
+        answer = team_client.put('/api/auth/profile/change-username/', {'new_username': 'pgknma_admin', 'current_password': PASSWORD}, format='json')
+        self.assertEqual(answer.status_code, 200, answer.content.decode())
 
     def test_without_a_password_the_name_can_still_be_changed(self):
         user = self.person('потребител-abc123')

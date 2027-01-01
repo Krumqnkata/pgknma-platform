@@ -5,7 +5,7 @@
 {% block content %}
 <section class="page-hero compact wrap">
     <span class="eyebrow">До момента на разкриване</span>
-    <h1>Редактирай валентинката</h1>
+    <h1>Редактирайте валентинката</h1>
     <p>
         До {{ audience_label|default:"избрания получател" }}
         {% if recipient_count > 1 %}· {{ recipient_count }} получатели{% endif %}.
@@ -58,7 +58,7 @@
 
         <div class="edit-actions">
             <button class="button button-primary" type="submit">
-                Запази промените
+                Запазете промените
             </button>
             <a class="button button-secondary" href="{% url 'valentine:outbox' %}">
                 Отказ

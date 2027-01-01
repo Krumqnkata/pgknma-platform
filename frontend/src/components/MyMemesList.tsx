@@ -15,8 +15,8 @@ const MyMemesList = () => {
   if (isError) return <QueryErrorState message={error.message} onRetry={() => void refetch()} />;
   if (!memes?.length) {
     return (
-      <QueryEmptyState art="meme" title="Нямате качени мемета" description="Сещаш се за смешен момент от училище? Време е целият клас да го види.">
-        <Button asChild><Link to="/meme-of-the-week">Качи меме</Link></Button>
+      <QueryEmptyState art="meme" title="Нямате качени мемета" description="Сещате ли се за смешен момент от училище? Време е целият клас да го види.">
+        <Button asChild><Link to="/meme-of-the-week">Качете меме</Link></Button>
       </QueryEmptyState>
     );
   }

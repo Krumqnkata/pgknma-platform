@@ -29,6 +29,7 @@ import { PostPrintView } from '@/components/news/PostPrintView';
 import { FittedImage } from '@/components/FittedImage';
 import { usePostPrint } from '@/hooks/use-post-print';
 import { PostVideos } from '@/components/news/PostVideos';
+import { fetchPriority } from '@/lib/image-priority';
 
 const getReadTime = (content: string, hook: string) => {
     const wordCount = `${content} ${hook}`.split(/\s+/).filter(Boolean).length;
@@ -87,8 +88,8 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
     }, [post?.id, preview, user]);
 
     useSEO({
-        title: post ? post.title : "Зареждане...",
-        description: post ? post.hook : "Зареждане на публикация...",
+        title: post ? post.title : loading ? "Зареждане..." : error ? "Публикацията не се зареди" : "Публикацията не е намерена",
+        description: post ? post.hook : "Публикация в блога на ПГКНМА.",
         ogImage: post?.banner || undefined,
         ogType: "article",
     });
@@ -192,7 +193,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                     {loading ? (
                         <ContentSkeleton variant="detail" label="Зареждане на публикацията" />
                     ) : error ? (
-                        <QueryErrorState className="mx-auto max-w-2xl" message={error} onRetry={onRetry} />
+                        <QueryErrorState className="mx-auto max-w-2xl" heading="h1" title="Публикацията не се зареди" message={error} onRetry={onRetry} />
                     ) : post ? (
                         <article className="mx-auto max-w-4xl">
                             <div ref={contentRef} className="overflow-hidden rounded-3xl border border-border/70 bg-card p-5 shadow-xl shadow-primary/5 sm:p-8 lg:p-10">
@@ -234,22 +235,22 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                                     <div className="mt-2 flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/50 pt-2 sm:mt-0 sm:w-auto sm:border-t-0 sm:pt-0">
                                         <ShareDropdown url={getPostShareUrl(post.id)} title={post.title} postId={post.id}>
                                             <button
-                                                className="flex items-center justify-start gap-1.5 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
-                                                title="Сподели тази статия"
+                                                className="flex min-h-6 items-center justify-start gap-1.5 py-1 text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                                                title="Споделете тази статия"
                                             >
                                                 <Share2 className="h-4 w-4" />
-                                                <span>Сподели</span>
+                                                <span>Споделете</span>
                                             </button>
                                         </ShareDropdown>
                                         <button
                                             type="button"
-                                            className="flex items-center justify-start gap-1.5 text-muted-foreground hover:text-primary transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-70"
-                                            title="Принтирай статията със снимките"
+                                            className="flex min-h-6 items-center justify-start gap-1.5 py-1 text-muted-foreground hover:text-primary transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-70"
+                                            title="Принтирайте статията със снимките"
                                             onClick={startPrint}
                                             disabled={isPreparingPrint}
                                         >
                                             <Printer className="h-4 w-4" aria-hidden="true" />
-                                            <span aria-live="polite">{isPreparingPrint ? "Подготвям…" : "Принтирай"}</span>
+                                            <span aria-live="polite">{isPreparingPrint ? "Подготвям…" : "Принтирайте"}</span>
                                         </button>
                                     </div>
                                 </div>
@@ -265,7 +266,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                                             alt={`Банер за ${post.title}`}
                                             className="block h-auto max-h-[32rem]"
                                             loading="eager"
-                                            fetchPriority="high"
+                                            {...fetchPriority("high")}
                                             decoding="async"
                                         />
                                     </div>
@@ -304,7 +305,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                                                             setOpenPhoto(index);
                                                             countGallery(post.id);
                                                         }}
-                                                        aria-label={`Отвори снимка ${index + 1} от галерията`}
+                                                        aria-label={`Отворете снимка ${index + 1} от галерията`}
                                                     >
                                                         <FittedImage
                                                             src={image.thumbnail_url || image.image_url}
@@ -368,6 +369,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                         <div className="mx-auto max-w-2xl text-center">
                             <QueryEmptyState
                                 art="newspaper"
+                                heading="h1"
                                 title="Публикацията вече не е налична"
                                 description="Възможно е да е била изтрита, скрита или все още да не е публикувана."
                             />
@@ -375,7 +377,7 @@ export const PostView = ({ post, loading = false, error = null, onRetry, preview
                                 to="/news"
                                 className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                             >
-                                Виж актуалните новини
+                                Вижте актуалните новини
                             </Link>
                         </div>
                     )}

@@ -11,7 +11,7 @@ import "yet-another-react-lightbox/plugins/thumbnails.css";
 import { useBackToClose } from "@/hooks/use-back-to-close";
 
 const LABELS = {
-  Close: "Затвори", Next: "Следваща снимка", Previous: "Предишна снимка", "Zoom in": "Увеличи", "Zoom out": "Намали",
+  Close: "Затворете", Next: "Следваща снимка", Previous: "Предишна снимка", "Zoom in": "Увеличете", "Zoom out": "Намалете",
   "Enter Fullscreen": "Цял екран", "Exit Fullscreen": "Изход от цял екран",
 };
 const SAFE_AREA = "env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0)";

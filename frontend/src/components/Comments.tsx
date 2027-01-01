@@ -55,7 +55,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
 
     const handleReplySubmit = async () => {
         if (!replyContent.trim()) {
-            toast.error('Отговорът е празен. Напиши поне няколко думи.');
+            toast.error('Отговорът е празен. Напишете поне няколко думи.');
             return;
         }
         if (!isAuthenticated || !currentUser) {
@@ -98,7 +98,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
     }, [comment, targetCommentId]);
 
     const hasReplies = comment.replies && comment.replies.length > 0;
-    const action = 'h-auto px-0 mt-2 text-xs text-primary';
+    const action = 'h-auto min-h-6 px-0 py-1 mt-2 text-xs text-primary'; // at least 24 px to hit with a finger
 
     return (
         <div
@@ -166,8 +166,8 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                                     ref={replyFormRef}
                                     value={replyContent}
                                     onChange={(e) => setReplyContent(e.target.value)}
-                                    placeholder={comment.username ? `Отговори на ${comment.username}...` : 'Отговори...'}
-                                    aria-label="Твоят отговор"
+                                    placeholder={comment.username ? `Отговорете на ${comment.username}...` : 'Отговорете...'}
+                                    aria-label="Вашият отговор"
                                     className="mb-2 text-sm"
                                     rows={2}
                                     disabled={submittingReply}
@@ -187,7 +187,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                                         disabled={submittingReply || !replyContent.trim()}
                                     >
                                         {submittingReply && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Изпрати
+                                        Изпратете
                                     </Button>
                                 </div>
                             </div>
@@ -204,7 +204,7 @@ const CommentItem = memo(({ comment, postId, onReplySuccess, level, isAuthentica
                         className="h-auto p-0 text-sm font-semibold"
                         onClick={() => setShowReplies(!showReplies)}
                     >
-                        {showReplies ? 'Скрий отговорите' : `— Покажи ${comment.replies?.length === 1 ? '1 отговор' : `${comment.replies?.length} отговора`}`}
+                        {showReplies ? 'Скрийте отговорите' : `— Покажете ${comment.replies?.length === 1 ? '1 отговор' : `${comment.replies?.length} отговора`}`}
                     </Button>
 
                     {showReplies && (
@@ -268,7 +268,7 @@ const Comments = ({ postId }: CommentsProps) => {
 
     const handleMainCommentSubmit = async () => {
         if (!newCommentContent.trim()) {
-            toast.error('Коментарът е празен. Напиши поне няколко думи.');
+            toast.error('Коментарът е празен. Напишете поне няколко думи.');
             return;
         }
         if (!isAuthenticated || !user) {
@@ -326,7 +326,7 @@ const Comments = ({ postId }: CommentsProps) => {
                                     disabled={submittingMainComment || !newCommentContent.trim()}
                                 >
                                     {submittingMainComment && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Изпрати коментар
+                                    Изпратете коментар
                                 </Button>
                             </div>
                         </div>

@@ -25,6 +25,18 @@ describe("error messages", () => {
     await expect(login({ username: "a", password: "b", captcha_answer: "c" })).rejects.toThrow("Няма връзка със сайта.");
   });
 
+  it("says at once that a profile or a post is not there, instead of asking three times", async () => {
+    fetchMock.mockImplementation(async () => json({ detail: "Няма такъв профил." }, 404));
+    const { getPublicUserProfile } = await import("@/lib/api");
+    const { shouldRetry } = await import("@/lib/query-retry");
+
+    const missing = await getPublicUserProfile("nyama").catch((error: unknown) => error);
+    expect(missing).toMatchObject({ name: "ApiResponseError", status: 404 });
+    expect(shouldRetry(0, missing)).toBe(false);
+    fetchMock.mockImplementation(async () => json({}, 500));
+    expect(shouldRetry(0, await getPublicUserProfile("x").catch((error: unknown) => error))).toBe(true); // a fault of the site may pass
+  });
+
   it("explains a page that came instead of data", async () => {
     fetchMock.mockResolvedValue(new Response("<html></html>", { status: 200 }));
     const { getEvents } = await import("@/lib/api");

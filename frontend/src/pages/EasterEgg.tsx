@@ -22,7 +22,7 @@ const EasterEgg: React.FC = () => {
       setRevealed(true);
       setFeedbackMessage('Поздравления! Отговорът е верен!');
     } else {
-      setFeedbackMessage('Грешен отговор. Опитай отново!');
+      setFeedbackMessage('Грешен отговор. Опитайте отново!');
       setRevealed(false);
     }
   };
@@ -39,7 +39,7 @@ const EasterEgg: React.FC = () => {
           </div>
           <CardContent className="p-6 sm:p-8">
           <p className="mb-4 text-center leading-relaxed text-muted-foreground">
-            За да продължиш, отговори на следния въпрос:
+            За да продължите, отговорете на следния въпрос:
           </p>
           <p className="mb-5 text-center text-xl font-bold leading-snug">
             <SiteText doc="patron" at="riddle" />
@@ -48,18 +48,18 @@ const EasterEgg: React.FC = () => {
             type="text"
             value={answerInput}
             onChange={(e) => setAnswerInput(e.target.value)}
-            placeholder="Въведи отговор тук..."
+            placeholder="Въведете отговор тук..."
             className="mb-4"
             aria-label="Отговор на въпроса"
           />
-          <Button onClick={handleSubmit} className="w-full">Изпрати отговор</Button>
+          <Button onClick={handleSubmit} className="w-full">Изпратете отговор</Button>
           {feedbackMessage && (
             <p role="status" className={`mt-4 rounded-xl p-3 text-center text-sm font-semibold ${feedbackMessage.includes('верен') ? 'bg-emerald-500/10 text-emerald-600' : 'bg-destructive/10 text-destructive'}`}>
               {feedbackMessage}
             </p>
           )}
           <Link to="/" className="mt-5 block text-center text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:text-primary">
-            Върни се на началната страница
+            Върнете се на началната страница
           </Link>
           </CardContent>
         </Card>

@@ -13,6 +13,9 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from django import forms
+from django.core.validators import FileExtensionValidator
 import re
 from datetime import datetime
 from typing import Literal, get_args
@@ -790,14 +793,46 @@ class PollLeaderboardEntrySerializer(serializers.Serializer):
     id = serializers.IntegerField()
     username = serializers.CharField()
     correct_answers = serializers.IntegerField()
+    answers = serializers.IntegerField(help_text='На колко въпроса е отговорил изобщо.')
+    avatar_url = serializers.CharField(allow_null=True)
+    public_profile = serializers.BooleanField(help_text='Дали профилът му може да се отвори.')
     site_role = serializers.ChoiceField(choices=get_args(SiteRole), allow_null=True)
+
+
+class PollWeekSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    start_date = serializers.DateTimeField()
+    end_date = serializers.DateTimeField()
+    answers = serializers.IntegerField()
+    right_answers = serializers.IntegerField(allow_null=True, help_text='Празно, докато въпросът е отворен.')
+
+
+class PollQuestionNumbersSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    title = serializers.CharField()
+    answers = serializers.IntegerField()
+    right_answers = serializers.IntegerField()
+
+
+class PollMeSerializer(serializers.Serializer):
+    answers = serializers.IntegerField()
+    correct_answers = serializers.IntegerField()
+    place = serializers.IntegerField(allow_null=True, help_text='Мястото по верни отговори сред всички; празно без отговори.')
+    of = serializers.IntegerField(help_text='Колко души са отговаряли изобщо.')
+    streak = serializers.IntegerField(help_text='Верни отговори подред до най-новия въпрос.')
+    in_leaderboard = serializers.BooleanField()
 
 
 class PollStatisticsSerializer(serializers.Serializer):
     total_participants = serializers.IntegerField()
     total_answers = serializers.IntegerField()
     correct_answers = serializers.IntegerField()
-    leaderboard = PollLeaderboardEntrySerializer(many=True)
+    leaderboard = PollLeaderboardEntrySerializer(many=True, help_text='Само хора, включили „Участва в класацията“.')
+    weeks = PollWeekSerializer(many=True, help_text='Последните започнали въпроси, от най-стария.')
+    hardest = PollQuestionNumbersSerializer(allow_null=True, help_text='Затвореният въпрос с най-малко познали.')
+    easiest = PollQuestionNumbersSerializer(allow_null=True)
+    me = PollMeSerializer(allow_null=True, help_text='Само за влезлия човек.')
 
 
 class ContactSubmissionSerializer(serializers.ModelSerializer):
@@ -1215,10 +1250,32 @@ class BellSongSuggestionSerializer(HiddenPersonMixin, serializers.ModelSerialize
         if sent is None:
             return link
         raise serializers.ValidationError({
-            'approved': f'Тази песен вече е одобрена: „{sent.title}“. Гласувай за нея в списъка.',
+            'approved': f'Тази песен вече е одобрена: „{sent.title}“. Гласувайте за нея в списъка.',
             'pending': 'Тази песен вече е предложена и чака одобрение.',
             'rejected': f'Тази песен вече беше предложена и отказана{f": {sent.refusal}" if sent.refusal else "."}',
         }[sent.status])
+
+
+MEME_FORMATS = {'JPEG', 'PNG', 'WEBP', 'GIF'}
+MEME_FORMAT_REFUSAL = 'Мемето трябва да е снимка JPG, PNG, WEBP или GIF.'
+
+
+class _MemePicture(forms.ImageField):
+    # Instead of the long list of everything Pillow opens: only what every browser shows.
+    default_validators = [FileExtensionValidator(('jpg', 'jpeg', 'png', 'webp', 'gif'), message=MEME_FORMAT_REFUSAL)]
+
+
+class MemeImageField(serializers.ImageField):
+    """A picture that the browsers of the pupils can show; a TIFF renamed to .png is refused as well."""
+
+    def __init__(self, **kwargs):
+        super().__init__(_DjangoImageField=_MemePicture, **kwargs)
+
+    def to_internal_value(self, data):
+        picture = super().to_internal_value(data)
+        if getattr(getattr(picture, 'image', None), 'format', None) not in MEME_FORMATS:
+            raise serializers.ValidationError(MEME_FORMAT_REFUSAL)
+        return picture
 
 
 class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
@@ -1229,7 +1286,7 @@ class MemeOfWeekSerializer(HiddenPersonMixin, serializers.ModelSerializer):
         max_length=100,
         trim_whitespace=True,
     )
-    image = serializers.ImageField(
+    image = MemeImageField(
         write_only=True,
         required=True,
         allow_null=False,
@@ -1278,6 +1335,16 @@ class ConsentRecordSerializer(serializers.ModelSerializer):
         model = ConsentRecord
         fields = ['consent_status', 'policy_version']
         read_only_fields = ['id', 'timestamp', 'user', 'ip_address']
+
+    def validate_policy_version(self, value):
+        # The site sends the moment of the policy it showed; anything else is not a proof of consent.
+        try:
+            moment = parse_datetime(value)
+        except ValueError:
+            moment = None
+        if moment is None or timezone.is_naive(moment) or not PrivacyPolicy.objects.filter(date=moment).exists():
+            raise serializers.ValidationError('Няма такава версия на политиката. Презаредете страницата.')
+        return value
 
 class SiteSettingsSerializer(serializers.ModelSerializer):
     header_logo = serializers.SerializerMethodField()

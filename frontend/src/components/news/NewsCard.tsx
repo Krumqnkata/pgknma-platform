@@ -11,6 +11,7 @@ import { formatMonthlyViews } from "@/lib/post-analytics";
 import { getPostShareUrl } from "@/lib/share";
 import { publicProfilePath } from '@/lib/public-profile';
 import SiteRoleBadge from '@/components/SiteRoleBadge';
+import { fetchPriority } from '@/lib/image-priority';
 
 interface NewsCardProps {
   article: PostCard;
@@ -51,7 +52,7 @@ const NewsCard = ({ article, priority = false }: NewsCardProps) => (
         alt=""
         className="transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         loading={priority ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "low"}
+        {...fetchPriority(priority ? "high" : "low")}
         decoding="async"
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent opacity-80" />
@@ -62,7 +63,7 @@ const NewsCard = ({ article, priority = false }: NewsCardProps) => (
         type="button"
         onClick={() => void shareArticle(article)}
         className="absolute right-3 top-3 z-10 rounded-xl border border-white/10 bg-black/60 p-2 text-white backdrop-blur-sm transition-[transform,background-color] duration-200 hover:scale-105 hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
-        aria-label={`Сподели: ${article.title}`}
+        aria-label={`Споделете: ${article.title}`}
       >
         <Share2 className="h-4 w-4" />
       </button>
@@ -83,7 +84,7 @@ const NewsCard = ({ article, priority = false }: NewsCardProps) => (
           {article.author_username && <Link to={publicProfilePath(article.author_username)} className="relative z-10 flex min-w-0 items-center gap-1.5 rounded hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><UserRound className="h-3.5 w-3.5" aria-hidden="true" /><span className="truncate">{article.author_username}</span><SiteRoleBadge role={article.author_site_role} compact /></Link>}
         </div>
         <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary" aria-hidden="true">
-          Прочети публикацията <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          Прочетете публикацията <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </span>
       </div>
     </div>

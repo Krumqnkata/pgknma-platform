@@ -10,9 +10,9 @@ import { getGamificationProfile } from '@/lib/api';
 import { formatSiteDate } from '@/lib/date-time';
 
 const shortcuts = [
-  { tab: 'songs', title: 'Моите песни', description: 'Предложенията ти за звънеца и техният статус.', icon: Music },
+  { tab: 'songs', title: 'Моите песни', description: 'Предложенията ви за звънеца и техният статус.', icon: Music },
   { tab: 'memes', title: 'Моите мемета', description: 'Качените мемета и гласовете за тях.', icon: Image },
-  { tab: 'comments', title: 'Моите коментари', description: 'Разговорите, в които участваш.', icon: MessageSquare },
+  { tab: 'comments', title: 'Моите коментари', description: 'Разговорите, в които участвате.', icon: MessageSquare },
 ] as const;
 
 export default function ProfileOverview() {
@@ -29,8 +29,8 @@ export default function ProfileOverview() {
     <div className="space-y-6">
       <section aria-label="Преглед на прогреса" className="overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="flex items-center gap-2 text-base font-bold"><Trophy className="size-5 text-primary" aria-hidden="true" />Твоят прогрес</h3>
-          <Link to="/profile?tab=progress" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary hover:underline">Виж всичко<ArrowUpRight className="size-4" aria-hidden="true" /></Link>
+          <h3 className="flex items-center gap-2 text-base font-bold"><Trophy className="size-5 text-primary" aria-hidden="true" />Вашият прогрес</h3>
+          <Link to="/profile?tab=progress" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-primary hover:underline">Вижте всичко<ArrowUpRight className="size-4" aria-hidden="true" /></Link>
         </div>
         {progress.isPending ? (
           <div role="status" aria-label="Зареждане на прогреса" className="grid grid-cols-3 gap-3">
@@ -39,7 +39,7 @@ export default function ProfileOverview() {
         ) : progress.isError ? (
           <div role="status" className="space-y-3 text-sm">
             <p className="text-muted-foreground">В момента прогресът и последната активност не могат да се заредят.</p>
-            <Button variant="outline" size="sm" onClick={() => void progress.refetch()}>Опитай отново</Button>
+            <Button variant="outline" size="sm" onClick={() => void progress.refetch()}>Опитайте отново</Button>
           </div>
         ) : data ? (
           <>
@@ -57,8 +57,8 @@ export default function ProfileOverview() {
             </dl>
             <div className="mt-5 space-y-2">
               <div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
-                <span>{data.level?.title || 'Начало на твоето участие'}</span>
-                <span>{data.next_level ? `${data.points_to_next} точки до следващото ниво` : data.level ? 'Най-високо налично ниво' : 'Участвай в мисиите, за да напреднеш'}</span>
+                <span>{data.level?.title || 'Начало на вашето участие'}</span>
+                <span>{data.next_level ? `${data.points_to_next} точки до следващото ниво` : data.level ? 'Най-високо налично ниво' : 'Участвайте в мисиите, за да напреднете'}</span>
               </div>
               <Progress value={data.progress_percent} className="h-2" aria-label="Прогрес към следващото ниво" />
             </div>
@@ -91,13 +91,13 @@ export default function ProfileOverview() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm leading-relaxed text-muted-foreground">Все още няма активност с точки. Можеш да разгледаш мисиите в „Моят прогрес“.</p>}
+          ) : <p className="text-sm leading-relaxed text-muted-foreground">Все още няма активност с точки. Можете да разгледате мисиите в „Моят прогрес“.</p>}
         </section>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link to="/profile?tab=settings" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><Settings className="size-5 shrink-0 text-primary" aria-hidden="true" />Редактирай профила</Link>
-        <Link to="/profile?tab=sessions" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />Провери активните сесии</Link>
+        <Link to="/profile?tab=settings" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><Settings className="size-5 shrink-0 text-primary" aria-hidden="true" />Редактирайте профила</Link>
+        <Link to="/profile?tab=sessions" className="flex min-h-16 items-center gap-3 rounded-xl border bg-card p-4 text-sm font-semibold hover:bg-accent"><ShieldCheck className="size-5 shrink-0 text-primary" aria-hidden="true" />Проверете активните сесии</Link>
       </div>
     </div>
   );

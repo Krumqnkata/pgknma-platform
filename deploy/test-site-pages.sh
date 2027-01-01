@@ -52,7 +52,7 @@ from urllib.parse import unquote
 class Site(BaseHTTPRequestHandler):
     def do_GET(self):
         body = '{"maintenance_mode": false}' if self.path == '/api/site-status/' else 'User-agent: django' if self.path == '/robots.txt' else (
-            f'<div id="root"></div><meta property="og:url" content="https://pgknma.space{unquote(self.path)}">{self.headers["Host"]} {self.headers["X-Forwarded-Proto"]}')
+            f'<div id="root"></div><script type="module" src="/assets/app.js"></script><meta property="og:url" content="https://pgknma.space{unquote(self.path)}">{self.headers["Host"]} {self.headers["X-Forwarded-Proto"]}')
         self.send_response(404 if 'nyama' in self.path else 200); self.end_headers(); self.wfile.write(body.encode())
     def log_message(self, *_): pass
 ThreadingHTTPServer(('127.0.0.1', 8000), Site).serve_forever()
@@ -74,6 +74,8 @@ expect параметри '/news?q=a%20b' 'https://pgknma.space/news?q=a b"'
 expect кирилица '/users/%D0%B8%D0%B2%D0%B0%D0%BD%20%D0%BF%D0%B5%D1%82%D1%80%D0%BE%D0%B2' '/users/иван петров"'
 expect публикация /post/94 '/post/94"'
 expect файл /assets/app.js app
+page /assets/app.js -I | grep -qi '^cache-control: public, max-age=31536000, immutable' || { echo "ГРЕШКА: assets/ не се пазят година"; exit 1; }
+page /news -I | grep -qi '^cache-control: public, max-age=31536000' && { echo "ГРЕШКА: страниците не бива да се пазят"; exit 1; }
 expect правила /robots.txt 'User-agent: django'
 expect файл /index.html static
 expect сървър /admin/login/ '/admin/login/"'

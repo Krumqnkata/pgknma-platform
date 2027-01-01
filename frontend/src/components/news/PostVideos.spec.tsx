@@ -22,7 +22,7 @@ describe("PostVideos", () => {
     const player = await screen.findByLabelText("Хорът");
     expect(player).toHaveAttribute("preload", "none");
     await vi.waitFor(() => expect(container.querySelector("img[src='/files/post-videos/1/a.jpg']")).not.toBeNull());
-    expect(screen.getAllByRole("button", { name: "Пусни" })[0]).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Пуснете" })[0]).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Видео" })).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
   });

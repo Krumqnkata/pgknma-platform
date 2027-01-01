@@ -26,7 +26,8 @@ import { isNavLinkActive } from "@/lib/site-navigation";
 import { cn } from "@/lib/utils";
 import { SiteArt } from "@/components/art/SiteArt";
 
-const desktopLinkClass = "relative inline-flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-white/95 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
+const desktopLinkClass = "relative inline-flex h-10 items-center rounded-full px-3.5 text-sm font-semibold text-white transition-colors hover:bg-[hsl(var(--header-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
+const chosenLinkClass = "bg-[hsl(var(--header-pill))]";
 
 const DesktopNavigation = () => {
   const { pathname } = useLocation();
@@ -44,7 +45,7 @@ const DesktopNavigation = () => {
             <SiteLink
               to={link}
               aria-current={active ? "page" : undefined}
-              className={cn(desktopLinkClass, active && "bg-white/15 text-white")}
+              className={cn(desktopLinkClass, active && chosenLinkClass)}
             >
               <SiteText doc="menus" at={["main", index, "label"]} />
             </SiteLink>
@@ -53,7 +54,7 @@ const DesktopNavigation = () => {
       })}
       {headerMoreLinks.length > 0 && <li>
         <DropdownMenu>
-          <DropdownMenuTrigger className={cn(desktopLinkClass, "gap-1 data-[state=open]:bg-white/15", moreActive && "bg-white/15 text-white")}>
+          <DropdownMenuTrigger className={cn(desktopLinkClass, "gap-1 data-[state=open]:bg-[hsl(var(--header-pill))]", moreActive && chosenLinkClass)}>
             Още
             <ChevronDown className="h-4 w-4 opacity-80" aria-hidden="true" />
           </DropdownMenuTrigger>
@@ -127,7 +128,7 @@ const Header = () => {
         </div>
 
         <div className="site-header-actions flex shrink-0 items-center gap-0 sm:gap-1 md:gap-2">
-          <Button type="button" variant="ghost" className="w-10 gap-2 rounded-full px-0 text-white/95 hover:bg-white/10 hover:text-white md:w-auto md:border md:border-white/10 md:px-3 lg:w-10 lg:px-0 xl:w-auto xl:px-3" onClick={() => setSearchOpen(true)} aria-label="Отвори глобалното търсене">
+          <Button type="button" variant="ghost" className="w-10 gap-2 rounded-full px-0 text-white hover:bg-[hsl(var(--header-hover))] hover:text-white md:w-auto md:border md:border-white/10 md:px-3 lg:w-10 lg:px-0 xl:w-auto xl:px-3" onClick={() => setSearchOpen(true)} aria-label="Отворете глобалното търсене">
             <SiteArt name="magnifier" className="!size-6 drop-shadow-sm" />
             <span className="hidden text-sm md:inline lg:hidden xl:inline">Търсене</span>
             <kbd className="hidden rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white xl:inline">Ctrl K</kbd>

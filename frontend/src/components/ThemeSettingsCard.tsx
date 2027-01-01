@@ -54,7 +54,7 @@ const ThemeSettingsCard = () => {
                 >
                   <Check className="h-3.5 w-3.5" />
                 </span>
-                <span className="sr-only">{selected ? "Избрана тема" : "Избери тема"}</span>
+                <span className="sr-only">{selected ? "Избрана тема" : "Изберете тема"}</span>
               </label>
             );
           })}

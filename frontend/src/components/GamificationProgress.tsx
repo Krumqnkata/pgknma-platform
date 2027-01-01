@@ -325,10 +325,10 @@ export default function GamificationProgress() {
                       onClick={() => rewardMutation.mutate({ key: reward.key, selected: !reward.selected })}
                     >
                       {reward.selected
-                        ? 'Свали наградата'
+                        ? 'Свалете наградата'
                         : titleLimitReached
                           ? 'Максимум 3 титли'
-                          : 'Използвай наградата'}
+                          : 'Използвайте наградата'}
                     </Button>
                   </CardContent>
                 </Card>
@@ -400,7 +400,7 @@ export default function GamificationProgress() {
           ) : leaderboardQuery.isError ? (
             <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
               <p>Класацията не може да бъде заредена.</p>
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => void leaderboardQuery.refetch()}>Опитай отново</Button>
+              <Button variant="outline" size="sm" className="mt-3" onClick={() => void leaderboardQuery.refetch()}>Опитайте отново</Button>
             </div>
           ) : leaderboard?.top.length ? (
             <>

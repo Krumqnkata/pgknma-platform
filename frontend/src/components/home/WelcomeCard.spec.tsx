@@ -24,9 +24,9 @@ describe("WelcomeCard", () => {
     markWelcomePending();
     renderCard();
     expect(screen.getByRole("heading", { name: "Добре дошли в блога, nova_uchenichka!" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Предложи песен/ })).toHaveAttribute("href", "/bell-suggest");
-    expect(screen.getByRole("link", { name: /Изиграй игра/ })).toHaveAttribute("href", "/games");
-    expect(screen.getByRole("link", { name: /Реши задачата на седмицата/ })).toHaveAttribute("href", "/weekly-poll");
+    expect(screen.getByRole("link", { name: /Предложете песен/ })).toHaveAttribute("href", "/bell-suggest");
+    expect(screen.getByRole("link", { name: /Изиграйте игра/ })).toHaveAttribute("href", "/games");
+    expect(screen.getByRole("link", { name: /Решете задачата на седмицата/ })).toHaveAttribute("href", "/weekly-poll");
   });
 
   it("goes away for good after „Разбрах“", () => {

@@ -107,7 +107,7 @@ export function SongVoting() {
                 song.user_username || nameless(song.user_hidden).toLowerCase(),
                 song.votes,
                 formatSiteDate(song.submitted_at),
-                "Отвори"
+                "Отворете"
             ]) : [],
             startY: 35,
             theme: 'striped',
@@ -164,8 +164,8 @@ export function SongVoting() {
                     disabled={isExporting}
                     variant="ghost" 
                     size="icon" 
-                    title="Експортирай в PDF"
-                    aria-label="Експортирай предложенията в PDF"
+                    title="Експортирайте в PDF"
+                    aria-label="Експортирайте предложенията в PDF"
                     className="text-muted-foreground hover:text-primary transition-colors"
                 >
                     {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
@@ -206,12 +206,12 @@ export function SongVoting() {
                                 <Button
                                     onClick={() => (isAuthenticated ? voteMutation.mutate(song.id) : goToLogin())}
                                     disabled={voteMutation.isPending || song.has_voted}
-                                    aria-label={`${song.has_voted ? "Гласувано" : "Гласувай"} за „${song.title}“`}
+                                    aria-label={`${song.has_voted ? "Гласувано" : "Гласувайте"} за „${song.title}“`}
                                     title={!isAuthenticated ? "Първо влезте в профила си" : undefined}
                                     variant={song.has_voted ? "secondary" : "default"}
                                     className="shrink-0"
                                 >
-                                    {song.has_voted ? "Гласувано" : "Гласувай"}
+                                    {song.has_voted ? "Гласувано" : "Гласувайте"}
                                 </Button>
                             </div>
                         </div>

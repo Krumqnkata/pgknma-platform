@@ -39,7 +39,7 @@ export default function AccessibilityWidget() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Отвори настройки за достъпност" title="Достъпност" className="relative h-[40px] w-[40px] text-white transition-transform hover:scale-105 hover:bg-white/10 hover:text-white">
+        <Button variant="ghost" size="icon" aria-label="Отворете настройки за достъпност" title="Достъпност" className="relative h-[40px] w-[40px] text-white transition-transform hover:scale-105 hover:bg-white/10 hover:text-white">
           <SiteArt name="access" className="!size-7 drop-shadow-sm" />
           {hasCustomSettings && (
             <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-[#0a2e2e]" aria-hidden="true" />

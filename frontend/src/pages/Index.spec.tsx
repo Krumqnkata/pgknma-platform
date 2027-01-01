@@ -40,9 +40,9 @@ describe("home landing page", () => {
     }
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Не просто следвай училищния живот. Бъди част от него.",
+      "Не просто следвайте училищния живот. Бъдете част от него.",
     );
-    expect(screen.getByRole("link", { name: /виж какво е новото/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /вижте какво е новото/i })).toHaveAttribute(
       "href",
       "/news",
     );
@@ -50,7 +50,7 @@ describe("home landing page", () => {
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
     expect(screen.getByRole("heading", { name: /последни новини/i })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: /училищен календар/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /отвори последните новини/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /отворете последните новини/i })).toHaveAttribute(
       "href",
       "/news",
     );
@@ -61,7 +61,7 @@ describe("home landing page", () => {
     try {
       renderWithProviders(<Index />);
       expect(screen.getByText("maria_10b")).toBeInTheDocument();
-      expect(screen.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будуваш),/)).toBeInTheDocument();
+      expect(screen.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будувате),/)).toBeInTheDocument();
       expect(screen.queryByText("Официалният дигитален портал на ПГКНМА")).not.toBeInTheDocument();
     } finally {
       auth.user = null;

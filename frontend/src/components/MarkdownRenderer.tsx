@@ -12,40 +12,109 @@ import { BUTTON_LINK, calloutKind, CALLOUTS, VIDEO_LINK, videoFrom, type Callout
 
 interface HtmlNode { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HtmlNode[] }
 
-/** Things that run, collect what is typed or change the whole page, and our own names from withThings. */
-const FORBIDDEN = /^(script|style|link|meta|base|object|embed|template|form|input|button|select|textarea|linked-video|linked-button|coloured-box)$/i;
+/**
+ * A text is written by one person and opened by another, also next to the forms of the admin, so it keeps only
+ * what is on these lists: everything else is left out, not only what is known to be bad.
+ */
+const TAGS = new Set(("a abbr address article aside audio b bdi bdo blockquote br caption center cite code col colgroup data dd del "
+  + "details dfn div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i iframe img ins kbd li mark ol p pre q rp rt "
+  + "ruby s samp section small source span strike strong sub summary sup table tbody td tfoot th thead time tr tt u ul var video wbr").split(" "));
+/** Left out together with what is inside: it runs, collects what is typed, draws its own links, or is one of our names from withThings. */
+const DROPPED = new Set(("script style link meta base object embed applet template form input button select textarea option optgroup "
+  + "svg math noscript noembed frame frameset title head xmp plaintext portal dialog map area param canvas "
+  + "linked-video linked-button coloured-box").split(" "));
+const EVERYWHERE = new Set(["title", "lang", "dir", "align", "ariaLabel", "ariaHidden", "ariaDescribedBy"]);
+const OWN: Record<string, string[]> = {
+  a: ["href", "target", "dataFootnoteRef", "dataFootnoteBackref"],
+  img: ["src", "alt", "width", "height", "loading", "decoding"],
+  iframe: ["src", "width", "height", "allow", "allowFullScreen", "frameBorder", "scrolling", "referrerPolicy", "loading", "allowTransparency"],
+  video: ["src", "poster", "controls", "width", "height", "preload", "loop", "muted", "playsInline"],
+  audio: ["src", "controls", "preload", "loop", "muted"],
+  source: ["src", "type", "media"],
+  td: ["colSpan", "rowSpan"], th: ["colSpan", "rowSpan", "scope"], col: ["span", "width"], colgroup: ["span", "width"],
+  table: ["width", "border", "cellPadding", "cellSpacing"], ol: ["start", "reversed", "type"], li: ["value"],
+  time: ["dateTime"], data: ["value"], q: ["cite"], blockquote: ["cite"], del: ["cite", "dateTime"], ins: ["cite", "dateTime"],
+  details: ["open"], section: ["dataFootnotes"],
+};
+/** The classes of code blocks and footnotes; a class like „fixed inset-0“ would put a text over the whole page. */
+const CLASS = /^(language-[\w+#-]+|footnotes|sr-only|data-footnote-backref|contains-task-list|task-list-item)$/;
+/** Footnotes of Markdown; an own id could take the name of something of the page. */
+const ID = /^(user-content-|footnote-label$)/;
 /** A frame shows its site, but cannot take the reader away from ours. */
 const FRAME_RULES = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation';
 const FRAME_NAMES: [RegExp, string][] = [[/youtu/, 'Видео от YouTube'], [/instagram/, 'Публикация от Instagram'], [/facebook/, 'Публикация от Facebook'], [/tiktok/, 'Видео от TikTok'], [/google\.[a-z]+\/maps|maps\.google/, 'Карта']];
 
+/** The scheme of an address as the browser reads it (it skips spaces and control characters), or null for an address on this site. */
+const schemeOf = (address: unknown) => {
+  const bare = [...String(address ?? "")].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 0x20 && (code < 0x7f || code > 0x9f);
+  }).join("");
+  const colon = bare.indexOf(":");
+  const end = bare.search(/[/?#]/);
+  return colon > 0 && (end === -1 || colon < end) ? bare.slice(0, colon).toLowerCase() : null;
+};
+const isLink = (address: unknown) => ["http", "https", "mailto", "tel", null].includes(schemeOf(address));
+const isPicture = (address: unknown) => ["https", null].includes(schemeOf(address));
+const isHttps = (address: unknown) => schemeOf(address) === "https";
+const SAFE_ADDRESS: Record<string, (address: unknown) => boolean> = { href: isLink, cite: isLink, src: isPicture, poster: isPicture };
+
 /**
- * HTML inside a text may show things (a YouTube frame), but never run anything: a text is written by one
- * person and opened by another, also next to the forms of the admin.
+ * A style may colour and arrange a text, but not lift it over the rest of the page. Only a frame may sit on its
+ * place in a box, as in the code YouTube gives („position: relative“ around, „absolute; top: 0“ on the frame).
  */
-const withoutScripts = () => (tree: HtmlNode) => {
-  const isWanted = ({ tagName, properties }: HtmlNode) => !FORBIDDEN.test(tagName ?? '') && (tagName !== 'iframe' || /^https:\/\//i.test(String(properties?.src ?? '')));
-  const clean = (node: HtmlNode) => {
-    node.children = node.children?.filter(isWanted);
-    const { properties } = node;
-    if (properties) {
-      for (const name of Object.keys(properties)) if (/^(on|srcdoc$)/i.test(name)) delete properties[name];
-      // Over the whole screen it could look like our own window.
-      if (/position\s*:\s*(fixed|sticky)/i.test(String(properties.style ?? ''))) delete properties.style;
-      if (node.tagName === 'iframe') {
-        const src = String(properties.src);
-        properties.sandbox = FRAME_RULES;
-        properties.title ||= FRAME_NAMES.find(([site]) => site.test(src))?.[1] ?? 'Вградено съдържание';
-        properties.loading ||= 'lazy';
-      }
-      // The code that Instagram gives needs its own script; the address inside is enough for our frame.
-      const post = String(properties.dataInstgrmPermalink ?? '');
-      if (node.tagName === 'blockquote' && videoFrom(post)) {
-        Object.assign(node, { tagName: 'linked-video', properties: { url: post, text: '' }, children: [] });
-      }
+const OFFSETS = /^(top|right|bottom|left|inset(-[a-z-]+)?)$/;
+const safeStyle = (style: unknown, tag: string) => String(style ?? "").split(";").map((part) => part.trim()).filter((part) => {
+  const colon = part.indexOf(":");
+  if (colon < 1) return false;
+  const name = part.slice(0, colon).trim().toLowerCase();
+  const value = part.slice(colon + 1).trim().toLowerCase();
+  if (/url\s*\(|expression|javascript:|@import|\\|behavior|binding/.test(`${name}:${value}`)) return false;
+  if (name === "position") return value === "relative" || value === "static" || (value === "absolute" && tag === "iframe");
+  if (OFFSETS.test(name) || /^(transform|translate|rotate|scale)$/.test(name)) return tag === "iframe";
+  return name !== "z-index";
+}).join("; ");
+
+const allowedProperties = (tag: string, properties: Record<string, unknown>) => {
+  const kept: Record<string, unknown> = {};
+  const own = OWN[tag] ?? [];
+  for (const [name, value] of Object.entries(properties)) {
+    if (name === "className") {
+      const classes = (Array.isArray(value) ? value : String(value).split(/\s+/)).map(String).filter((one) => CLASS.test(one));
+      if (classes.length) kept.className = classes;
+    } else if (name === "id") {
+      if (ID.test(String(value))) kept.id = value;
+    } else if (name === "style") {
+      const style = safeStyle(value, tag);
+      if (style) kept.style = style;
+    } else if (EVERYWHERE.has(name) || own.includes(name)) {
+      if (!SAFE_ADDRESS[name] || SAFE_ADDRESS[name](value)) kept[name] = value;
     }
-    node.children?.forEach(clean);
+  }
+  return kept;
+};
+
+const onlyWhatIsAllowed = () => (tree: HtmlNode) => {
+  const clean = (node: HtmlNode): HtmlNode[] => {
+    if (node.type !== "element") return node.type === "text" || node.type === "comment" ? [node] : [];
+    const tag = (node.tagName ?? "").toLowerCase();
+    // The code that Instagram gives needs its own script; the address inside is enough for our frame.
+    const post = String(node.properties?.dataInstgrmPermalink ?? "");
+    if (tag === "blockquote" && videoFrom(post)) return [{ type: "element", tagName: "linked-video", properties: { url: post, text: "" }, children: [] }];
+    if (DROPPED.has(tag) || (tag === "iframe" && !isHttps(node.properties?.src))) return [];
+    const children = (node.children ?? []).flatMap(clean);
+    if (!TAGS.has(tag)) return children; // a name we do not know: only what is inside it
+    const properties = allowedProperties(tag, node.properties ?? {});
+    if (tag === "iframe") {
+      const src = String(properties.src);
+      properties.sandbox = FRAME_RULES;
+      properties.title ||= FRAME_NAMES.find(([site]) => site.test(src))?.[1] ?? "Вградено съдържание";
+      properties.loading ||= "lazy";
+    }
+    if (tag === "a" && properties.target) Object.assign(properties, { target: "_blank", rel: ["noopener", "noreferrer"] });
+    return [{ ...node, tagName: tag, properties, children }];
   };
-  clean(tree);
+  tree.children = (tree.children ?? []).flatMap(clean);
 };
 
 const wordsOf = (node: HtmlNode): string => node.value ?? (node.children ?? []).map(wordsOf).join('');
@@ -125,10 +194,13 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   imageLoading = 'lazy'
 }) => {
   return (
-    <div className={cn(className, "[&_iframe]:max-w-full")}>
+    // A box of its own: whatever a text places, it places inside the text, never over the menu or a window.
+    <div className={cn(className, "relative isolate [&_iframe]:max-w-full")}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, withoutScripts, withThings]}
+        rehypePlugins={[rehypeRaw, onlyWhatIsAllowed, withThings]}
+        // The same lists as above; the usual one of react-markdown leaves out „tel:“, which the buttons use.
+        urlTransform={(url, key) => ((key === "src" || key === "poster" ? isPicture : isLink)(url) ? url : "")}
         components={{
           ...(things as object),
           code({ node, className, children, ...props }) {

@@ -28,9 +28,9 @@ test("home page follows the landing flow without horizontal overflow", async ({ 
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: /Не просто следвай училищния живот/i }),
+    page.getByRole("heading", { name: /Не просто следвайте училищния живот/i }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: /Виж какво е новото/i })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /Вижте какво е новото/i })).toHaveAttribute(
     "href",
     "/news",
   );
@@ -53,7 +53,7 @@ test("home page follows the landing flow without horizontal overflow", async ({ 
 
   await page.locator("#home-final-cta").scrollIntoViewIfNeeded();
   await expect(
-    page.getByRole("link", { name: /Отвори последните новини/i }),
+    page.getByRole("link", { name: /Отворете последните новини/i }),
   ).toBeVisible();
 
   const hasHorizontalOverflow = await page.evaluate(

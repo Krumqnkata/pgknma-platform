@@ -70,7 +70,7 @@ export function RegistrationForm({
     setError("");
     setLocalLoading(true);
     try {
-      if (!response.credential) throw new Error("Google не потвърди профила ти. Опитай пак.");
+      if (!response.credential) throw new Error("Google не потвърди профила ви. Опитайте пак.");
       await loginWithGoogle(response.credential);
       markWelcomePending();
       toast({
@@ -82,7 +82,7 @@ export function RegistrationForm({
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Входът с Google не успя. Опитай пак.",
+          : "Входът с Google не успя. Опитайте пак.",
       );
     } finally {
       setLocalLoading(false);
@@ -94,11 +94,11 @@ export function RegistrationForm({
     setError("");
 
     if (!email || !username || !password || !password2 || !firstName || !lastName) {
-      setError("Пропусна някое поле. Попълни всички, за да продължим.");
+      setError("Пропуснахте някое поле. Попълнете всички, за да продължим.");
       return;
     }
     if (usernameValidation.isValid !== true) {
-      setError("Това потребителско име не става. Опитай с друго.");
+      setError("Това потребителско име не става. Опитайте с друго.");
       return;
     }
     if (passwordValidation.isValid !== true) {
@@ -106,11 +106,11 @@ export function RegistrationForm({
       return;
     }
     if (passwordsMatch !== true) {
-      setError("Двете пароли се разминаха. Напиши ги еднакво.");
+      setError("Двете пароли се разминаха. Напишете ги еднакво.");
       return;
     }
     if (!turnstileToken) {
-      setError("Изчакай проверката, че не си робот, и опитай пак.");
+      setError("Изчакайте проверката, че не сте робот, и опитайте пак.");
       return;
     }
 
@@ -136,7 +136,7 @@ export function RegistrationForm({
       const message =
         caughtError instanceof Error
           ? caughtError.message
-          : "Регистрацията не успя. Опитай пак.";
+          : "Регистрацията не успя. Опитайте пак.";
       setError(message);
       // A token works only once: ask the widget for a new one, or the button stays disabled.
       setTurnstileToken(null);
@@ -224,7 +224,7 @@ export function RegistrationForm({
             aria-invalid={passwordValidation.isValid === false}
             aria-describedby={passwordValidation.errors.length ? "registration-password-errors" : undefined}
           />
-          <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Скрий паролата" : "Покажи паролата"}>
+          <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Скрийте паролата" : "Покажете паролата"}>
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>
         </div>
@@ -236,9 +236,9 @@ export function RegistrationForm({
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="reg-password2">Потвърди паролата</Label>
+        <Label htmlFor="reg-password2">Потвърдете паролата</Label>
         <Input id="reg-password2" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" value={password2} onChange={(event) => setPassword2(event.target.value)} disabled={isLoading} className={passwordsMatch === true ? "border-emerald-500 ring-emerald-500/10" : ""} required aria-invalid={passwordsMatch === false} aria-describedby={passwordsMatch === false ? "registration-password-match-error" : undefined} />
-        {passwordsMatch === false && <p id="registration-password-match-error" className="mt-1 text-xs text-destructive">Двете пароли се разминаха. Напиши ги еднакво.</p>}
+        {passwordsMatch === false && <p id="registration-password-match-error" className="mt-1 text-xs text-destructive">Двете пароли се разминаха. Напишете ги еднакво.</p>}
       </div>
 
       <div className="flex max-w-full justify-center overflow-x-auto py-2">
@@ -247,7 +247,7 @@ export function RegistrationForm({
           siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || ""}
           onSuccess={setTurnstileToken}
           onExpire={() => setTurnstileToken(null)}
-          onError={() => setError("Проверката, че не си робот, не се зареди. Презареди страницата и опитай пак.")}
+          onError={() => setError("Проверката, че не сте робот, не се зареди. Презаредете страницата и опитайте пак.")}
         />
       </div>
 
@@ -270,7 +270,7 @@ export function RegistrationForm({
       </div>
 
       <div className="flex w-full max-w-full justify-center overflow-hidden" ref={googleContainerRef}>
-        <GoogleLoginButton onSuccess={handleGoogleSuccess} onError={() => setError("Входът с Google не успя. Опитай пак.")} theme="filled_blue" shape="rectangular" text="signup_with" width={googleButtonWidth} />
+        <GoogleLoginButton onSuccess={handleGoogleSuccess} onError={() => setError("Входът с Google не успя. Опитайте пак.")} theme="filled_blue" shape="rectangular" text="signup_with" width={googleButtonWidth} />
       </div>
     </form>
   );

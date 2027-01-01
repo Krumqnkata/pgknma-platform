@@ -29,7 +29,7 @@ export default function GalleryAlbum() {
       await navigator.clipboard.writeText(new URL(`/gallery/${id}`, window.location.origin).href);
       toast.success("Връзката към албума е копирана.");
     } catch {
-      toast.error("Копирай връзката от адресната лента на браузъра.");
+      toast.error("Копирайте връзката от адресната лента на браузъра.");
     }
   };
 
@@ -38,18 +38,18 @@ export default function GalleryAlbum() {
       <InteriorSection>
         <Button asChild variant="ghost" className="mb-6 -ml-3"><Link to="/gallery"><ArrowLeft className="size-4" aria-hidden="true" />Всички албуми</Link></Button>
         {isPending ? <ContentSkeleton label="Зареждане на албума" /> : isError ? <QueryErrorState title="Албумът не може да се зареди" onRetry={() => void refetch()} /> : !album ? (
-          <QueryEmptyState art="photos" title="Албумът не е наличен" description="Публикацията не е достъпна или няма прикачени снимки. Разгледай останалите албуми в галерията." />
+          <QueryEmptyState art="photos" title="Албумът не е наличен" description="Публикацията не е достъпна или няма прикачени снимки. Разгледайте останалите албуми в галерията." />
         ) : <>
           <header className="mb-8">
             <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><time dateTime={album.date}>{formatSiteDate(album.date, { day: "numeric", month: "long", year: "numeric" })}</time><span aria-hidden="true">·</span><span>{photoCountLabel(album.photos.length)}</span></p>
             <h1 className="max-w-4xl break-words text-3xl font-bold tracking-tight sm:text-4xl">{album.title}</h1>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button asChild variant="outline"><Link to={`/post/${album.id}`}>Към статията<ArrowUpRight className="size-4" aria-hidden="true" /></Link></Button>
-              <Button variant="ghost" onClick={() => void copyLink()}><Link2 className="size-4" aria-hidden="true" />Копирай връзка</Button>
+              <Button variant="ghost" onClick={() => void copyLink()}><Link2 className="size-4" aria-hidden="true" />Копирайте връзка</Button>
             </div>
           </header>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {album.photos.map((photo, index) => <button key={photo.image_url} type="button" onClick={() => setPhotoIndex(index)} aria-label={`Отвори снимка ${index + 1}${photo.title ? `: ${photo.title}` : ""}`} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            {album.photos.map((photo, index) => <button key={photo.image_url} type="button" onClick={() => setPhotoIndex(index)} aria-label={`Отворете снимка ${index + 1}${photo.title ? `: ${photo.title}` : ""}`} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               <GalleryPhoto photo={photo} alt={slides[index].alt} />
             </button>)}
           </div>

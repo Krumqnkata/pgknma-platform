@@ -27,7 +27,7 @@ export const ReturnAccount = () => {
           <p className="mt-1">Името, коментарите и точките ви ще се виждат пак, а изтриването се отменя.</p>
           {back.error && <p role="alert" className="mt-2 font-semibold text-destructive">{back.error.message}</p>}
           <Button type="button" className="mt-3" onClick={() => back.mutate()} disabled={back.isPending}>
-            {back.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Undo2 className="mr-2 h-4 w-4" aria-hidden="true" />}Върни профила ми
+            {back.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" /> : <Undo2 className="mr-2 h-4 w-4" aria-hidden="true" />}Върнете профила ми
           </Button>
         </>
       )}

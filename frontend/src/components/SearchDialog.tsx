@@ -84,6 +84,11 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
   // The server finds the pages of the site as well, also by the words inside them.
   const inResults = new Set(results.map(({ url }) => url.split("#")[0]));
   const quickPages = filteredPages.filter(({ path }) => !inResults.has(path));
+  // When new results come, Enter opens the first of them, not a page that was chosen while typing.
+  const rows = [...results.map((result) => `${result.kind}-${result.id}`), ...quickPages.map(({ path }) => path)];
+  const [chosen, setChosen] = useState("");
+  const rowsKey = rows.join("|");
+  useEffect(() => { setChosen(rowsKey.split("|")[0] ?? ""); }, [rowsKey]);
   const awaitingQuery = search.trim() !== debouncedSearch;
   const showNoResults = !awaitingQuery && debouncedSearch.length >= 2
     && !searchQuery.isFetching
@@ -96,6 +101,8 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
       open={open}
       onOpenChange={handleOpenChange}
       commandShouldFilter={false}
+      commandValue={chosen}
+      onCommandValueChange={setChosen}
       title="Глобално търсене"
       description="Търсене в публикации, събития, въпроси, песни, мемета и страници."
     >
@@ -183,7 +190,7 @@ const SearchDialog = ({ open, onOpenChange }: SearchDialogProps) => {
         )}
       </CommandList>
       <div className="flex items-center justify-between border-t bg-muted/35 px-4 py-2 text-[11px] text-muted-foreground">
-        <span>Търси в публичното съдържание</span>
+        <span>Търсете в публичното съдържание</span>
         <span className="hidden sm:inline">↑↓ избор · Enter отваряне · Esc затваряне</span>
       </div>
     </CommandDialog>

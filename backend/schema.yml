@@ -3702,10 +3702,10 @@ components:
       type: string
       description: |-
         * `quiz` - Дневна викторина
-        * `word` - Познай думата
-        * `code` - Разбий кода
-        * `robot` - Подреди алгоритъма
-        * `memory` - Открий двойките
+        * `word` - Познайте думата
+        * `code` - Разбийте кода
+        * `robot` - Подредете алгоритъма
+        * `memory` - Открийте двойките
         * `hunt` - Лов на следи
     GamificationActivityRequest:
       type: object
@@ -4989,16 +4989,54 @@ components:
           type: string
         correct_answers:
           type: integer
+        answers:
+          type: integer
+          description: На колко въпроса е отговорил изобщо.
+        avatar_url:
+          type: string
+          nullable: true
+        public_profile:
+          type: boolean
+          description: Дали профилът му може да се отвори.
         site_role:
           nullable: true
           oneOf:
           - $ref: '#/components/schemas/SiteRole'
           - $ref: '#/components/schemas/NullEnum'
       required:
+      - answers
+      - avatar_url
       - correct_answers
       - id
+      - public_profile
       - site_role
       - username
+    PollMe:
+      type: object
+      properties:
+        answers:
+          type: integer
+        correct_answers:
+          type: integer
+        place:
+          type: integer
+          nullable: true
+          description: Мястото по верни отговори сред всички; празно без отговори.
+        of:
+          type: integer
+          description: Колко души са отговаряли изобщо.
+        streak:
+          type: integer
+          description: Верни отговори подред до най-новия въпрос.
+        in_leaderboard:
+          type: boolean
+      required:
+      - answers
+      - correct_answers
+      - in_leaderboard
+      - of
+      - place
+      - streak
     PollOption:
       type: object
       properties:
@@ -5067,6 +5105,22 @@ components:
       - subtitle
       - task_description
       - title
+    PollQuestionNumbers:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        answers:
+          type: integer
+        right_answers:
+          type: integer
+      required:
+      - answers
+      - id
+      - right_answers
+      - title
     PollResult:
       type: object
       properties:
@@ -5097,11 +5151,61 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PollLeaderboardEntry'
+          description: Само хора, включили „Участва в класацията“.
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PollWeek'
+          description: Последните започнали въпроси, от най-стария.
+        hardest:
+          allOf:
+          - $ref: '#/components/schemas/PollQuestionNumbers'
+          nullable: true
+          description: Затвореният въпрос с най-малко познали.
+        easiest:
+          allOf:
+          - $ref: '#/components/schemas/PollQuestionNumbers'
+          nullable: true
+        me:
+          allOf:
+          - $ref: '#/components/schemas/PollMe'
+          nullable: true
+          description: Само за влезлия човек.
       required:
       - correct_answers
+      - easiest
+      - hardest
       - leaderboard
+      - me
       - total_answers
       - total_participants
+      - weeks
+    PollWeek:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        answers:
+          type: integer
+        right_answers:
+          type: integer
+          nullable: true
+          description: Празно, докато въпросът е отворен.
+      required:
+      - answers
+      - end_date
+      - id
+      - right_answers
+      - start_date
+      - title
     Post:
       type: object
       properties:
@@ -6283,12 +6387,12 @@ components:
         enable_push_prompt:
           type: boolean
           title: Подкана за известия
-          description: Малкото прозорче „Не пропускай важните новини“ на втората отворена
-            страница. Известията се включват и от най-долу на сайта.
+          description: Малкото прозорче „Не пропускайте важните новини“ на втората
+            отворена страница. Известията се включват и от най-долу на сайта.
         enable_install_prompt:
           type: boolean
           title: Подкана за инсталиране
-          description: Прозорчето „Инсталирай приложението“ на телефони и компютри,
+          description: Прозорчето „Инсталирайте приложението“ на телефони и компютри,
             които го позволяват.
         meme_max_mb:
           type: integer

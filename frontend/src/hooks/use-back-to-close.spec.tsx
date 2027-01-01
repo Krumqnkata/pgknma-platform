@@ -14,8 +14,8 @@ const Page = () => {
   return (
     <>
       <output>{pathname}{search} {open ? "отворена" : "затворена"}</output>
-      <button onClick={() => setOpen(true)}>Отвори</button>
-      <button onClick={() => setOpen(false)}>Затвори</button>
+      <button onClick={() => setOpen(true)}>Отворете</button>
+      <button onClick={() => setOpen(false)}>Затворете</button>
       <button onClick={() => void navigate(-1)}>Назад</button>
     </>
   );
@@ -27,7 +27,7 @@ const press = (name: string) => userEvent.click(screen.getByRole("button", { nam
 describe("„Назад“ over a page", () => {
   it("closes what is open, and only the next one leaves the page", async () => {
     show();
-    await press("Отвори");
+    await press("Отворете");
     expect(screen.getByRole("status")).toHaveTextContent("/post/1?x=1 отворена");
     await press("Назад");
     expect(screen.getByRole("status")).toHaveTextContent("/post/1?x=1 затворена");
@@ -38,8 +38,8 @@ describe("„Назад“ over a page", () => {
   it("leaves nothing in the history when it is closed with its own button", async () => {
     show();
     for (let time = 0; time < 2; time += 1) {
-      await press("Отвори");
-      await press("Затвори");
+      await press("Отворете");
+      await press("Затворете");
       expect(screen.getByRole("status")).toHaveTextContent("/post/1?x=1 затворена");
     }
     await press("Назад");

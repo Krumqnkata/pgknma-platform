@@ -34,7 +34,7 @@ const MaintenancePage = () => {
             Очакваме да сме готови на <time dateTime={until}>{formatSiteDateTime(until, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</time>
           </p>
         )}
-        <Button onClick={() => window.location.reload()} className="mt-7"><RotateCw className="h-4 w-4" aria-hidden="true" />Опитай отново</Button>
+        <Button onClick={() => window.location.reload()} className="mt-7"><RotateCw className="h-4 w-4" aria-hidden="true" />Опитайте отново</Button>
         {closed.thanks && <p className="mt-7 text-sm text-muted-foreground">{closed.thanks}</p>}
       </div>
     </div>

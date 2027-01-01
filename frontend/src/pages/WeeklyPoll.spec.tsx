@@ -29,13 +29,13 @@ describe("the question of the week", () => {
     Object.assign(auth, { isAuthenticated: false, user: null });
     vi.mocked(getWeeklyPollStatus).mockResolvedValue({ is_locked: false, unlocks_at: null, question, last_result: null });
     vi.mocked(getPastPolls).mockResolvedValue({ results: [], has_more: false });
-    vi.mocked(getPollStatistics).mockResolvedValue({ total_participants: 0, total_answers: 0, correct_answers: 0, leaderboard: [] });
+    vi.mocked(getPollStatistics).mockResolvedValue({ total_participants: 0, total_answers: 0, correct_answers: 0, leaderboard: [], weeks: [], hardest: null, easiest: null, me: null });
   });
 
   it("is seen by a guest, whose choice waits until they sign in", async () => {
     const { unmount } = renderWithProviders(<WeeklyPoll />);
     await userEvent.click(await screen.findByRole("radio", { name: /София/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Влез, за да отговориш" }));
+    await userEvent.click(screen.getByRole("button", { name: "Влезте, за да отговорите" }));
     expect(goToLogin).toHaveBeenCalled();
     expect(submitWeeklyPollAnswer).not.toHaveBeenCalled();
     unmount();
@@ -45,10 +45,10 @@ describe("the question of the week", () => {
     renderWithProviders(<WeeklyPoll />);
     expect(await screen.findByRole("radio", { name: /София/ })).toBeChecked();
     expect(screen.queryByText("От 1879 г.")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Изпрати" }));
+    await userEvent.click(screen.getByRole("button", { name: "Изпратете" }));
     expect(submitWeeklyPollAnswer).toHaveBeenCalledWith(7, 2);
     expect(await screen.findByText("От 1879 г.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Изпрати" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Изпратете" })).toBeNull();
   });
 
   it("shows the past questions with the right answer, why, and some more on request", async () => {
@@ -56,14 +56,14 @@ describe("the question of the week", () => {
     renderWithProviders(<WeeklyPoll />);
     const old = await screen.findByRole("button", { name: /Въпрос 1/ });
     expect(old).toHaveTextContent("познали 3 от 5");
-    expect(old).toHaveTextContent("Не позна");
+    expect(old).toHaveTextContent("Не познахте");
     await userEvent.click(old);
     const answers = within(screen.getByRole("region", { name: /Въпрос 1/ })).getAllByRole("listitem");
-    expect(answers.map((row) => row.textContent)).toEqual(["aПловдивТвоят", "bСофияВерен"]);
+    expect(answers.map((row) => row.textContent)).toEqual(["aПловдивВашият", "bСофияВерен"]);
     expect(screen.getByText("От 1879 г.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Покажи още" }));
+    await userEvent.click(screen.getByRole("button", { name: "Покажете още" }));
     expect(await screen.findByRole("button", { name: /Въпрос 2/ })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Покажи още" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Покажете още" })).toBeNull());
   });
 
   it("keeps the past questions in a week without a question", async () => {

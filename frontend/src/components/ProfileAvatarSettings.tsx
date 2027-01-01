@@ -182,12 +182,14 @@ const ProfileAvatarSettings = () => {
                 ref={inputRef}
                 type="file"
                 accept={allowedTypes.join(',')}
+                aria-label="Снимка за профила"
+                tabIndex={-1 /* „Качете снимка“ next to it opens it */}
                 className="sr-only"
                 onChange={(event) => handleFile(event.target.files?.[0])}
               />
               <Button type="button" onClick={() => inputRef.current?.click()} disabled={busy}>
                 <ImagePlus className="mr-2 h-4 w-4" />
-                Качи снимка
+                Качете снимка
               </Button>
               <Button
                 type="button"
@@ -200,7 +202,7 @@ const ProfileAvatarSettings = () => {
                 ) : (
                   <UserRound className="mr-2 h-4 w-4" />
                 )}
-                Използвай инициали
+                Използвайте инициали
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -231,7 +233,7 @@ const ProfileAvatarSettings = () => {
                 <button
                   key={preset.id}
                   type="button"
-                  aria-label={`Избери аватар ${preset.label}`}
+                  aria-label={`Изберете аватар ${preset.label}`}
                   aria-pressed={selected}
                   disabled={busy}
                   onClick={() => presetMutation.mutate(preset.id)}
@@ -309,7 +311,7 @@ const ProfileAvatarSettings = () => {
                   type="button"
                   size="icon"
                   variant="outline"
-                  aria-label="Завърти на 90 градуса"
+                  aria-label="Завъртете на 90 градуса"
                   onClick={() => setRotation((value) => (
                     value >= 90 ? value - 270 : value + 90
                   ))}
@@ -325,7 +327,7 @@ const ProfileAvatarSettings = () => {
             </Button>
             <Button type="button" onClick={() => void saveCrop()} disabled={!croppedArea || uploadMutation.isPending}>
               {uploadMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Запази снимката
+              Запазете снимката
             </Button>
           </DialogFooter>
         </DialogContent>

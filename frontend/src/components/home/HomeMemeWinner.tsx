@@ -44,7 +44,7 @@ const HomeMemeWinner = () => {
             <Heart className="h-4 w-4 text-rose-500" aria-hidden="true" /> {winner.winner_votes} гласа
           </p>
           <span className="inline-flex items-center gap-1 text-sm font-bold text-primary">
-            Гласувай за мемето на тази седмица
+            Гласувайте за мемето на тази седмица
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
           </span>
         </div>

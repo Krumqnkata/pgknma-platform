@@ -64,7 +64,7 @@ test('guests can discover the page and open login without requesting private pro
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Мисии, награди');
   await expect(page.getByRole('link', { name: 'weekly_leader', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Към анкетата', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Предложи песен', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Предложете песен', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Как работи?', exact: true }).click();
   await expect(page).toHaveURL(/#how-it-works$/);
   await page.getByRole('button', { name: 'Задължително ли е да участвам в класацията?' }).click();
@@ -72,7 +72,7 @@ test('guests can discover the page and open login without requesting private pro
   expect(privateRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('gamification-guest.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Влез в профила си', exact: true }).click();
+  await page.getByRole('button', { name: 'Влезте в профила си', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fgamification/);
   await expect(page.getByRole('heading', { name: 'Добре дошли' })).toBeVisible();
 });
@@ -85,8 +85,8 @@ test('signed-in readers see their rank outside the top ten and can switch period
   await page.setViewportSize({ width: testInfo.project.name === 'chromium' ? 1440 : 320, height: 900 });
   await page.goto('/gamification');
   await page.getByRole('button', { name: 'Само необходими' }).click();
-  await page.getByRole('link', { name: 'Виж моето място', exact: true }).click();
-  const statistics = page.getByRole('region', { name: 'Твоята статистика' });
+  await page.getByRole('link', { name: 'Вижте моето място', exact: true }).click();
+  const statistics = page.getByRole('region', { name: 'Вашата статистика' });
   await expect(statistics.getByText('125', { exact: true })).toBeVisible();
   await expect(statistics.getByText('№ 17', { exact: true })).toBeVisible();
   await expect(statistics.getByText('25', { exact: true })).toBeVisible();
@@ -96,7 +96,7 @@ test('signed-in readers see their rank outside the top ten and can switch period
   await page.getByRole('tab', { name: 'Месец', exact: true }).click();
   await expect(page.getByText('Все още няма участници с точки за този период.')).toBeVisible();
   await expect(statistics.getByText('—', { exact: true })).toHaveCount(2);
-  await expect(statistics.getByText(/Все още нямаш място/)).toBeVisible();
+  await expect(statistics.getByText(/Все още нямате място/)).toBeVisible();
   await page.getByRole('tab', { name: 'Общо', exact: true }).click();
   await expect(page.getByRole('link', { name: 'overall_leader', exact: true })).toBeVisible();
   await expect(statistics.getByText('№ 23', { exact: true })).toBeVisible();
@@ -118,10 +118,10 @@ test('readers who opted out see their total and an explanation instead of a rank
   } }));
   await page.goto('/gamification');
   await page.getByRole('button', { name: 'Само необходими' }).click();
-  const statistics = page.getByRole('region', { name: 'Твоята статистика' });
+  const statistics = page.getByRole('region', { name: 'Вашата статистика' });
   await expect(statistics.getByText('125', { exact: true })).toBeVisible();
   await expect(statistics.getByText('—', { exact: true })).toHaveCount(2);
-  await expect(statistics.getByText(/В момента не участваш в публичната класация/)).toBeVisible();
+  await expect(statistics.getByText(/В момента не участвате в публичната класация/)).toBeVisible();
 });
 
 test('a failed public leaderboard can be retried', async ({ page }) => {
@@ -133,7 +133,7 @@ test('a failed public leaderboard can be retried', async ({ page }) => {
   await page.getByRole('button', { name: 'Само необходими' }).click();
   await expect(page.getByRole('heading', { name: 'Класацията не може да бъде заредена' })).toBeVisible({ timeout: 15000 });
   failing = false;
-  await page.getByRole('button', { name: 'Опитай отново', exact: true }).click();
+  await page.getByRole('button', { name: 'Опитайте отново', exact: true }).click();
   await expect(page.getByRole('link', { name: 'school_reader', exact: true })).toBeVisible();
 });
 
@@ -164,7 +164,7 @@ test('live rules and reward previews are public, filterable and read-only', asyn
   await expect(page.getByRole('heading', { name: 'Титла на читателя', exact: true })).toHaveCount(0);
   await filters.getByRole('button', { name: 'Титли', exact: true }).click();
   await expect(page.getByText('Изследовател', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Използвай наградата', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Използвайте наградата', exact: true })).toHaveCount(0);
   await filters.getByRole('button', { name: 'Икони', exact: true }).click();
   await expect(page.getByText('В момента няма налични награди в тази категория.')).toBeVisible();
   await filters.getByRole('button', { name: 'Всички', exact: true }).click();
@@ -184,7 +184,7 @@ test('unavailable catalog does not invent point values and can recover', async (
   await expect(page.getByRole('table', { name: 'Правила за печелене на точки' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'weekly_leader', exact: true })).toBeVisible();
   failing = false;
-  await page.getByRole('button', { name: 'Опитай отново', exact: true }).click();
+  await page.getByRole('button', { name: 'Опитайте отново', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Правила за печелене на точки' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Рамка на читателя', exact: true })).toBeVisible();
 });

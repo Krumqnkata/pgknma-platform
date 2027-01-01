@@ -64,7 +64,7 @@ class PageErrorBoundary extends Component<PageErrorBoundaryProps, PageErrorBound
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Button type="button" onClick={() => window.location.reload()} autoFocus>
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Опитай отново
+              Опитайте отново
             </Button>
             <Button variant="outline" asChild className={isTV ? "border-gray-600 bg-transparent text-white hover:bg-gray-800 hover:text-white" : undefined}>
               <a href="/"><Home className="h-4 w-4" aria-hidden="true" />Към началото</a>

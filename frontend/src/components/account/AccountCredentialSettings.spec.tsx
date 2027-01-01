@@ -16,7 +16,7 @@ vi.mock("@/hooks/use-credential-validation", async (importOriginal) => ({
 
 const send = () => {
   fireEvent.change(screen.getByLabelText("Ново потребителско име"), { target: { value: "ivan.novia" } });
-  fireEvent.click(screen.getByRole("button", { name: "Смени потребителското име" }));
+  fireEvent.click(screen.getByRole("button", { name: "Сменете потребителското име" }));
 };
 
 describe("changing the username", () => {
@@ -38,7 +38,7 @@ describe("changing the username", () => {
     auth.user.has_password = true;
     renderWithProviders(<AccountCredentialSettings />);
     send();
-    expect(await screen.findByText(/Напиши сегашната си парола/)).toBeInTheDocument();
+    expect(await screen.findByText(/Напишете сегашната си парола/)).toBeInTheDocument();
     expect(api.changeUsername).not.toHaveBeenCalled();
   });
 });

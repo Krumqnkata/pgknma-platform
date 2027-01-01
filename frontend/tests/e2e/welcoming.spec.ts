@@ -28,7 +28,7 @@ async function setup(page: Page, { signedIn = true } = {}) {
     if (pathname.endsWith("/api/privacy-policy/")) return route.fulfill({ json: { date: "2026-09-23", content: "Политика" } });
     if (pathname.endsWith("/api/push/config/")) return route.fulfill({ json: { enabled: false } });
     if (pathname.endsWith("/api/poll/status/")) return route.fulfill({ json: { is_locked: false, unlocks_at: null, question, last_result: null } });
-    if (pathname.endsWith("/api/poll/statistics/")) return route.fulfill({ json: { total_participants: 0, total_answers: 0, correct_answers: 0, leaderboard: [] } });
+    if (pathname.endsWith("/api/poll/statistics/")) return route.fulfill({ json: { total_participants: 0, total_answers: 0, correct_answers: 0, leaderboard: [], weeks: [], hardest: null, easiest: null, me: null } });
     if (pathname.endsWith("/api/poll/submit/")) {
       const { selected_option: selected } = route.request().postDataJSON() as { selected_option?: number };
       const picked = question.options.find((option) => option.id === selected)?.key ?? "b";
@@ -47,7 +47,7 @@ async function dismissCookies(page: Page) {
 test("the home page greets a signed-in visitor by name", async ({ page }) => {
   await setup(page);
   await page.goto("/");
-  await expect(page.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будуваш), veseliyat_ucenik!$/)).toBeVisible();
+  await expect(page.getByText(/^(Добро утро|Добър ден|Добър вечер|Още будувате), veseliyat_ucenik!$/)).toBeVisible();
   await expect(page.getByText("Официалният дигитален портал на ПГКНМА")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -63,17 +63,17 @@ test("the theme button shows a drawing of the chosen theme", async ({ page }, te
   await setup(page, { signedIn: false });
   await page.goto("/");
   await dismissCookies(page);
-  const button = page.getByRole("button", { name: /^Избери цветова тема/ });
+  const button = page.getByRole("button", { name: /^Изберете цветова тема/ });
   const drawing = () => button.locator("svg.theme-art-swap").innerHTML();
 
   await button.click();
   await page.getByRole("menuitemradio", { name: /Тъмна/ }).click();
-  await expect(button).toHaveAccessibleName("Избери цветова тема. Текуща: Тъмна");
+  await expect(button).toHaveAccessibleName("Изберете цветова тема. Текуща: Тъмна");
   const dark = await drawing();
 
   await button.click();
   await page.getByRole("menuitemradio", { name: /Горска/ }).click();
-  await expect(button).toHaveAccessibleName("Избери цветова тема. Текуща: Горска");
+  await expect(button).toHaveAccessibleName("Изберете цветова тема. Текуща: Горска");
   expect(await drawing()).not.toBe(dark);
 });
 
@@ -83,8 +83,8 @@ test("the header buttons show drawings instead of plain icons", async ({ page },
   await page.goto("/");
   const header = page.getByRole("banner");
   for (const control of [
-    header.getByRole("button", { name: "Отвори глобалното търсене" }),
-    header.getByRole("button", { name: "Отвори настройки за достъпност" }),
+    header.getByRole("button", { name: "Отворете глобалното търсене" }),
+    header.getByRole("button", { name: "Отворете настройки за достъпност" }),
     header.getByRole("button", { name: "Известия" }),
     header.getByRole("link", { name: "Вход в профила" }),
   ]) {
@@ -98,7 +98,7 @@ test("a correct poll answer rains confetti and a wrong one names the right optio
   await page.goto("/weekly-poll");
   await dismissCookies(page);
   await page.getByRole("radio").first().click();
-  await page.getByRole("button", { name: "Изпрати" }).click();
+  await page.getByRole("button", { name: "Изпратете" }).click();
   const moment = page.getByRole("status").filter({ hasText: "Браво, верен отговор!" });
   await expect(moment).toBeVisible();
   await expect(moment.getByTestId("confetti")).toBeAttached();
@@ -106,7 +106,7 @@ test("a correct poll answer rains confetti and a wrong one names the right optio
   await page.reload();
   await dismissCookies(page);
   await page.getByRole("radio").nth(1).click();
-  await page.getByRole("button", { name: "Изпрати" }).click();
+  await page.getByRole("button", { name: "Изпратете" }).click();
   const miss = page.getByRole("status").filter({ hasText: "Почти! Верен е вариант A." });
   await expect(miss).toBeVisible();
   await expect(miss.getByTestId("confetti")).toHaveCount(0);
@@ -118,5 +118,5 @@ test("a FAQ search with no match offers to ask directly", async ({ page }) => {
   await dismissCookies(page);
   await page.getByLabel("Търсене в често задаваните въпроси").fill("жирафи на покрива");
   await expect(page.getByRole("heading", { name: "Този въпрос още никой не го е задал" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Питай ни" })).toHaveAttribute("href", "/contact");
+  await expect(page.getByRole("main").getByRole("link", { name: "Попитайте ни" })).toHaveAttribute("href", "/contact");
 });

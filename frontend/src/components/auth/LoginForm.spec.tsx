@@ -32,16 +32,16 @@ describe("LoginForm", () => {
 
     fireEvent.change(screen.getByLabelText("Потребителско име или имейл"), { target: { value: "ivan" } });
     fireEvent.change(screen.getByLabelText("Парола"), { target: { value: "грешна" } });
-    fireEvent.click(screen.getByRole("button", { name: "Влез" }));
+    fireEvent.click(screen.getByRole("button", { name: "Влезте" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Грешно потребителско име или парола");
     expect(reset).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Влез" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Влезте" })).toBeEnabled());
     // The message must survive the new token.
     expect(screen.getByRole("alert")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Парола"), { target: { value: "вярна" } });
-    fireEvent.click(screen.getByRole("button", { name: "Влез" }));
+    fireEvent.click(screen.getByRole("button", { name: "Влезте" }));
     await waitFor(() => expect(login).toHaveBeenCalledTimes(2));
     expect(login.mock.calls[1][0]).toMatchObject({ password: "вярна", captcha_answer: "token-2" });
   });

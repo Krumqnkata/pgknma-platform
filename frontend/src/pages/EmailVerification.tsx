@@ -10,7 +10,7 @@ import { InteriorPage, InteriorSection } from "@/components/InteriorPage";
 
 const LETTERS = {
   new: { title: "Това ли е новият ви имейл?", text: "Натиснете бутона и той става имейлът на профила ви. С него ще можете и да влизате.", button: "Да, това е моят имейл" },
-  old: { title: "Връщане на стария имейл", text: "Имейлът на профила ви беше сменен. Ако не сте били вие, върнете стария. Всички устройства се отписват.", button: "Върни стария имейл" },
+  old: { title: "Връщане на стария имейл", text: "Имейлът на профила ви беше сменен. Ако не сте били вие, върнете стария. Всички устройства се отписват.", button: "Върнете стария имейл" },
 };
 const RESULTS = {
   changed: ["Имейлът е сменен", "Вече можете да влизате и с него. На стария пратихме писмо за всеки случай."],
@@ -138,7 +138,7 @@ const Registration = () => {
               />
               <Button className="w-full" onClick={handleResend} disabled={loading}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                Изпрати нов линк
+                Изпратете нов линк
               </Button>
               {message && <p role="status" className="rounded-xl bg-muted/60 p-3 text-center text-sm text-muted-foreground">{message}</p>}
             </div>

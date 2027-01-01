@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock, Instagram } from "lucide-react";
 import { useSiteContent } from "@/hooks/use-site-content";
 import { formatSiteDate, formatSiteDateTime } from "@/lib/date-time";
+import { fetchPriority } from "@/lib/image-priority";
 
 const BACKGROUND_CHANGE_DURATION = 8_000;
 const LANDSCAPE_IMAGES = Array.from({ length: 50 }, (_, index) => `/Landscape/${index + 1}.jpg`);
@@ -50,7 +51,7 @@ export function TVBackground() {
         src={LANDSCAPE_IMAGES[imageIndex]}
         alt=""
         decoding="async"
-        fetchPriority="high"
+        {...fetchPriority("high")}
         className="h-full w-full animate-in object-cover fade-in duration-1000"
       />
       <div className="absolute inset-0 bg-gray-900/70" />

@@ -458,13 +458,13 @@ def ensure_current_weekly_mission():
                 {
                     'key': 'read_posts',
                     'action': 'post_read',
-                    'label': 'Прочети 3 различни публикации',
+                    'label': 'Прочетете 3 различни публикации',
                     'target': 3,
                 },
                 {
                     'key': 'poll_vote',
                     'action': 'poll_vote',
-                    'label': 'Гласувай в 1 анкета',
+                    'label': 'Гласувайте в 1 анкета',
                     'target': 1,
                 },
                 {
@@ -476,7 +476,7 @@ def ensure_current_weekly_mission():
                 {
                     'key': 'comment',
                     'action': 'comment',
-                    'label': 'Остави 1 валиден коментар',
+                    'label': 'Оставете 1 валиден коментар',
                     'target': 1,
                 },
             ],

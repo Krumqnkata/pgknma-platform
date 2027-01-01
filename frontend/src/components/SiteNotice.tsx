@@ -52,11 +52,11 @@ const SiteNotice = () => {
           <SiteText doc="notice" at="text" />
           {notice.link && (
             <SiteLink to={notice.link} className="-my-2 ml-2 inline-block py-2 font-bold underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
-              {notice.button || "Виж повече"}
+              {notice.button || "Вижте повече"}
             </SiteLink>
           )}
         </p>
-        <button type="button" onClick={close} aria-label="Затвори съобщението" className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
+        <button type="button" onClick={close} aria-label="Затворете съобщението" className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>

@@ -25,7 +25,7 @@ interface PollCardProps {
 }
 
 /** The weekly question with its answers, and next to its form in the admin. */
-const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting = false, selected, submitLabel = "Изпрати", action, children, onSelect, onSubmit }: PollCardProps) => {
+const PollCard = ({ question, lastResult = null, isLocked = false, isSubmitting = false, selected, submitLabel = "Изпратете", action, children, onSelect, onSubmit }: PollCardProps) => {
   const getOptionStyles = (opt: PollOption) => {
     const base = "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-4 transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0";
     if (!lastResult || lastResult.questionId !== question.id) {

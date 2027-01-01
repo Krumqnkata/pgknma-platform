@@ -67,7 +67,7 @@ const PersonalDataExportCard = () => {
           ) : (
             <Download className="mr-2 h-4 w-4" />
           )}
-          {exportMutation.isPending ? 'Подготвяне…' : 'Изтегли личните ми данни'}
+          {exportMutation.isPending ? 'Подготвяне…' : 'Изтеглете личните си данни'}
         </Button>
       </CardFooter>
     </Card>

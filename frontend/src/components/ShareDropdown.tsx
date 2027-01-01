@@ -128,7 +128,7 @@ export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, postId
         className="w-52 p-1.5 rounded-xl border border-border/80 bg-popover/95 backdrop-blur-md shadow-xl z-50 animate-in fade-in-0 zoom-in-95 duration-200"
       >
         <DropdownMenuLabel className="text-xs text-muted-foreground font-semibold px-2.5 py-1.5">
-          Сподели чрез
+          Споделете чрез
         </DropdownMenuLabel>
         
         {/* Copy Link */}
@@ -144,7 +144,7 @@ export const ShareDropdown: React.FC<ShareDropdownProps> = ({ url, title, postId
           ) : (
             <>
               <Link2 className="h-4 w-4 mr-2.5 text-muted-foreground" />
-              <span>Копирай връзка</span>
+              <span>Копирайте връзка</span>
             </>
           )}
         </DropdownMenuItem>

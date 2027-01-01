@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { deactivateMyAccount, deleteMyAccount, downloadMyPersonalData, getLeaving, type Leaving } from "@/lib/api";
 import { formatSiteDate } from "@/lib/date-time";
 
-const WORD = "ИЗТРИЙ";
+const WORD = "ИЗТРИЙ"; // a word to type, the same for everybody
 const NAMES: Record<string, [string, string]> = {
   points: ["точка", "точки"], badges: ["значка", "значки"], rewards: ["награда", "награди"], conversations: ["разговор с асистента", "разговора с асистента"],
   comments: ["коментар", "коментара"], memes: ["меме", "мемета"], songs: ["песен", "песни"], posts: ["публикация", "публикации"],
@@ -84,7 +84,7 @@ const LeaveDialog = ({ trigger, title, asks, action, onLeave, onOpen, ready = tr
           )}
           {leaving.error && <p role="alert" className="text-sm font-medium text-destructive">{leaving.error.message}</p>}
           <AlertDialogFooter>
-            <AlertDialogCancel ref={cancel} disabled={busy}>{ready ? "Отказ" : "Затвори"}</AlertDialogCancel>
+            <AlertDialogCancel ref={cancel} disabled={busy}>{ready ? "Отказ" : "Затворете"}</AlertDialogCancel>
             {ready && <Button type="submit" variant="destructive" disabled={busy || !enough}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}{action}</Button>}
           </AlertDialogFooter>
         </form>
@@ -149,8 +149,8 @@ export const LeaveAccount = () => {
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Името и снимката ви изчезват от сайта и известията спират. Нищо не се изтрива.</p>
           </div>
           <LeaveDialog
-            title="Да спрем ли профила ви?" action="Спри профила" asks={user?.has_password === false ? null : "password"} onLeave={stop}
-            trigger={<Button variant="outline" className="shrink-0"><Pause className="mr-2 h-4 w-4" aria-hidden="true" />Спри профила</Button>}
+            title="Да спрем ли профила ви?" action="Спрете профила" asks={user?.has_password === false ? null : "password"} onLeave={stop}
+            trigger={<Button variant="outline" className="shrink-0"><Pause className="mr-2 h-4 w-4" aria-hidden="true" />Спрете профила</Button>}
           >
             <p>Ще ви отпишем от всички устройства. Коментарите ви остават, но без името ви. Щом влезете пак, всичко се връща.</p>
           </LeaveDialog>
@@ -161,9 +161,9 @@ export const LeaveAccount = () => {
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Първо ще видите какво губите. Имате 30 дни да размислите, после няма връщане.</p>
           </div>
           <LeaveDialog
-            title="Да изтрием ли профила ви?" action="Изтрий профила" onOpen={() => setAsked(true)} ready={Boolean(leaving?.may)}
+            title="Да изтрием ли профила ви?" action="Изтрийте профила" onOpen={() => setAsked(true)} ready={Boolean(leaving?.may)}
             asks={!leaving ? null : leaving.needs_password ? "password" : "word"} onLeave={remove}
-            trigger={<Button variant="outline" className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />Изтрий профила</Button>}
+            trigger={<Button variant="outline" className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive hover:text-destructive-foreground"><Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />Изтрийте профила</Button>}
           >
             {error ? <p role="alert">{error.message}</p> : !leaving ? <p role="status">Гледам какво има в профила…</p> : leaving.may ? <WhatGoes leaving={leaving} onDownload={download} /> : (
               <p>Работили сте в админ панела и журналът му пази вашите записи. Затова профила ви може да изтрие само друг администратор. Можете обаче да го спрете.</p>

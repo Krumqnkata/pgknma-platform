@@ -20,7 +20,7 @@ describe("the message on top of the site", () => {
   it("is there with its link and has no accessibility problems", async () => {
     const { container } = show({ link: "/news", until: inHours(2) });
     expect(screen.getByRole("region", { name: "Съобщение" }).textContent).toContain("Утре няма учебни занятия");
-    expect(screen.getByRole("link", { name: "Виж повече" }).getAttribute("href")).toBe("/news");
+    expect(screen.getByRole("link", { name: "Вижте повече" }).getAttribute("href")).toBe("/news");
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -34,7 +34,7 @@ describe("the message on top of the site", () => {
 
   it("stays closed until its text is changed", async () => {
     const { unmount } = show({ tone: "urgent" });
-    await userEvent.click(screen.getByRole("button", { name: "Затвори съобщението" }));
+    await userEvent.click(screen.getByRole("button", { name: "Затворете съобщението" }));
     expect(screen.queryByRole("alert")).toBeNull();
     unmount();
     show({ tone: "urgent" }).unmount();

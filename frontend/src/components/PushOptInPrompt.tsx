@@ -111,7 +111,7 @@ export default function PushOptInPrompt() {
         type="button"
         onClick={dismiss}
         className="absolute right-2 top-2 rounded-full p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Затвори подканата за известия"
+        aria-label="Затворете подканата за известия"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -120,9 +120,9 @@ export default function PushOptInPrompt() {
           <BellRing className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="font-black text-foreground">Не пропускай важните новини</h2>
+          <h2 className="font-black text-foreground">Не пропускайте важните новини</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Получавай известия за новини, събития и анкети. Не е необходим профил.
+            Получавайте известия за новини, събития и анкети. Не е необходим профил.
           </p>
         </div>
       </div>
@@ -142,7 +142,7 @@ export default function PushOptInPrompt() {
           ) : (
             <BellRing className="h-4 w-4" aria-hidden="true" />
           )}
-          Включи
+          Включете
         </Button>
       </div>
     </aside>

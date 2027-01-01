@@ -4,9 +4,9 @@
 
 {% block content %}
 <section class="page-hero compact wrap">
-    <span class="eyebrow">Твоите спомени</span>
+    <span class="eyebrow">Вашите спомени</span>
     <h1>Архив на получените валентинки</h1>
-    <p>{{ profile.first_name }}, тук пазим получените от теб валентинки от приключили кампании.</p>
+    <p>{{ profile.first_name }}, тук пазим получените от вас валентинки от приключили кампании.</p>
 </section>
 
 {% for archive in archive_groups %}
@@ -39,11 +39,11 @@
                         type="button"
                         data-download-image
                         data-filename="valentine-{{ valentine.id }}">
-                    Изтегли като снимка
+                    Изтеглете като снимка
                 </button>
             </div>
             <details class="report-details" data-download-exclude>
-                <summary>Докладвай</summary>
+                <summary>Докладвайте</summary>
                 <form method="post" action="{% url 'valentine:report' valentine.id %}">
                     {% csrf_token %}
                     <label for="reason-{{ valentine.id }}">Причина за сигнала</label>
@@ -52,7 +52,7 @@
                         <option value="{{ value }}">{{ label }}</option>
                         {% endfor %}
                     </select>
-                    <button class="button button-danger button-small" type="submit">Скрий и изпрати за преглед</button>
+                    <button class="button button-danger button-small" type="submit">Скрийте и изпратете за преглед</button>
                 </form>
             </details>
         </article>
@@ -62,8 +62,8 @@
 {% empty %}
 <section class="empty-state wrap">
     <span aria-hidden="true">♡</span>
-    <h2>Все още нямаш архив</h2>
-    <p>Тук ще се появят получените ти валентинки, когато кампаниите бъдат архивирани.</p>
+    <h2>Все още нямате архив</h2>
+    <p>Тук ще се появят получените ви валентинки, когато кампаниите бъдат архивирани.</p>
     <a class="button button-primary" href="{% url 'valentine:inbox' %}">Към получените</a>
 </section>
 {% endfor %}

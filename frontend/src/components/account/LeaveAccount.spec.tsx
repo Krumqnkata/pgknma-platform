@@ -35,10 +35,10 @@ describe("leaving the account", () => {
 
   it("stops the account only with a password", async () => {
     renderWithProviders(<LeaveAccount />);
-    const dialog = open("Спри профила");
-    expect(dialog.getByRole("button", { name: "Спри профила" })).toBeDisabled();
+    const dialog = open("Спрете профила");
+    expect(dialog.getByRole("button", { name: "Спрете профила" })).toBeDisabled();
     fireEvent.change(dialog.getByLabelText(/Паролата ви/), { target: { value: "тайна" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Спри профила" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Спрете профила" }));
     await waitFor(() => expect(api.deactivateMyAccount).toHaveBeenCalledWith("тайна"));
     await waitFor(() => expect(auth.leave).toHaveBeenCalledWith(true), { timeout: 3000 });
   });
@@ -46,12 +46,12 @@ describe("leaving the account", () => {
   it("says what goes and what stays before deleting", async () => {
     renderWithProviders(<LeaveAccount />);
     expect(api.getLeaving).not.toHaveBeenCalled();
-    const dialog = open("Изтрий профила");
+    const dialog = open("Изтрийте профила");
     expect(await dialog.findByText("профилът, снимката и известията, 240 точки и 1 значка")).toBeInTheDocument();
     expect(dialog.getByText("12 коментара и 1 меме")).toBeInTheDocument();
     fireEvent.change(dialog.getByLabelText(/Паролата ви/), { target: { value: "грешна" } });
     api.deleteMyAccount.mockRejectedValueOnce(new Error("Сегашна парола: Грешна парола."));
-    fireEvent.click(dialog.getByRole("button", { name: "Изтрий профила" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Изтрийте профила" }));
     expect(await dialog.findByRole("alert")).toHaveTextContent("Грешна парола");
     expect(auth.leave).not.toHaveBeenCalled();
   });
@@ -60,21 +60,21 @@ describe("leaving the account", () => {
     auth.user.has_password = false;
     api.getLeaving.mockResolvedValue({ ...leaving, needs_password: false });
     renderWithProviders(<LeaveAccount />);
-    const dialog = open("Изтрий профила");
+    const dialog = open("Изтрийте профила");
     const field = await dialog.findByLabelText(/Напишете ИЗТРИЙ/);
     fireEvent.change(field, { target: { value: "да" } });
-    expect(dialog.getByRole("button", { name: "Изтрий профила" })).toBeDisabled();
+    expect(dialog.getByRole("button", { name: "Изтрийте профила" })).toBeDisabled();
     fireEvent.change(field, { target: { value: "изтрий" } });
-    fireEvent.click(dialog.getByRole("button", { name: "Изтрий профила" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Изтрийте профила" }));
     await waitFor(() => expect(api.deleteMyAccount).toHaveBeenCalledWith({ word: "изтрий" }));
   });
 
   it("tells the team who may delete them", async () => {
     api.getLeaving.mockResolvedValue({ ...leaving, may: false });
     renderWithProviders(<LeaveAccount />);
-    const dialog = open("Изтрий профила");
+    const dialog = open("Изтрийте профила");
     expect(await dialog.findByText(/само друг администратор/)).toBeInTheDocument();
-    expect(dialog.queryByRole("button", { name: "Изтрий профила" })).toBeNull();
+    expect(dialog.queryByRole("button", { name: "Изтрийте профила" })).toBeNull();
   });
 });
 
@@ -92,7 +92,7 @@ describe("the link in the letter", () => {
     api.returnMyAccount.mockResolvedValue({ username: "ivan" });
     renderWithProviders(<ReturnAccount />);
     expect(api.returnMyAccount).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Върни профила ми" }));
+    fireEvent.click(screen.getByRole("button", { name: "Върнете профила ми" }));
     expect(await screen.findByText(/„ivan“ е върнат/)).toBeInTheDocument();
     expect(api.returnMyAccount).toHaveBeenCalledWith("abc:def");
     expect(router.navigate).toHaveBeenCalledWith("/login", { replace: true });
@@ -102,7 +102,7 @@ describe("the link in the letter", () => {
     router.hash = "#return=old";
     api.returnMyAccount.mockRejectedValue(new Error("Връзката вече не важи."));
     renderWithProviders(<ReturnAccount />);
-    fireEvent.click(screen.getByRole("button", { name: "Върни профила ми" }));
+    fireEvent.click(screen.getByRole("button", { name: "Върнете профила ми" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("не важи");
   });
 });

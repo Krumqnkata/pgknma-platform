@@ -13,14 +13,14 @@ import { publicProfilePath } from '@/lib/public-profile';
 import { cn } from '@/lib/utils';
 
 const sections = [
-  { value: 'overview', label: 'Общ преглед', description: 'Твоето участие и най-важното за профила ти на едно място.', icon: LayoutDashboard, group: 'Начало', component: ProfileOverview },
-  { value: 'progress', label: 'Моят прогрес', description: 'Точки, значки, мисии и награди за участието ти.', icon: Trophy, group: 'Начало', component: lazy(() => import('@/components/GamificationProgress')) },
-  { value: 'songs', label: 'Моите песни', description: 'Следи предложенията си за училищния звънец.', icon: Music, group: 'Моето участие', component: lazy(() => import('@/components/MySongSuggestionsList')) },
-  { value: 'memes', label: 'Моите мемета', description: 'Прегледай качените мемета и техния статус.', icon: Image, group: 'Моето участие', component: lazy(() => import('@/components/MyMemesList')) },
-  { value: 'comments', label: 'Моите коментари', description: 'Прегледай коментарите си в публикациите.', icon: MessageSquare, group: 'Моето участие', component: lazy(() => import('@/components/MyCommentsList')) },
-  { value: 'notifications', label: 'Архив известия', description: 'Намери запазените в архива известия.', icon: Archive, group: 'Моето участие', component: lazy(() => import('@/components/ArchivedNotifications')) },
-  { value: 'settings', label: 'Настройки', description: 'Персонализирай профила, предпочитанията и данните си за вход.', icon: Settings, group: 'Моят акаунт', component: lazy(() => import('@/components/AccountSettings')) },
-  { value: 'sessions', label: 'Активни сесии', description: 'Виж устройствата и управлявай достъпа до акаунта си.', icon: History, group: 'Моят акаунт', component: lazy(() => import('@/components/LoginSessions')) },
+  { value: 'overview', label: 'Общ преглед', description: 'Вашето участие и най-важното за профила ви на едно място.', icon: LayoutDashboard, group: 'Начало', component: ProfileOverview },
+  { value: 'progress', label: 'Моят прогрес', description: 'Точки, значки, мисии и награди за участието ви.', icon: Trophy, group: 'Начало', component: lazy(() => import('@/components/GamificationProgress')) },
+  { value: 'songs', label: 'Моите песни', description: 'Следете предложенията си за училищния звънец.', icon: Music, group: 'Моето участие', component: lazy(() => import('@/components/MySongSuggestionsList')) },
+  { value: 'memes', label: 'Моите мемета', description: 'Прегледайте качените мемета и техния статус.', icon: Image, group: 'Моето участие', component: lazy(() => import('@/components/MyMemesList')) },
+  { value: 'comments', label: 'Моите коментари', description: 'Прегледайте коментарите си в публикациите.', icon: MessageSquare, group: 'Моето участие', component: lazy(() => import('@/components/MyCommentsList')) },
+  { value: 'notifications', label: 'Архив известия', description: 'Намерете запазените в архива известия.', icon: Archive, group: 'Моето участие', component: lazy(() => import('@/components/ArchivedNotifications')) },
+  { value: 'settings', label: 'Настройки', description: 'Персонализирайте профила, предпочитанията и данните си за вход.', icon: Settings, group: 'Моят акаунт', component: lazy(() => import('@/components/AccountSettings')) },
+  { value: 'sessions', label: 'Активни сесии', description: 'Вижте устройствата и управлявайте достъпа до акаунта си.', icon: History, group: 'Моят акаунт', component: lazy(() => import('@/components/LoginSessions')) },
   { value: 'rules', label: 'Правила', description: 'Правилата за участие в училищната общност.', icon: Shield, group: 'Моят акаунт', component: lazy(() => import('@/components/RulesContent')) },
 ] as const;
 const groups = ['Начало', 'Моето участие', 'Моят акаунт'];

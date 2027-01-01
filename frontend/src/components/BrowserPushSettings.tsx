@@ -116,7 +116,7 @@ export default function BrowserPushSettings() {
         ) : (
           <BellRing className="h-4 w-4" aria-hidden="true" />
         )}
-        {isSubscribed ? 'Изключи за устройството' : needsRepair ? 'Свържи отново' : 'Включи известията'}
+        {isSubscribed ? 'Изключете за устройството' : needsRepair ? 'Свържете отново' : 'Включете известията'}
       </Button>
       </div>
 

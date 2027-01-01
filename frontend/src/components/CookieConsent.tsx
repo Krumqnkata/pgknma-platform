@@ -22,8 +22,8 @@ const cookieDetails = [
     icon: Check,
     iconClassName: "bg-primary/10 text-primary",
     points: [
-      "Бисквитката cookieConsent помни избора ти от този прозорец за 90 дни.",
-      "Бисквитка за вход в раздела за валентинки, само ако влезеш там.",
+      "Бисквитката cookieConsent помни избора ви от този прозорец за 90 дни.",
+      "Бисквитка за вход в раздела за валентинки, само ако влезете там.",
       "Входът в профила, темата и настройките за достъпност се пазят локално в браузъра, не като бисквитки.",
     ],
   },
@@ -43,7 +43,7 @@ const cookieDetails = [
     points: [
       "Броим на нашия сървър кои страници се отварят, откъде идват хората, докъде се чете, споделянията, видеата, търсенията и грешките, за да виждаме кое е полезно и какво не работи.",
       "Записваме и вида на устройството, операционната система, браузъра, оператора и приблизителния град на мрежата.",
-      "Това не ползва бисквитки и не записва кой си, нито IP адреса ти. Екипът вижда само общи числа, а малките групи са скрити. Записите се изтриват след 90 дни, остават само общи сборове.",
+      "Това не ползва бисквитки и не записва кой сте, нито IP адреса ви. Екипът вижда само общи числа, а малките групи са скрити. Записите се изтриват след 90 дни, остават само общи сборове.",
     ],
   },
   {
@@ -51,7 +51,7 @@ const cookieDetails = [
     icon: Info,
     iconClassName: "bg-muted text-foreground",
     points: [
-      "Google и Cloudflare могат да ползват свои бисквитки, когато отвориш вход или форма. YouTube, Spotify, Instagram, Facebook и TikTok могат да го правят при вградените видеа.",
+      "Google и Cloudflare могат да ползват свои бисквитки, когато отворите вход или форма. YouTube, Spotify, Instagram, Facebook и TikTok могат да го правят при вградените видеа.",
     ],
   },
 ];
@@ -173,7 +173,7 @@ const CookieConsent = () => {
         </div>
         {policyVersion === 'error_fetching_version' ? (
           <div className="flex w-full shrink-0 gap-2 sm:w-auto">
-            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setIsVisible(false)}>Затвори засега</Button>
+            <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setIsVisible(false)}>Затворете засега</Button>
             <Button className="flex-1 sm:flex-none" onClick={() => void fetchPolicyVersion()}>Опитайте отново</Button>
           </div>
         ) : (
@@ -203,7 +203,7 @@ const CookieConsent = () => {
             ))}
           </div>
           <p className="mt-3 leading-snug text-muted-foreground">
-            Понеже нямаме незадължителни бисквитки, сайтът работи еднакво при всеки от трите избора. Записваме избора ти заедно с IP адреса за отчетност и го пазим до 90 дни.{' '}
+            Понеже нямаме незадължителни бисквитки, сайтът работи еднакво при всеки от трите избора. Записваме избора ви заедно с IP адреса за отчетност и го пазим до 90 дни.{' '}
             <Link to='/privacy-policy' className="font-medium text-primary underline underline-offset-4 hover:no-underline">Политика за поверителност</Link>
           </p>
         </div>

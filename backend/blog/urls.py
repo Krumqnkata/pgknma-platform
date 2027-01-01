@@ -9,6 +9,7 @@ from blog.gamification.catalog import GamificationCatalogView
 from blog.games.views import GameActionView, GameCatalogView, GameSessionView, GameStartView
 from blog.one_login import FromAdminView
 from blog.site_api import CodeActivityView, PencilView, PreviewView, SiteContentView, SiteFormView, SitePageView
+from blog.site_shell import csp_report
 
 # Основен рутер за ViewSet-ове
 router = DefaultRouter()
@@ -238,6 +239,7 @@ urlpatterns = [
     path('preview/<str:key>/', PreviewView.as_view(), name='preview'),
     path('pages/<slug:slug>/form/<slug:key>/', SiteFormView.as_view(), name='site-form'),
     path('pencil/', PencilView.as_view(), name='pencil'),
+    path('csp-report/', csp_report, name='csp-report'),
     path('auth/from-admin/', FromAdminView.as_view(), name='auth-from-admin'),
 
     # Път за събития

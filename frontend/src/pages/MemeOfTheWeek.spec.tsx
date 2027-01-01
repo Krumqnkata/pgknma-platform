@@ -64,7 +64,7 @@ describe('Меме на седмицата', () => {
     expect(within(banner).getByText('2 – 8 ноември 2026')).toBeInTheDocument();
 
     expect(await screen.findByText('Текущо меме')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Гласувай' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Гласувайте' })).toBeEnabled();
     expect(screen.getByText(/Гласуването приключва в неделя в 23:59/)).toBeInTheDocument();
   });
 
@@ -80,6 +80,6 @@ describe('Меме на седмицата', () => {
     expect(api.getMemes).toHaveBeenCalledWith('2026-11-02');
     const archiveItem = weekButton.closest('div.rounded-lg, [class*="overflow-hidden"]') as HTMLElement;
     expect(within(archiveItem).getByText('Победител')).toBeInTheDocument();
-    expect(within(archiveItem).queryByRole('button', { name: /Гласувай|Гласувано/ })).not.toBeInTheDocument();
+    expect(within(archiveItem).queryByRole('button', { name: /Гласувайте|Гласувано/ })).not.toBeInTheDocument();
   });
 });

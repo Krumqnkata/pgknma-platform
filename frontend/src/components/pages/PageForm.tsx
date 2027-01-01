@@ -92,7 +92,7 @@ export const PageForm = ({ form, path, preview = false }: { form: PageFormBlock;
       setProblems({});
     } catch (error) {
       setState("writing");
-      setMessage(error instanceof Error ? error.message : "Отговорите не се изпратиха. Опитай пак.");
+      setMessage(error instanceof Error ? error.message : "Отговорите не се изпратиха. Опитайте пак.");
       if (error instanceof PageFormError) {
         setProblems(error.fields);
         requestAnimationFrame(() => element.current?.querySelector<HTMLElement>("[aria-invalid=true]:is(input, textarea), [aria-invalid=true] input")?.focus());
@@ -101,7 +101,7 @@ export const PageForm = ({ form, path, preview = false }: { form: PageFormBlock;
   };
 
   if (state === "sent") {
-    return <SuccessMoment art="envelope" title="Готово!" actionLabel="Попълни още веднъж" onAction={() => { setAnswers(first()); setState("writing"); }}>{form.thanks}</SuccessMoment>;
+    return <SuccessMoment art="envelope" title="Готово!" actionLabel="Попълнете още веднъж" onAction={() => { setAnswers(first()); setState("writing"); }}>{form.thanks}</SuccessMoment>;
   }
 
   const closed = form.state === "closed" ? "Записването приключи." : form.state === "full" ? "Всички места са заети." : "";
@@ -114,7 +114,7 @@ export const PageForm = ({ form, path, preview = false }: { form: PageFormBlock;
       {closed ? <p role="status" className="mt-5 rounded-2xl bg-muted px-4 py-3 font-semibold">{closed}</p> : mustSignIn ? (
         <div className="mt-5 rounded-2xl bg-muted px-4 py-4">
           <p className="mb-3">Формата е за хора с профил в сайта.</p>
-          <Button asChild><Link to={loginPath(pathname)}>Влез и попълни</Link></Button>
+          <Button asChild><Link to={loginPath(pathname)}>Влезте и попълнете</Link></Button>
         </div>
       ) : (
         <form ref={element} onSubmit={send} noValidate className="mt-6 space-y-6">
@@ -131,7 +131,7 @@ export const PageForm = ({ form, path, preview = false }: { form: PageFormBlock;
             />
           ))}
           {/* Programs that fill in every field are recognised by this one. */}
-          <div className="absolute -left-[9999px]" aria-hidden="true"><label>Не попълвай<input ref={trap} name="website" tabIndex={-1} autoComplete="off" /></label></div>
+          <div className="absolute -left-[9999px]" aria-hidden="true"><label>Не попълвайте<input ref={trap} name="website" tabIndex={-1} autoComplete="off" /></label></div>
           {message && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 font-semibold text-destructive">{message}</p>}
           <Button type="submit" size="lg" disabled={state === "sending"} className="h-auto min-h-12 w-full whitespace-normal rounded-2xl text-base font-bold sm:w-auto sm:px-8">
             {state === "sending" && <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}{form.button}

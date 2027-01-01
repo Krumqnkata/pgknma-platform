@@ -119,7 +119,7 @@ class ValentineCreateForm(forms.Form):
         choices=Valenitines.AudienceType.choices,
         initial=Valenitines.AudienceType.INDIVIDUAL,
         required=False,
-        label="Изпрати до",
+        label="Изпратете до",
     )
     target_class = forms.CharField(
         max_length=4,
@@ -139,7 +139,7 @@ class ValentineCreateForm(forms.Form):
         widget=forms.Textarea(
             attrs={
                 "rows": 6,
-                "placeholder": "Напиши нещо мило…",
+                "placeholder": "Напишете нещо мило…",
                 "maxlength": 500,
             }
         ),
@@ -180,7 +180,7 @@ class ValentineCreateForm(forms.Form):
 
         if target_type == Valenitines.AudienceType.INDIVIDUAL:
             if recipient is None:
-                self.add_error("recipient", "Избери получател.")
+                self.add_error("recipient", "Изберете получател.")
                 return cleaned_data
             if target_class and recipient.clas != target_class:
                 self.add_error(
@@ -192,12 +192,12 @@ class ValentineCreateForm(forms.Form):
             target_class = recipient.clas
         elif target_type == Valenitines.AudienceType.CLASS:
             if not target_class:
-                self.add_error("target_class", "Избери клас.")
+                self.add_error("target_class", "Изберете клас.")
                 return cleaned_data
             if target_class == "U":
                 self.add_error(
                     "target_class",
-                    "За учителите използвай „Всички учители“.",
+                    "За учителите използвайте „Всички учители“.",
                 )
                 return cleaned_data
             recipients = list(
@@ -254,7 +254,7 @@ class ValentineEditForm(forms.Form):
         widget=forms.Textarea(
             attrs={
                 "rows": 7,
-                "placeholder": "Напиши нещо мило…",
+                "placeholder": "Напишете нещо мило…",
                 "maxlength": 500,
             }
         ),
@@ -361,7 +361,7 @@ class SystemValentineForm(forms.Form):
             attrs={
                 "rows": 6,
                 "maxlength": 500,
-                "placeholder": "Напиши позитивно послание от Valentine екипа…",
+                "placeholder": "Напишете позитивно послание от Valentine екипа…",
             }
         ),
     )
@@ -383,7 +383,7 @@ class SystemValentineForm(forms.Form):
             .distinct()
         )
         self.fields["target_class"].choices = [
-            ("", "Избери клас")
+            ("", "Изберете клас")
         ] + [(class_code, class_code) for class_code in classes]
 
     def clean_content(self):
@@ -396,12 +396,12 @@ class SystemValentineForm(forms.Form):
         if scope == self.SELECTED:
             recipients = list(cleaned_data.get("recipients") or ())
             if not recipients:
-                self.add_error("recipients", "Избери поне един профил.")
+                self.add_error("recipients", "Изберете поне един профил.")
         elif scope == self.CLASS:
             class_code = cleaned_data.get("target_class")
             recipients = list(active_profiles.filter(clas=class_code))
             if not class_code:
-                self.add_error("target_class", "Избери клас.")
+                self.add_error("target_class", "Изберете клас.")
             elif not recipients:
                 self.add_error("target_class", "В този клас няма активни профили.")
         elif scope == self.TEACHERS:

@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- For the pages that Django draws itself (the valentines): the same key as in the build (backend/blog/turnstile.py). -->
+    <meta name="turnstile-site-key" content="%VITE_TURNSTILE_SITE_KEY%" />
     <title>ПГКНМА Блог</title>
     <script>
       // The chosen theme before the first drawing, so a dark page does not flash white. The names are in src/lib/themes.ts.

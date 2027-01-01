@@ -417,8 +417,8 @@ const NotificationBell: React.FC = () => {
                   className="h-7 w-7 text-muted-foreground hover:text-primary"
                   onClick={handleArchiveRead}
                   disabled={archiveReadMutation.isPending}
-                  aria-label="Архивирай прочетените"
-                  title="Архивирай прочетените"
+                  aria-label="Архивирайте прочетените"
+                  title="Архивирайте прочетените"
                 >
                   <Archive className="h-3.5 w-3.5" />
                 </Button>
@@ -432,7 +432,7 @@ const NotificationBell: React.FC = () => {
                   disabled={markAllMutation.isPending}
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
-                  <span>Прочети всички</span>
+                  <span>Прочетете всички</span>
                 </Button>
               )}
             </div>
@@ -513,7 +513,7 @@ const NotificationBell: React.FC = () => {
             <div role="alert" className="flex flex-col items-center gap-2 px-4 py-6 text-center text-sm text-destructive">
               <AlertCircle className="h-4 w-4" />
               <span>Неуспешно зареждане на известия.</span>
-              <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>Опитай отново</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>Опитайте отново</Button>
             </div>
           ) : enabledNotifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-4 text-center gap-2">

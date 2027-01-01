@@ -32,7 +32,7 @@ describe("songs for the bell", () => {
     const now = await screen.findByRole("region", { name: "Сега звучи в училище" });
     expect(within(now).getAllByRole("listitem")).toHaveLength(1);
     expect(now).toHaveTextContent("Преди голямо междучасиеПесен 2Идея на ani. Звучи от 20 декември.");
-    await userEvent.click(screen.getByRole("button", { name: "Гласувай за „Песен 1“" }));
+    await userEvent.click(screen.getByRole("button", { name: "Гласувайте за „Песен 1“" }));
     expect(goToLogin).toHaveBeenCalled();
     expect(voteForSong).not.toHaveBeenCalled();
   });
@@ -40,7 +40,7 @@ describe("songs for the bell", () => {
   it("nothing is said when no song is chosen", async () => {
     vi.mocked(getApprovedSongs).mockResolvedValue([song(1)]);
     renderWithProviders(<SongVoting />);
-    await screen.findByRole("button", { name: "Гласувай за „Песен 1“" });
+    await screen.findByRole("button", { name: "Гласувайте за „Песен 1“" });
     expect(screen.queryByText("Сега звучи в училище")).toBeNull();
   });
 
@@ -50,7 +50,7 @@ describe("songs for the bell", () => {
     const link = screen.getByLabelText(/Линк към песента/);
     await userEvent.type(link, "https://youtu.be/dQw4w9WgXcQ");
     await userEvent.type(screen.getByLabelText("Заглавие на песента"), "Песен");
-    await userEvent.click(screen.getByRole("button", { name: /Изпрати/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Изпратете/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/^Тази песен вече е предложена и чака одобрение\.$/);
     expect(link).toHaveFocus();
   });
@@ -60,10 +60,10 @@ describe("songs for the bell", () => {
     vi.mocked(deleteMySongSuggestion).mockResolvedValue();
     renderWithProviders(<MySongSuggestionsList />);
     expect(await screen.findByText(/Не става за звънец/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Изтрий „Песен 2“" }));
+    await userEvent.click(screen.getByRole("button", { name: "Изтрийте „Песен 2“" }));
     const question = await screen.findByRole("alertdialog");
     expect(question).toHaveTextContent("заедно с гласовете и с точките за одобрението");
-    await userEvent.click(within(question).getByRole("button", { name: "Изтрий" }));
+    await userEvent.click(within(question).getByRole("button", { name: "Изтрийте" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(deleteMySongSuggestion).toHaveBeenCalledWith(2);
   });

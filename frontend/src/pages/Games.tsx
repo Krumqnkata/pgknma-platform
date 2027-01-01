@@ -22,7 +22,7 @@ function DailyPoints({ earned, cap }: { earned: number; cap: number }) {
   return <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5" aria-label="Дневни игрови точки">
     <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2 text-sm font-medium"><Sparkles className="size-4 text-primary" />Спечелени днес</span><strong className="text-lg tabular-nums">{earned}/{cap} точки</strong></div>
     <div role="progressbar" aria-label="Дневен лимит за точки" aria-valuemin={0} aria-valuemax={Math.max(cap, 1)} aria-valuenow={Math.min(earned, cap)} className="mt-3 h-2 overflow-hidden rounded-full bg-primary/10"><div className="h-full rounded-full bg-primary transition-all motion-reduce:transition-none" style={{ width: `${cap ? Math.min(100, earned/cap*100) : 100}%` }} /></div>
-    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{earned >= cap ? 'Дневният лимит е достигнат. Можеш да продължиш за удоволствие и личен рекорд.' : 'Печелиш от нови успешно решени задачи. Лимитът е общ за шестте игри.'}</p>
+    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{earned >= cap ? 'Дневният лимит е достигнат. Можете да продължите за удоволствие и личен рекорд.' : 'Печелите от нови успешно решени задачи. Лимитът е общ за шестте игри.'}</p>
   </div>;
 }
 
@@ -74,7 +74,7 @@ function GamesScreen() {
       pending.current = null;
     } catch (failure) {
       if (!mounted.current) return;
-      setError(failure instanceof Error ? failure.message : 'Връзката прекъсна. Опитай отново.');
+      setError(failure instanceof Error ? failure.message : 'Връзката прекъсна. Опитайте отново.');
       // A network retry must reuse the original request identifier and body.
       setCanRetry(!(failure instanceof GameApiError) || failure.status >= 500 || failure.status === 429);
       if (failure instanceof GameApiError && failure.status === 409) await sessionQuery.refetch();
@@ -97,12 +97,12 @@ function GamesScreen() {
       : <PageHero path="/games" art="gamepad" actions={heroActions} />}
     <InteriorSection containerClassName={slug ? 'max-w-3xl' : 'max-w-6xl'}>
       {catalog.isPending && <p className="flex items-center gap-2" role="status"><Loader2 className="size-5 animate-spin motion-reduce:animate-none" />Зареждане на игрите…</p>}
-      {catalog.isError && <div role="alert" className="space-y-3 rounded-2xl border p-6"><p>Игрите не могат да бъдат заредени.</p><Button variant="outline" onClick={() => void catalog.refetch()}>Опитай отново</Button></div>}
+      {catalog.isError && <div role="alert" className="space-y-3 rounded-2xl border p-6"><p>Игрите не могат да бъдат заредени.</p><Button variant="outline" onClick={() => void catalog.refetch()}>Опитайте отново</Button></div>}
       {catalog.data && <div className="space-y-8">
         <DailyPoints earned={catalog.data.earned_today} cap={catalog.data.daily_cap} />
-        {!catalog.data.enabled && <p role="status" className="rounded-2xl border bg-muted/40 p-5">Игрите все още не са отворени{catalog.data.start_date ? ` или са временно спрени. Начална дата: ${catalog.data.start_date}` : '.'} Можеш да разгледаш правилата по-долу.</p>}
+        {!catalog.data.enabled && <p role="status" className="rounded-2xl border bg-muted/40 p-5">Игрите все още не са отворени{catalog.data.start_date ? ` или са временно спрени. Начална дата: ${catalog.data.start_date}` : '.'} Можете да разгледате правилата по-долу.</p>}
         {!slug && <>
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">Избери своето предизвикателство</h2><p className="mt-2 text-sm text-muted-foreground">Нови дневни задачи в полунощ, българско време.</p></div><span className="rounded-full border px-3 py-1 text-xs font-medium">6 игри · Без бързане</span></div>
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">Изберете своето предизвикателство</h2><p className="mt-2 text-sm text-muted-foreground">Нови дневни задачи в полунощ, българско време.</p></div><span className="rounded-full border px-3 py-1 text-xs font-medium">6 игри · Без бързане</span></div>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{catalog.data.games.map((item, index) => <Link key={item.slug} to={`/games/${item.slug}`} className="group relative flex flex-col rounded-3xl border bg-card p-6 shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/[0.025] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none">
             <div className="mb-7 flex items-start justify-between"><span className="flex size-16 items-center justify-center rounded-2xl border bg-primary/5 text-3xl" aria-hidden="true">{item.icon}</span><span className="font-mono text-xs text-muted-foreground">0{index+1}</span></div>
             <h3 className="text-xl font-bold">{item.title}</h3><p className="mb-6 mt-2 flex-1 text-sm leading-6 text-muted-foreground">{item.rules}</p>
@@ -111,13 +111,13 @@ function GamesScreen() {
           </Link>)}</div>
           <div className="rounded-2xl border bg-muted/30 p-6 text-sm leading-7 text-muted-foreground"><h2 className="mb-2 font-bold text-foreground"><SiteText doc="points" at="games_title" /></h2><p><SiteText doc="points" at="games_text" long /></p></div>
         </>}
-        {slug && !game && <p role="alert">Тази игра не съществува. Избери игра от каталога.</p>}
+        {slug && !game && <p role="alert">Тази игра не съществува. Изберете игра от каталога.</p>}
         {game && <>
-          <div className="flex flex-wrap gap-3"><Button disabled={busy || authLoading || !catalog.data.enabled} onClick={() => start('daily')}>{game.daily_status ? 'Отвори дневната игра' : 'Дневно предизвикателство'}</Button><Button variant="outline" disabled={busy || authLoading || !catalog.data.enabled} onClick={() => start('practice')}>Допълнителна игра</Button></div>
-          {!user && <div className="rounded-2xl border p-6"><h2 className="text-lg font-bold">Твоят напредък започва с профил</h2><p className="mt-2 text-sm text-muted-foreground">Влез, за да играеш, да събираш точки и да продължиш от друго устройство.</p><Button className="mt-4" disabled={authLoading} onClick={goToLogin}>Влез и играй</Button></div>}
+          <div className="flex flex-wrap gap-3"><Button disabled={busy || authLoading || !catalog.data.enabled} onClick={() => start('daily')}>{game.daily_status ? 'Отворете дневната игра' : 'Дневно предизвикателство'}</Button><Button variant="outline" disabled={busy || authLoading || !catalog.data.enabled} onClick={() => start('practice')}>Допълнителна игра</Button></div>
+          {!user && <div className="rounded-2xl border p-6"><h2 className="text-lg font-bold">Вашият напредък започва с профил</h2><p className="mt-2 text-sm text-muted-foreground">Влезте, за да играете, да събирате точки и да продължите от друго устройство.</p><Button className="mt-4" disabled={authLoading} onClick={goToLogin}>Влезте и играйте</Button></div>}
           {error && <div role="alert" className="space-y-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4"><p>{error}</p>{canRetry && pending.current && <Button variant="outline" disabled={busy} onClick={() => pending.current && void perform(pending.current)}>Повтори действието</Button>}</div>}
           {user && sessionId && sessionQuery.isPending && <p role="status">Възстановяване на играта…</p>}
-          {user && sessionQuery.isError && <div role="alert" className="space-y-3 rounded-xl border p-4"><p>Тази сесия не може да бъде заредена. Може да принадлежи на друг профил.</p><Button variant="outline" onClick={() => void sessionQuery.refetch()}>Зареди отново</Button></div>}
+          {user && sessionQuery.isError && <div role="alert" className="space-y-3 rounded-xl border p-4"><p>Тази сесия не може да бъде заредена. Може да принадлежи на друг профил.</p><Button variant="outline" onClick={() => void sessionQuery.refetch()}>Заредете отново</Button></div>}
           {session && user && <section aria-label="Игрово поле" className="space-y-6 rounded-3xl border bg-card p-4 shadow-sm sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4"><span className="text-xs font-bold uppercase tracking-widest text-primary">{session.mode === 'daily' ? 'Дневно предизвикателство' : session.reward_eligible ? 'Допълнителна игра' : 'Упражнение'}</span><span className="text-xs text-muted-foreground">До {new Date(session.expires_at).toLocaleString('bg-BG', { timeZone: 'Europe/Sofia', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
             {!session.reward_eligible && <p className="text-sm text-muted-foreground">Тази задача вече е играна. Упражнението не носи допълнителни точки.</p>}

@@ -54,7 +54,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
     setError("");
     setLoading(true);
     try {
-      if (!credentialResponse.credential) throw new Error("Google не потвърди профила ти. Опитай пак.");
+      if (!credentialResponse.credential) throw new Error("Google не потвърди профила ви. Опитайте пак.");
       await loginWithGoogle(credentialResponse.credential);
       toast({
         title: "Успешен вход",
@@ -62,7 +62,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
       });
     } catch (err: unknown) {
       console.error("Неуспешен вход с Google:", err);
-      setError(err instanceof Error ? err.message : "Входът с Google не успя. Опитай пак.");
+      setError(err instanceof Error ? err.message : "Входът с Google не успя. Опитайте пак.");
     } finally {
       setLoading(false);
     }
@@ -73,7 +73,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
     setError("");
 
     if (!turnstileToken) {
-      setError("Изчакай проверката, че не си робот, и опитай пак.");
+      setError("Изчакайте проверката, че не сте робот, и опитайте пак.");
       return;
     }
 
@@ -82,7 +82,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
       await login({ username, password, captcha_answer: turnstileToken });
     } catch (err: unknown) {
       console.error("Неуспешно влизане:", err);
-      setError(err instanceof Error ? err.message : "Входът не успя. Опитай пак.");
+      setError(err instanceof Error ? err.message : "Входът не успя. Опитайте пак.");
       setNeedsEmailVerification(err instanceof ApiResponseError && err.code === "email_not_verified");
       // A token works only once: clear it and ask the widget for a new one,
       // otherwise the button stays disabled until the page is reloaded.
@@ -104,7 +104,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
       const response = await resendVerificationEmail(verificationEmail.trim());
       setResendMessage(response.detail);
     } catch (err: unknown) {
-      setResendMessage(err instanceof Error ? err.message : "Писмото не беше изпратено. Опитай пак след малко.");
+      setResendMessage(err instanceof Error ? err.message : "Писмото не беше изпратено. Опитайте пак след малко.");
     } finally {
       setResendLoading(false);
     }
@@ -147,7 +147,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
             size="icon"
             className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2"
             onClick={() => setShowPassword(!showPassword)}
-            aria-label={showPassword ? "Скрий паролата" : "Покажи паролата"}
+            aria-label={showPassword ? "Скрийте паролата" : "Покажете паролата"}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>
@@ -160,7 +160,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
           siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || ""}
           onSuccess={setTurnstileToken}
           onExpire={() => setTurnstileToken(null)}
-          onError={() => setError("Проверката, че не си робот, не се зареди. Презареди страницата и опитай пак.")}
+          onError={() => setError("Проверката, че не сте робот, не се зареди. Презаредете страницата и опитайте пак.")}
         />
       </div>
 
@@ -179,7 +179,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
           />
           <Button type="button" variant="outline" className="w-full" onClick={handleVerificationResend} disabled={resendLoading}>
             {resendLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Изпрати линка отново
+            Изпратете линка отново
           </Button>
           {resendMessage && <p className="text-xs text-muted-foreground">{resendMessage}</p>}
         </div>
@@ -187,7 +187,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
 
       <Button type="submit" className="w-full" disabled={loading || !turnstileToken}>
         {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        {loading ? "Влизане..." : "Влез"}
+        {loading ? "Влизане..." : "Влезте"}
       </Button>
 
       <div className="relative my-1 flex items-center justify-center">
@@ -202,7 +202,7 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
       <div className="flex w-full max-w-full justify-center overflow-hidden" ref={googleContainerRef}>
         <GoogleLoginButton
           onSuccess={handleGoogleSuccess}
-          onError={() => setError("Входът с Google не успя. Опитай пак.")}
+          onError={() => setError("Входът с Google не успя. Опитайте пак.")}
           theme="filled_blue"
           shape="rectangular"
           text="signin_with"
@@ -212,8 +212,8 @@ export function LoginForm({ registerHref, onRegisterClick }: LoginFormProps) {
 
       {registerHref && (
         <p className="text-center text-sm text-muted-foreground">
-          Нямаш профил?{" "}
-          <Link to={registerHref} onClick={onRegisterClick} className="font-semibold text-primary hover:underline">Регистрирай се!</Link>
+          Нямате профил?{" "}
+          <Link to={registerHref} onClick={onRegisterClick} className="font-semibold text-primary hover:underline">Регистрирайте се!</Link>
         </p>
       )}
     </form>

@@ -20,7 +20,7 @@ from drf_spectacular.utils import (
 from rest_framework import viewsets, generics, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import action
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
@@ -125,7 +125,9 @@ from .push import (
 from .post_analytics import with_current_month_views
 from .meme_weeks import latest_winner_result, week_end as meme_week_end
 from .public_content import public_posts_queryset as _public_posts_queryset
-from .usernames import is_taken, refusal
+from .usernames import is_taken, refusal, sounds_official
+from .parsers import ObjectJSONParser
+from .poll_statistics import poll_statistics
 
 
 logger = logging.getLogger(__name__)
@@ -454,7 +456,7 @@ class RegisterView(generics.CreateAPIView):
         elif delivery.failure_reason == DAILY_QUOTA_EXCEEDED:
             detail = (
                 'Профилът е създаден, но дневният лимит за изпращане на '
-                'имейли е изчерпан. Опитайте „Изпрати отново“ по-късно.'
+                'имейли е изчерпан. Опитайте „Изпратете отново“ по-късно.'
             )
         elif delivery.failure_reason == MONTHLY_QUOTA_EXCEEDED:
             detail = (
@@ -464,12 +466,12 @@ class RegisterView(generics.CreateAPIView):
         elif delivery.failure_reason == RATE_LIMIT_EXCEEDED:
             detail = (
                 'Профилът е създаден, но в момента се изпращат твърде много '
-                'писма. Използвайте „Изпрати отново“ след малко.'
+                'писма. Използвайте „Изпратете отново“ след малко.'
             )
         else:
             detail = (
                 'Профилът е създаден, но писмото не можа да бъде изпратено. '
-                'Използвайте „Изпрати отново“ след малко.'
+                'Използвайте „Изпратете отново“ след малко.'
             )
 
         headers = self.get_success_headers(serializer.data)
@@ -989,7 +991,7 @@ class GamificationLeaderboardView(APIView):
 
 class ProfileAvatarView(APIView):
     permission_classes = (SiteIsAvailable, IsAuthenticated)
-    parser_classes = (MultiPartParser, FormParser, JSONParser)
+    parser_classes = (MultiPartParser, FormParser, ObjectJSONParser)
     throttle_scope = 'profile_avatar'
 
     def _profile(self, request):
@@ -2047,42 +2049,7 @@ class WeeklyPollViewSet(viewsets.ViewSet):
                 {"detail": "Анкетите в момента са изключени."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        aggregates = PollAnswer.objects.aggregate(
-            total_participants=Count('user', distinct=True),
-            total_answers=Count('id'),
-            correct_answers=Count(
-                'id',
-                filter=Q(selected_option__is_correct=True),
-            ),
-        )
-        aggregates['leaderboard'] = list(
-            User.objects.filter(
-                is_active=True,
-                pollanswer__selected_option__is_correct=True,
-            )
-            .annotate(
-                correct_answers=Count(
-                    'pollanswer',
-                    filter=Q(pollanswer__selected_option__is_correct=True),
-                )
-            )
-            .order_by('-correct_answers', 'username', 'id')
-            .values(
-                'id',
-                'username',
-                'correct_answers',
-                'is_staff',
-                'is_superuser',
-            )[:5]
-        )
-        for entry in aggregates['leaderboard']:
-            entry['site_role'] = (
-                'administrator'
-                if entry.pop('is_superuser')
-                else 'contributor' if entry.pop('is_staff') else None
-            )
-        serializer = PollStatisticsSerializer(aggregates)
-        return Response(serializer.data)
+        return Response(PollStatisticsSerializer(poll_statistics(request.user)).data)
 
 
 class ContactFormSubmitView(APIView):
@@ -2794,16 +2761,18 @@ class CheckUsernameView(APIView):
                 {'is_available': False, 'errors': exc.messages},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if '@' in username:
-            return Response({'is_available': False, 'errors': [refusal(username)]}, status=status.HTTP_400_BAD_REQUEST)
-        is_available = not is_taken(username, except_user=request.user if request.user.is_authenticated else None)
-        return Response({'is_available': is_available})
+        asking = request.user if request.user.is_authenticated else None
+        if '@' in username or (sounds_official(username) and not (asking and asking.is_staff)):
+            return Response({'is_available': False, 'errors': [refusal(username, except_user=asking)]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'is_available': not is_taken(username, except_user=asking)})
 class ValidatePasswordView(APIView):
     permission_classes = [SiteIsAvailable, AllowAny]
     throttle_scope = 'password_validate'
 
     def post(self, request, *args, **kwargs):
         password = request.data.get('password', '')
+        if not isinstance(password, str):
+            return Response({'is_valid': False, 'errors': ['Паролата трябва да е текст.']}, status=status.HTTP_400_BAD_REQUEST)
         # The same check as at the end: a password like the name or the e-mail is refused.
         person = request.user if request.user.is_authenticated else User(**{
             name: str(request.data.get(name) or '')[:150] for name in ('username', 'email', 'first_name', 'last_name')

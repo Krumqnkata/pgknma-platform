@@ -42,7 +42,7 @@ export default function Gallery() {
       <InteriorSection>
         <div className="mb-10 grid gap-5 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-lg shadow-black/5 backdrop-blur sm:grid-cols-[minmax(0,1fr)_220px] sm:p-6">
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="gallery-search">Търси албум</Label>
+            <Label htmlFor="gallery-search">Търсете албум</Label>
             <div className="relative"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /><Input id="gallery-search" type="search" placeholder="Събитие, човек или място…" value={search} onChange={(event) => updateFilter("q", event.target.value)} className="h-12 pl-11" /></div>
           </div>
           <div className="space-y-2">
@@ -63,11 +63,11 @@ export default function Gallery() {
           <SectionHeading eyebrow="Фотоархив" title={search || year ? "Резултати от филтрирането" : "Всички албуми"} description={`${filtered.length} ${filtered.length === 1 ? "намерен албум" : "намерени албума"}`} />
           <p role="status" className="sr-only">{filtered.length} {filtered.length === 1 ? "албум" : "албума"}</p>
           {!filtered.length ? <>
-            <QueryEmptyState art="photos" title={albums.length ? "Няма намерени албуми" : "Все още няма албуми"} description={albums.length ? "Опитай с друго заглавие или учебна година." : "Тук ще откриеш снимките от следващите ни публикации."} />
+            <QueryEmptyState art="photos" title={albums.length ? "Няма намерени албуми" : "Все още няма албуми"} description={albums.length ? "Опитайте с друго заглавие или учебна година." : "Тук ще откриете снимките от следващите ни публикации."} />
             {(search || year) && <Button variant="outline" className="mt-4" onClick={() => { setParams({}); setLimit(12); }}>Изчисти филтрите</Button>}
           </> : <>
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{filtered.slice(0, limit).map((album) => <AlbumCard key={album.id} album={album} />)}</div>
-            {filtered.length > limit && <div className="mt-8 text-center"><Button variant="outline" onClick={() => setLimit((value) => value + 12)}>Покажи още албуми</Button></div>}
+            {filtered.length > limit && <div className="mt-8 text-center"><Button variant="outline" onClick={() => setLimit((value) => value + 12)}>Покажете още албуми</Button></div>}
           </>}
         </>}
       </InteriorSection>

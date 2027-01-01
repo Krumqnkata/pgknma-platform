@@ -110,14 +110,14 @@ const BellSongForm = () => {
         ) : user?.writing_stopped ? (
           <WritingStopped stopped={user.writing_stopped} className="mx-auto max-w-4xl" />
         ) : sentTitle !== null ? (
-          <SuccessMoment art="bell" title="Песента ти е при нас!" actionLabel="Предложи още една песен" onAction={() => setSentTitle(null)}>
+          <SuccessMoment art="bell" title="Песента ви е при нас!" actionLabel="Предложете още една песен" onAction={() => setSentTitle(null)}>
             „{sentTitle}“ чака одобрение. Ще те уведомим, когато я разгледаме.
           </SuccessMoment>
         ) : (
           <Card className="mx-auto max-w-4xl border-border bg-card/90 shadow-lg">
             <CardHeader>
               <CardTitle>Детайли</CardTitle>
-              <CardDescription>Попълнете полетата по-долу и натиснете „Изпрати“.</CardDescription>
+              <CardDescription>Попълнете полетата по-долу и натиснете „Изпратете“.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -141,21 +141,21 @@ const BellSongForm = () => {
                     aria-invalid={Boolean(errors.title)}
                     aria-describedby={errors.title ? "title-error" : undefined}
                     placeholder="Въведете заглавие на песента"
-                    {...register("title", { required: "Как се казва песента? Напиши заглавието." })}
+                    {...register("title", { required: "Как се казва песента? Напишете заглавието." })}
                   />
                   {errors.title && <p id="title-error" className="text-sm text-destructive">{errors.title.message}</p>}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>Кога да звучи звънецът</Label>
+                    <Label htmlFor="bell-song-slot">Кога да звучи звънецът</Label>
                     <Controller
                       name="slot"
                       control={control}
-                      rules={{ required: "Избери кога да звучи песента." }}
+                      rules={{ required: "Изберете кога да звучи песента." }}
                       render={({ field }) => (
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger>
+                          <SelectTrigger id="bell-song-slot">
                             <SelectValue placeholder="Изберете момент" />
                           </SelectTrigger>
                           <SelectContent>
@@ -188,7 +188,7 @@ const BellSongForm = () => {
                     <SiteText doc="rules" at="song_note" />
                   </p>
                   <Button type="submit" className="gap-2" disabled={isSubmitting}>
-                    {isSubmitting ? "Изчакайте..." : "Изпрати"}
+                    {isSubmitting ? "Изчакайте..." : "Изпратете"}
                     <Send className="h-4 w-4" />
                   </Button>
                 </div>

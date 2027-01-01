@@ -56,10 +56,10 @@ test('mobile navigation and header actions fit a narrow screen', async ({ page }
   await expect(page.getByRole('navigation', { name: 'Още раздели' }).getByRole('link', { name: 'Седмична анкета' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Още раздели' }).getByRole('link', { name: 'Помощ и въпроси' }).click();
   await expect(page).toHaveURL(/\/faq$/);
-  await page.getByRole('button', { name: 'Отвори настройки за достъпност' }).click();
+  await page.getByRole('button', { name: 'Отворете настройки за достъпност' }).click();
   await expect(page.getByRole('heading', { name: 'Достъпност' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /Избери цветова тема/ }).click();
+  await page.getByRole('button', { name: /Изберете цветова тема/ }).click();
   await expect(page.getByRole('menuitemradio', { name: /Тъмна/ })).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -233,9 +233,9 @@ test('a sent contact message gets a lasting thank-you and the form can be used a
   await page.getByRole('option', { name: 'Общо запитване' }).click();
   await page.getByRole('button', { name: 'Изпращане', exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: 'Съобщението ти е при нас!' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Съобщението ви е при нас!' })).toBeFocused();
   await expect(page.getByText('Ще ви отговорим скоро.')).toBeVisible();
-  await page.getByRole('button', { name: 'Изпрати още едно съобщение' }).click();
+  await page.getByRole('button', { name: 'Изпратете още едно съобщение' }).click();
   await expect(page.getByPlaceholder('Вашето име')).toHaveValue('');
 });
 
@@ -302,7 +302,7 @@ test('contact form requires a reason before sending', async ({ page }) => {
   await page.getByPlaceholder('Вашият имейл').fill('test@example.com');
   await page.getByPlaceholder('Напишете вашето съобщение тук.').fill('Въпрос относно училищния блог.');
   await page.getByRole('button', { name: 'Изпращане', exact: true }).click();
-  await expect(page.getByText('Избери за какво ни пишеш, за да стигне до правилния човек.')).toBeVisible();
+  await expect(page.getByText('Изберете за какво ни пишете, за да стигне до правилния човек.')).toBeVisible();
 });
 
 test('program recovers from a loading error and remembers the selected class', async ({ page }) => {
@@ -322,7 +322,8 @@ test('program recovers from a loading error and remembers the selected class', a
   await page.goto('/program');
   await expect(page.getByRole('heading', { name: 'Програмата не може да се зареди' })).toBeVisible();
   isDown = false;
-  await page.getByRole('button', { name: 'Опитай отново' }).click();
+  // The cookie window has a button with the same words.
+  await page.getByRole('alert').filter({ hasText: 'Програмата не може да се зареди' }).getByRole('button', { name: 'Опитайте отново' }).click();
   await page.getByRole('combobox', { name: 'Изберете клас' }).click();
   await page.getByRole('option', { name: '10Б' }).click();
   await expect(page.getByText('Физика').filter({ visible: true })).toBeVisible();

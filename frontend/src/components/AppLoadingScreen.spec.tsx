@@ -30,10 +30,10 @@ describe("AppLoadingScreen", () => {
     vi.useFakeTimers();
     render(<AppLoadingScreen fullScreen={false} />);
 
-    expect(screen.queryByRole("button", { name: /презареди/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /презаредете/i })).not.toBeInTheDocument();
     act(() => vi.advanceTimersByTime(5_000));
     expect(screen.getByText(/връзката изглежда бавна/i)).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(10_000));
-    expect(screen.getByRole("button", { name: /презареди страницата/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /презаредете страницата/i })).toBeInTheDocument();
   });
 });

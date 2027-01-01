@@ -74,7 +74,7 @@ const WeeklyPollContent = () => {
 
   const handleSubmit = useCallback(() => {
     if (!selectedOptionId || !pollStatus?.question?.id) {
-      toast({ title: "Още няма избран отговор", description: "Маркирай един от вариантите и изпрати пак." });
+      toast({ title: "Още няма избран отговор", description: "Маркирайте един от вариантите и изпратете пак." });
       return;
     }
     if (!isAuthenticated) {
@@ -129,7 +129,7 @@ const WeeklyPollContent = () => {
       isLocked={isLocked}
       isSubmitting={isSubmitting}
       selected={currentQuestion.options.find((option) => (lastResult ? option.key === lastResult.selected : option.id === selectedOptionId))?.id ?? null}
-      submitLabel={isAuthenticated ? undefined : "Влез, за да отговориш"}
+      submitLabel={isAuthenticated ? undefined : "Влезте, за да отговорите"}
       onSelect={setSelectedOptionId}
       onSubmit={handleSubmit}
       action={(

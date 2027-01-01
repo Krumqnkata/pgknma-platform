@@ -34,7 +34,7 @@ describe("comments under a post", () => {
     const deleted = await place(1);
     expect(deleted).toHaveTextContent("Коментарът е изтрит.");
     expect(within(deleted).queryByRole("button", { name: "Отговор" })).toBeNull();
-    await userEvent.click(within(deleted).getByRole("button", { name: /Покажи 1 отговор/ }));
+    await userEvent.click(within(deleted).getByRole("button", { name: /Покажете 1 отговор/ }));
     expect(within(deleted).getByText("В петък")).toBeInTheDocument();
   });
 
@@ -46,11 +46,11 @@ describe("comments under a post", () => {
     await userEvent.click(within(own).getByRole("button", { name: "Поправи" }));
     const field = within(own).getByRole("textbox", { name: "Поправи коментара" });
     expect(field).toHaveFocus();
-    expect(within(own).getByRole("button", { name: "Запази" })).toBeDisabled(); // nothing is changed yet
+    expect(within(own).getByRole("button", { name: "Запазете" })).toBeDisabled(); // nothing is changed yet
     await userEvent.clear(field);
     await userEvent.type(field, "Грешка ");
     vi.mocked(getComments).mockResolvedValue([comment(1, "ani", "Грешка", { edited_at: "2026-12-05T10:00:00Z" })]);
-    await userEvent.click(within(own).getByRole("button", { name: "Запази" }));
+    await userEvent.click(within(own).getByRole("button", { name: "Запазете" }));
     expect(editMyComment).toHaveBeenCalledWith(1, "Грешка");
     await waitFor(() => expect(own).toHaveTextContent(/поправен/));
     expect(within(own).queryByRole("textbox")).toBeNull();
@@ -59,11 +59,11 @@ describe("comments under a post", () => {
   it("asks before a deletion and says what stays", async () => {
     vi.mocked(deleteMyComment).mockResolvedValue();
     show(comment(1, "ani", "Кога?"), comment(2, "boris", "Утре", { parent_id: 1 }));
-    await userEvent.click(within(await place(1)).getByRole("button", { name: "Изтрий" }));
+    await userEvent.click(within(await place(1)).getByRole("button", { name: "Изтрийте" }));
     const question = await screen.findByRole("alertdialog");
     expect(question).toHaveTextContent("отговорите под него остават");
     expect(deleteMyComment).not.toHaveBeenCalled();
-    await userEvent.click(within(question).getByRole("button", { name: "Изтрий" }));
+    await userEvent.click(within(question).getByRole("button", { name: "Изтрийте" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(deleteMyComment).toHaveBeenCalledWith(1);
   });

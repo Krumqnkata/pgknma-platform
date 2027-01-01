@@ -17,16 +17,16 @@ import { gameIcon } from '@/lib/game-icons';
 
 const activityLinks: Record<string, { path: string; label: string }> = {
   post_read: { path: '/news', label: 'Към новините' },
-  comment: { path: '/news', label: 'Намери тема' },
+  comment: { path: '/news', label: 'Намерете тема' },
   calendar_visit: { path: '/events', label: 'Към календара' },
   poll_vote: { path: '/weekly-poll', label: 'Към анкетата' },
-  song_approved: { path: '/bell-suggest', label: 'Предложи песен' },
+  song_approved: { path: '/bell-suggest', label: 'Предложете песен' },
   meme_approved: { path: '/meme-of-the-week', label: 'Към меметата' },
   game_quiz: { path: '/games/quiz', label: 'Към викторината' },
-  game_word: { path: '/games/word', label: 'Познай думата' },
-  game_code: { path: '/games/code', label: 'Разбий кода' },
-  game_robot: { path: '/games/robot', label: 'Подреди алгоритъма' },
-  game_memory: { path: '/games/memory', label: 'Открий двойките' },
+  game_word: { path: '/games/word', label: 'Познайте думата' },
+  game_code: { path: '/games/code', label: 'Разбийте кода' },
+  game_robot: { path: '/games/robot', label: 'Подредете алгоритъма' },
+  game_memory: { path: '/games/memory', label: 'Открийте двойките' },
   game_hunt: { path: '/games/hunt', label: 'Лов на следи' },
 };
 
@@ -86,7 +86,7 @@ export default function GamificationCatalog() {
           <SectionHeading
             eyebrow="Стъпка по стъпка"
             title="Нивата в блога"
-            description="Всяко ниво се достига с определен общ брой точки. Виж всички нива и точките, нужни за всяко от тях."
+            description="Всяко ниво се достига с определен общ брой точки. Вижте всички нива и точките, нужни за всяко от тях."
             action={!catalog.isError && data?.levels && <Badge variant="secondary" className="px-4 py-2 text-sm">Общо {data.levels.length} {data.levels.length === 1 ? 'ниво' : 'нива'}</Badge>}
           />
           {catalog.isPending ? <ContentSkeleton count={3} label="Зареждане на нивата" /> : catalog.isError || !data?.levels ? (
@@ -114,9 +114,9 @@ export default function GamificationCatalog() {
 
       <InteriorSection>
         <div id="rewards" className="scroll-mt-24">
-          <SectionHeading eyebrow="Намери следващата си цел" title="Открий наградите" description="Разгледай наличните значки и дигитални награди и виж как се отключват. Активираш спечелените награди от профила си." action={user ? <Button asChild variant="outline"><Link to="/profile?tab=progress">Към моите награди</Link></Button> : <Button variant="outline" onClick={goToLogin}>Влез за своите награди</Button>} />
+          <SectionHeading eyebrow="Намерете следващата си цел" title="Открийте наградите" description="Разгледайте наличните значки и дигитални награди и вижте как се отключват. Активирате спечелените награди от профила си." action={user ? <Button asChild variant="outline"><Link to="/profile?tab=progress">Към моите награди</Link></Button> : <Button variant="outline" onClick={goToLogin}>Влезте за своите награди</Button>} />
           {catalog.isPending ? <ContentSkeleton count={3} label="Зареждане на наградите" /> : catalog.isError ? (
-            <p className="text-sm text-muted-foreground">Каталогът временно е недостъпен. Използвай „Опитай отново“ при правилата по-горе.</p>
+            <p className="text-sm text-muted-foreground">Каталогът временно е недостъпен. Използвайте „Опитайте отново“ при правилата по-горе.</p>
           ) : (
             <>
               <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Вид награда">

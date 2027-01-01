@@ -46,23 +46,27 @@ export function ContentSkeleton({ count = 3, variant = "cards", label = "Зар�
   );
 }
 
+/** h1 where the message is all that the page has, for example a post that is not there. */
+type Heading = "h1" | "h2";
+
 interface QueryErrorStateProps {
   message?: string;
   onRetry?: () => void;
   title?: string;
   className?: string;
+  heading?: Heading;
 }
 
-export function QueryErrorState({ title = "Съдържанието не можа да се зареди", message, onRetry, className = "" }: QueryErrorStateProps) {
+export function QueryErrorState({ title = "Съдържанието не можа да се зареди", message, onRetry, className = "", heading: Title = "h2" }: QueryErrorStateProps) {
   const { joke } = useJoke("errors");
 
   return (
     <div role="alert" className={`rounded-2xl border border-destructive/35 bg-destructive/5 p-7 text-center shadow-sm ${className}`}>
       <SiteArt name="pencil" className="mx-auto block h-14 w-14" />
-      <h2 className="mt-3 text-lg font-semibold">{title}</h2>
+      <Title className="mt-3 text-lg font-semibold">{title}</Title>
       <p className="mt-1 text-sm font-medium">{joke}</p>
       {message && <p className="mt-2 text-sm text-muted-foreground">{message}</p>}
-      {onRetry && <Button type="button" variant="outline" className="mt-4" onClick={onRetry}><RefreshCw className="h-4 w-4" aria-hidden="true" />Опитай отново</Button>}
+      {onRetry && <Button type="button" variant="outline" className="mt-4" onClick={onRetry}><RefreshCw className="h-4 w-4" aria-hidden="true" />Опитайте отново</Button>}
     </div>
   );
 }
@@ -74,13 +78,14 @@ interface QueryEmptyStateProps {
   className?: string;
   /** The next step, such as a link to where this list gets filled. */
   children?: ReactNode;
+  heading?: Heading;
 }
 
-export function QueryEmptyState({ title, description, art = "box", className = "", children }: QueryEmptyStateProps) {
+export function QueryEmptyState({ title, description, art = "box", className = "", children, heading: Title = "h2" }: QueryEmptyStateProps) {
   return (
     <div className={`rounded-2xl border-2 border-dashed border-border/80 bg-card/50 p-8 text-center ${className}`}>
       <SiteArt name={art} className="mx-auto block h-16 w-16" />
-      <h2 className="mt-3 text-lg font-semibold">{title}</h2>
+      <Title className="mt-3 text-lg font-semibold">{title}</Title>
       {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       {children && <div className="mt-4">{children}</div>}
     </div>

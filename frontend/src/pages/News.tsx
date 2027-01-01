@@ -137,7 +137,7 @@ const News = () => {
           </div>
 
           <div id="news-results" tabIndex={-1} aria-live="polite" className="scroll-mt-24 outline-none">
-            <span className="sr-only">Страница {currentPage} от {Math.max(1, pageCount)}. {filteredPosts.length} намерени публикации.</span>
+            <span className="sr-only">Страница {currentPage} от {Math.max(1, pageCount)}. {filteredPosts.length} {filteredPosts.length === 1 ? "намерена публикация" : "намерени публикации"}.</span>
           </div>
           <SectionHeading
             eyebrow="Архив"

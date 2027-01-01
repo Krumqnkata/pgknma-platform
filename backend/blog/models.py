@@ -1161,10 +1161,10 @@ class GamificationPointRule(models.Model):
         ('post_read', 'Прочетена публикация'),
         ('calendar_visit', 'Посещение на календара'),
         ('game_quiz', 'Игра: Дневна викторина'),
-        ('game_word', 'Игра: Познай думата'),
-        ('game_code', 'Игра: Разбий кода'),
-        ('game_robot', 'Игра: Подреди алгоритъма'),
-        ('game_memory', 'Игра: Открий двойките'),
+        ('game_word', 'Игра: Познайте думата'),
+        ('game_code', 'Игра: Разбийте кода'),
+        ('game_robot', 'Игра: Подредете алгоритъма'),
+        ('game_memory', 'Игра: Открийте двойките'),
         ('game_hunt', 'Игра: Лов на следи'),
     )
 
@@ -3520,6 +3520,11 @@ class AIModel(models.Model):
 
 
 class SiteSettings(models.Model):
+    class PageProtection(models.TextChoices):
+        REPORT = 'report', 'Само записва какво би спряла'
+        ON = 'on', 'Включена'
+        OFF = 'off', 'Изключена'
+
     class AssistantMode(models.TextChoices):
         AI_FIRST = 'ai_first', 'ИИ отговаря сам, с данни от сайта'
         RULES_FIRST = 'rules_first', 'Първо готовите отговори, после ИИ'
@@ -3533,6 +3538,16 @@ class SiteSettings(models.Model):
         default=1,
         unique=True,
         editable=False,
+    )
+    page_protection = models.CharField(
+        max_length=10,
+        choices=PageProtection.choices,
+        default=PageProtection.REPORT,
+        verbose_name='Защита на страниците от чужд код (CSP)',
+        help_text=(
+            'Казва на браузъра кои скриптове може да пуска на страниците на сайта. „Само записва“ не спира нищо, '
+            'а пише в дневника на сървъра какво би спряла. Включете я, когато там няма нищо неочаквано.'
+        ),
     )
     maintenance_mode = models.BooleanField(default=False, verbose_name="Режим на поддръжка", help_text="Ако е активиран, сайтът ще показва страница за поддръжка на всички потребители, които не са администратори.")
     enable_bell_suggestions = models.BooleanField(default=True, verbose_name="Активирани 'Предложения за песни'", help_text="Позволява на потребителите да предлагат песни за училищния звънец.")
@@ -3567,11 +3582,11 @@ class SiteSettings(models.Model):
     )
     enable_push_prompt = models.BooleanField(
         default=True, verbose_name="Подкана за известия",
-        help_text="Малкото прозорче „Не пропускай важните новини“ на втората отворена страница. Известията се включват и от най-долу на сайта.",
+        help_text="Малкото прозорче „Не пропускайте важните новини“ на втората отворена страница. Известията се включват и от най-долу на сайта.",
     )
     enable_install_prompt = models.BooleanField(
         default=True, verbose_name="Подкана за инсталиране",
-        help_text="Прозорчето „Инсталирай приложението“ на телефони и компютри, които го позволяват.",
+        help_text="Прозорчето „Инсталирайте приложението“ на телефони и компютри, които го позволяват.",
     )
     memes_per_day = models.PositiveSmallIntegerField(
         default=5, validators=[MinValueValidator(1), MaxValueValidator(30)],
