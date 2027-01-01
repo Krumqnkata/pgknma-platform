@@ -66,10 +66,62 @@ describe("MarkdownRenderer", () => {
       '<custom-thing onclick="alert(9)">непознато</custom-thing>',
     ].join("\n\n")} /></MemoryRouter>);
 
-    expect(container.querySelector("svg, math, animate, set, custom-thing")).toBeNull();
-    expect(container.innerHTML).not.toMatch(/javascript:|data:|onclick/i);
+    expect(container.querySelector("math, animate, set, custom-thing")).toBeNull();
+    expect(container.querySelector("svg a")).not.toHaveAttribute("href"); // the drawing stays, its link leads nowhere
+    expect(container.innerHTML).not.toMatch(/javascript:|data:|onclick|onmouseover/i);
     for (const text of ["с табулация", "с главни", "данни"]) expect(screen.getByText(text)).not.toHaveAttribute("href");
     expect(screen.getByText("непознато").tagName).toBe("P"); // what was inside stays, as text
+  });
+
+  it("shows a drawing with its picture, links and animations, like the cake of the first year", () => {
+    const { container } = render(<MemoryRouter><MarkdownRenderer content={[
+      '<figure><svg viewBox="0 0 100 100" style="display:block;width:100%;overflow:visible" aria-label="Торта">',
+      '<image href="/files/library/a/cake.webp" width="60" height="90"/>',
+      '<g aria-hidden="true" fill="currentColor" font-size="16"><path d="M0 0H10" stroke="currentColor" stroke-opacity=".3"/><text x="11" y="5">януари</text></g>',
+      '<a href="/post/7" tabindex="-1" class="opacity-0 hover:opacity-100 fixed inset-0 z-50"><title>Първа публикация</title><path d="M1 1h2v2z"/></a>',
+      '<g id="plam" class="cursor-pointer" transform="translate(5 5)"><circle cx="1" cy="1" r="2" class="animate-pulse motion-reduce:animate-none"/></g>',
+      '<g opacity="0"><animate attributeName="opacity" values="0;1;0" keyTimes="0;.5;1" dur="9s" begin="plam.click" restart="whenNotActive"/>',
+      '<animateTransform attributeName="transform" type="scale" values=".1;1" dur="9s" begin="plam.click"/></g>',
+      '</svg><figcaption>Свещичката</figcaption></figure>',
+    ].join("")} /></MemoryRouter>);
+
+    const svg = container.querySelector("svg");
+    expect(svg).toHaveAttribute("viewBox", "0 0 100 100");
+    expect(svg?.getAttribute("style")).toContain("width: 100%");
+    expect(svg?.getAttribute("style")).not.toContain("overflow"); // it stays inside its box
+    expect(container.querySelector("image")).toHaveAttribute("href", "/files/library/a/cake.webp");
+    expect(container.querySelector("path")).toHaveAttribute("stroke-opacity", "0.3");
+    expect(screen.getByText("януари").tagName).toBe("text");
+    const link = container.querySelector("svg a");
+    expect(link).toHaveAttribute("href", "/post/7");
+    expect(link).toHaveAttribute("tabindex", "-1");
+    expect(link?.getAttribute("class")).toBe("opacity-0 hover:opacity-100"); // not over the whole page
+    expect(link?.querySelector("title")?.textContent).toBe("Първа публикация");
+    expect(container.querySelector("circle")?.getAttribute("class")).toBe("animate-pulse motion-reduce:animate-none");
+    // The flame starts the animations; its id gets the prefix, and so does what points at it.
+    expect(container.querySelector("g.cursor-pointer")).toHaveAttribute("id", "user_content_plam");
+    expect(container.querySelector("animate")).toHaveAttribute("begin", "user_content_plam.click");
+    expect(container.querySelector("animateTransform")).toHaveAttribute("type", "scale");
+  });
+
+  it("leaves out of a drawing what could run, reach out or cover the page", () => {
+    const { container } = render(<MemoryRouter><MarkdownRenderer content={[
+      '<svg onload="alert(1)"><script>alert(2)</script><style>a{}</style><foreignObject><div>вътре</div></foreignObject><rect width="1" height="1"/></svg>',
+      '<svg><use href="https://example.com/x.svg#a"/><use href="#a"/><image href="data:image/svg+xml,x"/></svg>',
+      '<svg><rect fill="url(https://example.com/p.svg#p)" stroke="url(#g)" overflow="visible"/><animate attributeName="fill" values="url(https://example.com/x)"/></svg>',
+    ].join("\n\n")} /></MemoryRouter>);
+
+    expect(container.querySelector("script, style, foreignObject, animate")).toBeNull();
+    expect(screen.queryByText("вътре")).toBeNull();
+    expect(container.innerHTML).not.toMatch(/onload|example\.com|data:/);
+    const [outside, inside] = Array.from(container.querySelectorAll("use"));
+    expect(outside).not.toHaveAttribute("href");
+    expect(inside).toHaveAttribute("href", "#user_content_a");
+    expect(container.querySelector("image")).not.toHaveAttribute("href");
+    const painted = container.querySelectorAll("rect")[1];
+    expect(painted).not.toHaveAttribute("fill");
+    expect(painted).toHaveAttribute("stroke", "url(#user_content_g)");
+    expect(painted).not.toHaveAttribute("overflow");
   });
 
   it("keeps the links that lead somewhere and opens the outside ones in a new tab", () => {
@@ -81,7 +133,7 @@ describe("MarkdownRenderer", () => {
     expect(screen.getByText("поща")).toHaveAttribute("href", "mailto:info@example.com");
     expect(screen.getByText("телефон")).toHaveAttribute("href", "tel:+359000");
     expect(screen.getByText("новини")).toHaveAttribute("href", "/news");
-    expect(screen.getByText("долу")).toHaveAttribute("href", "#край");
+    expect(screen.getByText("долу")).toHaveAttribute("href", "#user_content_край");
     expect(screen.getByText("навън")).toHaveAttribute("target", "_blank");
     expect(screen.getByText("навън")).toHaveAttribute("rel", "noopener noreferrer");
   });
@@ -99,13 +151,26 @@ describe("MarkdownRenderer", () => {
     expect(cover.style.background).toContain("white");
     expect(screen.getByText("Прозорец")).not.toHaveAttribute("class");
     const red = screen.getByText("Червено");
-    expect(red).not.toHaveAttribute("id");
+    expect(red).toHaveAttribute("id", "user_content_root"); // not the name of the page's own root
     expect(red.getAttribute("style")).not.toMatch(/top|transform/);
     expect(red.style.color).toBe("red");
     const frame = container.querySelector("iframe");
     expect(frame?.style.position).toBe("absolute");
     expect(frame?.parentElement?.style.position).toBe("relative");
     expect(container.firstElementChild).toHaveClass("relative", "isolate"); // whatever is placed stays inside the text
+  });
+
+  it("lets a link in one text lead to an anchor in another, and keeps the footnotes", () => {
+    const { container } = render(<MemoryRouter>
+      <MarkdownRenderer content={'Пожела ли си нещо? <a href="#pozhelanie">Напишете го</a> или [тук](#pozhelanie).'} />
+      <MarkdownRenderer content={'<p id="pozhelanie">Пожелания</p>\n\nС бележка[^1].\n\n[^1]: Бележката.'} />
+    </MemoryRouter>);
+
+    expect(screen.getByText("Напишете го")).toHaveAttribute("href", "#user_content_pozhelanie");
+    expect(screen.getByText("тук")).toHaveAttribute("href", "#user_content_pozhelanie");
+    expect(container.querySelector("#user_content_pozhelanie")?.textContent).toBe("Пожелания");
+    expect(container.querySelector('a[data-footnote-ref]')?.getAttribute("href")).toBe("#user-content-fn-1");
+    expect(container.querySelector("#user-content-fn-1")).toBeTruthy();
   });
 
   it("keeps the language of a code block, so that it is coloured", () => {

@@ -21,7 +21,7 @@ const TAGS = new Set(("a abbr address article aside audio b bdi bdo blockquote b
   + "ruby s samp section small source span strike strong sub summary sup table tbody td tfoot th thead time tr tt u ul var video wbr").split(" "));
 /** Left out together with what is inside: it runs, collects what is typed, draws its own links, or is one of our names from withThings. */
 const DROPPED = new Set(("script style link meta base object embed applet template form input button select textarea option optgroup "
-  + "svg math noscript noembed frame frameset title head xmp plaintext portal dialog map area param canvas "
+  + "math noscript noembed frame frameset title head xmp plaintext portal dialog map area param canvas "
   + "linked-video linked-button coloured-box").split(" "));
 const EVERYWHERE = new Set(["title", "lang", "dir", "align", "ariaLabel", "ariaHidden", "ariaDescribedBy"]);
 const OWN: Record<string, string[]> = {
@@ -40,6 +40,21 @@ const OWN: Record<string, string[]> = {
 const CLASS = /^(language-[\w+#-]+|footnotes|sr-only|data-footnote-backref|contains-task-list|task-list-item)$/;
 /** Footnotes of Markdown; an own id could take the name of something of the page. */
 const ID = /^(user-content-|footnote-label$)/;
+/**
+ * So an id that a text gives gets a prefix, and the links to it follow (toOwnAnchor). Not the one of the footnotes:
+ * an animation that starts on „plam.click“ reads a „-“ as „that much later“ and would never start.
+ */
+const ANCHOR = "[\\p{L}][\\p{L}\\p{N}_-]{0,60}";
+const OWN_ID = new RegExp(`^${ANCHOR}$`, "u");
+const ownId = (id: string) => `user_content_${id}`;
+const keptId = (id: string) => (ID.test(id) ? id : OWN_ID.test(id) ? ownId(id) : null);
+const toOwnAnchor = (address: unknown) => {
+  const hash = /^#(.+)$/.exec(String(address))?.[1];
+  if (!hash) return address;
+  let anchor = hash;
+  try { anchor = decodeURIComponent(hash); } catch { /* as written */ }
+  return !ID.test(anchor) && OWN_ID.test(anchor) ? `#${ownId(anchor)}` : address;
+};
 /** A frame shows its site, but cannot take the reader away from ours. */
 const FRAME_RULES = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation';
 const FRAME_NAMES: [RegExp, string][] = [[/youtu/, 'Видео от YouTube'], [/instagram/, 'Публикация от Instagram'], [/facebook/, 'Публикация от Facebook'], [/tiktok/, 'Видео от TikTok'], [/google\.[a-z]+\/maps|maps\.google/, 'Карта']];
@@ -72,6 +87,7 @@ const safeStyle = (style: unknown, tag: string) => String(style ?? "").split(";"
   if (/url\s*\(|expression|javascript:|@import|\\|behavior|binding/.test(`${name}:${value}`)) return false;
   if (name === "position") return value === "relative" || value === "static" || (value === "absolute" && tag === "iframe");
   if (OFFSETS.test(name) || /^(transform|translate|rotate|scale)$/.test(name)) return tag === "iframe";
+  if (name.startsWith("overflow")) return tag !== "svg"; // a drawing stays inside its own box
   return name !== "z-index";
 }).join("; ");
 
@@ -83,21 +99,94 @@ const allowedProperties = (tag: string, properties: Record<string, unknown>) => 
       const classes = (Array.isArray(value) ? value : String(value).split(/\s+/)).map(String).filter((one) => CLASS.test(one));
       if (classes.length) kept.className = classes;
     } else if (name === "id") {
-      if (ID.test(String(value))) kept.id = value;
+      const id = keptId(String(value));
+      if (id) kept.id = id;
     } else if (name === "style") {
       const style = safeStyle(value, tag);
       if (style) kept.style = style;
     } else if (EVERYWHERE.has(name) || own.includes(name)) {
-      if (!SAFE_ADDRESS[name] || SAFE_ADDRESS[name](value)) kept[name] = value;
+      if (!SAFE_ADDRESS[name] || SAFE_ADDRESS[name](value)) kept[name] = name === "href" ? toOwnAnchor(value) : value;
     }
   }
   return kept;
+};
+
+/**
+ * A drawing in a text, like the cake of „Блогът стана на 1 година“: shapes, words, pictures, links and animations of
+ * how it looks. Left out with what is inside: HTML in it (foreignObject), scripts, styles and everything else.
+ */
+const SVG_TAGS = new Set(("svg g defs symbol use image a title desc path circle ellipse rect line polyline polygon text tspan textPath "
+  + "linearGradient radialGradient stop clipPath mask pattern marker animate animateTransform animateMotion set mpath").toLowerCase().split(" "));
+const SVG_PROPERTIES = new Set(("viewBox preserveAspectRatio width height x y x1 y1 x2 y2 cx cy r rx ry fx fy fr d points pathLength "
+  + "transform fill fillOpacity fillRule clipRule stroke strokeWidth strokeOpacity strokeLineCap strokeLineJoin strokeDashArray "
+  + "strokeDashOffset strokeMiterLimit opacity color visibility display vectorEffect paintOrder shapeRendering pointerEvents fontSize "
+  + "fontWeight fontFamily fontStyle textAnchor dominantBaseline alignmentBaseline baselineShift letterSpacing wordSpacing textDecoration "
+  + "dx dy rotate textLength lengthAdjust startOffset offset stopColor stopOpacity gradientUnits gradientTransform spreadMethod clipPath "
+  + "mask markerStart markerMid markerEnd clipPathUnits maskUnits maskContentUnits patternUnits patternContentUnits patternTransform "
+  + "markerWidth markerHeight refX refY orient markerUnits role tabIndex attributeType type keyTimes keySplines keyPoints calcMode dur "
+  + "min max repeatCount repeatDur restart additive accumulate path").split(" "));
+/** What an animation may change: how a part looks, never where a link leads or what runs on an event. */
+const ANIMATED = new Set(("opacity fill-opacity stroke-opacity fill stroke stroke-width stroke-dasharray stroke-dashoffset transform "
+  + "r rx ry cx cy x y width height d points offset stop-color stop-opacity visibility display font-size letter-spacing color").split(" "));
+/** Classes of how a part looks (see-through, pulsing, a hand over a link), never of where it stands. */
+const SVG_CLASS = /^((hover|focus|focus-visible|group-hover|motion-safe|motion-reduce):)*(opacity-\d{1,3}|transition(-[a-z]+)?|duration-\d+|ease-(linear|in|out|in-out)|delay-\d+|animate-(none|pulse|spin|ping|bounce)|cursor-(pointer|default|help)|group)$/;
+const POINTS_INSIDE = new Set(["use", "mpath", "textpath"]);
+const PAINT = new Set(["fill", "stroke", "clipPath", "mask", "markerStart", "markerMid", "markerEnd"]);
+
+/** The properties a part of a drawing keeps, or null when the part itself has to go. */
+const drawingProperties = (tag: string, properties: Record<string, unknown>) => {
+  const kept: Record<string, unknown> = {};
+  for (const [name, raw] of Object.entries(properties)) {
+    const value = Array.isArray(raw) ? raw.join(" ") : String(raw);
+    if (name === "id") {
+      const id = keptId(value);
+      if (id) kept.id = id;
+    } else if (name === "className") {
+      const classes = value.split(/\s+/).filter((one) => SVG_CLASS.test(one));
+      if (classes.length) kept.className = classes;
+    } else if (name === "style") {
+      const style = safeStyle(value, "svg");
+      if (style) kept.style = style;
+    } else if (name === "href" || name === "xLinkHref") {
+      if (POINTS_INSIDE.has(tag)) {
+        const inside = new RegExp(`^#(${ANCHOR})$`, "u").exec(value);
+        if (inside) kept[name] = `#${keptId(inside[1])}`;
+      } else if (tag === "a" ? isLink(value) : tag === "image" && isPicture(value)) {
+        kept[name] = toOwnAnchor(value);
+      }
+    } else if (name === "attributeName") {
+      if (!ANIMATED.has(value.toLowerCase())) return null;
+      kept.attributeName = value;
+    } else if (["values", "from", "to", "by"].includes(name)) {
+      if (/url\s*\(/i.test(value)) return null;
+      kept[name] = value;
+    } else if (name === "begin" || name === "end") {
+      kept[name] = value.replace(/(^|[;\s])([\p{L}][\p{L}\p{N}_-]*)\./gu, (_, before: string, id: string) => `${before}${keptId(id) ?? id}.`);
+    } else if (PAINT.has(name) && /url\s*\(/i.test(value)) {
+      const paint = new RegExp(`^\\s*url\\(\\s*#(${ANCHOR})\\s*\\)(.*)$`, "iu").exec(value);
+      if (paint) kept[name] = `url(#${keptId(paint[1])})${paint[2]}`;
+    } else if (name === "target") {
+      if (tag === "a") Object.assign(kept, { target: "_blank", rel: ["noopener", "noreferrer"] });
+    } else if (EVERYWHERE.has(name) || SVG_PROPERTIES.has(name)) {
+      kept[name] = raw;
+    }
+  }
+  return ["animate", "set", "animatetransform"].includes(tag) && !kept.attributeName ? null : kept;
+};
+
+const cleanDrawing = (node: HtmlNode): HtmlNode[] => {
+  if (node.type !== "element") return node.type === "text" ? [node] : [];
+  const tag = node.tagName ?? ""; // as parsed: animateTransform and clipPath have capitals
+  if (!SVG_TAGS.has(tag.toLowerCase())) return [];
+  const properties = drawingProperties(tag.toLowerCase(), node.properties ?? {});
+  return properties ? [{ ...node, tagName: tag, properties, children: (node.children ?? []).flatMap(cleanDrawing) }] : [];
 };
 
 const onlyWhatIsAllowed = () => (tree: HtmlNode) => {
   const clean = (node: HtmlNode): HtmlNode[] => {
     if (node.type !== "element") return node.type === "text" || node.type === "comment" ? [node] : [];
     const tag = (node.tagName ?? "").toLowerCase();
+    if (tag === "svg") return cleanDrawing(node);
     // The code that Instagram gives needs its own script; the address inside is enough for our frame.
     const post = String(node.properties?.dataInstgrmPermalink ?? "");
     if (tag === "blockquote" && videoFrom(post)) return [{ type: "element", tagName: "linked-video", properties: { url: post, text: "" }, children: [] }];
@@ -195,7 +284,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 }) => {
   return (
     // A box of its own: whatever a text places, it places inside the text, never over the menu or a window.
-    <div className={cn(className, "relative isolate [&_iframe]:max-w-full")}>
+    <div className={cn(className, "relative isolate [&_iframe]:max-w-full [&_svg]:max-w-full")}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw, onlyWhatIsAllowed, withThings]}
