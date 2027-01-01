@@ -62,7 +62,7 @@ const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-transparent bg-muted/60 opacity-80 transition hover:border-border hover:bg-muted hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />
-        <span className="sr-only">Затвори диалога</span>
+        <span className="sr-only">Затворете диалога</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

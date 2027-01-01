@@ -73,7 +73,7 @@ class SiteFormView(APIView):
         except FormRefused as exc:
             return Response({'detail': exc.words, 'refused': True}, status=status.HTTP_400_BAD_REQUEST)
         except DjangoValidationError as exc:
-            return Response({'detail': 'Провери отбелязаните полета.', 'fields': {name: found[0] for name, found in exc.message_dict.items()}}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'Проверете отбелязаните полета.', 'fields': {name: found[0] for name, found in exc.message_dict.items()}}, status=status.HTTP_400_BAD_REQUEST)
         return Response({'ok': True}, status=status.HTTP_201_CREATED)
 
 

@@ -25,10 +25,10 @@ const Cancelled = ({ className = "" }: { className?: string }) => (
 /** „Добави в календара“, „Сподели“ and, when it is over, the news about it. */
 const EventActions = ({ event }: { event: Event }) => (
   <div className="flex flex-wrap gap-2 border-t pt-4">
-    {event.post && <Button asChild><Link to={`/post/${event.post.id}`}><Images className="h-4 w-4" aria-hidden="true" />Виж как мина</Link></Button>}
+    {event.post && <Button asChild><Link to={`/post/${event.post.id}`}><Images className="h-4 w-4" aria-hidden="true" />Вижте как мина</Link></Button>}
     {!event.cancelled && isCurrentOrUpcoming(event) && (
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild><Button variant={event.post ? "outline" : "default"}><CalendarPlus className="h-4 w-4" aria-hidden="true" />Добави в календара</Button></DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild><Button variant={event.post ? "outline" : "default"}><CalendarPlus className="h-4 w-4" aria-hidden="true" />Добавете в календара</Button></DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">
           <DropdownMenuItem asChild className="min-h-11 cursor-pointer"><a href={googleCalendarUrl(event, plainText(event.description), getEventShareUrl(event.id))} target="_blank" rel="noopener noreferrer">Google Календар</a></DropdownMenuItem>
           <DropdownMenuItem asChild className="min-h-11 cursor-pointer"><a href={apiUrl(`/api/events/${event.id}/calendar.ics`)}>iPhone, Outlook и други</a></DropdownMenuItem>
@@ -36,7 +36,7 @@ const EventActions = ({ event }: { event: Event }) => (
       </DropdownMenu>
     )}
     <ShareDropdown url={getEventShareUrl(event.id)} title={event.title}>
-      <Button variant="outline"><Share2 className="h-4 w-4" aria-hidden="true" />Сподели</Button>
+      <Button variant="outline"><Share2 className="h-4 w-4" aria-hidden="true" />Споделете</Button>
     </ShareDropdown>
   </div>
 );

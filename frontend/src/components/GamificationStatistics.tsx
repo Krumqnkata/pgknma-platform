@@ -48,9 +48,9 @@ export default function GamificationStatistics() {
             {isLoading ? (
               <Skeleton className="h-36 rounded-2xl" aria-label="Зареждане на профила" />
             ) : user ? (
-              <section aria-label="Твоята статистика" className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
+              <section aria-label="Вашата статистика" className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold">Твоето място · {periods[value]}</h3>
+                  <h3 className="font-bold">Вашето място · {periods[value]}</h3>
                   <Link to="/profile?tab=progress" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Моят прогрес в профила<ArrowRight className="size-4" aria-hidden="true" /></Link>
                 </div>
                 <dl className="grid gap-3 sm:grid-cols-3">
@@ -68,18 +68,18 @@ export default function GamificationStatistics() {
                 {profile.isError ? (
                   <div className="mt-4 text-sm" role="status">
                     <p>Личната статистика не може да бъде заредена.</p>
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void profile.refetch()}>Зареди статистиката отново</Button>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => void profile.refetch()}>Заредете статистиката отново</Button>
                   </div>
                 ) : profile.data?.leaderboard_opt_in === false ? (
-                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">В момента не участваш в публичната класация. Можеш да включиш участието си от „Моят прогрес“ в профила.</p>
+                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">В момента не участвате в публичната класация. Можете да включите участието си от „Моят прогрес“ в профила.</p>
                 ) : leaderboard.isSuccess && !current ? (
-                  <p className="mt-4 text-sm text-muted-foreground">Все още нямаш място в класацията за този период. В нея участват профили с положителен брой точки за периода.</p>
+                  <p className="mt-4 text-sm text-muted-foreground">Все още нямате място в класацията за този период. В нея участват профили с положителен брой точки за периода.</p>
                 ) : null}
               </section>
             ) : (
               <div className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm leading-relaxed text-muted-foreground">Влез, за да видиш своите точки и място в класацията.</p>
-                <Button onClick={goToLogin}>Влез в профила си</Button>
+                <p className="text-sm leading-relaxed text-muted-foreground">Влезте, за да видите своите точки и място в класацията.</p>
+                <Button onClick={goToLogin}>Влезте в профила си</Button>
               </div>
             )}
 
@@ -98,7 +98,7 @@ export default function GamificationStatistics() {
                       <UserAvatar username={entry.username} avatarUrl={entry.avatar_url} equippedRewards={entry.equipped_rewards} siteRole={entry.site_role} className="hidden size-10 shrink-0 min-[360px]:flex" />
                       <div className="min-w-0 flex-1">
                         <Link to={publicProfilePath(entry.username)} className="rounded font-semibold [overflow-wrap:anywhere] hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{entry.username}</Link>
-                        {user?.username === entry.username && <span className="ml-2 text-xs text-primary">Ти</span>}
+                        {user?.username === entry.username && <span className="ml-2 text-xs text-primary">Вие</span>}
                         <SiteRoleBadge role={entry.site_role} compact className="ml-2" />
                       </div>
                       <span className="shrink-0 text-right font-bold tabular-nums text-primary">{entry.points}<span className="block text-xs font-normal text-muted-foreground">точки</span></span>

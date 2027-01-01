@@ -127,6 +127,8 @@ GOOGLE_CLIENT_ID = (
 )
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+# Public; when it is empty the key the site was built with is used (blog/turnstile.py).
+TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
 if not DEBUG and not TURNSTILE_SECRET_KEY:
     raise ImproperlyConfigured(
         "TURNSTILE_SECRET_KEY is required when DJANGO_DEBUG is false."
@@ -452,6 +454,11 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
     ),
     'EXCEPTION_HANDLER': 'blog.api_errors.exception_handler',
+    'DEFAULT_PARSER_CLASSES': (
+        'blog.parsers.ObjectJSONParser',
+        'rest_framework.parsers.FormParser',
+        'rest_framework.parsers.MultiPartParser',
+    ),
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_THROTTLE_CLASSES': (
         'blog.throttling.TrustedProxyAnonRateThrottle',
@@ -604,7 +611,7 @@ CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", not DEBUG)
 SESSION_COOKIE_HTTPONLY = True
 SECURE_HSTS_SECONDS = env_int(
     "SECURE_HSTS_SECONDS",
-    0 if DEBUG else 3600,
+    0 if DEBUG else 180 * 24 * 60 * 60,  # half a year, as the browsers expect; the server .env may still say otherwise
 )
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool(
     "SECURE_HSTS_INCLUDE_SUBDOMAINS",

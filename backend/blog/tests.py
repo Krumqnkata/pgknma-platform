@@ -1,15 +1,18 @@
 import base64
+from io import BytesIO
 import tempfile
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
+
+from PIL import Image as PILImage
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient, APIRequestFactory
@@ -530,26 +533,42 @@ class PollIntegrityTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(PollAnswer.objects.exists())
 
-    def test_public_statistics_include_top_five_leaderboard(self):
-        PollAnswer.objects.create(
-            user=self.user,
-            question=self.question,
-            selected_option=self.option,
-        )
+    def test_statistics_name_only_people_who_agreed_to_the_ranking(self):
+        PollAnswer.objects.create(user=self.user, question=self.question, selected_option=self.option)
 
-        response = self.client.get('/api/poll/statistics/')
+        hidden = self.client.get('/api/poll/statistics/')
+        UserProfile.objects.update_or_create(user=self.user, defaults={'leaderboard_opt_in': True, 'public_profile_enabled': False})
+        named = self.client.get('/api/poll/statistics/')
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            set(response.data),
-            {'total_participants', 'total_answers', 'correct_answers', 'leaderboard'},
-        )
-        self.assertEqual(response.data['leaderboard'], [{
-            'id': self.user.id,
-            'username': self.user.username,
-            'correct_answers': 1,
-            'site_role': None,
+        self.assertEqual(hidden.status_code, 200)
+        self.assertEqual((hidden.data['total_participants'], hidden.data['correct_answers']), (1, 1))
+        self.assertEqual(hidden.data['leaderboard'], [])  # counted, never named
+        self.assertIsNone(hidden.data['me'])  # a guest has no place of their own
+        self.assertEqual(named.data['leaderboard'], [{
+            'id': self.user.id, 'username': self.user.username, 'correct_answers': 1, 'answers': 1,
+            'avatar_url': None, 'public_profile': False, 'site_role': None,
         }])
+
+    def test_statistics_show_the_weeks_the_hardest_question_and_the_own_place(self):
+        now = timezone.now()
+        people = [make_user(f'pupil{index}') for index in range(3)]
+        for days, rights in ((21, 3), (14, 1), (7, 2)):  # three closed questions, how many of the three got each right
+            question = PollQuestion.objects.create(title=f'Closed {days}', start_date=now - timedelta(days=days), end_date=now - timedelta(days=days - 6))
+            right = PollOption.objects.create(question=question, text='Right', key='a', is_correct=True)
+            wrong = PollOption.objects.create(question=question, text='Wrong', key='b')
+            for index, person in enumerate(people):
+                PollAnswer.objects.create(user=person, question=question, selected_option=right if index < rights else wrong)
+        PollAnswer.objects.create(user=people[0], question=self.question, selected_option=self.option)  # still open
+
+        self.client.force_authenticate(people[1])
+        data = self.client.get('/api/poll/statistics/').data
+
+        self.assertEqual([week['title'] for week in data['weeks']], ['Closed 21', 'Closed 14', 'Closed 7', 'Question one', 'Question two'])
+        self.assertEqual({week['title']: week['right_answers'] for week in data['weeks']}['Question one'], None)  # no hint while open
+        self.assertEqual(data['hardest']['title'], 'Closed 14')
+        self.assertEqual(data['easiest']['title'], 'Closed 21')
+        # people[1] got „Closed 21“ and „Closed 7“ right and „Closed 14“ wrong: 2 right, behind people[0] with 4.
+        self.assertEqual(data['me'], {'answers': 3, 'correct_answers': 2, 'place': 2, 'of': 3, 'streak': 1, 'in_leaderboard': False})
 
     def test_poll_and_event_validate_date_ranges(self):
         now = timezone.now()
@@ -1102,6 +1121,22 @@ class RegistrationAndUploadValidationTests(TestCase):
         self.assertFalse(serializer.is_valid())
         self.assertIn('image', serializer.errors)
 
+    def test_a_meme_is_a_picture_that_every_browser_shows(self):
+        def picture(name, kind):
+            data = BytesIO()
+            PILImage.new('RGB', (4, 4), 'teal').save(data, kind)
+            return SimpleUploadedFile(name, data.getvalue())
+
+        for name, kind, accepted in (
+            ('meme.png', 'PNG', True), ('meme.jpg', 'JPEG', True), ('meme.webp', 'WEBP', True), ('meme.gif', 'GIF', True),
+            ('meme.tiff', 'TIFF', False), ('meme.bmp', 'BMP', False), ('meme.ico', 'ICO', False), ('meme.png', 'TIFF', False),
+        ):
+            with self.subTest(name=name, kind=kind):
+                serializer = MemeOfWeekSerializer(data={'title': 'Меме', 'image': picture(name, kind)}, context={'request': APIRequestFactory().post('/api/memes/')})
+                self.assertEqual(serializer.is_valid(), accepted, serializer.errors)
+                if not accepted:
+                    self.assertEqual(serializer.errors['image'], ['Мемето трябва да е снимка JPG, PNG, WEBP или GIF.'])
+
     @override_settings(MAX_IMAGE_UPLOAD_SIZE=4)
     def test_all_non_meme_image_fields_have_model_size_validator(self):
         image = SimpleUploadedFile(
@@ -1323,9 +1358,11 @@ class ConsentNetworkMetadataTests(TestCase):
     @override_settings(TRUSTED_PROXY_IPS=('127.0.0.1',))
     @patch('blog.views.lookup_network_operator', return_value=('A1 Bulgaria EAD', 8717))
     def test_consent_record_stores_local_asn_lookup(self, lookup):
+        PrivacyPolicy.objects.create(content='Политика')
+        version = APIClient().get('/api/privacy-policy/').data['date']  # exactly what the cookie window sends
         response = APIClient().post(
             '/api/consent/',
-            {'consent_status': 'ACCEPTED', 'policy_version': 'v1.0'},
+            {'consent_status': 'ACCEPTED', 'policy_version': version},
             format='json',
             REMOTE_ADDR='127.0.0.1',
             HTTP_X_FORWARDED_FOR='198.51.100.40',
@@ -1337,3 +1374,14 @@ class ConsentNetworkMetadataTests(TestCase):
         self.assertEqual(record.network_operator, 'A1 Bulgaria EAD')
         self.assertEqual(record.network_asn, 8717)
         lookup.assert_called_once_with('198.51.100.40')
+
+    def test_a_made_up_version_is_refused_and_older_records_still_open_in_the_admin(self):
+        PrivacyPolicy.objects.create(content='Политика')
+        for version in ('2027-01-01', '2027-13-45T00:00', 'v1.0', ['x']):
+            answer = APIClient().post('/api/consent/', {'consent_status': 'REJECTED', 'policy_version': version}, format='json')
+            self.assertEqual(answer.status_code, 400, version)
+        for version in ('2027-01-01', '2027-13-45T00:00', '2026-12-24T10:00:00', 'v1.0'):  # sent before the check
+            ConsentRecord.objects.create(consent_status='REJECTED', policy_version=version)
+        client = Client()
+        client.force_login(User.objects.create_superuser('owner', 'owner@example.com', 'A-strong-test-password-2026'))
+        self.assertContains(client.get('/admin/blog/consentrecord/'), '2027-13-45T00:00')

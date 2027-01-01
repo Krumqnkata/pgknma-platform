@@ -46,7 +46,7 @@ export const SubmissionCard = ({ title, kind, status, refusal, playingSince, sen
             <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${look}`}>{state}</span>
             <AlertDialog open={open} onOpenChange={(next) => { if (!deleting.isPending) { setOpen(next); deleting.reset(); } }}>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Изтрий „${title}“`}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label={`Изтрийте „${title}“`}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -59,7 +59,7 @@ export const SubmissionCard = ({ title, kind, status, refusal, playingSince, sen
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={deleting.isPending}>Отказ</AlertDialogCancel>
                   <Button variant="destructive" onClick={() => deleting.mutate()} disabled={deleting.isPending}>
-                    {deleting.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Изтрий
+                    {deleting.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Изтрийте
                   </Button>
                 </AlertDialogFooter>
               </AlertDialogContent>

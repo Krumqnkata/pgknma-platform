@@ -9,7 +9,7 @@ const session = (status: GameSession["status"], points = 0) => ({ id: "1", statu
 
 describe("GameResult", () => {
   it.each([
-    ["won", "Браво, реши задачата!"],
+    ["won", "Браво, решихте задачата!"],
     ["lost", "Този опит приключи"],
     ["expired", "Времето на тази сесия изтече"],
   ] as const)("names the %s outcome and adds a joke about it", (status, title) => {
@@ -21,7 +21,7 @@ describe("GameResult", () => {
 
   it("still states the points that were won", () => {
     render(<GameResult session={session("won", 5)} />);
-    expect(screen.getByText("Получаваш +5 точки за своя напредък.")).toBeInTheDocument();
+    expect(screen.getByText("Получавате +5 точки за своя напредък.")).toBeInTheDocument();
   });
 
   it("says when a win brings no extra points", () => {

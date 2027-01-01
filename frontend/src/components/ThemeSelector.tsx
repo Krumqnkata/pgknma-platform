@@ -33,7 +33,7 @@ const ThemeSelector = () => {
           variant="ghost"
           size="icon"
           className="relative h-[40px] w-[40px] transition-transform hover:scale-105"
-          aria-label={`Избери цветова тема. Текуща: ${selectedOption?.label ?? "Автоматична"}`}
+          aria-label={`Изберете цветова тема. Текуща: ${selectedOption?.label ?? "Автоматична"}`}
           title="Цветова тема"
         >
           {/* The key remounts the drawing on every change, so the new theme's drawing spins in. */}

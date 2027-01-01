@@ -46,6 +46,7 @@ import json
 
 from rest_framework.renderers import JSONRenderer
 
+from .login_failures import LimitedAdminAuthenticationForm
 from .session_auth import revoke_login_session
 from .admin_navigation import build_admin_navigation
 from .admin_people import PersonColumnMixin, ago, date_tile, full_name, person, person_link, tile, two_lines, user_avatar
@@ -3119,9 +3120,17 @@ class ConsentRecordAdmin(ModelAdmin):
 
     @admin.display(description='Политика от', ordering='policy_version')
     def policy(self, obj):
-        # The site sends the moment the policy was published; older records have „v1.0“.
-        moment = parse_datetime(obj.policy_version)
-        return f'{timezone.localtime(moment):%d.%m.%Y %H:%M}' if moment else obj.policy_version
+        # The site sends the moment the policy was published; older records have „v1.0“, and a record from
+        # before the check in ConsentRecordSerializer may hold anything: it is shown as it was sent.
+        try:
+            moment = parse_datetime(obj.policy_version)
+        except ValueError:
+            return obj.policy_version
+        if moment is None:
+            return obj.policy_version
+        if timezone.is_naive(moment):
+            moment = timezone.make_aware(moment)
+        return f'{timezone.localtime(moment):%d.%m.%Y %H:%M}'
 
     def has_add_permission(self, request):
         return False # Records are created via API, not admin
@@ -3260,6 +3269,10 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
                 'team_chat_notify_ai_drafts',
             ),
         }),
+        ('Защита', {
+            'description': 'Какво браузърът пуска на страниците на сайта. Вижте „Ръководство“ → „Технически runbook“.',
+            'fields': ('page_protection',),
+        }),
     )
 
     # Shown in „ИИ → Настройки на ИИ“ (?part=ai) instead of here. It is one form with two doors.
@@ -3277,6 +3290,7 @@ class SiteSettingsAdmin(AIModelChoiceMixin, ModelAdmin):
         ('calendar_month', 'Празници, отбелязвани дни и ваканции от МОН'),
         ('schedule_send', 'Кое се пуска само, без преглед'),
         ('campaign', 'За какво сайтът пише на екипа'),
+        ('shield', 'Кои скриптове браузърът пуска на страниците на сайта'),
     )
 
     def sections_menu(self, is_ai):
@@ -3545,6 +3559,7 @@ from . import admin_game, admin_journal, admin_review  # noqa: E402,F401
 
 # One look for an empty cell everywhere („—“, as in the custom columns).
 admin.site.empty_value_display = '—'
+admin.site.login_form = LimitedAdminAuthenticationForm  # blog/login_failures.py
 
 # The search finds the pages of the menu itself, with their names and icons (admin_search.py).
 admin.site._search_apps = lambda app_list, search_term: []

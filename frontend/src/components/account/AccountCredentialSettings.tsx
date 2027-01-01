@@ -16,14 +16,14 @@ import { useToast } from "@/hooks/use-toast";
 import { changeUsername, updateUserPassword, type PasswordChangeData, type UsernameChangeData } from "@/lib/api";
 
 const passwordSchema = (hasPassword: boolean) => z.object({
-  current_password: hasPassword ? z.string().min(1, "Напиши сегашната си парола, за да потвърдим, че си ти.") : z.string(),
-  new_password: z.string().min(1, "Напиши новата парола."),
+  current_password: hasPassword ? z.string().min(1, "Напишете сегашната си парола, за да потвърдим, че сте вие.") : z.string(),
+  new_password: z.string().min(1, "Напишете новата парола."),
   new_password_confirm: z.string(),
 });
 
 /** Who signs in with Google has no password, so nothing may wait for it: the field is not even shown. */
 const usernameSchema = (hasPassword: boolean) => z.object({
-  current_password: hasPassword ? z.string().min(1, "Напиши сегашната си парола, за да потвърдим, че си ти.") : z.string(),
+  current_password: hasPassword ? z.string().min(1, "Напишете сегашната си парола, за да потвърдим, че сте вие.") : z.string(),
   new_username: z.string().min(3, "Името е твърде кратко. Нужни са поне 3 символа."),
 });
 
@@ -103,7 +103,7 @@ const AccountCredentialSettings = () => {
             </CardContent>
             <CardFooter>
               <Button className="w-full sm:w-auto" type="submit" disabled={usernameMutation.isPending || !canChangeUsername}>
-                {usernameMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Смени потребителското име
+                {usernameMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Сменете потребителското име
               </Button>
             </CardFooter>
           </form>
@@ -132,7 +132,7 @@ const AccountCredentialSettings = () => {
                   <div className="relative">
                     <FormControl><Input type={showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" aria-invalid={passwordValidation.isValid === false} className={passwordValidation.isValid === true ? "border-emerald-500 pr-20 ring-emerald-500/10" : "pr-20"} {...field} /></FormControl>
                     <ValidationIcon isChecking={passwordValidation.isChecking} isValid={passwordValidation.isValid} className="right-10" />
-                    <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Скрий паролата" : "Покажи паролата"}>
+                    <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Скрийте паролата" : "Покажете паролата"}>
                       {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>
                   </div>
@@ -141,16 +141,16 @@ const AccountCredentialSettings = () => {
               )} />
               <FormField control={passwordForm.control} name="new_password_confirm" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Потвърди новата парола</FormLabel>
+                  <FormLabel>Потвърдете новата парола</FormLabel>
                   <FormControl><Input type={showNewPassword ? "text" : "password"} autoComplete="new-password" placeholder="••••••••" aria-invalid={passwordsMatch === false} className={passwordsMatch === true ? "border-emerald-500 ring-emerald-500/10" : undefined} {...field} /></FormControl>
-                  <FormMessage>{passwordsMatch === false ? "Двете пароли се разминаха. Напиши ги еднакво." : undefined}</FormMessage>
+                  <FormMessage>{passwordsMatch === false ? "Двете пароли се разминаха. Напишете ги еднакво." : undefined}</FormMessage>
                 </FormItem>
               )} />
             </CardContent>
             <CardFooter>
               {hasPassword ? (
                 <Button className="w-full sm:w-auto" type="submit" disabled={passwordMutation.isPending || !canChangePassword}>
-                  {passwordMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Смени паролата
+                  {passwordMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Сменете паролата
                 </Button>
               ) : (
                 <ConfirmWithGoogle

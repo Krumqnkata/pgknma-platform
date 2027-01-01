@@ -138,7 +138,7 @@ const ClassSchedule = ({ data }: { data: ProgramScheduleResponse }) => {
             <span>Програма за <span className="text-primary">{selected}</span></span>
             {classes.length > 0 && (
               <Select onValueChange={choose} value={selected}>
-                <SelectTrigger aria-label="Изберете клас" className="w-full md:w-[200px]"><SelectValue placeholder="Избери клас" /></SelectTrigger>
+                <SelectTrigger aria-label="Изберете клас" className="w-full md:w-[200px]"><SelectValue placeholder="Изберете клас" /></SelectTrigger>
                 <SelectContent>{classes.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent>
               </Select>
             )}

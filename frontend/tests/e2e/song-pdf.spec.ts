@@ -35,7 +35,7 @@ test("the song suggestions PDF is written in Cyrillic", async ({ page }, testInf
   await file.saveAs(path);
 
   const text = await pdfText(path);
-  for (const expected of ["Предложения за звънеца", "Предложена от", "Гласове", "Хоро за междучасието", "мария_10б", "изтрит потребител", "Отвори"]) {
+  for (const expected of ["Предложения за звънеца", "Предложена от", "Гласове", "Хоро за междучасието", "мария_10б", "изтрит потребител", "Отворете"]) {
     expect(text).toContain(expected);
   }
   expect(text).not.toContain("Predlozheniya");

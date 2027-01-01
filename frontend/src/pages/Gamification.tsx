@@ -24,21 +24,21 @@ export default function Gamification() {
         actions={(
           <>
             {user ? (
-              <Button asChild size="lg" className="gap-2"><a href="#leaderboard"><Trophy className="size-4" aria-hidden="true" />Виж моето място</a></Button>
+              <Button asChild size="lg" className="gap-2"><a href="#leaderboard"><Trophy className="size-4" aria-hidden="true" />Вижте моето място</a></Button>
             ) : (
-              <Button size="lg" className="gap-2" disabled={isLoading} onClick={goToLogin}><LogIn className="size-4" aria-hidden="true" />Влез и се включи</Button>
+              <Button size="lg" className="gap-2" disabled={isLoading} onClick={goToLogin}><LogIn className="size-4" aria-hidden="true" />Влезте и се включете</Button>
             )}
             <Button asChild size="lg" variant="outline"><a href="#how-it-works">Как работи?</a></Button>
-            <Button asChild size="lg" variant="outline"><Link to="/games">Играй и печели точки</Link></Button>
+            <Button asChild size="lg" variant="outline"><Link to="/games">Играйте и печелете точки</Link></Button>
           </>
         )}
       >
-        <p className="mt-5 text-sm text-muted-foreground">Твоето темпо. Твоите постижения. Класацията е по желание.</p>
+        <p className="mt-5 text-sm text-muted-foreground">Вашето темпо. Вашите постижения. Класацията е по желание.</p>
       </PageHero>
 
       <InteriorSection>
         <div id="leaderboard" className="scroll-mt-24">
-          <SectionHeading eyebrow="Общността в числа" title="Класация и статистика" description="Виж кой води тази седмица, този месец и общо — и къде се нареждаш ти." />
+          <SectionHeading eyebrow="Общността в числа" title="Класация и статистика" description="Вижте кой води тази седмица, този месец и общо — и къде се нареждате вие." />
           <GamificationStatistics />
         </div>
       </InteriorSection>
@@ -46,7 +46,7 @@ export default function Gamification() {
       <GamificationCatalog />
 
       <InteriorSection className="border-t border-border/60" containerClassName="max-w-3xl">
-        <SectionHeading title="Преди да започнеш" description="Няколко полезни отговора за точките и наградите." />
+        <SectionHeading title="Преди да започнете" description="Няколко полезни отговора за точките и наградите." />
         <Accordion type="single" collapsible>
           {questions.map((_, index) => (
             <AccordionItem key={index} value={`question-${index}`}>

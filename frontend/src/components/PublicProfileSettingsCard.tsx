@@ -120,7 +120,7 @@ export default function PublicProfileSettingsCard() {
               onClick={() => mutation.mutate({ bio })}
             >
               {mutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              Запази „За мен“
+              Запазете „За мен“
             </Button>
           </div>
         </div>

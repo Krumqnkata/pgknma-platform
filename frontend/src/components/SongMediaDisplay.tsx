@@ -58,7 +58,7 @@ const SongMediaDisplay = ({ link, title }: SongMediaDisplayProps) => {
           rel="noopener noreferrer" 
           className="mt-1 text-xs text-primary underline hover:text-primary/80"
         >
-          Отвори връзката
+          Отворете връзката
         </a>
       </div>
     </div>

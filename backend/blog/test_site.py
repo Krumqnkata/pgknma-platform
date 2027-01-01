@@ -1,12 +1,14 @@
 """„Сайт“ in the admin: texts, menus, pages from blocks, the page head, previews, the pencil and one sign-in."""
 
 import json
+import re
 import tempfile
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from django.contrib.admin.models import LogEntry
+from django.conf import settings as settings_module
 from django.contrib.auth.models import Group, User
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -14,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import site_content
-from .models import BlogLoginSession, MediaItem, Posts, PostVideo, PreviewLink, SiteContent, SitePage, UserProfile
+from .models import BlogLoginSession, MediaItem, Posts, PostVideo, PreviewLink, SiteContent, SitePage, SiteSettings, UserProfile
 from .site_pages import BLOCKS, FIELDS
 from .site_templates import TEMPLATES, page_from
 
@@ -230,6 +232,7 @@ class HeadTests(TestCase):
         self.assertIn('property="og:image" content="https://pgknma.space/files/library/x/a.jpg"', own)
 
     def test_a_changed_title_and_text_are_in_the_page_itself(self):
+        SiteSettings.objects.update_or_create(pk=1, defaults={'page_protection': 'off'})  # a nonce would make every page new
         pages = site_content.load('pages')
         pages['/news'].update(name='Вести <и> още', description='„Ново“')
         site_content.save('pages', pages, None)
@@ -257,6 +260,51 @@ class HeadTests(TestCase):
         page = self.client.get('/login')
         self.assertEqual(page['Cross-Origin-Opener-Policy'], 'same-origin-allow-popups')
         self.assertEqual(page['X-Frame-Options'], 'SAMEORIGIN')
+
+    def test_the_page_says_which_scripts_may_run_and_only_reports_at_first(self):
+        Path(settings_module.FRONTEND_INDEX_PATH).write_text(INDEX.replace('</head>', '<script>window.theme = 1</script><script type="module" src="/assets/a.js"></script></head>'), encoding='utf-8')
+        first = self.client.get('/news')
+        policy = first['Content-Security-Policy-Report-Only']
+        nonce = re.search(r"'nonce-([\w-]+)'", policy).group(1)
+        self.assertIn(f'<script nonce="{nonce}">window.theme = 1</script>', first.content.decode())
+        self.assertIn('<script type="module" src="/assets/a.js">', first.content.decode())  # 'self' is enough for it
+        self.assertIn('<script id="site-content" type="application/json">', first.content.decode())
+        self.assertNotIn(nonce, self.client.get('/news')['Content-Security-Policy-Report-Only'])  # new every time
+        self.assertNotIn('ETag', first)
+        for mode, header in (('on', 'Content-Security-Policy'), ('off', None)):
+            SiteSettings.objects.update_or_create(pk=1, defaults={'page_protection': mode})
+            page = self.client.get('/news')
+            self.assertEqual([name for name in ('Content-Security-Policy', 'Content-Security-Policy-Report-Only') if name in page], [header] if header else [])
+
+    def test_what_the_policy_stops_is_written_once_a_day(self):
+        report = {'csp-report': {'document-uri': 'https://pgknma.space/post/7?who=maya', 'effective-directive': 'script-src-elem',
+                                 'blocked-uri': 'https://evil.example/x.js?token=1'}}
+        with self.assertLogs('blog.site_shell', 'WARNING') as written:
+            for _ in range(3):
+                self.assertEqual(self.client.post('/api/csp-report/', json.dumps(report), content_type='application/csp-report').status_code, 204)
+        self.assertEqual(len(written.output), 1)
+        self.assertIn('script-src-elem от „evil.example“ на /post/7', written.output[0])
+        self.assertNotIn('token', written.output[0])
+        self.assertNotIn('maya', written.output[0])
+        self.assertEqual(self.client.post('/api/csp-report/', 'не е JSON', content_type='application/csp-report').status_code, 204)
+
+    def test_profiles_are_not_for_search_engines_and_a_hidden_one_is_not_there(self):
+        pupil = User.objects.create_user('Maya', password='A-strong-test-password-2026')
+        shown = self.client.get('/users/maya')
+        UserProfile.objects.update_or_create(user=pupil, defaults={'public_profile_enabled': False})
+        for path in ('/users/maya', '/users/nyama-takava'):
+            self.assertEqual(self.client.get(path).status_code, 404, path)
+        self.assertEqual(shown.status_code, 200)
+        self.assertContains(shown, 'content="noindex, nofollow"')
+
+    def test_while_the_site_is_closed_only_the_team_gets_an_ordinary_page(self):
+        SiteSettings.objects.update_or_create(pk=1, defaults={'maintenance_mode': True})
+        closed = self.client.get('/news')
+        self.client.force_login(User.objects.create_user('team', password='A-strong-test-password-2026', is_staff=True))
+        open_for_team = self.client.get('/news')
+        self.assertEqual((closed.status_code, closed['Retry-After']), (503, '3600'))
+        self.assertContains(closed, 'id="root"', status_code=503)  # React says why
+        self.assertEqual(open_for_team.status_code, 200)
 
 
 class PreviewTests(TestCase):

@@ -50,7 +50,7 @@ const Shared = ({ secret }: { secret: string }) => {
       <InteriorPage>
         <InteriorSection containerClassName="max-w-3xl">
           {isPending ? <ContentSkeleton variant="detail" label="Зареждане на прегледа" />
-            : data === null ? <QueryEmptyState art="lock" title="Линкът вече не работи" description="Изтекъл е или е спрян. Поискай нов от човека, който ти го е пратил." />
+            : data === null ? <QueryEmptyState art="lock" title="Линкът вече не работи" description="Изтекъл е или е спрян. Поискайте нов от човека, който ви го е пратил." />
               : <QueryErrorState message={error?.message} onRetry={() => void refetch()} />}
         </InteriorSection>
       </InteriorPage>
@@ -84,7 +84,7 @@ const Shared = ({ secret }: { secret: string }) => {
             <strong>{data.change ? "Така ще изглежда с промяната. На сайта още е старата версия." : isPublic ? "Това вече е на сайта." : "Това е чернова и още не е на сайта."}</strong> Пратена от {data.sent_by}. Линкът работи до {formatSiteDate(data.expires_at)}
           </p>
           {data.approved && !isPublic && <span className="inline-flex items-center gap-1.5 text-sm font-bold"><BadgeCheck className="h-5 w-5" aria-hidden="true" />Одобрена</span>}
-          {isPublic && data.post && <Button asChild size="sm" className="bg-amber-950 text-white hover:bg-amber-900"><Link to={`/post/${data.post.id}`}>Виж я на сайта</Link></Button>}
+          {isPublic && data.post && <Button asChild size="sm" className="bg-amber-950 text-white hover:bg-amber-900"><Link to={`/post/${data.post.id}`}>Вижте я на сайта</Link></Button>}
           {data.can_approve && (
             <Button type="button" size="sm" disabled={approving} onClick={approve} className="bg-emerald-700 text-white hover:bg-emerald-800">
               {approving ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" aria-hidden="true" />}Одобри

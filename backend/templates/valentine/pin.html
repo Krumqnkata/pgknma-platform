@@ -1,18 +1,18 @@
 {% extends "valentine/base.html" %}
 
-{% block title %}{% if creating_pin %}Създай PIN{% else %}Въведи PIN{% endif %} · Valentine ПГКНМА{% endblock %}
+{% block title %}{% if creating_pin %}Създайте PIN{% else %}Въведете PIN{% endif %} · Valentine ПГКНМА{% endblock %}
 {% block body_class %}login-page{% endblock %}
 
 {% block content %}
 <section class="login-shell">
     <div class="login-story">
-        <span class="eyebrow">Твоят личен вход</span>
+        <span class="eyebrow">Вашият личен вход</span>
         {% if creating_pin %}
-        <h1>Създай своя 6-цифрен PIN.</h1>
-        <p>Той добавя защита към личния ти код. Не го споделяй с никого.</p>
+        <h1>Създайте своя 6-цифрен PIN.</h1>
+        <p>Той добавя защита към личния ви код. Не го споделяйте с никого.</p>
         {% else %}
-        <h1>Въведи своя PIN.</h1>
-        <p>PIN кодът потвърждава, че ти използваш личния код за достъп.</p>
+        <h1>Въведете своя PIN.</h1>
+        <p>PIN кодът потвърждава, че вие използвате личния код за достъп.</p>
         {% endif %}
         <div class="floating-envelope" aria-hidden="true"><span>♥</span></div>
     </div>
@@ -21,11 +21,11 @@
         <div class="panel-icon" aria-hidden="true">✦</div>
         <span class="eyebrow">{{ profile.full_name }}</span>
         {% if creating_pin %}
-        <h2>Избери PIN код</h2>
-        <p class="muted">Използвай точно 6 цифри, които ще запомниш.</p>
+        <h2>Изберете PIN код</h2>
+        <p class="muted">Използвайте точно 6 цифри, които ще запомните.</p>
         {% else %}
-        <h2>Потвърди входа</h2>
-        <p class="muted">Въведи своя 6-цифрен PIN код.</p>
+        <h2>Потвърдете входа</h2>
+        <p class="muted">Въведете своя 6-цифрен PIN код.</p>
         {% endif %}
 
         <form method="post" class="stack-form" novalidate>
@@ -42,7 +42,7 @@
             {% if form.pin_confirmation.errors %}<div class="field-error">{{ form.pin_confirmation.errors }}</div>{% endif %}
             {% endif %}
             <button class="button button-primary button-wide" type="submit">
-                {% if creating_pin %}Запази PIN и влез{% else %}Влез{% endif %}
+                {% if creating_pin %}Запазете PIN и влезте{% else %}Влезте{% endif %}
                 <span aria-hidden="true">→</span>
             </button>
         </form>

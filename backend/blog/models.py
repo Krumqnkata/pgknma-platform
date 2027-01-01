@@ -3520,6 +3520,11 @@ class AIModel(models.Model):
 
 
 class SiteSettings(models.Model):
+    class PageProtection(models.TextChoices):
+        REPORT = 'report', 'Само записва какво би спряла'
+        ON = 'on', 'Включена'
+        OFF = 'off', 'Изключена'
+
     class AssistantMode(models.TextChoices):
         AI_FIRST = 'ai_first', 'ИИ отговаря сам, с данни от сайта'
         RULES_FIRST = 'rules_first', 'Първо готовите отговори, после ИИ'
@@ -3533,6 +3538,16 @@ class SiteSettings(models.Model):
         default=1,
         unique=True,
         editable=False,
+    )
+    page_protection = models.CharField(
+        max_length=10,
+        choices=PageProtection.choices,
+        default=PageProtection.REPORT,
+        verbose_name='Защита на страниците от чужд код (CSP)',
+        help_text=(
+            'Казва на браузъра кои скриптове може да пуска на страниците на сайта. „Само записва“ не спира нищо, '
+            'а пише в дневника на сървъра какво би спряла. Включете я, когато там няма нищо неочаквано.'
+        ),
     )
     maintenance_mode = models.BooleanField(default=False, verbose_name="Режим на поддръжка", help_text="Ако е активиран, сайтът ще показва страница за поддръжка на всички потребители, които не са администратори.")
     enable_bell_suggestions = models.BooleanField(default=True, verbose_name="Активирани 'Предложения за песни'", help_text="Позволява на потребителите да предлагат песни за училищния звънец.")

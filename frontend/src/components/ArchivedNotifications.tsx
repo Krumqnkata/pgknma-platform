@@ -74,7 +74,7 @@ export default function ArchivedNotifications() {
           <p className="text-sm text-destructive">Архивът не можа да бъде зареден.</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
             <RefreshCw className="mr-2 h-4 w-4" />
-            Опитай отново
+            Опитайте отново
           </Button>
         </div>
       ) : data.length === 0 ? (

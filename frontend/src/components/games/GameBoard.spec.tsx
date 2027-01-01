@@ -26,8 +26,8 @@ describe('game controls', () => {
   it('preserves the leading zero in a code', () => {
     const onAction = vi.fn();
     render(<GameBoard session={{ ...base, game: 'code', state: { guesses: [], remaining: 8 } }} busy={false} onAction={onAction} />);
-    fireEvent.change(screen.getByLabelText('Твоята комбинация'), { target: { value: '0123' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Провери отговора' }));
+    fireEvent.change(screen.getByLabelText('Вашата комбинация'), { target: { value: '0123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Проверете отговора' }));
     expect(onAction).toHaveBeenCalledWith({ guess: '0123' });
   });
 
@@ -35,7 +35,7 @@ describe('game controls', () => {
     const onAction = vi.fn();
     render(<GameBoard session={{ ...base, game: 'memory', state: { cards: ['🍎','🍋', ...Array(14).fill(null)], matched: [], open: [0,1], turns: 1, remaining: 19 } }} busy={false} onAction={onAction} />);
     expect(screen.getByRole('button', { name: 'Карта 3: затворена' })).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Запомних — затвори двойката' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Запомних — затворете двойката' }));
     expect(onAction).toHaveBeenCalledWith({ kind: 'close' });
   });
 
@@ -43,7 +43,7 @@ describe('game controls', () => {
     const onAction = vi.fn();
     render(<GameBoard session={{ ...base, game: 'robot', state: { start: [0,0], goal: [1,0], direction: 0, walls: [], commands: ['forward','right'], attempts: [], remaining: 5 } }} busy={false} onAction={onAction} />);
     fireEvent.click(screen.getByRole('button', { name: 'Команда 2 нагоре' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Провери маршрута' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Проверете маршрута' }));
     expect(onAction).toHaveBeenCalledWith({ order: [1,0] });
   });
 
@@ -51,8 +51,8 @@ describe('game controls', () => {
     const onAction = vi.fn();
     render(<GameBoard session={{ ...base, game: 'hunt', state: { title: 'Опит', text: '<script>test</script> Екипът използва сензор.', question: 'Какъв е инструментът?', answers: [], remaining: 3 } }} busy={false} onAction={onAction} />);
     expect(screen.getByText(/<script>test/)).toBeVisible();
-    fireEvent.change(screen.getByLabelText('Твоят отговор'), { target: { value: 'сензор' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Провери отговора' }));
+    fireEvent.change(screen.getByLabelText('Вашият отговор'), { target: { value: 'сензор' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Проверете отговора' }));
     expect(onAction).toHaveBeenCalledWith({ answer: 'сензор' });
   });
 

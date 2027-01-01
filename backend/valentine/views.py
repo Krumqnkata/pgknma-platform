@@ -22,6 +22,8 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 
 from blog import team_chat_bot
 from blog.network_operator import lookup_network_operator
+from blog.turnstile import OK as TURNSTILE_OK
+from blog.turnstile import ask_turnstile, site_key
 
 from .forms import (
     AccessCodeForm,
@@ -53,11 +55,16 @@ PIN_PENDING_NEXT_KEY = "valentine_pin_next"
 PIN_PENDING_CREATED_KEY = "valentine_pin_started_at"
 PIN_PENDING_TTL_SECONDS = 10 * 60
 LOGIN_WINDOW_SECONDS = 15 * 60
-LOGIN_MAX_ATTEMPTS = 40  # for the whole school network, which has one address
+# The whole school network has ONE address. After this many wrong codes from it a person passes a Turnstile
+# check for every next code, instead of the whole school waiting 15 minutes; a script cannot go on.
+LOGIN_MAX_ATTEMPTS = 40
+# Even a person who passes every check stops here: somebody may pay others to pass the checks.
+LOGIN_HARD_LIMIT_TIMES = 10
 PIN_LOCK_SECONDS = 15 * 60
 PIN_MAX_ATTEMPTS = 5
 LOGIN_DATABASE_RETRIES = 3
 LOGIN_STATUS_BLOCKED = "blocked"
+LOGIN_STATUS_PERSON_CHECK = "person_check"
 LOGIN_STATUS_INVALID = "invalid"
 LOGIN_STATUS_SUCCESS = "success"
 GROUP_AUDIENCE_TYPES = (
@@ -112,7 +119,7 @@ def valentine_login_required(view_func):
             login_url = reverse("valentine:login")
             if request.method not in ("GET", "HEAD"):
                 # The address of a form cannot be opened, so after the code the person starts from the beginning.
-                messages.error(request, "Сесията ти изтече и това не беше изпратено. Влез и опитай отново.")
+                messages.error(request, "Сесията ви изтече и това не беше изпратено. Влезте и опитайте отново.")
                 return redirect(login_url)
             return redirect(f"{login_url}?next={request.path}")
         request.valentine_session = session
@@ -208,6 +215,21 @@ def _login_limit():
     return max(1, configured)
 
 
+def _login_hard_limit():
+    try:
+        configured = int(getattr(django_settings, "VALENTINE_LOGIN_HARD_LIMIT", _login_limit() * LOGIN_HARD_LIMIT_TIMES))
+    except (TypeError, ValueError):
+        configured = _login_limit() * LOGIN_HARD_LIMIT_TIMES
+    return max(_login_limit(), configured)
+
+
+def _needs_person_check(client_key, *, now=None):
+    """Whether this address has already had too many wrong codes in the current window."""
+    return ValentineLoginAttempt.objects.filter(
+        client_key=client_key, window_expires__gt=now or timezone.now(), attempts__gte=_login_limit(),
+    ).exists()
+
+
 def _login_window():
     try:
         configured = int(
@@ -242,12 +264,14 @@ def _pin_lock_window():
     return max(60, configured)
 
 
-def _authenticate_login(code, client_key, *, now=None):
+def _authenticate_login(code, client_key, *, now=None, person_checked=False):
     """Authenticate and update the DB-authoritative failure window.
 
     A row lock serializes attempts for an existing client key. The unique
     key plus a short retry loop handles two workers racing to create the
-    first row. Exhausted/deadlocked retries fail closed.
+    first row. Exhausted/deadlocked retries fail closed. Over the limit the
+    code is not even looked at until Turnstile has said it is a person, so
+    wrong codes cannot be used to learn which code is right.
     """
     now = now or timezone.now()
     window_expires = now + timedelta(seconds=_login_window())
@@ -277,7 +301,8 @@ def _authenticate_login(code, client_key, *, now=None):
                     counter.attempts = 0
                     counter.window_expires = window_expires
 
-                if counter.attempts >= _login_limit():
+                over_hard_limit = counter.attempts >= _login_hard_limit()
+                if over_hard_limit or (counter.attempts >= _login_limit() and not person_checked):
                     if window_was_reset:
                         counter.save(
                             update_fields=(
@@ -286,7 +311,7 @@ def _authenticate_login(code, client_key, *, now=None):
                                 "updated_at",
                             )
                         )
-                    return LOGIN_STATUS_BLOCKED, None
+                    return (LOGIN_STATUS_BLOCKED if over_hard_limit else LOGIN_STATUS_PERSON_CHECK), None
 
                 profile = (
                     Profile.objects.select_for_update()
@@ -432,17 +457,30 @@ def login(request):
         return redirect("valentine:home")
 
     form = AccessCodeForm(request.POST or None)
+    client_key = _client_key(request)
+    widget_key = site_key()
+    person_check = bool(widget_key) and _needs_person_check(client_key)
 
     if request.method == "POST":
         if form.is_valid():
+            checked = person_check and ask_turnstile(
+                request.POST.get("cf-turnstile-response", ""), _client_ip(request),
+            ) == TURNSTILE_OK
             status, session = _authenticate_login(
                 form.cleaned_data["code"],
-                _client_key(request),
+                client_key,
+                person_checked=checked,
             )
-            if status == LOGIN_STATUS_BLOCKED:
+            if status == LOGIN_STATUS_PERSON_CHECK and widget_key:
+                person_check = True
                 form.add_error(
                     None,
-                    "Има твърде много опити. Опитай отново по-късно.",
+                    "От тази мрежа има много грешни кодове. Потвърдете, че не сте робот, и въведете кода отново.",
+                )
+            elif status in (LOGIN_STATUS_BLOCKED, LOGIN_STATUS_PERSON_CHECK):
+                form.add_error(
+                    None,
+                    "Има твърде много опити. Опитайте отново по-късно.",
                 )
             elif status == LOGIN_STATUS_INVALID:
                 form.add_error(None, "Кодът е невалиден или е изтекъл.")
@@ -459,7 +497,7 @@ def login(request):
                 request.session[PIN_PENDING_NEXT_KEY] = next_url or ""
                 return redirect("valentine:pin")
 
-    return render(request, "valentine/login.html", {"form": form})
+    return render(request, "valentine/login.html", {"form": form, "person_check": person_check, "turnstile_site_key": widget_key})
 
 
 @never_cache
@@ -472,7 +510,7 @@ def pin(request):
 
     profile = _pending_pin_profile(request)
     if profile is None:
-        messages.error(request, "Сесията за вход изтече. Въведи кода си отново.")
+        messages.error(request, "Сесията за вход изтече. Въведете кода си отново.")
         return redirect("valentine:login")
 
     creating_pin = not profile.has_pin
@@ -556,7 +594,7 @@ def _pin_is_right(profile, pin, form, wrong):
     """Check the PIN of a locked row and write on the form why it was refused."""
     answer = profile.try_pin(pin, limit=_pin_limit(), lock_seconds=_pin_lock_window())
     if answer == "locked":
-        form.add_error(None, "PIN кодът е временно заключен. Опитай отново по-късно.")
+        form.add_error(None, "PIN кодът е временно заключен. Опитайте отново по-късно.")
     elif answer == "wrong":
         form.add_error(None, wrong)
     return answer == "ok"
@@ -568,7 +606,7 @@ def _confirm_export_pin(profile, pin, form):
         if not locked_profile.has_pin:
             form.add_error(
                 None,
-                "Профилът няма активен PIN. Влез отново или се свържи с администратор.",
+                "Профилът няма активен PIN. Влезте отново или се свържете с администратор.",
             )
             return None
         return locked_profile if _pin_is_right(locked_profile, pin, form, "Текущият PIN код е невалиден.") else None
@@ -729,7 +767,7 @@ def home(request):
                             if remaining > 0:
                                 form.add_error(
                                     None,
-                                    "Изчакай още "
+                                    "Изчакайте още "
                                     f"{remaining} секунди преди "
                                     "следващото послание.",
                                 )
@@ -1134,7 +1172,7 @@ def report_valentine(request, valentine_id):
         return redirect(back)
     form = ReportValentineForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Избери причина за сигнала.")
+        messages.error(request, "Изберете причина за сигнала.")
         return redirect(back)
     with transaction.atomic():
         dispatch = list(

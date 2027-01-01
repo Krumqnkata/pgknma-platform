@@ -49,7 +49,7 @@ const setup = async (page: Page, { registration = true } = {}) => {
 const signIn = async (scope: Page | ReturnType<Page["getByRole"]>) => {
   await scope.getByLabel("Потребителско име или имейл").fill("test_uchenik");
   await scope.getByLabel("Парола", { exact: true }).fill("test-password");
-  const submit = scope.getByRole("button", { name: "Влез", exact: true });
+  const submit = scope.getByRole("button", { name: "Влезте", exact: true });
   await expect(submit).toBeEnabled();
   await submit.click();
 };
@@ -78,7 +78,7 @@ test("Enter in the password field submits the form", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Потребителско име или имейл").fill("test_uchenik");
   await page.getByLabel("Парола", { exact: true }).fill("test-password");
-  await expect(page.getByRole("button", { name: "Влез", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Влезте", exact: true })).toBeEnabled();
   await page.getByLabel("Парола", { exact: true }).press("Enter");
   await expect(page).toHaveURL(/\/$/);
 });
@@ -115,15 +115,15 @@ test("the switch at the top moves between login and registration and keeps the r
   const toggle = page.getByRole("navigation", { name: "Вход или регистрация" });
   await expect(toggle.getByRole("link", { name: "Вход", exact: true })).toHaveAttribute("aria-current", "page");
   // The switch replaces the old links at the bottom of both forms.
-  await expect(page.getByRole("link", { name: "Регистрирай се!" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Регистрирайте се!" })).toHaveCount(0);
 
   await toggle.getByRole("link", { name: "Регистрация", exact: true }).click();
   await expect(page).toHaveURL(/\/register\?next=%2Fgames$/);
   await expect(page).toHaveTitle(/^Регистрация \|/);
-  await expect(page.getByRole("heading", { name: "Създай профил" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Създайте профил" })).toBeVisible();
   await expect(page.getByLabel("Имейл")).toBeVisible();
   await expect(toggle.getByRole("link", { name: "Регистрация", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Вече имаш профил?")).toHaveCount(0);
+  await expect(page.getByText("Вече имате профил?")).toHaveCount(0);
 
   await toggle.getByRole("link", { name: "Вход", exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fgames$/);
@@ -153,7 +153,7 @@ test("the session-expired dialog still offers registration", async ({ page }) =>
   await page.goto("/post/1");
   await page.getByPlaceholder("Напишете коментар...").waitFor();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("auth:session-ended", { detail: { message: "Сесията изтече." } })));
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Регистрирай се!" })).toHaveAttribute("href", "/register?next=%2Fpost%2F1");
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Регистрирайте се!" })).toHaveAttribute("href", "/register?next=%2Fpost%2F1");
 });
 
 test("registration shows a notice when it is switched off", async ({ page }) => {
@@ -240,7 +240,7 @@ test("after registering, the first visit to the home page offers three first ste
   await page.getByLabel("Име", { exact: true }).fill(account.first_name);
   await page.getByLabel("Фамилия").fill(account.last_name);
   await page.getByLabel("Парола", { exact: true }).fill("Silna-Parola-2026");
-  await page.getByLabel("Потвърди паролата").fill("Silna-Parola-2026");
+  await page.getByLabel("Потвърдете паролата").fill("Silna-Parola-2026");
   await page.locator("form button[type=submit]").click();
   await expect(page.getByRole("heading", { name: "Потвърдете имейла си" })).toBeVisible();
 
@@ -249,7 +249,7 @@ test("after registering, the first visit to the home page offers three first ste
   await expect(page).toHaveURL(/\/$/);
   const welcome = page.getByRole("region", { name: `Добре дошли в блога, ${account.username}!` });
   await expect(welcome).toBeVisible();
-  await expect(welcome.getByRole("link", { name: /Предложи песен/ })).toHaveAttribute("href", "/bell-suggest");
+  await expect(welcome.getByRole("link", { name: /Предложете песен/ })).toHaveAttribute("href", "/bell-suggest");
   await welcome.getByRole("button", { name: "Разбрах" }).click();
   await expect(welcome).toHaveCount(0);
   await page.reload();

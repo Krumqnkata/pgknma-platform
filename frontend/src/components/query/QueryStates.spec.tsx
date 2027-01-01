@@ -16,14 +16,14 @@ describe("QueryErrorState", () => {
     expect(screen.getByRole("heading", { name: "Новините не се заредиха" })).toBeInTheDocument();
     expect(screen.getByText("Сървърът не отговаря.")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Опитай отново" }));
+    await user.click(screen.getByRole("button", { name: "Опитайте отново" }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 });
 
 describe("QueryEmptyState", () => {
   it("shows the next step when there is one", () => {
-    render(<QueryEmptyState title="Нямате предложения"><a href="/bell-suggest">Предложи песен</a></QueryEmptyState>);
-    expect(screen.getByRole("link", { name: "Предложи песен" })).toHaveAttribute("href", "/bell-suggest");
+    render(<QueryEmptyState title="Нямате предложения"><a href="/bell-suggest">Предложете песен</a></QueryEmptyState>);
+    expect(screen.getByRole("link", { name: "Предложете песен" })).toHaveAttribute("href", "/bell-suggest");
   });
 });

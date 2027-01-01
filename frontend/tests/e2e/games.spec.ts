@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { GameSession, GameSlug } from '../../src/lib/games-api';
 
 const user = { id: 77, username: 'game_reader', email: 'player@example.test', has_password: true, site_role: null, avatar_url: null, equipped_rewards: [] };
-const titles: Record<GameSlug,string> = { quiz:'Дневна викторина', word:'Познай думата', code:'Разбий кода', robot:'Подреди алгоритъма', memory:'Открий двойките', hunt:'Лов на следи' };
+const titles: Record<GameSlug,string> = { quiz:'Дневна викторина', word:'Познайте думата', code:'Разбий кода', robot:'Подредете алгоритъма', memory:'Открийте двойките', hunt:'Лов на следи' };
 const base = { id: '11111111-1111-4111-8111-111111111111', puzzle_id:'22222222-2222-4222-8222-222222222222', mode:'daily' as const, status:'active' as const, revision:0, expires_at:'2099-10-06T00:00:00+03:00', reward_eligible:true, points_awarded:0, score:null, earned_today:0, daily_cap:30 };
 function fixture(game: GameSlug): GameSession {
   switch(game) {
@@ -64,7 +64,7 @@ test('guests discover all six games and open login',async({page})=>{
   await page.goto('/games');await dismissCookies(page);
   for(const title of Object.values(titles))await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
   await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Разбий кода',exact:true})}).click();
-  await page.getByRole('button',{name:'Влез и играй',exact:true}).click();
+  await page.getByRole('button',{name:'Влезте и играйте',exact:true}).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fgames%2Fcode$/);
   await expect(page.getByRole('heading',{name:'Добре дошли'})).toBeVisible();
 });
@@ -91,13 +91,13 @@ for(const game of Object.keys(titles) as GameSlug[]) {
     await expect(page.getByRole('region',{name:'Игрово поле'})).toBeVisible();
     if(game==='quiz')for(let i=0;i<5;i++){await expect(page.getByText(`Въпрос ${i+1} от 5`)).toBeVisible();await page.getByRole('button',{name:'А 4',exact:true}).click();}
     if(game==='word')for(const letter of 'КОД')await page.getByRole('button',{name:`Буква ${letter}`,exact:true}).click();
-    if(game==='code'){await page.getByLabel('Твоята комбинация').fill('0123');await page.getByRole('button',{name:'Провери отговора'}).click();}
-    if(game==='robot'){await page.getByRole('button',{name:'Команда 2 нагоре'}).click();await page.getByRole('button',{name:'Провери маршрута'}).click();}
+    if(game==='code'){await page.getByLabel('Вашата комбинация').fill('0123');await page.getByRole('button',{name:'Проверете отговора'}).click();}
+    if(game==='robot'){await page.getByRole('button',{name:'Команда 2 нагоре'}).click();await page.getByRole('button',{name:'Проверете маршрута'}).click();}
     if(game==='memory')for(let i=1;i<=16;i++)await page.getByRole('button',{name:`Карта ${i}: затворена`,exact:true}).click();
-    if(game==='hunt'){await page.getByLabel('Твоят отговор').fill('сензор');await page.getByRole('button',{name:'Провери отговора'}).click();}
-    await expect(page.getByText('Получаваш +5 точки за своя напредък.')).toBeVisible();
+    if(game==='hunt'){await page.getByLabel('Вашият отговор').fill('сензор');await page.getByRole('button',{name:'Проверете отговора'}).click();}
+    await expect(page.getByText('Получавате +5 точки за своя напредък.')).toBeVisible();
     await expect(page.getByText('5/30 точки',{exact:true})).toBeVisible();
-    await page.reload();await dismissCookies(page);await expect(page.getByText('Получаваш +5 точки за своя напредък.')).toBeVisible();
+    await page.reload();await dismissCookies(page);await expect(page.getByText('Получавате +5 точки за своя напредък.')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath(`${game}.png`),fullPage:true});
   });
@@ -107,9 +107,9 @@ test('a lost response retries the identical request without a second reward',asy
   const {actions}=await setup(page,'code',true,true);
   await page.goto('/games/code');await dismissCookies(page);
   await page.getByRole('button',{name:'Дневно предизвикателство',exact:true}).click();
-  await page.getByLabel('Твоята комбинация').fill('0123');
-  await page.getByRole('button',{name:'Провери отговора'}).click();
+  await page.getByLabel('Вашата комбинация').fill('0123');
+  await page.getByRole('button',{name:'Проверете отговора'}).click();
   await page.getByRole('button',{name:'Повтори действието'}).click();
-  await expect(page.getByText('Получаваш +5 точки за своя напредък.')).toBeVisible();
+  await expect(page.getByText('Получавате +5 точки за своя напредък.')).toBeVisible();
   expect(actions).toHaveLength(2);expect(actions[0]).toEqual(actions[1]);
 });

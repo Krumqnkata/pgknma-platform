@@ -4,10 +4,10 @@
 
 {% block content %}
 <section class="page-hero compact wrap">
-    <span class="eyebrow">Твоите добри думи</span>
+    <span class="eyebrow">Вашите добри думи</span>
     <h1>Изпратени валентинки</h1>
     {% if can_edit %}
-    <p>Можеш да редактираш недокладваните послания до {{ reveal_at|date:"d.m.Y · H:i" }}. Изтриване не е позволено.</p>
+    <p>Можете да редактирате недокладваните послания до {{ reveal_at|date:"d.m.Y · H:i" }}. Изтриване не е позволено.</p>
     {% else %}
     <p>Посланията са разкрити и вече не могат да бъдат редактирани.</p>
     {% endif %}
@@ -27,14 +27,14 @@
             {% if dispatch.recipient_count > 1 %}
                 · {{ dispatch.recipient_count }} получатели
             {% endif %}
-            · {% if dispatch.is_anonymous %}анонимно{% else %}с твоето име{% endif %}
+            · {% if dispatch.is_anonymous %}анонимно{% else %}с вашето име{% endif %}
         </div>
         <div class="sent-card-actions" data-download-exclude>
             <button class="button button-secondary button-small"
                     type="button"
                     data-download-image
                     data-filename="valentine">
-                Изтегли като снимка
+                Изтеглете като снимка
             </button>
             {% if can_edit and dispatch.moderated_count == 0 %}
             <a class="button button-secondary button-small"
@@ -49,7 +49,7 @@
         <span aria-hidden="true">✉</span>
         <h2>Още не си изпратил валентинка</h2>
         <p>Едно кратко мило послание може да промени нечий ден.</p>
-        <a class="button button-primary" href="{% url 'valentine:home' %}#composer">Създай послание</a>
+        <a class="button button-primary" href="{% url 'valentine:home' %}#composer">Създайте послание</a>
     </div>
     {% endfor %}
 </section>

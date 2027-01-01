@@ -91,7 +91,7 @@ export const PwaInstallBanner: React.FC = () => {
             <div className="space-y-0.5">
               <p className="text-sm font-bold tracking-tight text-foreground">Инсталирай приложението</p>
               <p className="text-xs text-muted-foreground leading-snug">
-                Добави ПГКНМА на началния екран за бърз и лесен достъп.
+                Добавете ПГКНМА на началния екран за бърз и лесен достъп.
               </p>
             </div>
           </div>
@@ -100,7 +100,7 @@ export const PwaInstallBanner: React.FC = () => {
               <Download className="h-3.5 w-3.5" />
               Инсталиране
             </Button>
-            <Button size="icon" variant="ghost" onClick={handleClose} aria-label="Затвори" className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-secondary">
+            <Button size="icon" variant="ghost" onClick={handleClose} aria-label="Затворете" className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-secondary">
               <X className="h-4 w-4" />
             </Button>
           </div>

@@ -68,7 +68,7 @@ const MemeCard = ({ meme, canVote, onVote, isWinner = false }: MemeCardProps) =>
             disabled={meme.has_voted}
             variant={meme.has_voted ? "secondary" : "default"}
           >
-            {meme.has_voted ? "Гласувано" : "Гласувай"}
+            {meme.has_voted ? "Гласувано" : "Гласувайте"}
           </Button>
         ) : null}
       </div>
@@ -206,7 +206,7 @@ const MemeOfTheWeek: React.FC = () => {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!selectedFile) {
-      toast({ title: "Липсва картинка", description: "Избери файл с мемето, преди да го изпратиш.", variant: "destructive" });
+      toast({ title: "Липсва картинка", description: "Изберете файл с мемето, преди да го изпратите.", variant: "destructive" });
       return;
     }
     if (!isAuthenticated) {
@@ -312,7 +312,7 @@ const MemeOfTheWeek: React.FC = () => {
           )}
 
           {isAuthenticated && memeSent ? (
-            <SuccessMoment art="meme" title="Мемето ти е на път!" actionLabel="Качи още едно меме" onAction={() => setMemeSent(false)} className="mb-12">
+            <SuccessMoment art="meme" title="Мемето ви е на път!" actionLabel="Качете още едно меме" onAction={() => setMemeSent(false)} className="mb-12">
               Екипът ще го прегледа и след одобрение то ще участва в седмицата, в която бъде одобрено.
             </SuccessMoment>
           ) : user?.writing_stopped ? (
@@ -321,8 +321,8 @@ const MemeOfTheWeek: React.FC = () => {
             <Card className="mx-auto mb-12 max-w-2xl overflow-hidden shadow-xl shadow-primary/5">
               <CardHeader className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent">
                 <div className="mb-1 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"><UploadCloud className="h-5 w-5" aria-hidden="true" /></div>
-                <CardTitle>Качи твоето меме</CardTitle>
-                <CardDescription>Попълни формата, за да изпратиш меме за одобрение. <SiteText doc="rules" at="meme_note" /></CardDescription>
+                <CardTitle>Качете вашето меме</CardTitle>
+                <CardDescription>Попълнете формата, за да изпратите меме за одобрение. <SiteText doc="rules" at="meme_note" /></CardDescription>
               </CardHeader>
               <CardContent className="pt-6">
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -335,7 +335,7 @@ const MemeOfTheWeek: React.FC = () => {
                     <Input id="meme-file" type="file" accept="image/*" onChange={handleFileChange} required />
                   </div>
                   <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? 'Изпращане...' : 'Изпрати за одобрение'}
+                    {isSubmitting ? 'Изпращане...' : 'Изпратете за одобрение'}
                   </Button>
                 </form>
               </CardContent>
@@ -387,7 +387,7 @@ const MemeOfTheWeek: React.FC = () => {
               {showMoreButton && (
                 <div className="mt-6 text-center">
                   <Button variant="outline" onClick={loadOlderWeeks} disabled={isLoadingMore}>
-                    {isLoadingMore ? 'Зареждане…' : 'Покажи още седмици'}
+                    {isLoadingMore ? 'Зареждане…' : 'Покажете още седмици'}
                   </Button>
                 </div>
               )}

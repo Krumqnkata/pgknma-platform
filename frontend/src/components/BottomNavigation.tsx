@@ -56,7 +56,7 @@ const BottomNavigation = () => {
       <SheetContent side="bottom" className="mx-auto max-h-[calc(100dvh-3rem)] max-w-xl overflow-y-auto overscroll-contain rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
         <SheetHeader className="pr-10 text-left">
           <SheetTitle>Още от сайта</SheetTitle>
-          <SheetDescription>Разгледай останалите раздели.</SheetDescription>
+          <SheetDescription>Разгледайте останалите раздели.</SheetDescription>
         </SheetHeader>
         <nav aria-label="Още раздели" className="mt-5 grid grid-cols-2 gap-2">
           {moreLinks.map(({ label, link, art }) => (

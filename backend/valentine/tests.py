@@ -1809,7 +1809,7 @@ class ValentinePlatformTests(TestCase):
         self.assertContains(response, "Картичка за снимка")
         self.assertContains(response, "data-download-card")
         self.assertContains(response, "data-download-image")
-        self.assertContains(response, "Изтегли като снимка")
+        self.assertContains(response, "Изтеглете като снимка")
 
     def test_group_report_and_admin_moderation_apply_to_entire_dispatch(self):
         dispatch_id = uuid.uuid4()
@@ -2303,7 +2303,8 @@ class ValentinePlatformTests(TestCase):
         self.assertEqual(_client_ip(trusted_chain), "198.51.100.40")
 
     @override_settings(VALENTINE_LOGIN_MAX_ATTEMPTS=5)
-    def test_login_throttle_blocks_after_the_configured_failures(self):
+    @patch("valentine.views.site_key", return_value="")  # without a key for the check, as before
+    def test_login_throttle_blocks_after_the_configured_failures(self, _key):
         for _index in range(5):
             response = self.client.post(
                 reverse("valentine:login"),
@@ -2323,7 +2324,8 @@ class ValentinePlatformTests(TestCase):
         self.assertNotIn("authv", blocked.cookies)
 
     @override_settings(VALENTINE_LOGIN_MAX_ATTEMPTS=5)
-    def test_successful_login_does_not_reset_ip_failure_counter(self):
+    @patch("valentine.views.site_key", return_value="")
+    def test_successful_login_does_not_reset_ip_failure_counter(self, _key):
         remote_addr = "192.0.2.11"
         self.sender.set_pin("123456")
         self.sender.save(
@@ -2370,6 +2372,36 @@ class ValentinePlatformTests(TestCase):
             REMOTE_ADDR=remote_addr,
         )
         self.assertContains(blocked, "твърде много опити")
+
+    @override_settings(VALENTINE_LOGIN_MAX_ATTEMPTS=5, TURNSTILE_SITE_KEY="1x00000000000000000000AA")
+    @patch("valentine.views.ask_turnstile")
+    def test_many_wrong_codes_from_the_school_ask_for_a_person_check_instead_of_closing_it(self, asked):
+        school = "192.0.2.20"
+        for _index in range(5):
+            self.client.post(reverse("valentine:login"), {"code": "WRONG1"}, REMOTE_ADDR=school)
+        self.assertContains(self.client.get(reverse("valentine:login"), REMOTE_ADDR=school), "cf-turnstile")
+
+        asked.return_value = "refused"
+        unchecked = self.client.post(reverse("valentine:login"), {"code": self.sender.code}, REMOTE_ADDR=school)
+        self.assertContains(unchecked, "Потвърдете, че не сте робот")  # the code itself was not looked at
+        asked.return_value = "ok"
+        checked = self.client.post(
+            reverse("valentine:login"), {"code": self.sender.code, "cf-turnstile-response": "token"}, REMOTE_ADDR=school,
+        )
+        self.assertRedirects(checked, reverse("valentine:pin"))
+        self.assertEqual(asked.call_args.args, ("token", school))
+        self.assertNotContains(self.client.get(reverse("valentine:login"), REMOTE_ADDR="192.0.2.21"), "cf-turnstile")
+
+    @override_settings(VALENTINE_LOGIN_MAX_ATTEMPTS=5, VALENTINE_LOGIN_HARD_LIMIT=7, TURNSTILE_SITE_KEY="1x00000000000000000000AA")
+    @patch("valentine.views.ask_turnstile", return_value="ok")
+    def test_even_a_checked_person_stops_at_the_hard_limit(self, _asked):
+        for _index in range(7):
+            self.client.post(reverse("valentine:login"), {"code": "WRONG1", "cf-turnstile-response": "token"}, REMOTE_ADDR="192.0.2.22")
+        stopped = self.client.post(
+            reverse("valentine:login"), {"code": self.sender.code, "cf-turnstile-response": "token"}, REMOTE_ADDR="192.0.2.22",
+        )
+        self.assertContains(stopped, "твърде много опити")
+        self.assertEqual(ValentineLoginAttempt.objects.get().attempts, 7)
 
     def test_login_failure_window_resets_after_ttl(self):
         remote_addr = "192.0.2.12"

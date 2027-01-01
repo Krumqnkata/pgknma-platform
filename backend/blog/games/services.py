@@ -18,12 +18,12 @@ from .models import GamePuzzle, GameRequest, GameSession, GameSettings
 
 class Conflict(APIException):
     status_code = 409
-    default_detail = 'Играта е обновена от друга заявка. Зареди текущото състояние.'
+    default_detail = 'Играта е обновена от друга заявка. Заредете текущото състояние.'
 
 
 class GamesUnavailable(APIException):
     status_code = 503
-    default_detail = 'Игрите още не са отворени. Опитай отново по-късно.'
+    default_detail = 'Игрите още не са отворени. Опитайте отново по-късно.'
 
 
 def day_bounds(day):
@@ -137,7 +137,7 @@ def start_session(user, game, mode, request_id, puzzle_id=None):
     current = GameSession.objects.filter(user=user, puzzle__game=game, mode=mode, status='active').select_related('puzzle').first()
     if mode == 'replay':
         if not puzzle_id or not GameSession.objects.filter(user=user, puzzle_id=puzzle_id, status__in=('won','lost')).exists():
-            raise ValidationError('Можеш да упражняваш само вече приключена задача.')
+            raise ValidationError('Можете да упражнявате само вече приключена задача.')
         puzzle = GamePuzzle.objects.get(pk=puzzle_id)
         if puzzle.game != game:
             raise ValidationError('Задачата е от друга игра.')
@@ -147,7 +147,7 @@ def start_session(user, game, mode, request_id, puzzle_id=None):
         slot = (today - config.start_date).days % DAYS
         puzzle = GamePuzzle.objects.filter(game=game, pool='daily', slot=slot, version=config.pack_version).first()
         if not puzzle:
-            raise GamesUnavailable('Дневната задача липсва. Опитай по-късно.')
+            raise GamesUnavailable('Дневната задача липсва. Опитайте по-късно.')
         current = GameSession.objects.filter(user=user, puzzle=puzzle, mode='daily', day=today).select_related('puzzle').first()
     else:
         puzzle = current.puzzle if current else fresh_practice(user, game)

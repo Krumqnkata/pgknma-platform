@@ -28,11 +28,11 @@ describe("a post on its secret address", () => {
     vi.mocked(approvePreview).mockResolvedValue(preview({}, { can_approve: false, approved: true }));
     show(preview({}, { change: true, version: "v1" }));
     expect(await screen.findByText(/На сайта още е старата версия/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Виж я на сайта" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Вижте я на сайта" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Одобри" }));
     expect(approvePreview).toHaveBeenCalledWith("taina", "v1");
     expect(await screen.findByText("Вече е на сайта.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Виж я на сайта" })).toHaveAttribute("href", "/post/7");
+    expect(screen.getByRole("link", { name: "Вижте я на сайта" })).toHaveAttribute("href", "/post/7");
     expect(screen.queryByRole("button", { name: "Одобри" })).toBeNull();
   });
 
@@ -47,6 +47,6 @@ describe("a post on its secret address", () => {
   it("does not say that a post for another day is on the site", async () => {
     show(preview({ published_at: "2099-03-01T10:00:00Z" }, { can_approve: false, approved: true }));
     expect(await screen.findByText(/още не е на сайта/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Виж я на сайта" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Вижте я на сайта" })).toBeNull();
   });
 });

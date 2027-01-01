@@ -16,14 +16,14 @@ describe("ThemeSelector", () => {
   it("shows the current theme's drawing and keeps the accessible name", () => {
     themeState.theme = "dark";
     const { container, rerender } = render(<ThemeSelector />);
-    const button = screen.getByRole("button", { name: "Избери цветова тема. Текуща: Тъмна" });
+    const button = screen.getByRole("button", { name: "Изберете цветова тема. Текуща: Тъмна" });
     const first = button.querySelector("svg.theme-art-swap");
     expect(first).toHaveAttribute("aria-hidden", "true");
     const darkDrawing = first?.innerHTML;
 
     themeState.theme = "light";
     rerender(<ThemeSelector />);
-    expect(screen.getByRole("button", { name: "Избери цветова тема. Текуща: Светла" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Изберете цветова тема. Текуща: Светла" })).toBeInTheDocument();
     expect(container.querySelector("svg.theme-art-swap")?.innerHTML).not.toBe(darkDrawing);
   });
 });

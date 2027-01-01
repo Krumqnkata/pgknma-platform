@@ -35,7 +35,7 @@ const Images = ({ items }: { items: Extract<PageBlock, { type: "images" }>["item
             <button
               type="button"
               onClick={() => setOpen(index)}
-              aria-label={`Отвори снимка ${index + 1}${text ? `: ${text}` : ""}`}
+              aria-label={`Отворете снимка ${index + 1}${text ? `: ${text}` : ""}`}
               className={cn("group relative block w-full cursor-pointer overflow-hidden rounded-2xl border border-border/60 bg-muted shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", !alone && "aspect-[4/3]")}
             >
               {alone

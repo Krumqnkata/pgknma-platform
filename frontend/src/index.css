@@ -112,6 +112,9 @@ All colors MUST be HSL.
 
     --header-background: 174 72% 29%;
     --header-foreground: 0 0% 100%;
+    /* The chosen and the pointed link in the menu. Darker than the bar: a lighter one left white text at 3.5:1. */
+    --header-pill: 0 0% 0% / 0.2;
+    --header-hover: 0 0% 0% / 0.12;
     --footer-background: 174 60% 22%;
     --footer-foreground: 180 20% 96%;
   }
@@ -196,6 +199,8 @@ All colors MUST be HSL.
     --input: 207 34% 29%;
     --ring: 188 86% 48%;
     --header-background: 216 58% 12%;
+    --header-pill: 0 0% 100% / 0.15;
+    --header-hover: 0 0% 100% / 0.1;
     --header-foreground: 188 55% 95%;
     --footer-background: 219 55% 8%;
     --footer-foreground: 190 35% 92%;
@@ -244,6 +249,8 @@ All colors MUST be HSL.
     --input: 240 22% 27%;
     --ring: 263 87% 71%;
     --header-background: 239 34% 11%;
+    --header-pill: 0 0% 100% / 0.15;
+    --header-hover: 0 0% 100% / 0.1;
     --header-foreground: 254 60% 96%;
     --footer-background: 240 36% 7%;
     --footer-foreground: 230 30% 92%;

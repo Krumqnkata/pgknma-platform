@@ -6,25 +6,31 @@ site; the first thing on the screen is then already right.
 """
 
 import hashlib
+import json
 import logging
 import mimetypes
 import re
+import secrets
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlsplit
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.http import FileResponse, HttpResponse, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from django.utils.cache import get_conditional_response
 from django.utils.html import escape, json_script
+from django.utils import timezone
 from django.utils.text import Truncator
-from django.views.decorators.http import require_safe
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST, require_safe
 
 from . import page_state, site_content, site_pages
 from .ai.summaries import markdown_to_text
 from .automatic_notifications import event_moment
-from .models import OldPageAddress, SitePage
+from .models import OldPageAddress, SiteSettings, SitePage
 from .public_content import public_events_queryset, public_posts_queryset
 
 logger = logging.getLogger(__name__)
@@ -59,6 +65,12 @@ def _whole(address):
 
 def _post(pk):
     return public_posts_queryset().prefetch_related('categories').filter(pk=pk).first()
+
+
+def _shown_profile(username):
+    user = get_user_model().objects.filter(username__iexact=username, is_active=True).select_related('userprofile').order_by('pk').first()
+    profile = getattr(user, 'userprofile', None) if user else None
+    return user is not None and (profile is None or profile.public_profile_enabled)
 
 
 def _event(pk):
@@ -96,8 +108,9 @@ def describe(path):
 
         game = GAMES.get(found.group(1))
         return {'title': f'Игра: {game[0]}', 'description': game[1], 'picture': '', 'private': not page_state.may_be_listed(path)} if game else None
-    if re.fullmatch(r'/users/[^/]{1,150}', path):
-        return {'title': 'Профил', 'description': 'Профил в блога на ПГКНМА.', 'picture': ''}
+    if found := re.fullmatch(r'/users/([^/]{1,150})', path):
+        # A profile is for the people of the site, not for Google; one that is missing or hidden is not there.
+        return {'title': 'Профил', 'description': 'Профил в блога на ПГКНМА.', 'picture': '', 'private': True} if _shown_profile(unquote(found.group(1))) else None
     if path == '/verify-email' or re.fullmatch(r'/(notification|preview)/[\w-]{1,64}', path):
         return {'title': 'Преглед' if path.startswith('/preview/') else SITE, 'description': '', 'picture': '', 'private': True}
     page = SitePage.objects.live().filter(slug=path.strip('/')).first() if path.count('/') == 1 else None
@@ -150,6 +163,68 @@ def _local_file(path):
     return None
 
 
+# ---------- What the browser may run on a page (Content-Security-Policy) ----------
+
+PROTECTION_HEADER = {'report': 'Content-Security-Policy-Report-Only', 'on': 'Content-Security-Policy'}
+INLINE_SCRIPT = re.compile(r'<script(?=[\s>])(?![^>]*\bsrc\s*=)(?![^>]*application/json)', re.IGNORECASE)
+REPORTS_A_DAY = 200
+
+
+def _policy(nonce):
+    """Our own inline scripts carry the nonce, and Cloudflare puts it on the scripts it adds too.
+
+    Google sign-in and Turnstile bring their own scripts. A frame in a text may come from any https site,
+    because MarkdownRenderer.tsx keeps it in a sandbox; pictures may too.
+    """
+    return '; '.join((
+        "default-src 'self'",
+        f"script-src 'self' 'nonce-{nonce}' https://accounts.google.com/gsi/client https://challenges.cloudflare.com",
+        "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+        "img-src 'self' data: blob: https:",
+        "media-src 'self' blob: https:",
+        "font-src 'self' data:",
+        "connect-src 'self' https://accounts.google.com/gsi/ https://challenges.cloudflare.com",
+        'frame-src https:',
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'self'",
+        'report-uri /api/csp-report/',
+    ))
+
+
+@csrf_exempt
+@require_POST
+def csp_report(request):
+    """What the policy stopped or would have stopped, for the journal of the server (Ръководство → runbook).
+
+    Only the kind and the site it came from, never the rest of the address; the same thing once a day.
+    """
+    try:
+        report = json.loads(request.body[:16384]).get('csp-report') or {}
+        directive = str(report.get('effective-directive') or report.get('violated-directive') or '?').split()[0][:40]
+        blocked = str(report.get('blocked-uri') or '?')
+        blocked = (urlsplit(blocked).netloc or blocked.split(':')[0])[:80]
+        page = urlsplit(str(report.get('document-uri') or '')).path[:120]
+    except (ValueError, AttributeError, TypeError):
+        return HttpResponse(status=204)
+    day = timezone.localdate().isoformat()
+    key = 'csp:' + hashlib.sha256(f'{day}|{directive}|{blocked}'.encode()).hexdigest()[:32]
+    if cache.add(key, 1, 24 * 60 * 60) and cache.get_or_set(f'csp-count:{day}', 0, 24 * 60 * 60) < REPORTS_A_DAY:
+        cache.incr(f'csp-count:{day}')
+        logger.warning('CSP: %s от „%s“ на %s', directive, blocked, page or '?')
+    return HttpResponse(status=204)
+
+
+def _closed_for(request, site_settings):
+    """While „Режим на поддръжка“ is on, the site is open only for the team (blog/permissions.py)."""
+    if request.user.is_authenticated and request.user.is_staff:
+        return False
+    return bool(site_settings and site_settings.maintenance_mode)
+
+
 @require_safe
 def site_page(request, path=''):
     path = f'/{path}'.rstrip('/') or '/'
@@ -176,14 +251,26 @@ def site_page(request, path=''):
     inside = f'  {head(page, path)}\n  {json_script(site_content.public_content(), "site-content")}\n{_around(path)}</head>'
     html = re.sub(r'</head>', lambda _: inside, html, count=1, flags=re.IGNORECASE)
 
-    response = HttpResponse(html, status=404 if missing else 200)
+    site_settings = SiteSettings.objects.filter(pk=1).only('maintenance_mode', 'page_protection').first()
+    protection = PROTECTION_HEADER.get(site_settings.page_protection if site_settings else 'report')
+    nonce = secrets.token_urlsafe(18) if protection else ''
+    if protection:
+        html = INLINE_SCRIPT.sub(lambda _: f'<script nonce="{nonce}"', html)
+    closed = _closed_for(request, site_settings)
+    response = HttpResponse(html, status=503 if closed else 404 if missing else 200)
+    if protection:
+        response[protection] = _policy(nonce)
+    if closed:
+        # The page is the same, React shows that the site is closed; Google waits instead of taking that page.
+        response['Retry-After'] = '3600'
     # Asked for again every time, but sent again only when something has changed.
     response['Cache-Control'] = 'no-cache'
     # As a page opened straight from Apache: the window of Google for signing in and YouTube need these two.
     response['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups'
     response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     response['X-Frame-Options'] = 'SAMEORIGIN'  # the preview next to the forms of the admin
-    if missing:
+    # A page with a nonce is new every time: a 304 would keep the old page with the new policy.
+    if missing or closed or protection:
         return response
     response['ETag'] = f'"{hashlib.sha256(html.encode()).hexdigest()[:32]}"'
     return get_conditional_response(request, etag=response['ETag'], response=response)

@@ -5,7 +5,7 @@ import type { GameSession } from "@/lib/games-api";
 type FinishedStatus = Exclude<GameSession["status"], "active">;
 
 const RESULTS: Record<FinishedStatus, { art: SiteArtName; title: string }> = {
-  won: { art: "trophy", title: "Браво, реши задачата!" },
+  won: { art: "trophy", title: "Браво, решихте задачата!" },
   lost: { art: "pencil", title: "Този опит приключи" },
   expired: { art: "schedule", title: "Времето на тази сесия изтече" },
 };
@@ -17,7 +17,7 @@ const SPARKLES = [
 ];
 
 const pointsLine = ({ points_awarded: points, status }: GameSession) => {
-  if (points > 0) return `Получаваш +${points} точки за своя напредък.`;
+  if (points > 0) return `Получавате +${points} точки за своя напредък.`;
   return status === "won" ? "Победата е запазена. Този път няма допълнителни точки." : "Следващото предизвикателство те очаква.";
 };
 

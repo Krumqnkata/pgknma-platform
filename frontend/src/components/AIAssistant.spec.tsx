@@ -51,7 +51,7 @@ vi.mock('@marsidev/react-turnstile', () => ({
 }));
 
 const openAssistant = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: 'Отвори ИИ асистента' }));
+  await user.click(screen.getByRole('button', { name: 'Отворете ИИ асистента' }));
   return screen.getByLabelText('Вашият въпрос');
 };
 
@@ -155,7 +155,7 @@ describe('AIAssistant', () => {
     expect(screen.queryByText('Програма на 11Б за сряда…')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /История/ }));
-    await user.click(await screen.findByRole('button', { name: 'Изтрий разговора „Програма“' }));
+    await user.click(await screen.findByRole('button', { name: 'Изтрийте разговора „Програма“' }));
     expect(mocks.deleteAssistantConversation).toHaveBeenCalledWith(4);
   });
 
@@ -169,7 +169,7 @@ describe('AIAssistant', () => {
 
     const input = await openAssistant(user);
     await user.type(input, 'Първи въпрос');
-    const send = screen.getByRole('button', { name: 'Изпрати въпроса' });
+    const send = screen.getByRole('button', { name: 'Изпратете въпроса' });
     expect(send).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Не съм робот' }));
@@ -211,6 +211,6 @@ describe('AIAssistant', () => {
     await user.type(input, 'Въпрос{Enter}');
 
     await waitFor(() => expect(screen.getByText('Асистентът почива до утре.')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Изпрати въпроса' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Изпратете въпроса' })).toBeDisabled();
   });
 });

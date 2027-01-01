@@ -806,7 +806,24 @@ export interface PollLeaderboardEntry {
   id: number;
   username: string;
   correct_answers: number;
+  /** На колко въпроса е отговорил изобщо. */
+  answers: number;
+  avatar_url: string | null;
+  /** Дали профилът му може да се отвори. */
+  public_profile: boolean;
   site_role: SiteRole | null | null;
+}
+
+export interface PollMe {
+  answers: number;
+  correct_answers: number;
+  /** Мястото по верни отговори сред всички; празно без отговори. */
+  place: number | null;
+  /** Колко души са отговаряли изобщо. */
+  of: number;
+  /** Верни отговори подред до най-новия въпрос. */
+  streak: number;
+  in_leaderboard: boolean;
 }
 
 export interface PollOption {
@@ -830,6 +847,13 @@ export interface PollQuestion {
   options: PollOption[];
 }
 
+export interface PollQuestionNumbers {
+  id: number;
+  title: string;
+  answers: number;
+  right_answers: number;
+}
+
 export interface PollResult {
   questionId: number;
   selected: string;
@@ -841,7 +865,25 @@ export interface PollStatistics {
   total_participants: number;
   total_answers: number;
   correct_answers: number;
+  /** Само хора, включили „Участва в класацията“. */
   leaderboard: PollLeaderboardEntry[];
+  /** Последните започнали въпроси, от най-стария. */
+  weeks: PollWeek[];
+  /** Затвореният въпрос с най-малко познали. */
+  hardest: PollQuestionNumbers | null;
+  easiest: PollQuestionNumbers | null;
+  /** Само за влезлия човек. */
+  me: PollMe | null;
+}
+
+export interface PollWeek {
+  id: number;
+  title: string;
+  start_date: string;
+  end_date: string;
+  answers: number;
+  /** Празно, докато въпросът е отворен. */
+  right_answers: number | null;
 }
 
 export interface Post {

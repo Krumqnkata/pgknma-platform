@@ -12,7 +12,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({ ...await importOriginal<typeof
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ isAuthenticated: false, user: null }) }));
 
 const event = (id: number, title: string, start: string, more: Partial<Event> = {}): Event => ({
-  id, title, start_datetime: start, end_datetime: null, location: "Актова зала", category: "Other", description: "Ела", attendees_text: "Всички", published: true, created_at: start, cancelled: false, post: null, ...more,
+  id, title, start_datetime: start, end_datetime: null, location: "Актова зала", category: "Other", description: "Елате", attendees_text: "Всички", published: true, created_at: start, cancelled: false, post: null, ...more,
 });
 const events = [
   event(1, "Турнир по шах", "2099-01-12T16:00:00Z"),
@@ -35,8 +35,8 @@ describe("the school calendar", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Турнир по шах/ }));
     const window = await screen.findByRole("dialog", { name: "Турнир по шах" });
     expect(address()).toBe("?event=1");
-    expect(within(window).getByRole("button", { name: "Сподели" })).toBeInTheDocument();
-    await userEvent.click(within(window).getByRole("button", { name: "Добави в календара" }));
+    expect(within(window).getByRole("button", { name: "Споделете" })).toBeInTheDocument();
+    await userEvent.click(within(window).getByRole("button", { name: "Добавете в календара" }));
     expect(await screen.findByRole("menuitem", { name: "iPhone, Outlook и други" })).toHaveAttribute("href", expect.stringMatching(/\/api\/events\/1\/calendar\.ics$/));
     screen.getByText("Назад").click(); // the page behind is hidden from the roles while the window is open
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -46,8 +46,8 @@ describe("the school calendar", () => {
   it("opens a shared event, and closing it stays in the calendar", async () => {
     show("/events?event=3");
     const window = await screen.findByRole("dialog", { name: "Бал" });
-    expect(within(window).getByRole("link", { name: "Виж как мина" })).toHaveAttribute("href", "/post/94");
-    expect(within(window).queryByRole("button", { name: "Добави в календара" })).toBeNull(); // it is over
+    expect(within(window).getByRole("link", { name: "Вижте как мина" })).toHaveAttribute("href", "/post/94");
+    expect(within(window).queryByRole("button", { name: "Добавете в календара" })).toBeNull(); // it is over
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(address()).toBe("");
@@ -61,7 +61,7 @@ describe("the school calendar", () => {
     await userEvent.click(card);
     const window = await screen.findByRole("dialog", { name: "Концерт" });
     expect(window).toHaveTextContent("няма да се проведе");
-    expect(within(window).queryByRole("button", { name: "Добави в календара" })).toBeNull();
+    expect(within(window).queryByRole("button", { name: "Добавете в календара" })).toBeNull();
   });
 });
 
@@ -69,8 +69,8 @@ describe("the whole calendar", () => {
   const feed = "localhost:3000/api/events/calendar.ics";
   const openWays = async () => {
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Добави целия календар" }));
-    return screen.findByRole("dialog", { name: "Училищният календар при теб" });
+    await userEvent.click(await screen.findByRole("button", { name: "Добавете целия календар" }));
+    return screen.findByRole("dialog", { name: "Училищният календар при вас" });
   };
 
   beforeEach(() => { vi.mocked(getEvents).mockReset().mockResolvedValue(events); });
@@ -79,10 +79,10 @@ describe("the whole calendar", () => {
   it("goes to Google from a computer, and its address can be copied", async () => {
     const user = userEvent.setup();
     const window = await openWays();
-    expect(within(window).queryByRole("link", { name: "Абонирай се" })).toBeNull(); // it is not a Mac
-    const google = new URL(within(window).getByRole<HTMLAnchorElement>("link", { name: "Отвори Google" }).href);
+    expect(within(window).queryByRole("link", { name: "Абонирайте се" })).toBeNull(); // it is not a Mac
+    const google = new URL(within(window).getByRole<HTMLAnchorElement>("link", { name: "Отворете Google" }).href);
     expect([google.host, google.searchParams.get("cid")]).toEqual(["www.google.com", `webcal://${feed}`]);
-    await user.click(within(window).getByRole("button", { name: "Копирай адреса" }));
+    await user.click(within(window).getByRole("button", { name: "Копирайте адреса" }));
     expect(await navigator.clipboard.readText()).toBe(`http://${feed}`);
     screen.getByText("Назад").click();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -98,7 +98,7 @@ describe("the whole calendar", () => {
   it("asks an iPhone whether to subscribe, and shows that first", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 20_1 like Mac OS X)");
     const window = await openWays();
-    expect(within(window).getByRole("link", { name: "Абонирай се" })).toHaveAttribute("href", `webcal://${feed}`);
+    expect(within(window).getByRole("link", { name: "Абонирайте се" })).toHaveAttribute("href", `webcal://${feed}`);
     expect(within(window).getAllByRole("heading", { level: 3 }).map((name) => name.textContent)).toEqual(["iPhone, iPad и Mac", "Google Календар", "Outlook и други"]);
   });
 });

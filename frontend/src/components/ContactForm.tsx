@@ -36,12 +36,12 @@ const FormSchema = z.object({
     message: "Името е твърде кратко. Нужни са поне 2 букви.",
   }),
   email: z.string().email({
-    message: "Този имейл изглежда непълен. Провери за @ и домейн.",
+    message: "Този имейл изглежда непълен. Проверете за @ и домейн.",
   }),
   message: z.string().min(10, {
-    message: "Разкажи ни малко повече. Нужни са поне 10 символа.",
+    message: "Разкажете ни малко повече. Нужни са поне 10 символа.",
   }),
-  reason: z.string().min(1, "Избери за какво ни пишеш, за да стигне до правилния човек."),
+  reason: z.string().min(1, "Изберете за какво ни пишете, за да стигне до правилния човек."),
 });
 
 export function ContactForm() {
@@ -83,7 +83,7 @@ export function ContactForm() {
 
   if (sentMessage !== null) {
     return (
-      <SuccessMoment art="envelope" title="Съобщението ти е при нас!" actionLabel="Изпрати още едно съобщение" onAction={() => setSentMessage(null)}>
+      <SuccessMoment art="envelope" title="Съобщението ви е при нас!" actionLabel="Изпратете още едно съобщение" onAction={() => setSentMessage(null)}>
         {sentMessage}
       </SuccessMoment>
     );

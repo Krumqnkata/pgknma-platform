@@ -14,7 +14,7 @@ export const PDFFrame = ({ fileUrl }: { fileUrl: string }) => (
   <SafePart fallback={(
     <div role="alert" className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
       <p>Прегледът не се зареди.</p>
-      <Button asChild><a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Отвори документа</a></Button>
+      <Button asChild><a href={fileUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" aria-hidden="true" />Отворете документа</a></Button>
     </div>
   )}>
     <Suspense fallback={<p role="status" className="flex h-full items-center justify-center gap-2 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Зареждане на документа…</p>}>

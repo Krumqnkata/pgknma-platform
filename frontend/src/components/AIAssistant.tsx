@@ -336,7 +336,7 @@ const AIAssistant = () => {
         <Button
           size="icon"
           className={cn("ai-assistant-fab fixed bottom-[calc(var(--site-bottom-clearance)+1rem)] left-4 z-40 h-12 w-12 rounded-full shadow-lg transition-transform duration-300 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100 md:left-8 [&_svg]:size-9", isAway && "max-lg:pointer-events-none max-lg:translate-y-[calc(100%+var(--site-bottom-clearance)+2rem)]")}
-          aria-label="Отвори ИИ асистента"
+          aria-label="Отворете ИИ асистента"
           title="ИИ асистент"
         >
           <SiteArt name="robot" className="ai-assistant-robot" />
@@ -405,7 +405,7 @@ const AIAssistant = () => {
                       size="icon"
                       className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => void removeConversation(conversation.id)}
-                      aria-label={`Изтрий разговора „${conversation.title}“`}
+                      aria-label={`Изтрийте разговора „${conversation.title}“`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
@@ -515,7 +515,7 @@ const AIAssistant = () => {
                 maxLength={MAX_QUESTION_LENGTH}
                 className="min-h-[2.75rem] resize-none"
               />
-              <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={!canSend} aria-label="Изпрати въпроса">
+              <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={!canSend} aria-label="Изпратете въпроса">
                 {isSending
                   ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                   : <SendHorizontal className="h-4 w-4" aria-hidden="true" />}

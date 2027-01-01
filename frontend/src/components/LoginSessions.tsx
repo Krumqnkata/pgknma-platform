@@ -115,7 +115,7 @@ const LoginSessions = () => {
         <AlertDescription className="mt-3 space-y-3">
           <p>{sessionsQuery.error.message}</p>
           <Button variant="outline" onClick={() => sessionsQuery.refetch()}>
-            Опитай отново
+            Опитайте отново
           </Button>
         </AlertDescription>
       </Alert>

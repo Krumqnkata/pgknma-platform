@@ -38,7 +38,7 @@ export const EditComment = ({ comment, onClose }: { comment: Comment; onClose: (
       />
       {saving.error && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{saving.error.message}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!canSave}>{saving.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Запази</Button>
+        <Button type="submit" size="sm" disabled={!canSave}>{saving.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Запазете</Button>
         <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={saving.isPending}>Отказ</Button>
       </div>
     </form>
@@ -60,8 +60,8 @@ export const DeleteComment = ({ comment, answered = "maybe", small = false }: { 
     <AlertDialog open={open} onOpenChange={(next) => { if (!deleting.isPending) { setOpen(next); deleting.reset(); } }}>
       <AlertDialogTrigger asChild>
         {small
-          ? <Button variant="link" size="sm" className="mt-2 h-auto px-0 text-xs text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" aria-hidden="true" />Изтрий</Button>
-          : <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" aria-hidden="true" />Изтрий</Button>}
+          ? <Button variant="link" size="sm" className="mt-2 h-auto px-0 text-xs text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" aria-hidden="true" />Изтрийте</Button>
+          : <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" aria-hidden="true" />Изтрийте</Button>}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -72,7 +72,7 @@ export const DeleteComment = ({ comment, answered = "maybe", small = false }: { 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleting.isPending}>Отказ</AlertDialogCancel>
           <Button variant="destructive" onClick={() => deleting.mutate(undefined)} disabled={deleting.isPending}>
-            {deleting.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Изтрий
+            {deleting.isPending && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}Изтрийте
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -74,14 +74,14 @@ export default function SelectionReader() {
       <p className="min-w-0 flex-1 truncate text-sm">{selectedText}</p>
       {isSpeaking ? (
         <Button type="button" size="sm" variant="outline" onPointerDown={(event) => event.preventDefault()} onClick={stop}>
-          <Square className="h-4 w-4" aria-hidden="true" />Спри
+          <Square className="h-4 w-4" aria-hidden="true" />Спрете
         </Button>
       ) : (
         <Button type="button" size="sm" onPointerDown={(event) => event.preventDefault()} onClick={listen}>
-          <Volume2 className="h-4 w-4" aria-hidden="true" />Преслушай
+          <Volume2 className="h-4 w-4" aria-hidden="true" />Преслушайте
         </Button>
       )}
-      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onPointerDown={(event) => event.preventDefault()} onClick={dismiss} aria-label="Затвори четенето на маркиран текст">
+      <Button type="button" size="icon" variant="ghost" className="h-8 w-8 shrink-0" onPointerDown={(event) => event.preventDefault()} onClick={dismiss} aria-label="Затворете четенето на маркиран текст">
         <X className="h-4 w-4" aria-hidden="true" />
       </Button>
     </aside>

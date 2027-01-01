@@ -312,7 +312,7 @@ class KnowledgeIndexTests(TestCase):
         pages = {chunk.source_id: chunk.text for chunk in KnowledgeChunk.objects.filter(source_type='page')}
         self.assertIn('Нашият нов отговор', pages['faq-01'])
         self.assertIn('+359 88 499 4500', pages['contact'])
-        self.assertIn('Бъди част от него.', pages['home'])
+        self.assertIn('Бъдете част от него.', pages['home'])
         self.assertNotIn('*', pages['home'])
         self.assertIn('/priem-2027', pages['site-map'])
         self.assertTrue(any('5 юли' in text for text in pages.values()))

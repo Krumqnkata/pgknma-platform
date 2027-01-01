@@ -46,6 +46,7 @@ from .models import (
     UserBadge,
     UserDigitalReward,
     UserMissionProgress,
+    UserProfile,
 )
 
 
@@ -830,6 +831,7 @@ class GamificationTestCase(TestCase):
         self.user.is_staff = True
         self.user.is_superuser = True
         self.user.save(update_fields=('is_staff', 'is_superuser'))
+        UserProfile.objects.update_or_create(user=self.user, defaults={'leaderboard_opt_in': True})  # only those who agreed are named
         client = APIClient()
         client.force_authenticate(self.user)
 

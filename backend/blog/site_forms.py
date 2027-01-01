@@ -23,15 +23,15 @@ LONGEST = {'short': 200, 'long': 2000, 'email': 120, 'phone': 30}
 MOST_ANSWERS = 2000
 
 FIELDS = {
-    'title': text('Заглавие', 100, placeholder='Например: Запиши се за клуба по роботика'),
+    'title': text('Заглавие', 100, placeholder='Например: Запишете се за клуба по роботика'),
     'text': long('Обяснение', 600, optional=True),
     'questions': rows('Въпроси', 'въпрос', 20, {
         'label': text('Въпрос', 160), 'kind': choice('Как се отговаря', KINDS),
         'options': words('Отговори за избор', 15, 80, optional=True, help='Само за „Избор на едно“ и „Избор на няколко“.'),
         'required': {'type': 'switch', 'label': 'Задължителен'},
     }, least=1, keep=('key',), default=[{'label': 'Име и фамилия', 'kind': 'short', 'required': True}, {'label': 'Клас', 'kind': 'short', 'required': True}]),
-    'button': text('Надпис на бутона', 40, default='Запиши се'),
-    'thanks': long('Какво пише след изпращане', 300, default='Получихме записването ти. Ще се свържем с теб.'),
+    'button': text('Надпис на бутона', 40, default='Запишете се'),
+    'thanks': long('Какво пише след изпращане', 300, default='Получихме записването ви. Ще се свържем с вас.'),
     'closes': moment('Приема отговори до', optional=True, help='Празно: докато страницата е на сайта.'),
     'most': {'type': 'number', 'label': 'Най-много записани', 'max': MOST_ANSWERS, 'optional': True, 'help': 'Празно: без ограничение.'},
     'who': choice('Кой може да попълва', {'all': 'Всеки', 'members': 'Само с профил в сайта, по веднъж'}),
@@ -87,7 +87,7 @@ def _read(question, value):
     if kind == 'many':
         chosen = [option for option in question['options'] if isinstance(value, list) and option in value]
         if question['required'] and not chosen:
-            raise ValidationError('Избери поне едно.')
+            raise ValidationError('Изберете поне едно.')
         return chosen
     if kind == 'yes':
         if question['required'] and value is not True:
@@ -96,7 +96,7 @@ def _read(question, value):
     value = value.strip() if isinstance(value, str) else ''
     if not value:
         if question['required']:
-            raise ValidationError('Избери отговор.' if kind == 'choice' else 'Попълни това поле.')
+            raise ValidationError('Изберете отговор.' if kind == 'choice' else 'Попълнете това поле.')
         return ''
     if kind == 'choice':
         if value not in question['options']:

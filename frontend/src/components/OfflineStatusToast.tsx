@@ -36,7 +36,7 @@ export const OfflineStatusToast = () => {
               Няма интернет. Вече отворените страници се виждат, но гласуването, коментарите и формите чакат връзката.
             </p>
           </div>
-          <button type="button" onClick={() => setStatus(null)} aria-label="Затвори" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+          <button type="button" onClick={() => setStatus(null)} aria-label="Затворете" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

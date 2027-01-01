@@ -118,9 +118,9 @@ const AudioReader: React.FC<AudioReaderProps> = ({ content, title }) => {
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               {!isPlaying || isPaused ? (
-                <Button size="sm" onClick={handlePlay} className="h-10 rounded-full px-4 shadow-md transition-transform hover:scale-105 cursor-pointer" title={isPaused ? "Продължи" : "Преслушай статията"}>
+                <Button size="sm" onClick={handlePlay} className="h-10 rounded-full px-4 shadow-md transition-transform hover:scale-105 cursor-pointer" title={isPaused ? "Продължете" : "Преслушайте статията"}>
                   <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                  {isPaused ? "Продължи" : "Преслушай"}
+                  {isPaused ? "Продължете" : "Преслушайте"}
                 </Button>
               ) : (
                 <Button size="sm" variant="outline" onClick={handlePause} className="h-10 rounded-full border-primary px-4 text-primary shadow-md transition-transform hover:scale-105 hover:bg-primary/10 cursor-pointer" title="Пауза">
@@ -128,7 +128,7 @@ const AudioReader: React.FC<AudioReaderProps> = ({ content, title }) => {
                   Пауза
                 </Button>
               )}
-              <Button size="icon" variant="ghost" onClick={handleStop} className="rounded-full h-10 w-10 text-muted-foreground hover:text-destructive cursor-pointer" disabled={!isPlaying && !isPaused} title="Спри" aria-label="Спри прочитането">
+              <Button size="icon" variant="ghost" onClick={handleStop} className="rounded-full h-10 w-10 text-muted-foreground hover:text-destructive cursor-pointer" disabled={!isPlaying && !isPaused} title="Спрете" aria-label="Спрете прочитането">
                 <Square className="h-5 w-5 fill-current" aria-hidden="true" />
               </Button>
             </div>

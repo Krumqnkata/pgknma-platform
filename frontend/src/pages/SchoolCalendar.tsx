@@ -115,7 +115,7 @@ const SchoolCalendar = () => {
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <Card className="overflow-hidden lg:sticky lg:top-24 lg:col-span-5">
             <div className="border-b border-border/60 bg-gradient-to-r from-primary/10 to-transparent px-5 py-4">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Избери дата</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Изберете дата</p>
               <h2 className="mt-1 text-xl font-black">Преглед по ден</h2>
             </div>
             <CardContent className="p-3 sm:p-5">
@@ -181,7 +181,7 @@ const SchoolCalendar = () => {
             eyebrow="Предстоящи"
             title="Всички събития"
             description="Филтрирайте календара и отворете карта за пълните детайли."
-            action={<div className="flex items-center gap-2 rounded-full bg-muted/60 px-3 py-2 text-xs text-muted-foreground"><MousePointerClick className="h-4 w-4 text-primary" aria-hidden="true" />Избери карта за детайли</div>}
+            action={<div className="flex items-center gap-2 rounded-full bg-muted/60 px-3 py-2 text-xs text-muted-foreground"><MousePointerClick className="h-4 w-4 text-primary" aria-hidden="true" />Изберете карта за детайли</div>}
           />
           <div className="mb-7 flex flex-wrap gap-2 rounded-2xl border border-border/60 bg-card/60 p-3">
             {categories.map((category) => (

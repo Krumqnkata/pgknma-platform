@@ -32,15 +32,15 @@ export const LinkedVideo = ({ url, text }: { url: string; text?: string }) => {
         ) : (
           <div className="flex flex-col items-center gap-3 px-5 py-9 text-center">
             <Button type="button" size="lg" onClick={() => setOpen(true)} className="h-auto min-h-12 whitespace-normal rounded-full px-6 font-bold">
-              <Play className="h-5 w-5 fill-current" aria-hidden="true" />Покажи видеото от {video.name}
+              <Play className="h-5 w-5 fill-current" aria-hidden="true" />Покажете видеото от {video.name}
             </Button>
-            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">Идва от {video.name}, който може да запази свои бисквитки на устройството ти.</p>
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">Идва от {video.name}, който може да запази свои бисквитки на устройството ви.</p>
           </div>
         )}
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-muted-foreground">
         {text && <span>{text}</span>}
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline">Отвори в {video.name}<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline">Отворете в {video.name}<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></a>
       </figcaption>
     </figure>
   );

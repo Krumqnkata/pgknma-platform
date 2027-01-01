@@ -10,8 +10,8 @@ import type { PostVideo } from "@/lib/api";
 // The shipped texts say „медия“; for a video on this site they can be plainer.
 registerI18n("bg", {
   ...bulgarian,
-  buttons: { ...bulgarian.buttons, play: "Пусни", replay: "Пусни отначало" },
-  cast: { start: "Пусни на телевизора", stop: "Спри на телевизора", connecting: "Свързване…" },
+  buttons: { ...bulgarian.buttons, play: "Пуснете", replay: "Пуснете отначало" },
+  cast: { start: "Пуснете на телевизора", stop: "Спрете на телевизора", connecting: "Свързване…" },
   container: { label: "Видео плейър" },
   errors: {
     ...bulgarian.errors,

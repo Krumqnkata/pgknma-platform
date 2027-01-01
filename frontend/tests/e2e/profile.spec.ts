@@ -63,7 +63,7 @@ test('profile overview, settings and browser history work on desktop and phone',
   await navigation.getByRole('link', { name: 'Моите песни', exact: true }).click();
   await expect(page).toHaveURL(/tab=songs/);
   await expect(page.getByRole('heading', { name: 'Нямате предложения' })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'Предложи песен' })).toHaveAttribute('href', '/bell-suggest');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Предложете песен' })).toHaveAttribute('href', '/bell-suggest');
   await page.goBack();
   await expect(page.getByRole('tab', { name: 'Предпочитания', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
@@ -79,7 +79,7 @@ test('unknown profile sections fall back to overview and failed progress can be 
   await expect(page.getByText('В момента прогресът и последната активност не могат да се заредят.')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('125', { exact: true })).toHaveCount(0);
   failProgress = false;
-  await page.getByRole('button', { name: 'Опитай отново', exact: true }).click();
+  await page.getByRole('button', { name: 'Опитайте отново', exact: true }).click();
   await expect(page.getByText(/Все още няма активност с точки/)).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Раздели на профила' }).getByRole('link', { name: 'Общ преглед' })).toHaveAttribute('aria-current', 'page');
 });

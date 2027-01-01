@@ -66,7 +66,7 @@ def move(game, puzzle, original, action):
     elif game == 'word':
         letter = normalize(action.get('letter', '')).upper()
         if not re.fullmatch('[А-Я]', letter):
-            raise InvalidMove('Избери една българска буква.')
+            raise InvalidMove('Изберете една българска буква.')
         if letter in state['letters']:
             raise InvalidMove('Тази буква вече е избрана.')
         state['letters'].append(letter)
@@ -79,7 +79,7 @@ def move(game, puzzle, original, action):
     elif game == 'code':
         guess = action.get('guess', '')
         if not isinstance(guess, str) or not re.fullmatch('[0-9]{4}', guess) or len(set(guess)) != 4:
-            raise InvalidMove('Въведи четири различни цифри.')
+            raise InvalidMove('Въведете четири различни цифри.')
         if any(row['guess'] == guess for row in state['guesses']):
             raise InvalidMove('Тази комбинация вече е проверена.')
         secret = puzzle['secret']
@@ -92,7 +92,7 @@ def move(game, puzzle, original, action):
     elif game == 'robot':
         order = action.get('order')
         if not isinstance(order, list) or len(order) != len(puzzle['commands']) or any(type(i) is not int for i in order) or sorted(order) != list(range(len(order))):
-            raise InvalidMove('Използвай всяка дадена команда точно веднъж.')
+            raise InvalidMove('Използвайте всяка дадена команда точно веднъж.')
         commands = [puzzle['commands'][i] for i in order]
         won, path = simulate_robot(puzzle, commands)
         state['attempts'].append({'order': order, 'path': path, 'won': won})
@@ -106,7 +106,7 @@ def move(game, puzzle, original, action):
         else:
             index = integer(action.get('index'), 0, 15)
             if len(state['open']) == 2 or index in state['matched'] or index in state['open']:
-                raise InvalidMove('Избери друга затворена карта или затвори отворената двойка.')
+                raise InvalidMove('Изберете друга затворена карта или затворете отворената двойка.')
             state['open'].append(index)
             if len(state['open']) == 2:
                 state['turns'] += 1
@@ -120,7 +120,7 @@ def move(game, puzzle, original, action):
     elif game == 'hunt':
         answer = action.get('answer', '')
         if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 120:
-            raise InvalidMove('Въведи кратък отговор до 120 знака.')
+            raise InvalidMove('Въведете кратък отговор до 120 знака.')
         state['answers'].append(answer.strip())
         won = plain_answer(answer) in {plain_answer(a) for a in puzzle['answers']}
         if won or len(state['answers']) == 3:

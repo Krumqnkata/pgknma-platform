@@ -43,7 +43,7 @@ const Question = ({ poll }: { poll: PastPoll }) => (
       {poll.selected && (
         <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full", poll.selected === poll.correct ? "bg-emerald-600 text-white" : "bg-muted text-muted-foreground")}>
           {poll.selected === poll.correct ? <Check className="h-4 w-4" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
-          <span className="sr-only">{poll.selected === poll.correct ? "Познал си" : "Не позна"}</span>
+          <span className="sr-only">{poll.selected === poll.correct ? "Познахте" : "Не познахте"}</span>
         </span>
       )}
     </AccordionTrigger>
@@ -57,7 +57,7 @@ const Question = ({ poll }: { poll: PastPoll }) => (
             <li key={option.id} className={cn("flex items-start gap-3 rounded-xl border px-4 py-3 text-sm", isRight ? "border-emerald-500/50 bg-emerald-500/10 font-semibold" : "border-border/60")}>
               <span className="uppercase text-muted-foreground" aria-hidden="true">{option.key}</span>
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{option.text}{option.image_url && <img src={option.image_url} alt="" loading="lazy" className="mt-2 max-h-40 rounded-md object-contain" />}</span>
-              {(isRight || isMine) && <span className="shrink-0 text-xs text-muted-foreground">{isRight ? isMine ? "Верен, твоят" : "Верен" : "Твоят"}</span>}
+              {(isRight || isMine) && <span className="shrink-0 text-xs text-muted-foreground">{isRight ? isMine ? "Верен, вашият" : "Верен" : "Вашият"}</span>}
             </li>
           );
         })}
@@ -83,7 +83,7 @@ export const PastPolls = () => {
       <Accordion type="single" collapsible className="space-y-3">
         {polls.map((poll) => <Question key={poll.id} poll={poll} />)}
       </Accordion>
-      {hasNextPage && <div className="mt-5 text-center"><Button variant="outline" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? "Зареждам…" : "Покажи още"}</Button></div>}
+      {hasNextPage && <div className="mt-5 text-center"><Button variant="outline" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? "Зареждам…" : "Покажете още"}</Button></div>}
     </section>
   );
 };

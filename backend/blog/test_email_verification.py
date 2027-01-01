@@ -53,7 +53,7 @@ class EmailVerificationTests(TestCase):
         profile = UserProfile.objects.get(user=user)
         self.assertFalse(profile.email_verified)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn('Потвърди имейла си', mail.outbox[0].subject)
+        self.assertIn('Потвърдете имейла си', mail.outbox[0].subject)
         self.assertIn('/api/auth/verify-email/?token=', mail.outbox[0].body)
         html_body = mail.outbox[0].alternatives[0].content
         self.assertIn(

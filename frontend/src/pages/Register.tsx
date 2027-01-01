@@ -46,7 +46,7 @@ const Register = () => {
   return (
     <AuthPageLayout
       art="badge"
-      title="Създай профил"
+      title="Създайте профил"
       description={settings?.enable_user_registration
         ? "Попълнете данните си, за да създадете профил."
         : "Регистрациите са временно спрени от администратор."}
@@ -66,7 +66,7 @@ const Register = () => {
           {registrationResult.verification_required && (
             <Button variant="outline" className="w-full" onClick={handleResend} disabled={resendLoading}>
               {resendLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-              Изпрати имейла отново
+              Изпратете имейла отново
             </Button>
           )}
           {resendMessage && <p aria-live="polite" className="text-sm text-muted-foreground">{resendMessage}</p>}
@@ -79,7 +79,7 @@ const Register = () => {
           <Settings className="mb-4 h-16 w-16 text-muted-foreground" aria-hidden="true" />
           <p className="text-muted-foreground">Регистрациите на нови потребители са временно изключени.</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Вече имаш профил?{" "}
+            Вече имате профил?{" "}
             <Link to={loginHref} className="font-semibold text-primary hover:underline">Вход</Link>
           </p>
         </div>

@@ -10,6 +10,7 @@ import { LoadingCaption } from "@/components/query/QueryStates";
 import { SiteArt } from "@/components/art/SiteArt";
 import { FittedImage } from "@/components/FittedImage";
 import { SiteText } from "@/components/pencil/SiteText";
+import { fetchPriority } from "@/lib/image-priority";
 
 const displayCategories = (post: PostCard) => {
   const names = post.categories.map((c) => c.full_name);
@@ -77,7 +78,7 @@ const NewsGrid = () => {
                         alt={posts[0].title}
                         className="absolute inset-0 transition-transform duration-700 group-hover:scale-105"
                         loading="eager"
-                        fetchPriority="high"
+                        {...fetchPriority("high")}
                         decoding="async"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
