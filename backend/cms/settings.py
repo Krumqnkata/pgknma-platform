@@ -432,7 +432,8 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 
-# To the journal of the service (journalctl -u waitress), with the hour and the part of the site.
+# To the error output of waitress, with the hour and the part of the site. On the server waitress.service sends
+# it to /var/log/django_app_error.log, so journalctl shows only when the service started or stopped.
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,

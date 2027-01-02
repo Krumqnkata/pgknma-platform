@@ -1230,8 +1230,9 @@
                 <p class="mt-2">
                     „Настройки“ → „Защита“ казва на браузъра кои скриптове може да пуска на страниците на сайта. Така код, попаднал в
                     текст, не може да се изпълни. В началото е <strong>„Само записва какво би спряла“</strong>: нищо не се спира, а всяко
-                    нарушение се записва веднъж на ден в дневника на сървъра като <code>CSP: script-src-elem от „…“ на /…</code>
-                    (<code>sudo journalctl -u waitress --since "7 days ago" | grep CSP</code>). Когато там седмица няма нищо неочаквано, избери
+                    нарушение се записва веднъж на ден в дневника на сайта <code>/var/log/django_app_error.log</code> като
+                    <code>CSP: script-src-elem от „…“ на /…</code>. Вижда се без sudo с
+                    <code>grep 'site_shell: CSP' /var/log/django_app_error.log</code>. Когато там седмица няма нищо неочаквано, избери
                     „Включена“. Ако след това нещо спре да работи, върни „Само записва“: важи веднага, без качване.
                 </p>
 
@@ -1364,6 +1365,7 @@ cd /var/www/blog/cms/cms
 source ../venv/bin/activate
 python manage.py check
 python manage.py showmigrations</code></pre>
+                <p class="mt-2">Грешките и предупрежденията на сайта са в <code>/var/log/django_app_error.log</code>. <code>journalctl -u waitress.service</code> показва само кога услугата е пусната, спряна или е паднала.</p>
 
                 <div class="mt-5 overflow-x-auto">
                     <table class="w-full border-collapse text-left">
