@@ -31,7 +31,7 @@ describe("PageViewTracker", () => {
     vi.mocked(siteFetch).mockReset();
     vi.mocked(siteFetch).mockImplementation(async () => new Response(JSON.stringify({ token: "7:a:b" }), { status: 201 }));
     localStorage.setItem("accessToken", "secret-token");
-    sessionStorage.setItem("pgknma-visit", "https://l.instagram.com/"); // written by index.html
+    window.pgknmaVisit = "https://l.instagram.com/"; // written by index.html
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -67,7 +67,7 @@ describe("PageViewTracker", () => {
   });
 
   it("does not start a new visit when the page is refreshed", async () => {
-    sessionStorage.clear(); // index.html writes nothing after a refresh
+    delete window.pgknmaVisit; // index.html writes nothing after a refresh
     open("/news");
     await pass(1_000);
     expect(sent()[0].body).toEqual({ path: "/news", entry: false });

@@ -1,3 +1,4 @@
+import { ExternalContent } from "@/components/ExternalContent";
 import { useEffect, useState } from "react";
 import { MapPin, Navigation } from "lucide-react";
 
@@ -42,6 +43,7 @@ export const Countdown = ({ title, date, after }: { title: string; date: string;
 /** „Карта“ from OpenStreetMap, as in „Контакти“. */
 export const PlaceMap = ({ place: { address, lat, lon } }: { place: Place }) => (
   <figure className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
+    <ExternalContent site="OpenStreetMap" action="Покажете картата" className="aspect-[4/3] sm:aspect-[21/9]">
     <iframe
       title={`Карта: ${address}`}
       src={mapAddress({ address, lat, lon })}
@@ -49,6 +51,7 @@ export const PlaceMap = ({ place: { address, lat, lon } }: { place: Place }) => 
       referrerPolicy="no-referrer-when-downgrade"
       className="block aspect-[4/3] w-full border-0 dark:invert-[90%] sm:aspect-[21/9]"
     />
+    </ExternalContent>
     <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4">
       <span className="flex min-w-0 flex-1 basis-60 items-center gap-2 font-semibold"><MapPin className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{address}</span>
       <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline"><Navigation className="h-4 w-4" aria-hidden="true" />Как да стигна</a>

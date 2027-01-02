@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useSettings } from '@/hooks/use-settings';
 import { useToast } from '@/hooks/use-toast';
 import { getPushConfig } from '@/lib/api';
-import { COOKIE_CONSENT_EVENT, readConsentCookie } from '@/lib/cookie-consent';
+import { useCookieChoice } from '@/lib/cookie-consent';
 import { closeForNow, isClosedForNow, liftTeamBar, useAskTurn } from '@/lib/one-prompt';
 import {
   currentPushRegistration,
@@ -27,16 +27,9 @@ export default function PushOptInPrompt() {
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(() => isClosedForNow(DISMISSED_AT_KEY));
   // Never stack this prompt on top of the cookie banner on a first visit.
-  const [cookieChoiceMade, setCookieChoiceMade] = useState(() => readConsentCookie() !== null);
+  const cookieChoiceMade = useCookieChoice() !== null;
   const countedPath = useRef('');
   const permissionDenied = supported && Notification.permission === 'denied';
-
-  useEffect(() => {
-    if (cookieChoiceMade) return undefined;
-    const handleConsent = () => setCookieChoiceMade(true);
-    window.addEventListener(COOKIE_CONSENT_EVENT, handleConsent);
-    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, handleConsent);
-  }, [cookieChoiceMade]);
 
   const configQuery = useQuery({
     queryKey: ['push-config'],

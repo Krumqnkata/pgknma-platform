@@ -243,14 +243,14 @@ export interface CommentRequest {
 }
 
 export interface ConsentRecord {
-  /** Статус на даденото съгласие. * `INFORMED` - Информиран (Необходими) * `ACCEPTED` - Приел * `REJECTED` - Отказал */
+  /** Статус на даденото съгласие. * `INFORMED` - Само необходимите (стар избор) * `ACCEPTED` - Приел всички * `REJECTED` - Само нужните */
   consent_status: ConsentStatusEnum;
   /** Версия на политиката за бисквитки, за която е дадено съгласието. */
   policy_version: string;
 }
 
 export interface ConsentRecordRequest {
-  /** Статус на даденото съгласие. * `INFORMED` - Информиран (Необходими) * `ACCEPTED` - Приел * `REJECTED` - Отказал */
+  /** Статус на даденото съгласие. * `INFORMED` - Само необходимите (стар избор) * `ACCEPTED` - Приел всички * `REJECTED` - Само нужните */
   consent_status: ConsentStatusEnum;
   /** Версия на политиката за бисквитки, за която е дадено съгласието. */
   policy_version?: string;

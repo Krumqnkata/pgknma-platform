@@ -101,7 +101,7 @@ view policy. Legacy unsafe endpoint се деактивира вместо да 
 
 ## Данни, privacy и retention
 
-- `ConsentRecord` пази cookie consent audit.
+- `ConsentRecord` пази cookie consent audit. IP адрес има само при `ACCEPTED`, защото само съгласието се доказва.
 - `PersonalDataExportView` и `personal_data_export.py` събират данните на
   logged-in user; при нов личен model добави export mapping и tests.
 - `cleanup_personal_data` следва `PERSONAL_DATA_RETENTION_DAYS`; notifications

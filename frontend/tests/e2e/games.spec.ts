@@ -54,7 +54,7 @@ async function setup(page: Page, game: GameSlug = 'code', signedIn = true, disco
 }
 
 async function dismissCookies(page:Page) {
-  const button=page.getByRole('button',{name:'Само необходими'});
+  const button=page.getByRole('button',{name:'Само нужните'});
   await button.waitFor({state:'visible',timeout:3000}).catch(()=>{});
   if(await button.isVisible())await button.click();
 }

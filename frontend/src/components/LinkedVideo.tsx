@@ -1,15 +1,15 @@
-import { useState, type CSSProperties } from "react";
-import { ExternalLink, Play } from "lucide-react";
+import { type CSSProperties } from "react";
+import { ExternalLink } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { ExternalContentAsk } from "@/components/ExternalContent";
+import { useExternalContent } from "@/hooks/use-external-content";
 import { videoFrom } from "@/lib/video-links";
 import { cn } from "@/lib/utils";
 
 /** A video from YouTube, Instagram, Facebook or TikTok, by its ordinary address. */
 export const LinkedVideo = ({ url, text }: { url: string; text?: string }) => {
   const video = videoFrom(url);
-  // YouTube keeps nothing in the browser until it is played. The others would, so they wait to be asked for.
-  const [open, setOpen] = useState(video?.service === "youtube");
+  const { open, show } = useExternalContent();
   if (!video) return <p className="my-4"><a className="text-primary underline underline-offset-4" href={url} target="_blank" rel="noopener noreferrer">{text || url}</a></p>;
 
   const upright = !video.ratio || video.ratio > 100;
@@ -30,12 +30,7 @@ export const LinkedVideo = ({ url, text }: { url: string; text?: string }) => {
             className="h-full w-full border-0"
           />
         ) : (
-          <div className="flex flex-col items-center gap-3 px-5 py-9 text-center">
-            <Button type="button" size="lg" onClick={() => setOpen(true)} className="h-auto min-h-12 whitespace-normal rounded-full px-6 font-bold">
-              <Play className="h-5 w-5 fill-current" aria-hidden="true" />Покажете видеото от {video.name}
-            </Button>
-            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">Идва от {video.name}, който може да запази свои бисквитки на устройството ви.</p>
-          </div>
+          <ExternalContentAsk site={video.name} action={`Покажете видеото от ${video.name}`} onShow={show} className="py-9" />
         )}
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-muted-foreground">

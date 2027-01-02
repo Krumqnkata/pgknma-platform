@@ -41,10 +41,9 @@ test('mobile navigation and header actions fit a narrow screen', async ({ page }
   await page.route('**/api/program/', (route) => route.fulfill({ json: { classes: [], rows: [] } }));
   await page.goto('/faq');
   await expect(page.getByRole('heading', { name: /Често задавани въпроси/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Само необходими' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Отказвам' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Приемам' })).toBeVisible();
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await expect(page.getByRole('button', { name: 'Само нужните' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Приемам всички' })).toBeVisible();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
 
   const bottomNavigation = page.getByRole('navigation', { name: 'Основна навигация', exact: true });
   await expect(bottomNavigation.getByRole('link', { name: 'Програма' })).toBeVisible();
@@ -84,7 +83,7 @@ const secondarySections = ['Предложения за звънец', 'Седм
 test('below 900px the bottom bar keeps the main sections and the rest are under More', async ({ page }, testInfo) => {
   await page.route('**/api/privacy-policy/', (route) => route.fulfill({ json: { date: '2026-09-23', content: 'Политика' } }));
   await page.goto('/faq');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   const navigation = page.getByRole('navigation', { name: 'Основна навигация', exact: true });
   const more = navigation.getByRole('button', { name: 'Още', exact: true });
   const sizes: Array<{ width: number; font: number; icon: number }> = [];
@@ -137,7 +136,7 @@ test('below 900px the bottom bar keeps the main sections and the rest are under 
 test('from 900px the header holds the navigation and the bottom bar is gone', async ({ page }, testInfo) => {
   await page.route('**/api/privacy-policy/', (route) => route.fulfill({ json: { date: '2026-09-23', content: 'Политика' } }));
   await page.goto('/faq');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   const header = page.getByRole('navigation', { name: 'Горна навигация' });
   const more = header.getByRole('button', { name: 'Още', exact: true });
 
@@ -181,8 +180,8 @@ test('the banner explains the cookies and the site sets none for analytics', asy
   await page.route('**/api/privacy-policy/', (route) => route.fulfill({ json: { date: '2026-09-23', content: 'Политика' } }));
   await page.goto('/faq', { waitUntil: 'networkidle' });
 
-  const banner = page.getByRole('region', { name: 'Бисквитки' });
-  await expect(banner).toContainText('Нямаме бисквитки за аналитика');
+  const banner = page.getByRole('region', { name: 'Бисквитки', exact: true });
+  await expect(banner).toContainText('Нашите бисквитки са само нужните');
   // The banner's claim: nothing is stored as a cookie before the visitor chooses.
   expect((await context.cookies()).map(({ name }) => name)).toEqual([]);
 
@@ -191,20 +190,54 @@ test('the banner explains the cookies and the site sets none for analytics', asy
   await details.click();
   await expect(details).toHaveAttribute('aria-expanded', 'true');
   await expect(banner.getByRole('heading', { name: 'Какво не ползваме' })).toBeVisible();
+  await expect(banner).toContainText('Нямаме бисквитки за аналитика');
   await expect(banner.getByRole('link', { name: 'Политика за поверителност' })).toHaveAttribute('href', '/privacy-policy');
 
   for (const size of [{ width: 320, height: 568 }, { width: 375, height: 720 }, { width: 1280, height: 720 }]) {
     await page.setViewportSize(size);
-    for (const name of ['Само необходими', 'Отказвам', 'Приемам']) {
+    for (const name of ['Само нужните', 'Приемам всички']) {
       await expect(banner.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`cookie-banner-${size.width}.png`) });
   }
 
-  await banner.getByRole('button', { name: 'Отказвам' }).click();
+  await banner.getByRole('button', { name: 'Само нужните' }).click();
   await expect(banner).toHaveCount(0);
   expect((await context.cookies()).map(({ name }) => name)).toEqual(['cookieConsent']);
+});
+
+test('content from another site waits for consent, and the consent can be taken back', async ({ page }) => {
+  let requests = 0;
+  await page.route('https://www.openstreetmap.org/**', (route) => {
+    requests += 1;
+    return route.fulfill({ contentType: 'text/html', body: '' });
+  });
+  await page.route('**/api/privacy-policy/', (route) => route.fulfill({ json: { date: '2026-09-23', content: 'Политика' } }));
+  await page.route('**/api/consent/', (route) => route.fulfill({ status: 201, json: {} }));
+  await page.goto('/contact', { waitUntil: 'networkidle' });
+
+  const banner = page.getByRole('region', { name: 'Бисквитки', exact: true });
+  const map = page.locator('iframe[title^="Карта"]');
+  const show = page.getByRole('button', { name: 'Покажете картата' });
+  await banner.getByRole('button', { name: 'Само нужните' }).click();
+  await show.scrollIntoViewIfNeeded();
+  await expect(map).toHaveCount(0);
+  expect(requests).toBe(0);
+
+  const settings = page.getByRole('contentinfo').getByRole('button', { name: 'Бисквитки' });
+  await settings.click();
+  await expect(banner).toContainText('Сега: Само нужните');
+  await banner.getByRole('button', { name: 'Приемам всички' }).click();
+  await expect(map).toHaveCount(1);
+  await map.scrollIntoViewIfNeeded();
+  await expect.poll(() => requests).toBeGreaterThan(0);
+
+  await settings.click();
+  await banner.getByRole('button', { name: 'Само нужните' }).click();
+  await expect(map).toHaveCount(0);
+  await show.click();
+  await expect(map).toHaveCount(1);
 });
 
 test('Google is contacted only after the visitor opens sign-in', async ({ page }) => {
@@ -287,7 +320,7 @@ test('the rocket button goes back to the top of the page', async ({ page }) => {
   await page.route('**/api/privacy-policy/', (route) => route.fulfill({ json: { date: '2026-09-23', content: 'Политика' } }));
   await page.goto('/faq');
   await expect(page.getByRole('heading', { name: /Често задавани въпроси/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
   const rocket = page.getByRole('button', { name: 'Нагоре към началото на страницата' });
   await expect(rocket.locator('svg')).toHaveCSS('width', '36px');

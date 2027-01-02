@@ -1,4 +1,5 @@
 import { Music } from 'lucide-react';
+import { ExternalContent } from '@/components/ExternalContent';
 
 interface SongMediaDisplayProps {
   link: string;
@@ -13,6 +14,7 @@ const SongMediaDisplay = ({ link, title }: SongMediaDisplayProps) => {
   if (youtubeMatch) {
     const videoId = youtubeMatch[1];
     return (
+      <ExternalContent site="YouTube" action="Пуснете от YouTube" className="h-full min-h-36">
       <div className="aspect-video w-full overflow-hidden rounded-t-lg bg-black">
         <iframe
           width="100%"
@@ -24,12 +26,14 @@ const SongMediaDisplay = ({ link, title }: SongMediaDisplayProps) => {
           allowFullScreen
         ></iframe>
       </div>
+      </ExternalContent>
     );
   }
 
   if (spotifyMatch) {
     const trackId = spotifyMatch[2];
     return (
+      <ExternalContent site="Spotify" action="Пуснете от Spotify" className="h-full min-h-36">
       <div className="w-full">
         <iframe
           style={{ borderRadius: '12px' }}
@@ -43,6 +47,7 @@ const SongMediaDisplay = ({ link, title }: SongMediaDisplayProps) => {
           title={`Spotify player for ${title}`}
         ></iframe>
       </div>
+      </ExternalContent>
     );
   }
 

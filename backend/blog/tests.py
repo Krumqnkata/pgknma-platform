@@ -1354,26 +1354,23 @@ class ProxyAddressTests(TestCase):
                 )
 
 
-class ConsentNetworkMetadataTests(TestCase):
+class ConsentRecordTests(TestCase):
     @override_settings(TRUSTED_PROXY_IPS=('127.0.0.1',))
-    @patch('blog.views.lookup_network_operator', return_value=('A1 Bulgaria EAD', 8717))
-    def test_consent_record_stores_local_asn_lookup(self, lookup):
+    def test_the_address_is_kept_only_to_prove_a_consent(self):
         PrivacyPolicy.objects.create(content='Политика')
         version = APIClient().get('/api/privacy-policy/').data['date']  # exactly what the cookie window sends
-        response = APIClient().post(
-            '/api/consent/',
-            {'consent_status': 'ACCEPTED', 'policy_version': version},
-            format='json',
-            REMOTE_ADDR='127.0.0.1',
-            HTTP_X_FORWARDED_FOR='198.51.100.40',
-        )
-
-        self.assertEqual(response.status_code, 201)
-        record = ConsentRecord.objects.get()
-        self.assertEqual(record.ip_address, '198.51.100.40')
-        self.assertEqual(record.network_operator, 'A1 Bulgaria EAD')
-        self.assertEqual(record.network_asn, 8717)
-        lookup.assert_called_once_with('198.51.100.40')
+        for status, address in (('ACCEPTED', '198.51.100.40'), ('REJECTED', None)):
+            response = APIClient().post(
+                '/api/consent/',
+                {'consent_status': status, 'policy_version': version},
+                format='json',
+                REMOTE_ADDR='127.0.0.1',
+                HTTP_X_FORWARDED_FOR='198.51.100.40',
+            )
+            self.assertEqual(response.status_code, 201)
+            record = ConsentRecord.objects.get(consent_status=status)
+            self.assertEqual(record.ip_address, address)
+            self.assertEqual((record.network_operator, record.network_asn), ('', None))
 
     def test_a_made_up_version_is_refused_and_older_records_still_open_in_the_admin(self):
         PrivacyPolicy.objects.create(content='Политика')
