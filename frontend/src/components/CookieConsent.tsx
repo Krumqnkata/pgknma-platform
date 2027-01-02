@@ -173,8 +173,8 @@ const CookieConsent = () => {
         {policyVersion ? (
           // Refusing must look the same and be as easy as accepting.
           <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:w-auto">
-            <Button className="min-h-11 px-3" variant="outline" onClick={() => choose('REJECTED')}>Само нужните</Button>
-            <Button className="min-h-11 px-3" variant="outline" onClick={() => choose('ACCEPTED')}>Приемам всички</Button>
+            <Button className="min-h-11 px-3" onClick={() => choose('REJECTED')}>Само нужните</Button>
+            <Button className="min-h-11 px-3" onClick={() => choose('ACCEPTED')}>Приемам всички</Button>
           </div>
         ) : (
           <div className="flex w-full shrink-0 gap-2 sm:w-auto">
