@@ -3,6 +3,7 @@ import { CalendarClock, CircleAlert, Lightbulb, type LucideIcon } from 'lucide-r
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import { ExternalContent } from "@/components/ExternalContent";
 import { LinkedVideo } from '@/components/LinkedVideo';
 import { SiteLink } from '@/components/SiteLink';
 import { Button } from '@/components/ui/button';
@@ -269,6 +270,14 @@ const things = {
   },
 };
 
+/** A frame of this site is shown at once; one from another site waits for the visitor. */
+const Frame = ({ node, ...props }: React.IframeHTMLAttributes<HTMLIFrameElement> & { node?: unknown }) => {
+  const host = new URL(props.src ?? '', window.location.href).host;
+  const frame = <iframe {...props} />;
+  if (host === window.location.host) return frame;
+  return <ExternalContent site={host.replace(/^www\./, '')} action={`Покажете: ${props.title}`} className={cn('rounded-xl', props.style?.position === 'absolute' ? 'absolute inset-0 overflow-y-auto py-2' : 'my-6')}>{frame}</ExternalContent>;
+};
+
 interface MarkdownRendererProps {
   content: string;
   className?: string;
@@ -292,6 +301,7 @@ const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         urlTransform={(url, key) => ((key === "src" || key === "poster" ? isPicture : isLink)(url) ? url : "")}
         components={{
           ...(things as object),
+          iframe: Frame,
           code({ node, className, children, ...props }) {
             const match = /language-(\w+)/.exec(className || '');
             if (match) {

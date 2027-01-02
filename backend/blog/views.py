@@ -45,7 +45,6 @@ from .models import Posts, Comments, PollQuestion, PollAnswer, PollOption, Lifet
 from . import accounts, search
 from .permissions import IsOwner, SiteIsAvailable
 from .network import get_client_ip
-from .network_operator import lookup_network_operator
 from .serializer import (
     PostCardSerializer, PostSerializer, RegisterSerializer, CommentSerializer, MyCommentSerializer,
     PastPollSerializer, UserPollStatusSerializer, PollAnswerSerializer,
@@ -2729,14 +2728,9 @@ class ConsentRecordCreateView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         user = self.request.user if self.request.user.is_authenticated else None
-        ip_address = get_client_ip(self.request)
-        network_operator, network_asn = lookup_network_operator(ip_address)
-        serializer.save(
-            user=user,
-            ip_address=ip_address,
-            network_operator=network_operator,
-            network_asn=network_asn,
-        )
+        # The address is kept only to prove a consent. A refusal needs no proof, so it stays without one (GDPR, art. 5 and 7).
+        accepted = serializer.validated_data['consent_status'] == 'ACCEPTED'
+        serializer.save(user=user, ip_address=get_client_ip(self.request) if accepted else None)
 class SiteStatusView(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
     serializer_class = SiteSettingsSerializer

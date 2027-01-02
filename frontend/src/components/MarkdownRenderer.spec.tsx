@@ -1,11 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import MarkdownRenderer from "@/components/MarkdownRenderer";
+import { clearConsentCookie, writeConsentCookie } from "@/lib/cookie-consent";
 
 describe("MarkdownRenderer", () => {
+  beforeEach(() => writeConsentCookie({ status: "ACCEPTED", policyVersion: "2027-01-02", recorded: true }));
+  afterEach(() => clearConsentCookie());
+
+  it("loads nothing from another site before the visitor agrees or asks for it", async () => {
+    clearConsentCookie();
+    const { container } = render(<MarkdownRenderer content={[
+      '<iframe src="https://www.youtube.com/embed/x"></iframe>',
+      '[Концерт](https://youtu.be/dQw4w9WgXcQ "видео")',
+    ].join("\n\n")} />);
+    expect(container.querySelector("iframe")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Покажете: Видео от YouTube" }));
+    expect(container.querySelectorAll("iframe")).toHaveLength(1); // only the one that was asked for
+  });
+
   it("shows a frame from YouTube but runs nothing that is written in the text", () => {
     const { container } = render(<MarkdownRenderer content={[
       '<iframe src="https://www.youtube.com/embed/x" title="Видео"></iframe>',
@@ -35,7 +50,7 @@ describe("MarkdownRenderer", () => {
     expect(container.querySelector("img")).not.toHaveAttribute("onerror");
     expect(screen.getByText("Влезте отново")).not.toHaveAttribute("style");
     expect(container.querySelector("form, input")).toBeNull();
-    expect(screen.getByRole("button", { name: "Покажете видеото от Instagram" })).toBeVisible();
+    expect(screen.getByTitle("Видео от Instagram")).toBeVisible();
   });
 
   it("shows what the text editor puts between the paragraphs", async () => {
@@ -43,8 +58,6 @@ describe("MarkdownRenderer", () => {
       '[Концерт](https://youtu.be/dQw4w9WgXcQ "видео")', '[Клип](https://www.instagram.com/reel/DhPd12dydy6/ "видео")', '[Запишете се](/contact "бутон")', "> [!DEADLINE]\n> До **5 юли**", '![Отбор](/files/a.webp "Отборът")', "> Обикновен цитат",
     ].join("\n\n")} /></MemoryRouter>);
     expect(container.querySelector("iframe")?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0");
-    expect(container.querySelectorAll("iframe")).toHaveLength(1); // Instagram waits to be asked for
-    await userEvent.click(screen.getByRole("button", { name: "Покажете видеото от Instagram" }));
     expect(container.querySelectorAll("iframe")[1].getAttribute("src")).toBe("https://www.instagram.com/reel/DhPd12dydy6/embed/");
     expect(screen.getByRole("link", { name: "Запишете се" }).getAttribute("href")).toBe("/contact");
     expect(container.querySelector("aside")?.textContent).toBe("Срок\nДо 5 юли\n");

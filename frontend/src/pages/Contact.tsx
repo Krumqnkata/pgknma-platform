@@ -1,3 +1,4 @@
+import { ExternalContent } from "@/components/ExternalContent";
 import { ContactForm } from "@/components/ContactForm";
 import { Mail, MapPin, Phone } from "lucide-react";
 
@@ -23,7 +24,9 @@ const Contact = () => {
                 <ContactDetail icon={Phone} label="Телефон"><a className="underline-offset-4 hover:underline" href={phoneLink(contact.phone)}><SiteText doc="contact" at="phone" /></a></ContactDetail>
                 <ContactDetail icon={Mail} label="Имейл"><a className="break-all underline-offset-4 hover:underline" href={`mailto:${contact.school_email}`}><SiteText doc="contact" at="school_email" /></a><br /><a className="break-all underline-offset-4 hover:underline" href={`mailto:${contact.support_email}`}><SiteText doc="contact" at="support_email" /></a></ContactDetail>
                 <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-2xl border border-border/70 shadow-inner sm:aspect-video lg:aspect-[4/3]">
+                  <ExternalContent site="OpenStreetMap" action="Покажете картата" className="h-full">
                   <iframe title={`Карта: ${contact.map.address}`} src={mapAddress(contact.map)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-full w-full border-0 dark:invert-[90%]" />
+                  </ExternalContent>
               </div>
               </CardContent>
             </Card>

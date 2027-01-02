@@ -1495,15 +1495,15 @@ def enforce_post_category_limits(sender, instance, action, reverse, model, pk_se
 class ConsentRecord(models.Model):
     # Данни за потребителя
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, help_text="Потребителят, дал съгласие (ако е логнат).", verbose_name="Потребител")
-    ip_address = models.CharField(max_length=45, blank=True, null=True, help_text="IP адрес на потребителя.", verbose_name="IP адрес")
-    network_operator = models.CharField(max_length=255, blank=True, default='', help_text="Организацията/операторът за IP адреса според локалната MaxMind ASN база.", verbose_name="Мрежов оператор")
+    ip_address = models.CharField(max_length=45, blank=True, null=True, help_text="Само при „Приел всички“, за да може съгласието да се докаже.", verbose_name="IP адрес")
+    network_operator = models.CharField(max_length=255, blank=True, default='', help_text="Само в по-стари записи. Вече не се пази.", verbose_name="Мрежов оператор")
     network_asn = models.BigIntegerField(blank=True, null=True, help_text="Autonomous System Number (ASN) за IP адреса.", verbose_name="Мрежа (ASN)")
 
     # Резултат
     STATUS_CHOICES = [
-        ('INFORMED', 'Информиран (Необходими)'),
-        ('ACCEPTED', 'Приел'),
-        ('REJECTED', 'Отказал'),
+        ('INFORMED', 'Само необходимите (стар избор)'),  # the window before 2027 had three buttons
+        ('ACCEPTED', 'Приел всички'),
+        ('REJECTED', 'Само нужните'),
     ]
     consent_status = models.CharField(max_length=10, choices=STATUS_CHOICES, help_text="Статус на даденото съгласие.", verbose_name="Съгласие")
 
