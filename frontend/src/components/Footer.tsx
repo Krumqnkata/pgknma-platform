@@ -1,4 +1,4 @@
-import { Facebook, Instagram, Youtube, Mail, Phone, MapPin, Globe, Code, Sparkles } from "lucide-react";
+import { Facebook, Instagram, Youtube, Mail, Phone, MapPin, Globe, Code, Cookie, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import type React from "react";
 import PageLoadStats from "./PageLoadStats";
@@ -7,6 +7,7 @@ import { SiteText } from "@/components/pencil/SiteText";
 import { SiteLink } from "@/components/SiteLink";
 import { useSiteContent } from "@/hooks/use-site-content";
 import { useShownLinks } from "@/hooks/use-shown-links";
+import { openCookieWindow } from "@/lib/cookie-consent";
 import { phoneLink } from "@/lib/site-content";
 
 const TikTokIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -119,6 +120,11 @@ const Footer: React.FC = () => {
               <Code className="h-4 w-4" />
               <span><SiteText doc="contact" at="made_by" /></span>
             </Link>
+            <span className="hidden sm:inline text-[hsl(var(--footer-foreground))]/80">|</span>
+            <button type="button" onClick={openCookieWindow} className="flex min-h-6 items-center gap-2 text-sm text-[hsl(var(--footer-foreground))]/80 transition-colors hover:text-white">
+              <Cookie className="h-4 w-4" aria-hidden="true" />
+              <span>Бисквитки</span>
+            </button>
             {/* Even more discrete Easter Egg Button */}
             <span className="hidden sm:inline text-[hsl(var(--footer-foreground))]/80">|</span> {/* Separator */}                                            
           {/* Easter Egg Button */}                                                                                                                        

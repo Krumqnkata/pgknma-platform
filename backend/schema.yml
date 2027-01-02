@@ -3308,9 +3308,9 @@ components:
           description: |-
             Статус на даденото съгласие.
 
-            * `INFORMED` - Информиран (Необходими)
-            * `ACCEPTED` - Приел
-            * `REJECTED` - Отказал
+            * `INFORMED` - Само необходимите (стар избор)
+            * `ACCEPTED` - Приел всички
+            * `REJECTED` - Само нужните
         policy_version:
           type: string
           title: Версия на политиката
@@ -3329,9 +3329,9 @@ components:
           description: |-
             Статус на даденото съгласие.
 
-            * `INFORMED` - Информиран (Необходими)
-            * `ACCEPTED` - Приел
-            * `REJECTED` - Отказал
+            * `INFORMED` - Само необходимите (стар избор)
+            * `ACCEPTED` - Приел всички
+            * `REJECTED` - Само нужните
         policy_version:
           type: string
           minLength: 1
@@ -3347,9 +3347,9 @@ components:
       - REJECTED
       type: string
       description: |-
-        * `INFORMED` - Информиран (Необходими)
-        * `ACCEPTED` - Приел
-        * `REJECTED` - Отказал
+        * `INFORMED` - Само необходимите (стар избор)
+        * `ACCEPTED` - Приел всички
+        * `REJECTED` - Само нужните
     ContactSubmissionRequest:
       type: object
       properties:

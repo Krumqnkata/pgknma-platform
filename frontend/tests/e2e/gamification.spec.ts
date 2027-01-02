@@ -59,7 +59,7 @@ test('guests can discover the page and open login without requesting private pro
   });
   await page.setViewportSize({ width: testInfo.project.name === 'chromium' ? 1440 : 320, height: 900 });
   await page.goto('/gamification');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await expect(page).toHaveTitle('Мисии и награди | ПГКНМА Блог');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Мисии, награди');
   await expect(page.getByRole('link', { name: 'weekly_leader', exact: true })).toBeVisible();
@@ -84,7 +84,7 @@ test('signed-in readers see their rank outside the top ten and can switch period
   }, user);
   await page.setViewportSize({ width: testInfo.project.name === 'chromium' ? 1440 : 320, height: 900 });
   await page.goto('/gamification');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await page.getByRole('link', { name: 'Вижте моето място', exact: true }).click();
   const statistics = page.getByRole('region', { name: 'Вашата статистика' });
   await expect(statistics.getByText('125', { exact: true })).toBeVisible();
@@ -117,7 +117,7 @@ test('readers who opted out see their total and an explanation instead of a rank
     weekly: { top: [], current_user: null }, monthly: { top: [], current_user: null }, all_time: { top: [], current_user: null },
   } }));
   await page.goto('/gamification');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   const statistics = page.getByRole('region', { name: 'Вашата статистика' });
   await expect(statistics.getByText('125', { exact: true })).toBeVisible();
   await expect(statistics.getByText('—', { exact: true })).toHaveCount(2);
@@ -130,7 +130,7 @@ test('a failed public leaderboard can be retried', async ({ page }) => {
     ? route.fulfill({ status: 503, json: { detail: 'Временна грешка' } })
     : route.fulfill({ json: { weekly: { top: [{ ...user, rank: 1, points: 125 }], current_user: null }, monthly: { top: [], current_user: null }, all_time: { top: [], current_user: null } } }));
   await page.goto('/gamification');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await expect(page.getByRole('heading', { name: 'Класацията не може да бъде заредена' })).toBeVisible({ timeout: 15000 });
   failing = false;
   await page.getByRole('button', { name: 'Опитайте отново', exact: true }).click();
@@ -144,7 +144,7 @@ test('live rules and reward previews are public, filterable and read-only', asyn
   });
   await page.setViewportSize({ width: testInfo.project.name === 'chromium' ? 1440 : 320, height: 900 });
   await page.goto('/gamification');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await expect(page.getByText('Общо 3 нива', { exact: true })).toBeVisible();
   const levels = page.getByRole('list', { name: 'Всички нива' });
   await expect(levels.getByRole('listitem')).toHaveCount(3);
@@ -179,7 +179,7 @@ test('unavailable catalog does not invent point values and can recover', async (
     ? route.fulfill({ status: 503, json: { detail: 'Временна грешка' } })
     : route.fulfill({ json: catalog }));
   await page.goto('/gamification');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await expect(page.getByRole('heading', { name: 'Правилата и наградите не могат да бъдат заредени' })).toBeVisible({ timeout: 15000 });
   await expect(page.getByRole('table', { name: 'Правила за печелене на точки' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'weekly_leader', exact: true })).toBeVisible();

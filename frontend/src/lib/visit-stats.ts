@@ -1,8 +1,8 @@
 import { apiUrl, siteFetch } from '@/lib/api_auth';
 
 /**
- * What the site counts about a visit. No cookie and no account; only where the visit came from
- * waits in the tab until its first page is counted. The server knows only the page, the time,
+ * What the site counts about a visit. No cookie, no account and nothing kept in the browser: the law
+ * wants consent for anything that is stored there only for statistics. The server knows only the page, the time,
  * where the visit came from and the kind of device.
  */
 
@@ -26,24 +26,18 @@ const send = (path: string, body: unknown) => siteFetch(apiUrl(path), {
 // Counting must never interrupt anything or show an error to visitors.
 const quietly = (request: Promise<unknown>) => { void request.catch(() => undefined); };
 
-const VISIT_KEY = 'pgknma-visit';
+declare global {
+  interface Window { pgknmaVisit?: string }
+}
 
 /**
  * Where the visit came from, or null when this page is not its start. Written by the script in
  * index.html only for a link from elsewhere or a typed address, not for a refresh of the page.
  */
 const takeVisit = () => {
-  try {
-    const referrer = sessionStorage.getItem(VISIT_KEY);
-    sessionStorage.removeItem(VISIT_KEY);
-    return referrer;
-  } catch {
-    return null;
-  }
-};
-
-const keepVisit = (referrer: string) => {
-  try { sessionStorage.setItem(VISIT_KEY, referrer); } catch { /* counted as an ordinary page */ }
+  const referrer = window.pgknmaVisit ?? null;
+  delete window.pgknmaVisit;
+  return referrer;
 };
 
 /** Counts an opened page. Returns the token for its reading time, or null if it was not counted. */
@@ -60,7 +54,7 @@ export async function recordPageView(path: string, previous = ''): Promise<strin
     }),
   }).catch((error: unknown) => {
     // The connection was dropped: the next page starts the visit instead.
-    if (entry) keepVisit(referrer);
+    if (entry) window.pgknmaVisit = referrer;
     throw error;
   });
   if (!response.ok) throw new Error('Page view could not be recorded.');

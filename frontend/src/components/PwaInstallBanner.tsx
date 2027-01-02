@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Download, X, Sparkles } from "lucide-react";
-import { COOKIE_CONSENT_EVENT, readConsentCookie } from "@/lib/cookie-consent";
+import { useCookieChoice } from "@/lib/cookie-consent";
 import { useSettings } from "@/hooks/use-settings";
 import { closeForNow, isClosedForNow, liftTeamBar, useAskTurn } from "@/lib/one-prompt";
 
@@ -23,14 +23,7 @@ export const PwaInstallBanner: React.FC = () => {
   const [isClosed, setIsClosed] = useState(() => isClosedForNow(CLOSED_KEY));
   const { settings } = useSettings();
   // Wait for the cookie banner to be answered so the two never overlap.
-  const [cookieChoiceMade, setCookieChoiceMade] = useState(() => readConsentCookie() !== null);
-
-  useEffect(() => {
-    if (cookieChoiceMade) return undefined;
-    const handleConsent = () => setCookieChoiceMade(true);
-    window.addEventListener(COOKIE_CONSENT_EVENT, handleConsent);
-    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, handleConsent);
-  }, [cookieChoiceMade]);
+  const cookieChoiceMade = useCookieChoice() !== null;
 
   useEffect(() => {
     // Check if the app is already installed and running standalone
