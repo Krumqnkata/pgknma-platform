@@ -203,7 +203,7 @@ def _for_the_journal(value, limit):
 @csrf_exempt
 @require_POST
 def csp_report(request):
-    """What the policy stopped or would have stopped, for the journal of the server (Ръководство → runbook).
+    """What the policy stopped or would have stopped, for the log of the site (Ръководство → runbook).
 
     Only the kind and the site it came from, never the rest of the address; the same thing once a day.
     """
