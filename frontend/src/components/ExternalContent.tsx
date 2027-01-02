@@ -13,7 +13,7 @@ export const ExternalContentAsk = ({ site, action, onShow, className }: {
   onShow: () => void;
   className?: string;
 }) => (
-  <div className={cn("not-prose flex w-full flex-col items-center justify-center gap-2 bg-muted px-4 py-6 text-center print:hidden", className)}>
+  <div className={cn("not-prose flex w-full font-sans flex-col items-center justify-center gap-2 bg-muted px-4 py-6 text-center print:hidden", className)}>
     <Button type="button" onClick={onShow} className="h-auto min-h-11 whitespace-normal rounded-full px-5 font-bold">
       <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />{action}
     </Button>

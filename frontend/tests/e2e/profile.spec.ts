@@ -40,7 +40,7 @@ test('profile overview, settings and browser history work on desktop and phone',
   const width = testInfo.project.name === 'chromium' ? 1440 : 320;
   await page.setViewportSize({ width, height: 960 });
   await page.goto('/profile');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await expect(page.getByRole('heading', { name: 'Общ преглед', exact: true })).toBeVisible();
   await expect(page.getByText('125', { exact: true })).toBeVisible();
   await expect(page.getByText('Участие в училищна анкета', { exact: true })).toBeVisible();
@@ -74,7 +74,7 @@ test('unknown profile sections fall back to overview and failed progress can be 
     ? route.fulfill({ status: 503, json: { detail: 'Временна грешка' } })
     : route.fulfill({ json: { ...progress, points: 0, recent_transactions: [] } }));
   await page.goto('/profile?tab=unknown');
-  await page.getByRole('button', { name: 'Само необходими' }).click();
+  await page.getByRole('button', { name: 'Само нужните' }).click();
   await expect(page.getByRole('heading', { name: 'Общ преглед', exact: true })).toBeVisible();
   await expect(page.getByText('В момента прогресът и последната активност не могат да се заредят.')).toBeVisible({ timeout: 15000 });
   await expect(page.getByText('125', { exact: true })).toHaveCount(0);

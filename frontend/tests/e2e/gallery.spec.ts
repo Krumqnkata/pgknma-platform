@@ -35,7 +35,7 @@ test("latest albums appear on home and Gallery is under More on phones and in th
   let postRequests = 0;
   page.on("request", (request) => { if (new URL(request.url()).pathname.endsWith("/api/posts/")) postRequests++; });
   await page.goto("/");
-  await page.getByRole("button", { name: "Само необходими" }).click();
+  await page.getByRole("button", { name: "Само нужните" }).click();
   const preview = page.locator("#home-gallery");
   await preview.scrollIntoViewIfNeeded();
   await expect(preview.locator("h3")).toHaveText(["Откриване на учебната година", "Състезание по информатика", "Спортен празник"]);
@@ -60,7 +60,7 @@ test("filters albums, opens photos with keyboard controls, and supports direct a
   const fullImageRequests: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/gallery-test/display-")) fullImageRequests.push(request.url()); });
   await page.goto("/gallery");
-  await page.getByRole("button", { name: "Само необходими" }).click();
+  await page.getByRole("button", { name: "Само нужните" }).click();
   await expect(page.locator("main h3")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Новина без снимки" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Непубликуван албум" })).toHaveCount(0);
